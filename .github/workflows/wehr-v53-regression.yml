@@ -1,0 +1,106 @@
+name: Dino-Insel V53 · isolated integration regression
+
+on:
+  pull_request:
+    paths:
+      - 'das-wehr/**'
+      - 'scripts/check-wehr-v53-assets.py'
+      - 'scripts/test-wehr-v53-startup.cjs'
+      - 'scripts/test-wehr-mobile.cjs'
+      - '.github/workflows/wehr-v53-regression.yml'
+
+permissions:
+  contents: read
+  checks: read
+
+concurrency:
+  group: wehr-v53-regression-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    name: V53 / ${{ matrix.browser }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            os: ubuntu-latest
+          - browser: webkit
+            os: macos-latest
+    env:
+      DINO_BROWSER: ${{ matrix.browser }}
+      DINO_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      DINO_UPGRADE_SAVE: '1'
+      DINO_REQUIRE_PREVIEW: '1'
+      HOMEPAGE_SCREENSHOTS: ${{ runner.temp }}/wehr-v53-${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify voice recordings, save compatibility and preserved download references
+        run: |
+          mkdir -p "$HOMEPAGE_SCREENSHOTS"
+          python3 scripts/check-wehr-v53-assets.py --json "$HOMEPAGE_SCREENSHOTS/asset-integrity.json"
+      - name: Resolve the immutable Cloudflare preview for this exact head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..60}; do
+            checks=$(gh api "repos/$GITHUB_REPOSITORY/commits/$DINO_HEAD_SHA/check-runs?check_name=Cloudflare%20Pages&per_page=100")
+            check=$(jq -c --arg sha "$DINO_HEAD_SHA" '[.check_runs[] | select(.app.slug == "cloudflare-workers-and-pages" and .head_sha == $sha)] | max_by(.id) // {}' <<< "$checks")
+            status=$(jq -r '.status // "queued"' <<< "$check")
+            conclusion=$(jq -r '.conclusion // "pending"' <<< "$check")
+            if [[ "$status" == completed ]]; then
+              if [[ "$conclusion" != success ]]; then
+                echo "Cloudflare check for $DINO_HEAD_SHA ended with $conclusion"
+                exit 1
+              fi
+              preview=$(jq -er '.output.summary | match("https://[0-9a-f]+\\.wuesten-bogen-app\\.pages\\.dev").string' <<< "$check")
+              if [[ ! "$preview" =~ ^https://[0-9a-f]+\.wuesten-bogen-app\.pages\.dev$ ]]; then
+                echo "Cloudflare did not return the expected immutable preview origin"
+                exit 1
+              fi
+              echo "PREVIEW_URL=$preview" >> "$GITHUB_ENV"
+              jq --arg origin "$preview" --arg head "$DINO_HEAD_SHA" '{head: $head, origin: $origin, check_id: .id, check_url: .html_url, conclusion}' <<< "$check" > "$HOMEPAGE_SCREENSHOTS/preview-provenance.json"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "No successful Cloudflare preview for $DINO_HEAD_SHA; production will not be used"
+          exit 1
+      - name: Install the pinned browser test runtime outside the checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test_prefix="$RUNNER_TEMP/wehr-v53-playwright"
+          npm install --prefix "$test_prefix" --no-save --no-audit --no-fund --ignore-scripts playwright@1.56.1
+          echo "NODE_PATH=$test_prefix/node_modules" >> "$GITHUB_ENV"
+          node "$test_prefix/node_modules/playwright/cli.js" install --with-deps "$DINO_BROWSER"
+          if [[ "$DINO_BROWSER" == chromium ]]; then
+            chrome_binary=$(NODE_PATH="$test_prefix/node_modules" node -p 'require("playwright").chromium.executablePath()')
+            echo "CHROME=$chrome_binary" >> "$GITHUB_ENV"
+          fi
+      - name: Verify Apple startup order and canvas resource budget
+        run: node scripts/test-wehr-v53-startup.cjs
+      - name: Verify camera ownership and upgrade an existing V53 save
+        run: node scripts/test-wehr-mobile.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wehr-v53-${{ matrix.browser }}-${{ github.event.pull_request.head.sha }}
+          path: ${{ env.HOMEPAGE_SCREENSHOTS }}
+          if-no-files-found: warn
+          retention-days: 14

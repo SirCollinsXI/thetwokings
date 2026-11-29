@@ -54,22 +54,39 @@ async function waitForSlot(page, passes) {
 }
 
 async function run(browser, origin) {
+  const webkit = browser.browserType().name() === 'webkit';
+  const upgrade = process.env.DINO_UPGRADE_SAVE === '1';
+  if (process.env.DINO_REQUIRE_PREVIEW === '1') {
+    assert.ok(origin, 'PREVIEW_URL is required');
+    assert.ok(!/(^|\.)thetwokings\.de$/i.test(new URL(origin).hostname), 'Use an isolated preview, never the live site');
+  }
   const context = await browser.newContext({
     viewport: {width: 844, height: 390}, screen: {width: 844, height: 390},
     isMobile: true, hasTouch: true, deviceScaleFactor: 1,
-    locale: 'de-DE', userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Mobile Safari/537.36'
+    locale: 'de-DE', userAgent: webkit
+      ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/605.1.15'
+      : 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Mobile Safari/537.36'
   });
   const artifacts = process.env.HOMEPAGE_SCREENSHOTS;
   if (artifacts) await fs.mkdir(artifacts, {recursive: true});
   let page;
   let session;
+  let previousTouches = [];
+  const errors = [];
+  const result = {browser: webkit ? 'webkit' : 'chromium', input: webkit ? 'synthetic DOM TouchEvent through Godot' : 'native Chromium CDP touch', upgrade, swipes: [], status: 'running'};
   const gameUrl = new URL('/das-wehr/?lang=de', origin).href;
 
-  async function boot() {
+  async function boot(legacy = false) {
     page = await context.newPage();
     await page.bringToFront();
-    session = await context.newCDPSession(page);
-    page.on('pageerror', error => console.error('Dino-Insel:', error.message));
+    session = webkit ? null : await context.newCDPSession(page);
+    previousTouches = [];
+    if (legacy) {
+      const body = await fs.readFile(path.join(__dirname, '../das-wehr/assets-fb5f9cf435f0f415.js'), 'utf8');
+      await page.route('**/das-wehr/assets-*.js', route => route.fulfill({status: 200, contentType: 'application/javascript', body}));
+    }
+    page.on('pageerror', error => { errors.push(error.message); console.error('Dino-Insel:', error.message); });
+    page.on('crash', () => errors.push('browser page crashed'));
     const messages = new Set();
     page.on('console', message => {
       const line = message.text().slice(0, 350);
@@ -89,18 +106,24 @@ async function run(browser, origin) {
       window.dinoTestTouches = [];
       for (const type of ['touchstart','touchmove','touchend','touchcancel']) {
         document.addEventListener(type, event => {
-          const point = event.changedTouches[0];
-          window.dinoTestTouches.push([type,event.target.id,event.touches.length,Math.round(point.clientX),Math.round(point.clientY)]);
+          const changed = Array.from(event.changedTouches, point => [point.identifier,Math.round(point.clientX),Math.round(point.clientY)]);
+          window.dinoTestTouches.push([type,event.target.id,changed]);
           if (window.dinoTestTouches.length > 24) window.dinoTestTouches.shift();
         }, {capture:true,passive:true});
       }
-      return {view: [innerWidth, innerHeight], canvas: [canvas.width, canvas.height], css: [rect.x, rect.y, rect.width, rect.height], focused:document.hasFocus(), active:document.activeElement.id, visibility:document.visibilityState};
+      window.dinoTestMouse = [];
+      canvas.addEventListener('mousemove', event => {
+        window.dinoTestMouse.push([event.movementX,event.movementY,event.sourceCapabilities?.firesTouchEvents]);
+        if (window.dinoTestMouse.length > 12) window.dinoTestMouse.shift();
+      }, {capture:true,passive:true});
+      return {touchPoints: navigator.maxTouchPoints, view: [innerWidth, innerHeight], canvas: [canvas.width, canvas.height], css: [rect.x, rect.y, rect.width, rect.height], focused:document.hasFocus(), active:document.activeElement.id, visibility:document.visibilityState};
     }));
     return page;
   }
   async function screenshot(name) {
-    const {data} = await session.send('Page.captureScreenshot', {format: 'png', fromSurface: true, captureBeyondViewport: false});
-    const bytes = Buffer.from(data, 'base64');
+    const bytes = session
+      ? Buffer.from((await session.send('Page.captureScreenshot', {format: 'png', fromSurface: true, captureBeyondViewport: false})).data, 'base64')
+      : await page.screenshot({type: 'png', timeout: 30000});
     if (artifacts) await fs.writeFile(path.join(artifacts, name + '.png'), bytes);
     return bytes;
   }
@@ -135,6 +158,18 @@ async function run(browser, origin) {
       function tick() { if (--n <= 0) resolve(); else requestAnimationFrame(tick); }
       requestAnimationFrame(tick);
     }), count);
+  }
+
+  function verifySwipe(from, to, cssPixels) {
+    // The 1440×900 design canvas expands to this landscape viewport. The
+    // walker rotates 0.0022 radians per design unit. Yaw wraps at +/- pi.
+    const viewport = page.viewportSize();
+    const designUnits = Math.max(1440 / viewport.width, 900 / viewport.height);
+    const expected = -cssPixels * designUnits * .0022;
+    const actual = Math.atan2(Math.sin(to-from), Math.cos(to-from));
+    result.swipes.push({cssPixels, expected, actual});
+    console.log('Dino-Insel: swipe angle in radians', {cssPixels, expected, actual});
+    assert.ok(Math.abs(expected-actual) < .015, 'camera turns only by right finger travel, with correct direction');
   }
 
   // Locate the solid panels of the native menu in the actual screenshot. Their
@@ -174,21 +209,89 @@ async function run(browser, origin) {
     throw Error('Native menu panels not found: ' + JSON.stringify(sample));
   }
 
+  const finger = (id,x,y) => ({id,x,y,radiusX:5,radiusY:5,force:.8});
+  const dispatch = async (type, points) => {
+    // Playwright WebKit has no native multi-touch injection API. Exercise the
+    // engine's real DOM touch listener with correctly identified changedTouches.
+    const old = previousTouches;
+    const changed = type === 'touchStart'
+      ? points.filter(p => !old.some(q => q.id === p.id))
+      : type === 'touchEnd' || type === 'touchCancel'
+        ? old.filter(p => !points.some(q => q.id === p.id))
+        : points.filter(p => !old.some(q => q.id === p.id && q.x === p.x && q.y === p.y));
+    previousTouches = points.map(p => ({...p}));
+    if (session) {
+      // This helper accepts the remaining fingers. CDP's touchEnd list names
+      // the fingers to release; an empty list releases all current fingers.
+      const touchPoints = type === 'touchEnd' && points.length ? changed : points;
+      return session.send('Input.dispatchTouchEvent', {type, touchPoints});
+    }
+    await page.evaluate(({type, points, changed}) => {
+      const canvas = document.getElementById('canvas');
+      const touch = p => {
+        const values = {identifier: p.id, target: canvas, clientX: p.x, clientY: p.y,
+          pageX: p.x, pageY: p.y, screenX: p.x, screenY: p.y, radiusX: 5, radiusY: 5, force: .8};
+        return typeof Touch === 'function' ? new Touch(values) : values;
+      };
+      const touches = points.map(touch);
+      const init = {bubbles: true, cancelable: true, touches, targetTouches: touches, changedTouches: changed.map(touch)};
+      let event;
+      if (typeof TouchEvent === 'function') event = new TouchEvent(type.toLowerCase(), init);
+      else {
+        event = new Event(type.toLowerCase(), {bubbles: true, cancelable: true});
+        for (const key of ['touches', 'targetTouches', 'changedTouches']) Object.defineProperty(event, key, {value: init[key]});
+      }
+      canvas.dispatchEvent(event);
+    }, {type, points, changed});
+  };
+
   try {
-    await boot();
+    await boot(upgrade);
     const rows = await menuRows();
     assert.equal(await page.evaluate(readSlot), null);
     await page.touchscreen.tap(422, rows[0]);
-    const before = await waitForSlot(page, () => true);
+    let before = await waitForSlot(page, () => true);
     console.log('Dino-Insel: campaign start saved', before);
     await waitForThumb(318, 'dino-handy-spiel');
-    const finger = (id,x,y) => ({id,x,y,radiusX:5,radiusY:5,force:.8});
-    const dispatch = (type, points) => session.send('Input.dispatchTouchEvent', {type,touchPoints:points});
+    if (upgrade) {
+      // Create a real V53 checkpoint with the retained old PCK, then update the
+      // game at the SAME origin. Never copy or overwrite any user's saves.
+      // Use a non-default heading so an ignored Load cannot pass as a fresh game.
+      await dispatch('touchStart', [finger(3,520,150)]);
+      await frames(2);
+      await dispatch('touchMove', [finger(3,550,150)]);
+      await frames(2);
+      await dispatch('touchEnd', []);
+      await frames(2);
+      await page.touchscreen.tap(808, 35);
+      await menuRows();
+      await waitForSlot(page, slot => Math.abs(slot.yaw - before.yaw) > .02);
+      const savedBytes = await page.evaluate(readSlot);
+      const legacyCheckpoint = checkpoint(savedBytes);
+      await page.close();
+      await boot();
+      const upgradeRows = await menuRows();
+      assert.ok(upgradeRows.length >= 3, 'old V53 save offers Load after the patch');
+      assert.deepEqual(await page.evaluate(readSlot), savedBytes, 'booting the patch does not rewrite existing save bytes');
+      await page.touchscreen.tap(422, upgradeRows[1]);
+      await waitForThumb(318, 'dino-v53-upgrade-loaded');
+      before = await waitForSlot(page, () => true);
+      assert.deepEqual(before, legacyCheckpoint, 'old V53 checkpoint loads unchanged');
+      assert.deepEqual(await page.evaluate(readSlot), savedBytes, 'loading preserves the old V53 save bytes');
+      result.legacySaveBytesPreserved = savedBytes.length;
+      console.log('Dino-Insel: old V53 save loaded by patched PCK without changing its bytes', before);
+    }
+    await dispatch('touchStart', [finger(0,72,318)]);
+    await frames(1);
     await dispatch('touchStart', [finger(0,72,318), finger(1,495,152)]);
     await frames(2);
+    // Moving one finger while the other stays still changes the order and
+    // length of DOM changedTouches; the game's camera must keep the same owner.
     for (let i=1; i<=4; i++) {
+      await dispatch('touchMove', [finger(0,72,318-i*13), finger(1,495+(i-1)*22,152+(i-1)*2)]);
+      await frames(1);
       await dispatch('touchMove', [finger(0,72,318-i*13), finger(1,495+i*22,152+i*2)]);
-      await frames(2);
+      await frames(1);
     }
     await waitForThumb(285, 'dino-handy-laufen');
     await dispatch('touchEnd', []);
@@ -197,6 +300,8 @@ async function run(browser, origin) {
     await menuRows();
     const moved = await waitForSlot(page, slot => Math.hypot(slot.x-before.x, slot.z-before.z) > .12 && Math.abs(slot.yaw-before.yaw) > .02);
     console.log('Dino-Insel: multi-touch motion saved', moved);
+    console.log('Dino-Insel: native touch changes', await page.evaluate(() => JSON.stringify(window.dinoTestTouches)));
+    verifySwipe(before.yaw, moved.yaw, 88);
     await page.close();
     await boot();
     const loadRows = await menuRows();
@@ -205,28 +310,60 @@ async function run(browser, origin) {
     assert.deepEqual(reopened, moved, 'saved position and look persist across tabs');
     await page.touchscreen.tap(422, loadRows[1]);
     await waitForThumb(318, 'dino-handy-geladen');
-    await dispatch('touchStart',[finger(0,520,150)]);
+    // The look finger keeps ownership when the joystick finger lifts first.
+    await dispatch('touchStart',[finger(7,72,318)]);
+    await frames(1);
+    await dispatch('touchStart',[finger(7,72,318),finger(9,520,150)]);
+    await frames(1);
+    await dispatch('touchEnd',[finger(9,520,150)]);
     await frames(2);
-    await dispatch('touchMove',[finger(0,602,150)]);
+    await dispatch('touchMove',[finger(9,602,150)]);
+    await frames(2);
+    await dispatch('touchEnd',[]);
+    await frames(2);
+    // A canceled look gesture must release ownership. The +30/-20 gestures
+    // add 10 pixels, so ignoring both cannot accidentally satisfy the assertion.
+    await dispatch('touchStart',[finger(12,540,150)]);
+    await frames(1);
+    await dispatch('touchMove',[finger(12,570,150)]);
+    await frames(2);
+    await dispatch('touchCancel',[]);
+    await frames(2);
+    await dispatch('touchStart',[finger(19,600,150)]);
+    await frames(1);
+    await dispatch('touchMove',[finger(19,580,150)]);
     await frames(2);
     await dispatch('touchEnd',[]);
     await frames(2);
     await page.touchscreen.tap(808, 35);
     await menuRows();
     const after = await waitForSlot(page, slot => Math.abs(slot.yaw-moved.yaw) > .02);
+    verifySwipe(moved.yaw, after.yaw, 92);
     assert.ok(Math.hypot(after.x-moved.x, after.z-moved.z) < .1, 'restored character looks around from the saved location');
+    assert.deepEqual(errors, [], 'game runs without page errors or crashes');
+    result.status = 'passed';
+    result.savedCheckpoints = {before, moved, after};
     console.log('Dino-Insel: mobile Godot menu rendered, campaign started by touch, simultaneous walk/look and persisted checkpoint verified.');
   } catch (error) {
-    if (page && !page.isClosed()) console.error('Dino-Insel input diagnostics', await page.evaluate(() => ({focused:document.hasFocus(), active:document.activeElement?.id, visibility:document.visibilityState, touches:window.dinoTestTouches})).catch(() => null));
-    if (artifacts && session && page && !page.isClosed()) await screenshot('dino-handy-fehler').catch(() => {});
+    result.status = 'failed';
+    result.error = String(error);
+    if (page && !page.isClosed()) console.error('Dino-Insel input diagnostics', await page.evaluate(() => JSON.stringify({focused:document.hasFocus(), active:document.activeElement?.id, visibility:document.visibilityState, touches:window.dinoTestTouches, mouse:window.dinoTestMouse})).catch(() => null));
+    if (artifacts && page && !page.isClosed()) await screenshot('dino-handy-fehler').catch(() => {});
     throw error;
-  } finally { await context.close(); }
+  } finally {
+    if (artifacts) await fs.writeFile(path.join(artifacts, 'touch-results.json'), JSON.stringify(result, null, 2));
+    await context.close();
+  }
 }
 
 module.exports = run;
 if (require.main === module) (async () => {
-  const { chromium } = require('playwright-core');
-  const browser = await chromium.launch({executablePath: process.env.CHROME, args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  const playwright = require('playwright-core');
+  const kind = process.env.DINO_BROWSER || 'chromium';
+  assert.ok(['chromium', 'webkit'].includes(kind), 'DINO_BROWSER must be chromium or webkit');
+  if (process.env.DINO_REQUIRE_PREVIEW === '1') assert.ok(process.env.PREVIEW_URL, 'PREVIEW_URL is required');
+  const browser = await playwright[kind].launch(kind === 'chromium'
+    ? {executablePath: process.env.CHROME || undefined, args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']} : {});
   try { await run(browser, process.env.PREVIEW_URL || 'https://thetwokings.de'); }
   finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
