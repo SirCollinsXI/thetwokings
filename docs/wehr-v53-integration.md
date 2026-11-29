@@ -2,11 +2,13 @@
 
 Dieser Branch ist ein isolierter Prüfstand. Er basiert auf `97c7cf1b8a9ddcffeba68d740efe6746affb7479` (bereits integrierter PR #41) und übernimmt das V53-Spielpaket von PR #40 (`78e5c2eada1b36351d0b4e92b90b046f9c850dae`). Er wird nicht gemergt oder produktiv veröffentlicht.
 
+**Gerätebefund 29.11.2026:** Die erste kombinierte Vorschau stürzte auf einem realen iPhone nach hängendem Ton und kurzem Loslaufen ab. Ein anschließend reproduzierter Fehler im Sample-Audiotreiber ist jetzt gezielt korrigiert. V53 ist weiterhin nicht als auf dem iPhone stabil freigegeben. Ursache, begrenzter Fix und Prüfungen: [iPhone-/Audio-Audit](wehr-v53-iphone-audio-audit.md).
+
 ## Bewahrte Änderungen
 
 - `das-wehr/index.html` lädt das Touchkamera-Manifest und weiterhin `launcher.js?v=ios-start-v1` aus PR #41.
 - Der Produktlauncher bleibt gegenüber PR #41 bytegleich: Apple-Touchgeräte initialisieren den Motor vor dem PCK-Download; Canvasdichte höchstens 1, Zielbudget 800.000 Pixel.
-- Die Engine erhält unter einem neuen Inhaltsnamen genau einen zusätzlichen Filter: Touch-Pointerbewegungen gelangen nicht mehr gleichzeitig in den Mauspfad. Der separate Touchpfad, Maus, Stift und Druckwerte bleiben erhalten. Die ursprüngliche Engine bleibt vollständig verfügbar.
+- Die Engine erhält unter einem neuen Inhaltsnamen den Touch-Pointerfilter sowie eine Zustandsprüfung für Sample-Pause/Fortsetzung und die Bereinigung ersetzter Audio-Ende-Listener. Alle anderen Enginebytes bleiben gleich. Der separate Touchpfad, Maus, Stift und Druckwerte bleiben erhalten. Originalengine und vorherige Touchengine bleiben vollständig verfügbar.
 - Alle bisherigen Manifest-/Downloadteile, Engine-Dateien, Audio-Worklets, Credits und Lizenzen bleiben verfügbar.
 - 150 Sprachaufnahmen (50 DE, 50 EN, 50 zh_CN), ihre Dialogzuordnungen und die Speicheridentität werden gegen die erhaltenen Originalpakete verifiziert. Details und Einzelhashes: [Integritätsbericht](wehr-v53-asset-integrity.json).
 - Die unabhängige V54-Entwicklung (`codex/wehr-v54-handy-web`, zu Beginn `a8bd23e96b503b79a5c469bb5743e8e83a71fdee`) wird weder übernommen noch geändert.
@@ -32,6 +34,7 @@ Statische Integritätsprüfung ohne zusätzliche Pakete:
 ```sh
 python3 scripts/check-wehr-v53-assets.py --json /tmp/v53-assets.json
 node scripts/test-wehr-v53-input-bridge.cjs
+node scripts/test-wehr-v53-audio.cjs
 node --check scripts/test-wehr-mobile.cjs
 node --check scripts/test-wehr-v53-startup.cjs
 ```

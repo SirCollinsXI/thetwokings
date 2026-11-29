@@ -24,7 +24,7 @@ PINNED_SCRIPTS = {
     "mobile_hud.gdc": "f86dadb4254c6997d2a7fba79ddfa361cbcbf9ee820eec01326508e67ea29c36",
     "walker.gdc": "8211b6bee792f570eb39d1507e0de938d0d80b31350aa1ef954d489c3ba5141a",
 }
-PINNED_ENGINE = "e8b1deb39ab4d6c2b9442f00c09a7286885764854a83ccaf397562a1b9568dba"
+PINNED_ENGINE = "1b0e53e05581b69f9c553b2e8a705d9acd0ba21ccab1109551381fbfb094d231"
 # This function only reads the in-memory filesystem. It deliberately does not
 # call sync(), write, rename, delete, or change the save/persistence lifecycle.
 FS_TRACE = r'''globalThis.dinoFsSnapshot = function () {

@@ -4,7 +4,9 @@
 Run from any directory with Python 3 (standard library only). The default reads
 the active manifest from das-wehr/index.html. --manifest can inspect a candidate
 before the launch page is changed; --json writes the complete integrity report.
-The reference files below are pinned to main commit 97c7cf1b8a9ddcffeba68d740efe6746affb7479.
+The original reference files below are pinned to main commit
+97c7cf1b8a9ddcffeba68d740efe6746affb7479; the previous V53 touch engine is
+also retained and pinned.
 This checks compatibility and archive integrity; it cannot back up a player's
 browser storage or establish a real iPhone's peak memory usage.
 """
@@ -23,14 +25,26 @@ import sys
 BASELINE = "97c7cf1b8a9ddcffeba68d740efe6746affb7479"
 ORIGINAL_MANIFEST = "assets-fb5f9cf435f0f415.js"
 ORIGINAL_ENGINE = "engine-ebd65656d2b42250.js"
+TOUCH_ENGINE = "engine-e8b1deb39ab4d6c2.js"
 MOVE_CALLBACK_START = b"function move_cb(evt){"
 TOUCH_POINTER_GUARD = b'if(evt.pointerType==="touch")return;'
+AUDIO_PAUSE_ORIGINAL = b"pause(enable=true){if(enable){this._pause();return}this._unpause()}"
+AUDIO_PAUSE_GUARDED = (
+    b"pause(enable=true){enable=!!enable;if(enable===this.isPaused)return;"
+    b"if(enable){this._pause();return}this._unpause()}"
+)
+AUDIO_RESTART_ORIGINAL = b"_restart(){if(this._source!=null){this._source.disconnect()}"
+AUDIO_RESTART_CLEANED = (
+    b'_restart(){if(this._source!=null){this._source.removeEventListener("ended",this._onended);'
+    b"this._source.disconnect()}"
+)
 PRESERVED_FILES = {
     "OFL-NotoSansSC.txt": "00d48b1b0944f80fa7e4dbafd83249fd413eeba732962b10e7c3d03e74d3ea72",
     ORIGINAL_MANIFEST: "fb5f9cf435f0f4158ddeb38af3dbcf8a8c7bfddd2203d9fa0ab5ff282edf48ad",
     "credits.html": "a2d1ff3d466bfe53729761bafabe110e2c844e9b8731a24ca5cc20fd0d200972",
     "engine-0-fb5b94f7619eb49f.bin": "fb5b94f7619eb49f12ec01bec0b6f6e5bce105c14ad212836afbe92f970b2f2b",
     ORIGINAL_ENGINE: "ebd65656d2b42250ecbbb9b2ab03010076cfa1f71ce2385a0f52b13eb713bcce",
+    TOUCH_ENGINE: "e8b1deb39ab4d6c2b9442f00c09a7286885764854a83ccaf397562a1b9568dba",
     "game-0a-f1d13d29432f3248.bin": "f1d13d29432f32485dca1c5069b1de0a3500dba8446842f5f6982a7bf08874a5",
     "game-0b-d16b141d00da79cd.bin": "d16b141d00da79cd8a9eafbaa64d5132b5a7b0733b366eac91d5e6ce384a1d95",
     "game-1a-26afdf28d7fc8934.bin": "26afdf28d7fc89344cc876e600eca18bb63a3e0d09ae2ed3855f28b538720626",
@@ -147,8 +161,17 @@ def verify(directory, active_name):
             "The original engine must contain exactly one mouse move callback")
     expected_engine = original_engine.replace(
         MOVE_CALLBACK_START, MOVE_CALLBACK_START + TOUCH_POINTER_GUARD, 1)
+    touch_engine = hash_named_file(directory, TOUCH_ENGINE)
+    require(touch_engine == expected_engine,
+            "The previous touch engine must retain exactly its reviewed touch-pointer guard")
+    require(expected_engine.count(AUDIO_PAUSE_ORIGINAL) == 1,
+            "The touch engine must contain exactly one sample pause method")
+    expected_engine = expected_engine.replace(AUDIO_PAUSE_ORIGINAL, AUDIO_PAUSE_GUARDED, 1)
+    require(expected_engine.count(AUDIO_RESTART_ORIGINAL) == 1,
+            "The engine must contain exactly one sample restart source replacement")
+    expected_engine = expected_engine.replace(AUDIO_RESTART_ORIGINAL, AUDIO_RESTART_CLEANED, 1)
     require(active_engine == expected_engine,
-            "Active engine must differ only by the reviewed touch-pointer guard")
+            "Active engine must contain only the reviewed touch guard, sample pause guard and ended-listener cleanup")
     require([source for source in sources if source.startswith("launcher.js")] == ["launcher.js?v=ios-start-v1"],
             "The launch page must retain the PR #41 launcher reference")
     original = read_manifest(directory, ORIGINAL_MANIFEST)
@@ -203,11 +226,20 @@ def verify(directory, active_name):
         "engine_bridge": {
             "original_file": ORIGINAL_ENGINE,
             "original_sha256": sha256(original_engine),
+            "previous_touch_file": TOUCH_ENGINE,
+            "previous_touch_sha256": sha256(touch_engine),
             "active_file": active_engine_name,
             "active_sha256": sha256(active_engine),
-            "exact_single_guard_change": True,
-            "guard": TOUCH_POINTER_GUARD.decode("ascii"),
-            "change": "Ignore touch pointers in the mouse move callback; all other engine bytes unchanged.",
+            "exact_reviewed_transformations": True,
+            "changes": [
+                "Ignore touch pointers in the mouse move callback.",
+                "Apply sample pause/resume only when the boolean pause state changes.",
+                "Remove the old sample source's ended listener before replacing that source.",
+            ],
+            "touch_pointer_guard": TOUCH_POINTER_GUARD.decode("ascii"),
+            "sample_pause_method": AUDIO_PAUSE_GUARDED.decode("ascii"),
+            "sample_restart_prefix": AUDIO_RESTART_CLEANED.decode("ascii"),
+            "all_other_engine_bytes_unchanged": True,
         },
         "launcher": {
             "file": "launcher.js",
@@ -244,8 +276,9 @@ def main():
     if args.json:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print("PASS: preserved all %d original download/support files" % len(PRESERVED_FILES))
-    print("PASS: active engine contains exactly the reviewed touch-pointer guard; old engine retained")
+    print("PASS: preserved all %d protected download/support files" % len(PRESERVED_FILES))
+    print("PASS: active engine contains exactly the touch guard, sample pause guard and ended-listener cleanup")
+    print("PASS: retained both the original and previous touch engine unchanged")
     print("PASS: preserved the PR #41 launcher bytes and launch reference")
     print("PASS: verified both 653-entry PCK archives and every part/hash/MD5")
     print("PASS: preserved 150 voice recordings and mappings (50 DE / 50 EN / 50 zh_CN)")

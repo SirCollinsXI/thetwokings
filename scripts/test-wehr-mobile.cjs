@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
+const {installAudioMonitor, snapshotAudio, verifyAudioWindow} = require('./wehr-v53-audio-monitor.cjs');
 
 async function bounded(promise, milliseconds, label) {
   let timer;
@@ -297,6 +298,7 @@ async function run(browser, origin) {
   };
 
   try {
+    await installAudioMonitor(context, result);
     await boot(upgrade);
     const rows = await menuRows();
     assert.equal(await page.evaluate(readSlot), null);
@@ -334,6 +336,10 @@ async function run(browser, origin) {
       result.legacySaveBytesPreserved = savedBytes.length;
       console.log('Dino-Insel: old V53 save loaded by patched PCK without changing its bytes', before);
     }
+    const audioBefore = await snapshotAudio(page, 'campaign before live-audio window');
+    // Keep the actual scene and sound running before the movement sequence.
+    // Muting or testing only the launcher would miss repeated sample restarts.
+    await delay(10000);
     await dispatch('touchStart', [finger(0,72,318)]);
     await frames(1);
     await dispatch('touchStart', [finger(0,72,318), finger(1,495,152)]);
@@ -349,6 +355,10 @@ async function run(browser, origin) {
     await waitForThumb(285, 'dino-handy-laufen');
     await dispatch('touchEnd', []);
     await frames(2);
+    const audioAfter = await snapshotAudio(page, 'campaign after simultaneous walk and look');
+    result.audioWindow = verifyAudioWindow(audioBefore, audioAfter);
+    result.audioWindowEndpoints = {before: audioBefore, after: audioAfter};
+    console.log('Dino-Insel: live audio window', JSON.stringify(result.audioWindow));
     await page.touchscreen.tap(808,35);
     await menuRows();
     const moved = await waitForSlot(page, slot => Math.hypot(slot.x-before.x, slot.z-before.z) > .12 && Math.abs(slot.yaw-before.yaw) > .02);

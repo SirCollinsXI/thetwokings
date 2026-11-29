@@ -8,6 +8,8 @@ on:
       - 'scripts/test-wehr-v53-startup.cjs'
       - 'scripts/test-wehr-mobile.cjs'
       - 'scripts/test-wehr-v53-input-bridge.cjs'
+      - 'scripts/test-wehr-v53-audio.cjs'
+      - 'scripts/wehr-v53-audio-monitor.cjs'
       - '.github/workflows/wehr-v53-regression.yml'
 
 permissions:
@@ -66,6 +68,7 @@ jobs:
           echo "HOMEPAGE_SCREENSHOTS=$test_artifacts" >> "$GITHUB_ENV"
           python3 scripts/check-wehr-v53-assets.py --json "$test_artifacts/asset-integrity.json"
           node scripts/test-wehr-v53-input-bridge.cjs
+          node scripts/test-wehr-v53-audio.cjs
       - name: Resolve the immutable Cloudflare preview for this exact head
         env:
           GH_TOKEN: ${{ github.token }}
@@ -118,10 +121,10 @@ jobs:
           fi
       - name: Verify Apple startup order and canvas resource budget
         run: node scripts/test-wehr-v53-startup.cjs
-      - name: Verify camera ownership and upgrade an existing V53 save
+      - name: Verify camera, live audio and upgrade an existing V53 save
         id: camera
         # The full legacy-upgrade path boots three software-rendered scenes.
-        # The successful two-boot Chrome path already took 9m45s in CI.
+        # Keep a bounded budget while the live-audio regression is measured.
         timeout-minutes: 15
         run: node scripts/test-wehr-mobile.cjs
       - name: Capture engine input diagnostics after a camera failure

@@ -12,7 +12,6 @@ const engine = html.match(/src="(engine-[0-9a-f]{16}\.js)"/);
 assert.ok(engine, 'Active engine reference must be present');
 const patched = fs.readFileSync(path.join(directory, engine[1]), 'utf8');
 const guard = 'if(evt.pointerType==="touch")return;';
-assert.equal(patched.replace(guard, ''), original, 'The guard must be the only engine change');
 
 function section(source, start, end) {
   const at = source.indexOf(start);
@@ -21,6 +20,14 @@ function section(source, start, end) {
   assert.ok(finish > at, 'Function end: ' + end);
   return source.slice(at, finish);
 }
+
+// The separate integrity check accounts for the reviewed audio corrections.
+// This assertion keeps the complete mouse-move callback pinned to its original
+// implementation plus the touch guard.
+const moveStart = 'function _godot_js_input_mouse_move_cb(callback){';
+const moveEnd = 'function _godot_js_input_mouse_wheel_cb';
+assert.equal(section(patched, moveStart, moveEnd).replace(guard, ''),
+  section(original, moveStart, moveEnd), 'Touch guard is the only mouse callback change');
 
 function bind(source) {
   const callbacks = [], listeners = new Map(), heap = new Map();
@@ -53,7 +60,7 @@ function event(values) {
     shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, pressure: 0, ...values};
 }
 
-const report = {singleChange: true, cases: []};
+const report = {mouseCallbackOnlyTouchGuard: true, cases: []};
 for (const [label, source, expectedMouseCalls] of [['original', original, 1], ['patched', patched, 0]]) {
   const runtime = bind(source);
   const touchPointer = event({pointerType: 'touch', clientX: 70, clientY: 50, movementX: 22, movementY: 2, pressure: .8});

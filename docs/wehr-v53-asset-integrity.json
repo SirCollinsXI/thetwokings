@@ -8,6 +8,7 @@
     "credits.html": "a2d1ff3d466bfe53729761bafabe110e2c844e9b8731a24ca5cc20fd0d200972",
     "engine-0-fb5b94f7619eb49f.bin": "fb5b94f7619eb49f12ec01bec0b6f6e5bce105c14ad212836afbe92f970b2f2b",
     "engine-ebd65656d2b42250.js": "ebd65656d2b42250ecbbb9b2ab03010076cfa1f71ce2385a0f52b13eb713bcce",
+    "engine-e8b1deb39ab4d6c2.js": "e8b1deb39ab4d6c2b9442f00c09a7286885764854a83ccaf397562a1b9568dba",
     "game-0a-f1d13d29432f3248.bin": "f1d13d29432f32485dca1c5069b1de0a3500dba8446842f5f6982a7bf08874a5",
     "game-0b-d16b141d00da79cd.bin": "d16b141d00da79cd8a9eafbaa64d5132b5a7b0733b366eac91d5e6ce384a1d95",
     "game-1a-26afdf28d7fc8934.bin": "26afdf28d7fc89344cc876e600eca18bb63a3e0d09ae2ed3855f28b538720626",
@@ -23,11 +24,20 @@
   "engine_bridge": {
     "original_file": "engine-ebd65656d2b42250.js",
     "original_sha256": "ebd65656d2b42250ecbbb9b2ab03010076cfa1f71ce2385a0f52b13eb713bcce",
-    "active_file": "engine-e8b1deb39ab4d6c2.js",
-    "active_sha256": "e8b1deb39ab4d6c2b9442f00c09a7286885764854a83ccaf397562a1b9568dba",
-    "exact_single_guard_change": true,
-    "guard": "if(evt.pointerType===\"touch\")return;",
-    "change": "Ignore touch pointers in the mouse move callback; all other engine bytes unchanged."
+    "previous_touch_file": "engine-e8b1deb39ab4d6c2.js",
+    "previous_touch_sha256": "e8b1deb39ab4d6c2b9442f00c09a7286885764854a83ccaf397562a1b9568dba",
+    "active_file": "engine-1b0e53e05581b69f.js",
+    "active_sha256": "1b0e53e05581b69f9c553b2e8a705d9acd0ba21ccab1109551381fbfb094d231",
+    "exact_reviewed_transformations": true,
+    "changes": [
+      "Ignore touch pointers in the mouse move callback.",
+      "Apply sample pause/resume only when the boolean pause state changes.",
+      "Remove the old sample source's ended listener before replacing that source."
+    ],
+    "touch_pointer_guard": "if(evt.pointerType===\"touch\")return;",
+    "sample_pause_method": "pause(enable=true){enable=!!enable;if(enable===this.isPaused)return;if(enable){this._pause();return}this._unpause()}",
+    "sample_restart_prefix": "_restart(){if(this._source!=null){this._source.removeEventListener(\"ended\",this._onended);this._source.disconnect()}",
+    "all_other_engine_bytes_unchanged": true
   },
   "launcher": {
     "file": "launcher.js",
