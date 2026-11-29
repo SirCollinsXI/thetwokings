@@ -231,16 +231,14 @@ async function run(browser, origin) {
       const touch = p => {
         const values = {identifier: p.id, target: canvas, clientX: p.x, clientY: p.y,
           pageX: p.x, pageY: p.y, screenX: p.x, screenY: p.y, radiusX: 5, radiusY: 5, force: .8};
-        return typeof Touch === 'function' ? new Touch(values) : values;
+        // Desktop WebKit exposes Touch as a function but rejects construction.
+        // This explicitly synthetic path only needs the fields Godot reads.
+        return values;
       };
       const touches = points.map(touch);
       const init = {bubbles: true, cancelable: true, touches, targetTouches: touches, changedTouches: changed.map(touch)};
-      let event;
-      if (typeof TouchEvent === 'function') event = new TouchEvent(type.toLowerCase(), init);
-      else {
-        event = new Event(type.toLowerCase(), {bubbles: true, cancelable: true});
-        for (const key of ['touches', 'targetTouches', 'changedTouches']) Object.defineProperty(event, key, {value: init[key]});
-      }
+      const event = new Event(type.toLowerCase(), {bubbles: true, cancelable: true});
+      for (const key of ['touches', 'targetTouches', 'changedTouches']) Object.defineProperty(event, key, {value: init[key]});
       canvas.dispatchEvent(event);
     }, {type, points, changed});
   };
