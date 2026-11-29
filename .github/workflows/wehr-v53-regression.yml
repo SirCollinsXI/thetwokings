@@ -7,6 +7,7 @@ on:
       - 'scripts/check-wehr-v53-assets.py'
       - 'scripts/test-wehr-v53-startup.cjs'
       - 'scripts/test-wehr-mobile.cjs'
+      - 'scripts/test-wehr-v53-input-bridge.cjs'
       - '.github/workflows/wehr-v53-regression.yml'
 
 permissions:
@@ -41,7 +42,7 @@ jobs:
             label: webkit
             runtime: pinned
             upgrade: '1'
-            os: macos-latest
+            os: macos-15
     env:
       DINO_BROWSER: ${{ matrix.browser }}
       DINO_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -64,6 +65,7 @@ jobs:
           mkdir -p "$test_artifacts"
           echo "HOMEPAGE_SCREENSHOTS=$test_artifacts" >> "$GITHUB_ENV"
           python3 scripts/check-wehr-v53-assets.py --json "$test_artifacts/asset-integrity.json"
+          node scripts/test-wehr-v53-input-bridge.cjs
       - name: Resolve the immutable Cloudflare preview for this exact head
         env:
           GH_TOKEN: ${{ github.token }}

@@ -22,12 +22,15 @@ import sys
 
 BASELINE = "97c7cf1b8a9ddcffeba68d740efe6746affb7479"
 ORIGINAL_MANIFEST = "assets-fb5f9cf435f0f415.js"
+ORIGINAL_ENGINE = "engine-ebd65656d2b42250.js"
+MOVE_CALLBACK_START = b"function move_cb(evt){"
+TOUCH_POINTER_GUARD = b'if(evt.pointerType==="touch")return;'
 PRESERVED_FILES = {
     "OFL-NotoSansSC.txt": "00d48b1b0944f80fa7e4dbafd83249fd413eeba732962b10e7c3d03e74d3ea72",
     ORIGINAL_MANIFEST: "fb5f9cf435f0f4158ddeb38af3dbcf8a8c7bfddd2203d9fa0ab5ff282edf48ad",
     "credits.html": "a2d1ff3d466bfe53729761bafabe110e2c844e9b8731a24ca5cc20fd0d200972",
     "engine-0-fb5b94f7619eb49f.bin": "fb5b94f7619eb49f12ec01bec0b6f6e5bce105c14ad212836afbe92f970b2f2b",
-    "engine-ebd65656d2b42250.js": "ebd65656d2b42250ecbbb9b2ab03010076cfa1f71ce2385a0f52b13eb713bcce",
+    ORIGINAL_ENGINE: "ebd65656d2b42250ecbbb9b2ab03010076cfa1f71ce2385a0f52b13eb713bcce",
     "game-0a-f1d13d29432f3248.bin": "f1d13d29432f32485dca1c5069b1de0a3500dba8446842f5f6982a7bf08874a5",
     "game-0b-d16b141d00da79cd.bin": "d16b141d00da79cd8a9eafbaa64d5132b5a7b0733b366eac91d5e6ce384a1d95",
     "game-1a-26afdf28d7fc8934.bin": "26afdf28d7fc89344cc876e600eca18bb63a3e0d09ae2ed3855f28b538720626",
@@ -36,6 +39,7 @@ PRESERVED_FILES = {
     "godot-notices.txt": "ae097028dceaf1024e4a8acd1f75b459400b9695b6e173dcc6b6e5af002c8048",
     "index.audio.position.worklet.js": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
     "index.audio.worklet.js": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
+    "launcher.js": "cb741f2645292aa3632bf845184164535130e3c02cdc378500fdeba9f55b0070",
     "style.css": "b2abbe9a4df747bb9c883c50f168598f2f3e26403670c6a0739cdb8963974bd9",
     "trike.png": "231a54d0a8ef51926b7b1eaa493c0899d31e1c9516260d2b2414cf8ac074aa81",
 }
@@ -132,6 +136,21 @@ def verify(directory, active_name):
     for name, expected in PRESERVED_FILES.items():
         require(sha256((directory / name).read_bytes()) == expected,
                 "Original download/support file changed or removed: " + name)
+    launch_page = (directory / "index.html").read_text(encoding="utf-8")
+    sources = re.findall(r'<script\s+src="([^\"]+)"', launch_page)
+    engine_sources = [source for source in sources if source.startswith("engine-")]
+    require(len(engine_sources) == 1, "Expected exactly one active engine script")
+    active_engine_name = engine_sources[0]
+    original_engine = hash_named_file(directory, ORIGINAL_ENGINE)
+    active_engine = hash_named_file(directory, active_engine_name)
+    require(original_engine.count(MOVE_CALLBACK_START) == 1,
+            "The original engine must contain exactly one mouse move callback")
+    expected_engine = original_engine.replace(
+        MOVE_CALLBACK_START, MOVE_CALLBACK_START + TOUCH_POINTER_GUARD, 1)
+    require(active_engine == expected_engine,
+            "Active engine must differ only by the reviewed touch-pointer guard")
+    require([source for source in sources if source.startswith("launcher.js")] == ["launcher.js?v=ios-start-v1"],
+            "The launch page must retain the PR #41 launcher reference")
     original = read_manifest(directory, ORIGINAL_MANIFEST)
     active = read_manifest(directory, active_name)
     require(active_name != ORIGINAL_MANIFEST, "The launch page still uses the pre-touch V53 package")
@@ -181,6 +200,21 @@ def verify(directory, active_name):
         "baseline_commit": BASELINE,
         "active_manifest": active_name,
         "preserved_files_sha256": PRESERVED_FILES,
+        "engine_bridge": {
+            "original_file": ORIGINAL_ENGINE,
+            "original_sha256": sha256(original_engine),
+            "active_file": active_engine_name,
+            "active_sha256": sha256(active_engine),
+            "exact_single_guard_change": True,
+            "guard": TOUCH_POINTER_GUARD.decode("ascii"),
+            "change": "Ignore touch pointers in the mouse move callback; all other engine bytes unchanged.",
+        },
+        "launcher": {
+            "file": "launcher.js",
+            "reference": "launcher.js?v=ios-start-v1",
+            "sha256": PRESERVED_FILES["launcher.js"],
+            "identical_to_baseline": True,
+        },
         "pck": {"before_bytes": len(before_bytes), "after_bytes": len(after_bytes),
                 "before_sha256": sha256(before_bytes), "after_sha256": sha256(after_bytes),
                 "entry_count": len(after), "all_internal_md5_valid": True, "changed_paths": changed},
@@ -211,6 +245,8 @@ def main():
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print("PASS: preserved all %d original download/support files" % len(PRESERVED_FILES))
+    print("PASS: active engine contains exactly the reviewed touch-pointer guard; old engine retained")
+    print("PASS: preserved the PR #41 launcher bytes and launch reference")
     print("PASS: verified both 653-entry PCK archives and every part/hash/MD5")
     print("PASS: preserved 150 voice recordings and mappings (50 DE / 50 EN / 50 zh_CN)")
     print("PASS: preserved project identity, checkpoint/load code and voice-pack configuration")

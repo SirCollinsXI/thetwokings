@@ -16,8 +16,24 @@
     "godot-notices.txt": "ae097028dceaf1024e4a8acd1f75b459400b9695b6e173dcc6b6e5af002c8048",
     "index.audio.position.worklet.js": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
     "index.audio.worklet.js": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
+    "launcher.js": "cb741f2645292aa3632bf845184164535130e3c02cdc378500fdeba9f55b0070",
     "style.css": "b2abbe9a4df747bb9c883c50f168598f2f3e26403670c6a0739cdb8963974bd9",
     "trike.png": "231a54d0a8ef51926b7b1eaa493c0899d31e1c9516260d2b2414cf8ac074aa81"
+  },
+  "engine_bridge": {
+    "original_file": "engine-ebd65656d2b42250.js",
+    "original_sha256": "ebd65656d2b42250ecbbb9b2ab03010076cfa1f71ce2385a0f52b13eb713bcce",
+    "active_file": "engine-e8b1deb39ab4d6c2.js",
+    "active_sha256": "e8b1deb39ab4d6c2b9442f00c09a7286885764854a83ccaf397562a1b9568dba",
+    "exact_single_guard_change": true,
+    "guard": "if(evt.pointerType===\"touch\")return;",
+    "change": "Ignore touch pointers in the mouse move callback; all other engine bytes unchanged."
+  },
+  "launcher": {
+    "file": "launcher.js",
+    "reference": "launcher.js?v=ios-start-v1",
+    "sha256": "cb741f2645292aa3632bf845184164535130e3c02cdc378500fdeba9f55b0070",
+    "identical_to_baseline": true
   },
   "pck": {
     "before_bytes": 28513016,

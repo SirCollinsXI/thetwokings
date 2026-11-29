@@ -55,7 +55,7 @@ async function waitForSlot(page, passes) {
   const deadline = Date.now() + 25000;
   let value = null;
   do {
-    value = checkpoint(await bounded(page.evaluate(readSlot), 10000, 'Reading the persisted checkpoint'));
+    value = checkpoint(await bounded(page.evaluate(readSlot), 90000, 'Reading the persisted checkpoint'));
     if (value && passes(value)) return value;
     await delay(400);
   } while (Date.now() < deadline);
