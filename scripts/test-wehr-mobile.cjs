@@ -52,14 +52,24 @@ function checkpoint(data) {
 }
 
 async function waitForSlot(page, passes) {
-  const deadline = Date.now() + 25000;
+  // Save creation and IDBFS synchronization are separate engine iterations.
+  // Software-rendered frames can take tens of seconds; a single slow read
+  // must not consume an outer window shorter than its own allowed duration.
+  const started = Date.now();
+  const deadline = started + 120000;
+  let attempts = 0;
   let value = null;
   do {
-    value = checkpoint(await bounded(page.evaluate(readSlot), 90000, 'Reading the persisted checkpoint'));
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    const readStarted = Date.now();
+    attempts++;
+    value = checkpoint(await bounded(page.evaluate(readSlot), Math.min(90000, remaining), 'Reading the persisted checkpoint'));
+    console.log('Dino-Insel: checkpoint observation', {attempts, readMs:Date.now()-readStarted, elapsedMs:Date.now()-started, value});
     if (value && passes(value)) return value;
-    await delay(400);
+    await delay(Math.min(400, Math.max(0, deadline-Date.now())));
   } while (Date.now() < deadline);
-  throw new Error('Touch action did not persist the expected campaign checkpoint: ' + JSON.stringify(value));
+  throw new Error('Touch action did not persist the expected campaign checkpoint after ' + attempts + ' reads in ' + (Date.now()-started) + ' ms: ' + JSON.stringify(value));
 }
 
 async function run(browser, origin) {
@@ -164,7 +174,7 @@ async function run(browser, origin) {
   async function screenshot(name) {
     const bytes = session
       ? Buffer.from((await session.send('Page.captureScreenshot', {format: 'png', fromSurface: true, captureBeyondViewport: false})).data, 'base64')
-      : await page.screenshot({type: 'png', timeout: 30000});
+      : await page.screenshot({type: 'png', timeout: 90000});
     if (artifacts) await fs.writeFile(path.join(artifacts, name + '.png'), bytes);
     return bytes;
   }
@@ -200,7 +210,7 @@ async function run(browser, origin) {
     await bounded(page.evaluate(n => new Promise(resolve => {
       function tick() { if (--n <= 0) resolve(); else requestAnimationFrame(tick); }
       requestAnimationFrame(tick);
-    }), count), 30000, 'Waiting for ' + count + ' animation frames');
+    }), count), 90000, 'Waiting for ' + count + ' animation frames');
   }
 
   function verifySwipe(from, to, cssPixels) {
@@ -414,7 +424,7 @@ async function run(browser, origin) {
           } finally { db.close(); }
         }
         return {ram: window.dinoFsSnapshot?.(), persisted};
-      }), 10000, 'Comparing memory and persisted saves').catch(error => ({error:String(error)}));
+      }), 90000, 'Comparing memory and persisted saves').catch(error => ({error:String(error)}));
       console.error('Dino-Insel filesystem diagnostics', JSON.stringify(result.filesystems));
     }
     if (artifacts && page && !page.isClosed()) await bounded(screenshot('dino-handy-fehler'), 30000, 'Failure screenshot').catch(() => {});
