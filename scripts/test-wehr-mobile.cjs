@@ -5,6 +5,15 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 
+async function bounded(promise, milliseconds, label) {
+  let timer;
+  try {
+    return await Promise.race([promise, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(label + ' exceeded ' + milliseconds + ' ms')), milliseconds);
+    })]);
+  } finally { clearTimeout(timer); }
+}
+
 // The native menu is drawn into WebGL. Read the checkpoint written by the
 // normal campaign start/pause actions for evidence that touch reached the game.
 async function readSlot() {
@@ -173,10 +182,12 @@ async function run(browser, origin) {
     throw Error('Touch stick missing at y=' + y + ': ' + JSON.stringify(colors));
   }
   async function frames(count) {
-    await page.evaluate(n => new Promise(resolve => {
+    // evaluate() has no Playwright timeout. Fail visibly if rendering stops so
+    // the CI job can still write artifacts and run its separate diagnostic.
+    await bounded(page.evaluate(n => new Promise(resolve => {
       function tick() { if (--n <= 0) resolve(); else requestAnimationFrame(tick); }
       requestAnimationFrame(tick);
-    }), count);
+    }), count), 30000, 'Waiting for ' + count + ' animation frames');
   }
 
   function verifySwipe(from, to, cssPixels) {
@@ -364,7 +375,7 @@ async function run(browser, origin) {
   } catch (error) {
     result.status = 'failed';
     result.error = String(error);
-    if (page && !page.isClosed()) console.error('Dino-Insel input diagnostics', await page.evaluate(() => JSON.stringify({focused:document.hasFocus(), active:document.activeElement?.id, visibility:document.visibilityState, touches:window.dinoTestTouches, mouse:window.dinoTestMouse})).catch(() => null));
+    if (page && !page.isClosed()) console.error('Dino-Insel input diagnostics', await bounded(page.evaluate(() => JSON.stringify({focused:document.hasFocus(), active:document.activeElement?.id, visibility:document.visibilityState, touches:window.dinoTestTouches, mouse:window.dinoTestMouse})), 5000, 'Failure diagnostics').catch(() => null));
     if (artifacts && page && !page.isClosed()) await screenshot('dino-handy-fehler').catch(() => {});
     throw error;
   } finally {

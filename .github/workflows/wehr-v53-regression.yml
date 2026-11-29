@@ -102,10 +102,12 @@ jobs:
         run: node scripts/test-wehr-v53-startup.cjs
       - name: Verify camera ownership and upgrade an existing V53 save
         id: camera
+        timeout-minutes: 10
         run: node scripts/test-wehr-mobile.cjs
       - name: Capture engine input diagnostics after a camera failure
         if: failure() && steps.camera.outcome == 'failure'
         continue-on-error: true
+        timeout-minutes: 8
         shell: bash
         run: |
           diagnostic_root="$RUNNER_TEMP/wehr-v53-input-diagnostics"
