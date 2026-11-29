@@ -68,12 +68,14 @@ async function run(browser, origin) {
       : 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Mobile Safari/537.36'
   });
   const artifacts = process.env.HOMEPAGE_SCREENSHOTS;
+  const diagnosticDirectory = process.env.DINO_DIAGNOSTIC_DIR;
+  if (diagnosticDirectory) assert.equal(process.env.DINO_REQUIRE_PREVIEW, '1', 'Diagnostics require isolated preview mode');
   if (artifacts) await fs.mkdir(artifacts, {recursive: true});
   let page;
   let session;
   let previousTouches = [];
   const errors = [];
-  const result = {browser: webkit ? 'webkit' : 'chromium', input: webkit ? 'synthetic DOM TouchEvent through Godot' : 'native Chromium CDP touch', upgrade, swipes: [], status: 'running'};
+  const result = {browser: webkit ? 'webkit' : 'chromium', input: webkit ? 'synthetic DOM TouchEvent through Godot' : 'native Chromium CDP touch', upgrade, swipes: [], diagnostics: [], status: 'running'};
   const gameUrl = new URL('/das-wehr/?lang=de', origin).href;
 
   async function boot(legacy = false) {
@@ -84,12 +86,29 @@ async function run(browser, origin) {
     if (legacy) {
       const body = await fs.readFile(path.join(__dirname, '../das-wehr/assets-fb5f9cf435f0f415.js'), 'utf8');
       await page.route('**/das-wehr/assets-*.js', route => route.fulfill({status: 200, contentType: 'application/javascript', body}));
+    } else if (diagnosticDirectory) {
+      const body = await fs.readFile(path.join(diagnosticDirectory, 'diagnostic-assets.js'), 'utf8');
+      const diagnostic = JSON.parse(await fs.readFile(path.join(diagnosticDirectory, 'diagnostic-routes.json'), 'utf8'));
+      const routes = diagnostic.parts;
+      result.diagnosticSource = diagnostic.source_pck_sha256;
+      await page.route('**/das-wehr/assets-*.js', route => route.fulfill({status: 200, contentType: 'application/javascript', body}));
+      for (const replacement of routes) {
+        assert.equal(path.basename(replacement.original), replacement.original);
+        assert.equal(path.basename(replacement.local), replacement.local);
+        await page.route('**/das-wehr/' + replacement.original, route => route.fulfill({
+          status: 200, contentType: 'application/octet-stream', path: path.join(diagnosticDirectory, replacement.local)
+        }));
+      }
     }
     page.on('pageerror', error => { errors.push(error.message); console.error('Dino-Insel:', error.message); });
     page.on('crash', () => errors.push('browser page crashed'));
     const messages = new Set();
     page.on('console', message => {
-      const line = message.text().slice(0, 350);
+      const line = message.text().slice(0, 1800);
+      if (line.includes('Godot DINO_')) {
+        if (result.diagnostics.length < 150) { result.diagnostics.push(line); console.log(line); }
+        return;
+      }
       if ((['warning','error'].includes(message.type()) || /Godot Engine|OpenGL|WebGL/.test(line)) && !messages.has(line) && messages.size < 30) {
         messages.add(line);
         console.log('Dino-Insel browser:', line);

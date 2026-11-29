@@ -101,7 +101,17 @@ jobs:
       - name: Verify Apple startup order and canvas resource budget
         run: node scripts/test-wehr-v53-startup.cjs
       - name: Verify camera ownership and upgrade an existing V53 save
+        id: camera
         run: node scripts/test-wehr-mobile.cjs
+      - name: Capture engine input diagnostics after a camera failure
+        if: failure() && steps.camera.outcome == 'failure'
+        continue-on-error: true
+        shell: bash
+        run: |
+          diagnostic_root="$RUNNER_TEMP/wehr-v53-input-diagnostics"
+          python3 -m pip install --disable-pip-version-check --target "$RUNNER_TEMP/wehr-v53-python" zstandard==0.23.0
+          PYTHONPATH="$RUNNER_TEMP/wehr-v53-python" python3 scripts/diagnose-wehr-v53-input.py --output "$diagnostic_root"
+          DINO_DIAGNOSTIC_DIR="$diagnostic_root" DINO_UPGRADE_SAVE=0 HOMEPAGE_SCREENSHOTS="$HOMEPAGE_SCREENSHOTS/diagnostic" node scripts/test-wehr-mobile.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
