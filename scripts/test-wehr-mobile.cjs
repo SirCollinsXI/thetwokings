@@ -356,8 +356,8 @@ async function run(browser, origin) {
     await dispatch('touchEnd', []);
     await frames(2);
     const audioAfter = await snapshotAudio(page, 'campaign after simultaneous walk and look');
-    result.audioWindow = verifyAudioWindow(audioBefore, audioAfter);
     result.audioWindowEndpoints = {before: audioBefore, after: audioAfter};
+    result.audioWindow = verifyAudioWindow(audioBefore, audioAfter);
     console.log('Dino-Insel: live audio window', JSON.stringify(result.audioWindow));
     await page.touchscreen.tap(808,35);
     await menuRows();

@@ -21,7 +21,8 @@ async function installAudioMonitor(context, report) {
   };
   await context.exposeBinding(BINDING, (source, snapshot) => {
     if (!source.page || source.frame !== source.page.mainFrame()) return;
-    if (!snapshot || typeof snapshot !== 'object' || Object.keys(snapshot).length > 40 ||
+    if (!snapshot || typeof snapshot !== 'object' || !Number.isFinite(snapshot.documentId) ||
+        Object.keys(snapshot).length > 40 ||
         !Object.values(snapshot).every(value => typeof value === 'number' && Number.isFinite(value))) {
       telemetry.invalid++;
       return;
@@ -35,12 +36,16 @@ async function installAudioMonitor(context, report) {
     }
     telemetry.snapshots.push({
       ...snapshot, receivedAtMs,
-      deliveryGapMs: previous && previous.timeOriginMs === snapshot.timeOriginMs
+      deliveryGapMs: previous && previous.documentId === snapshot.documentId
         ? receivedAtMs - previous.receivedAtMs : 0
     });
   });
   await context.addInitScript(({binding, monitor}) => {
     if (window.top !== window || window[monitor]) return;
+    // Read the epoch anchor once: WebKit's getter can drift by milliseconds
+    // without a navigation. A separate fixed ID still detects a new document.
+    const documentId = Math.random();
+    const timeOriginMs = performance.timeOrigin;
     const metrics = {
       contextsCreated: 0, bufferCreates: 0, pcmBytesRequested: 0,
       largestBufferBytes: 0, sourceCreates: 0, sourceStarts: 0,
@@ -140,7 +145,7 @@ async function installAudioMonitor(context, report) {
     function snapshot() {
       const states = {suspended: 1, running: 2, closed: 3, interrupted: 4};
       return {
-        ...metrics, timeOriginMs: performance.timeOrigin, timeMs: performance.now(),
+        ...metrics, documentId, timeOriginMs, timeMs: performance.now(),
         audioState: states[latestContext?.state] || 0,
         audioTimeSeconds: latestContext?.currentTime || 0,
         lastRafMs, lastTimerMs
@@ -187,7 +192,9 @@ async function snapshotAudio(page, label) {
 }
 
 function verifyAudioWindow(before, after) {
-  assert.equal(after.timeOriginMs, before.timeOriginMs, 'Audio window stays in the same document');
+  assert.ok(Number.isFinite(before.documentId) && Number.isFinite(after.documentId),
+    'Audio snapshots identify their documents');
+  assert.equal(after.documentId, before.documentId, 'Audio window stays in the same document');
   assert.equal(after.contextsCreated, before.contextsCreated, 'Audio window does not replace its AudioContext');
   assert.equal(after.instrumentationErrors, 0, 'Audio instrumentation is available');
   assert.ok(after.contextsCreated > 0 && after.sourceStarts > 0, 'Game phase started an audio buffer source');
