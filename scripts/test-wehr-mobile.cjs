@@ -55,7 +55,7 @@ async function waitForSlot(page, passes) {
   const deadline = Date.now() + 25000;
   let value = null;
   do {
-    value = checkpoint(await page.evaluate(readSlot));
+    value = checkpoint(await bounded(page.evaluate(readSlot), 10000, 'Reading the persisted checkpoint'));
     if (value && passes(value)) return value;
     await delay(400);
   } while (Date.now() < deadline);
@@ -84,8 +84,9 @@ async function run(browser, origin) {
   let session;
   let previousTouches = [];
   const errors = [];
-  const result = {browser: webkit ? 'webkit' : 'chromium', input: webkit ? 'synthetic DOM TouchEvent through Godot' : 'native Chromium CDP touch', upgrade, swipes: [], diagnostics: [], status: 'running'};
+  const result = {browser: webkit ? 'webkit' : 'chromium', browserVersion: browser.version(), input: webkit ? 'synthetic DOM TouchEvent through Godot' : 'native Chromium CDP touch', upgrade, swipes: [], diagnostics: [], status: 'running'};
   const gameUrl = new URL('/das-wehr/?lang=de', origin).href;
+  console.log('Dino-Insel: browser runtime', {version:browser.version(), origin, upgrade});
 
   async function boot(legacy = false) {
     page = await context.newPage();
@@ -99,6 +100,13 @@ async function run(browser, origin) {
       const body = await fs.readFile(path.join(diagnosticDirectory, 'diagnostic-assets.js'), 'utf8');
       const diagnostic = JSON.parse(await fs.readFile(path.join(diagnosticDirectory, 'diagnostic-routes.json'), 'utf8'));
       const routes = diagnostic.parts;
+      if (diagnostic.engine_name) {
+        assert.equal(path.basename(diagnostic.engine_name), diagnostic.engine_name);
+        assert.equal(path.basename(diagnostic.engine_file), diagnostic.engine_file);
+        await page.route('**/das-wehr/' + diagnostic.engine_name, route => route.fulfill({
+          status: 200, contentType: 'application/javascript', path: path.join(diagnosticDirectory, diagnostic.engine_file)
+        }));
+      }
       result.diagnosticSource = diagnostic.source_pck_sha256;
       await page.route('**/das-wehr/assets-*.js', route => route.fulfill({status: 200, contentType: 'application/javascript', body}));
       for (const replacement of routes) {
@@ -143,6 +151,11 @@ async function run(browser, origin) {
       canvas.addEventListener('mousemove', event => {
         window.dinoTestMouse.push([event.movementX,event.movementY,event.sourceCapabilities?.firesTouchEvents]);
         if (window.dinoTestMouse.length > 12) window.dinoTestMouse.shift();
+      }, {capture:true,passive:true});
+      window.dinoTestPointers = [];
+      window.addEventListener('pointermove', event => {
+        window.dinoTestPointers.push([event.pointerType,event.pointerId,event.movementX,event.movementY,event.clientX,event.clientY]);
+        if (window.dinoTestPointers.length > 24) window.dinoTestPointers.shift();
       }, {capture:true,passive:true});
       return {touchPoints: navigator.maxTouchPoints, view: [innerWidth, innerHeight], canvas: [canvas.width, canvas.height], css: [rect.x, rect.y, rect.width, rect.height], focused:document.hasFocus(), active:document.activeElement.id, visibility:document.visibilityState};
     }));
@@ -284,16 +297,18 @@ async function run(browser, origin) {
     if (upgrade) {
       // Create a real V53 checkpoint with the retained old PCK, then update the
       // game at the SAME origin. Never copy or overwrite any user's saves.
-      // Use a non-default heading so an ignored Load cannot pass as a fresh game.
-      await dispatch('touchStart', [finger(3,520,150)]);
+      // Use a non-default position so an ignored Load cannot pass as a fresh
+      // game. The old package's known look-input defect is not a prerequisite
+      // for creating the compatibility fixture.
+      await dispatch('touchStart', [finger(3,72,318)]);
       await frames(2);
-      await dispatch('touchMove', [finger(3,550,150)]);
-      await frames(2);
+      await dispatch('touchMove', [finger(3,72,285)]);
+      await frames(4);
       await dispatch('touchEnd', []);
       await frames(2);
       await page.touchscreen.tap(808, 35);
       await menuRows();
-      await waitForSlot(page, slot => Math.abs(slot.yaw - before.yaw) > .02);
+      await waitForSlot(page, slot => Math.hypot(slot.x-before.x, slot.z-before.z) > .12);
       const savedBytes = await page.evaluate(readSlot);
       const legacyCheckpoint = checkpoint(savedBytes);
       await page.close();
@@ -329,6 +344,7 @@ async function run(browser, origin) {
     const moved = await waitForSlot(page, slot => Math.hypot(slot.x-before.x, slot.z-before.z) > .12 && Math.abs(slot.yaw-before.yaw) > .02);
     console.log('Dino-Insel: multi-touch motion saved', moved);
     console.log('Dino-Insel: native touch changes', await page.evaluate(() => JSON.stringify(window.dinoTestTouches)));
+    console.log('Dino-Insel: pointer movement changes', await page.evaluate(() => JSON.stringify(window.dinoTestPointers)));
     verifySwipe(before.yaw, moved.yaw, 88);
     await page.close();
     await boot();
@@ -375,8 +391,33 @@ async function run(browser, origin) {
   } catch (error) {
     result.status = 'failed';
     result.error = String(error);
-    if (page && !page.isClosed()) console.error('Dino-Insel input diagnostics', await bounded(page.evaluate(() => JSON.stringify({focused:document.hasFocus(), active:document.activeElement?.id, visibility:document.visibilityState, touches:window.dinoTestTouches, mouse:window.dinoTestMouse})), 5000, 'Failure diagnostics').catch(() => null));
-    if (artifacts && page && !page.isClosed()) await screenshot('dino-handy-fehler').catch(() => {});
+    if (page && !page.isClosed()) console.error('Dino-Insel input diagnostics', await bounded(page.evaluate(() => JSON.stringify({focused:document.hasFocus(), active:document.activeElement?.id, visibility:document.visibilityState, touches:window.dinoTestTouches, mouse:window.dinoTestMouse, pointers:window.dinoTestPointers})), 5000, 'Failure diagnostics').catch(() => null));
+    if (diagnosticDirectory && page && !page.isClosed()) {
+      result.filesystems = await bounded(page.evaluate(async () => {
+        const request = req => new Promise((resolve, reject) => {
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        const persisted = [];
+        for (const entry of await indexedDB.databases()) {
+          if (entry.name !== '/userfs') continue;
+          const db = await request(indexedDB.open(entry.name));
+          try {
+            for (const name of db.objectStoreNames) {
+              const transaction = () => db.transaction(name).objectStore(name);
+              for (const key of await request(transaction().getAllKeys())) {
+                if (!String(key).includes('dino-expedition.save')) continue;
+                const file = await request(transaction().get(key));
+                persisted.push({key, timestamp: file.timestamp, bytes: Array.from(new Uint8Array(file.contents))});
+              }
+            }
+          } finally { db.close(); }
+        }
+        return {ram: window.dinoFsSnapshot?.(), persisted};
+      }), 10000, 'Comparing memory and persisted saves').catch(error => ({error:String(error)}));
+      console.error('Dino-Insel filesystem diagnostics', JSON.stringify(result.filesystems));
+    }
+    if (artifacts && page && !page.isClosed()) await bounded(screenshot('dino-handy-fehler'), 30000, 'Failure screenshot').catch(() => {});
     throw error;
   } finally {
     if (artifacts) await fs.writeFile(path.join(artifacts, 'touch-results.json'), JSON.stringify(result, null, 2));

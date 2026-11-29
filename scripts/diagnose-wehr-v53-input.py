@@ -24,6 +24,37 @@ PINNED_SCRIPTS = {
     "mobile_hud.gdc": "f86dadb4254c6997d2a7fba79ddfa361cbcbf9ee820eec01326508e67ea29c36",
     "walker.gdc": "8211b6bee792f570eb39d1507e0de938d0d80b31350aa1ef954d489c3ba5141a",
 }
+PINNED_ENGINE = "ebd65656d2b42250ecbbb9b2ab03010076cfa1f71ce2385a0f52b13eb713bcce"
+# This function only reads the in-memory filesystem. It deliberately does not
+# call sync(), write, rename, delete, or change the save/persistence lifecycle.
+FS_TRACE = r'''globalThis.dinoFsSnapshot = function () {
+    const snapshot = {
+        syncing: GodotFS._syncing, persistent: !!GodotFS.is_persistent(),
+        mountPoints: GodotFS._mount_points.slice(), files: [], errors: [], truncated: false
+    };
+    const visit = (path, depth) => {
+        if (depth > 8 || snapshot.files.length >= 64) { snapshot.truncated = true; return; }
+        try {
+            const stat = FS.stat(path);
+            const directory = FS.isDir(stat.mode);
+            const entry = {path, directory, size: stat.size, mtime: stat.mtime.getTime()};
+            snapshot.files.push(entry);
+            if (directory) {
+                for (const name of FS.readdir(path)) {
+                    if (name !== '.' && name !== '..') visit(path + '/' + name, depth + 1);
+                }
+            } else if (/(?:^|\/)dino-expedition\.save(?:\.(?:new|bak))?$/.test(path)) {
+                if (stat.size <= 8 * 1024 * 1024) entry.bytes = Array.from(FS.readFile(path));
+                else entry.bytesOmitted = true;
+            }
+        } catch (error) {
+            snapshot.errors.push({path, message: String(error)});
+        }
+    };
+    visit('/userfs', 0);
+    return snapshot;
+};
+'''
 TRACE = {
     "mobile_hud.gdc": [(225, '; print ( "Godot DINO_TOUCH motion=" , motion , " pos=" , event . position , " index=" , event . index , " yaw=" , active_scene . player . rotation . y , " surface=" , surface . size , " viewport=" , get_viewport ( ) . get_visible_rect ( ) . size )')],
     "walker.gdc": [
@@ -132,7 +163,15 @@ def build(output):
     assets = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(assets)
     directory = REPO / "das-wehr"
-    manifest_name = re.search(r'src="(assets-[0-9a-f]+\.js)"', (directory / "index.html").read_text())[1]
+    launch_html = (directory / "index.html").read_text()
+    manifest_name = re.search(r'src="(assets-[0-9a-f]+\.js)"', launch_html)[1]
+    engine_name = re.search(r'src="(engine-[0-9a-f]+\.js)"', launch_html)[1]
+    engine_bytes = (directory / engine_name).read_bytes()
+    require(hashlib.sha256(engine_bytes).hexdigest() == PINNED_ENGINE, "Refusing to instrument an unreviewed engine")
+    engine_text = engine_bytes.decode("utf-8")
+    require(engine_text.count("var GodotOS={") == 1, "Unexpected engine diagnostic insertion point")
+    diagnostic_engine = engine_text.replace("var GodotOS={", FS_TRACE + "var GodotOS={", 1)
+    require(diagnostic_engine.replace(FS_TRACE, "", 1) == engine_text, "Original engine code changed")
     manifest = assets.read_manifest(directory, manifest_name)
     require(not manifest["index.pck"]["gzip"], "This diagnostic expects the uncompressed V53 game archive")
     package = assets.join_asset(directory, manifest["index.pck"])
@@ -178,8 +217,10 @@ def build(output):
         at = end
     manifest["index.pck"]["size"] = len(data)
     (output / "diagnostic-assets.js").write_text("window.dinoAssets = " + json.dumps(manifest, separators=(",", ":")) + ";\n")
+    (output / "diagnostic-engine.js").write_text(diagnostic_engine)
     report = {
         "manifest_name": manifest_name, "manifest_file": "diagnostic-assets.js", "parts": parts,
+        "engine_name": engine_name, "engine_file": "diagnostic-engine.js", "source_engine_sha256": PINNED_ENGINE,
         "source_pck_sha256": hashlib.sha256(package).hexdigest(),
         "diagnostic_pck_sha256": hashlib.sha256(data).hexdigest(),
         "diagnostic_bytes": len(data), "instrumented_scripts": list(TRACE), "production_changed": False,

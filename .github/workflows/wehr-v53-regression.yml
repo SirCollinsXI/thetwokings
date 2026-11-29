@@ -20,7 +20,7 @@ concurrency:
 jobs:
   regression:
     if: github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.head.ref, 'codex/wehr-v53-')
-    name: V53 / ${{ matrix.browser }}
+    name: V53 / ${{ matrix.label }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
@@ -28,13 +28,24 @@ jobs:
       matrix:
         include:
           - browser: chromium
+            label: chromium-pinned
+            runtime: pinned
+            upgrade: '1'
+            os: ubuntu-24.04
+          - browser: chromium
+            label: chrome-system
+            runtime: system
+            upgrade: '0'
             os: ubuntu-24.04
           - browser: webkit
+            label: webkit
+            runtime: pinned
+            upgrade: '1'
             os: macos-latest
     env:
       DINO_BROWSER: ${{ matrix.browser }}
       DINO_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      DINO_UPGRADE_SAVE: '1'
+      DINO_UPGRADE_SAVE: ${{ matrix.upgrade }}
       DINO_REQUIRE_PREVIEW: '1'
     steps:
       - uses: actions/checkout@v4
@@ -95,7 +106,12 @@ jobs:
           echo "NODE_PATH=$test_prefix/node_modules" >> "$GITHUB_ENV"
           node "$test_prefix/node_modules/playwright/cli.js" install --with-deps "$DINO_BROWSER"
           if [[ "$DINO_BROWSER" == chromium ]]; then
-            chrome_binary=$(NODE_PATH="$test_prefix/node_modules" node -p 'require("playwright").chromium.executablePath()')
+            if [[ '${{ matrix.runtime }}' == system ]]; then
+              chrome_binary=$(command -v google-chrome)
+            else
+              chrome_binary=$(NODE_PATH="$test_prefix/node_modules" node -p 'require("playwright").chromium.executablePath()')
+            fi
+            "$chrome_binary" --version
             echo "CHROME=$chrome_binary" >> "$GITHUB_ENV"
           fi
       - name: Verify Apple startup order and canvas resource budget
@@ -117,7 +133,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: wehr-v53-${{ matrix.browser }}-${{ github.event.pull_request.head.sha }}
+          name: wehr-v53-${{ matrix.label }}-${{ github.event.pull_request.head.sha }}
           path: ${{ env.HOMEPAGE_SCREENSHOTS }}
           if-no-files-found: warn
           retention-days: 14
