@@ -36,7 +36,6 @@ jobs:
       DINO_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       DINO_UPGRADE_SAVE: '1'
       DINO_REQUIRE_PREVIEW: '1'
-      HOMEPAGE_SCREENSHOTS: ${{ runner.temp }}/wehr-v53-${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,8 +49,10 @@ jobs:
           python-version: '3.12'
       - name: Verify voice recordings, save compatibility and preserved download references
         run: |
-          mkdir -p "$HOMEPAGE_SCREENSHOTS"
-          python3 scripts/check-wehr-v53-assets.py --json "$HOMEPAGE_SCREENSHOTS/asset-integrity.json"
+          test_artifacts="$RUNNER_TEMP/wehr-v53-$DINO_BROWSER"
+          mkdir -p "$test_artifacts"
+          echo "HOMEPAGE_SCREENSHOTS=$test_artifacts" >> "$GITHUB_ENV"
+          python3 scripts/check-wehr-v53-assets.py --json "$test_artifacts/asset-integrity.json"
       - name: Resolve the immutable Cloudflare preview for this exact head
         env:
           GH_TOKEN: ${{ github.token }}
