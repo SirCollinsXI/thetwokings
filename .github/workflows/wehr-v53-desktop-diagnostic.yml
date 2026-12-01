@@ -16,19 +16,19 @@ jobs:
       matrix:
         include:
           - browser: chromium
-            case: control
+            variant: control
           - browser: chromium
-            case: strict-original
+            variant: strict-original
           - browser: chromium
-            case: strict-direct
+            variant: strict-direct
           - browser: firefox
-            case: strict-original
+            variant: strict-original
           - browser: firefox
-            case: strict-direct
+            variant: strict-direct
     env:
       DINO_DESKTOP_BROWSER: ${{ matrix.browser }}
-      DINO_DESKTOP_CASE: ${{ matrix.case }}
-      DINO_DESKTOP_OUTPUT: ${{ runner.temp }}/desktop-diagnostic
+      DINO_DESKTOP_CASE: ${{ matrix.variant }}
+
       LIBGL_ALWAYS_SOFTWARE: '1'
     steps:
       - uses: actions/checkout@v4
@@ -44,11 +44,13 @@ jobs:
           echo "NODE_PATH=$RUNNER_TEMP/desktop-pw/node_modules" >> "$GITHUB_ENV"
           node "$RUNNER_TEMP/desktop-pw/node_modules/playwright/cli.js" install --with-deps "$DINO_DESKTOP_BROWSER"
       - name: Compare original and exact direct bridge under controlled CSP
+        env:
+          DINO_DESKTOP_OUTPUT: ${{ runner.temp }}/desktop-diagnostic
         run: xvfb-run -a node scripts/test-wehr-v53-desktop-diagnostic.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: desktop-${{ matrix.browser }}-${{ matrix.case }}
-          path: ${{ env.DINO_DESKTOP_OUTPUT }}
+          name: desktop-${{ matrix.browser }}-${{ matrix.variant }}
+          path: ${{ runner.temp }}/desktop-diagnostic
           retention-days: 14
           if-no-files-found: warn
