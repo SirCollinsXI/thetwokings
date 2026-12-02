@@ -27,6 +27,9 @@ on:
       - 'migrations/0002_public_trace_day.sql'
       - 'scripts/test-public-wall.cjs'
       - 'werkstatt.*'
+      - 'preisdaten.json'
+      - 'preisradar.html'
+      - 'scripts/test-werkstatt.cjs'
       - 'hardware-i18n.js'
       - 'datenschutz.html'
       - 'wilson-entry.css'
@@ -64,6 +67,9 @@ on:
       - 'migrations/0002_public_trace_day.sql'
       - 'scripts/test-public-wall.cjs'
       - 'werkstatt.*'
+      - 'preisdaten.json'
+      - 'preisradar.html'
+      - 'scripts/test-werkstatt.cjs'
       - 'hardware-i18n.js'
       - 'datenschutz.html'
       - 'wilson-entry.css'
@@ -77,6 +83,15 @@ permissions:
   contents: read
   checks: read
 jobs:
+  hardware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/test-werkstatt.cjs
   preview:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest

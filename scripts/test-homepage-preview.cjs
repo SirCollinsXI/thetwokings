@@ -148,9 +148,38 @@ async function testWorkshop(page, lang) {
   await title.waitFor();
   assert((await title.innerText()).trim().length > 0);
   assert.equal(await page.locator('#system-file').inputValue(), '');
+  await page.locator('#advisor-goal').selectOption('gaming');
+  await page.locator('#advisor-cpu').fill('Intel Core i9-12900KF');
+  await page.locator('#advisor-gpu').fill('NVIDIA GeForce RTX 2060');
+  await page.locator('#advisor-submit').click();
+  assert(await page.locator('#advisor-result').isVisible());
+  const advisory=JSON.parse(await page.locator('#advisor-export').inputValue());
+  assert.equal(advisory.cpu,'Intel Core i9-12900KF');
+  assert.equal(advisory.goal,'gaming');
+  assert.equal(await page.locator('a[href="pc-scan.ps1"]').count(),0);
+  await page.locator('#advisor-gpu').fill('Edited GPU');
+  assert(await page.locator('#advisor-result').isHidden());
+  await page.locator('#advisor-form [type="reset"]').click();
+  assert.equal(await page.locator('#advisor-cpu').inputValue(),'');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'Workshop horizontal overflow');
   await page.locator('#symptom').selectOption('none');
   await page.locator('#upgrade-form [type="submit"]').click();
   assert.equal(await title.evaluate(el => el === document.activeElement), true);
+  const radarUrl = new URL('/preisradar',preview);radarUrl.searchParams.set('lang',lang);
+  const radarResponse=await page.goto(radarUrl.href,{waitUntil:'domcontentloaded'});
+  assert.equal(radarResponse.status(),200);
+  await page.locator('[data-view="history"]').click();
+  const fixed=page.locator('[data-chart="fixed-memory"]');
+  await fixed.waitFor();
+  assert.equal(await fixed.locator('.legend button').count(),4);
+  assert(await page.locator('[data-chart="history"]').isVisible());
+  await fixed.locator('select').selectOption('usd-total');
+  const svg=fixed.locator('svg.plot');await svg.focus();await svg.press('End');
+  assert.match(await page.locator('#price-tooltip').innerText(),/554,99/);
+  assert.match(await page.locator('#price-tooltip').innerText(),/USD/);
+  assert.equal(await page.locator('#price-tooltip a[href="https://memradar.com/build-cost/"]').count(),4);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'Radar horizontal overflow');
+
 }
 
 async function testTraces(page) {

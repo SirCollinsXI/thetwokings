@@ -49,6 +49,7 @@ function showProfile(data) {
   }
   $('system-profile').replaceChildren(dl);
   $('clear-system').disabled = false;
+  document.dispatchEvent(new CustomEvent('ttk:hardware-profile', {detail: {cpu: cpu.join(' · '), gpu: gpu.join(' · '), board: board.join(' · '), storage: drives.join(' / '), ram: capacities.length && capacities.every(validAmount) ? Math.round(capacities.reduce((sum,size)=>sum+Number(size),0)/1024**3) : '', ramSpeed: speeds.length && speeds.every(speed=>Number(speed)===Number(speeds[0])) ? Number(speeds[0]) : ''}}));
 }
 
 let importVersion = 0;
@@ -72,6 +73,7 @@ $('system-file').addEventListener('change', async event => {
 });
 $('clear-system').onclick = () => {
   importVersion++;
+  document.dispatchEvent(new Event('ttk:hardware-profile-clear'));
   $('system-profile').textContent = 'Kein Hardwareprofil geladen.';
   $('import-status').textContent = 'Profil aus dieser Ansicht entfernt.';
   $('clear-system').disabled = true;
