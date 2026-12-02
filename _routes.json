@@ -1,5 +1,10 @@
 {
   "version": 1,
-  "include": ["/homepage-preview", "/api/spuren", "/api/gastgruesse"],
+  "include": [
+    "/homepage-preview",
+    "/api/spuren",
+    "/api/gastgruesse",
+    "/api/ai-gateway"
+  ],
   "exclude": []
 }

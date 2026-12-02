@@ -1,0 +1,31 @@
+name: AI Gateway mock checks
+on:
+  pull_request:
+    paths:
+      - 'functions/api/ai-gateway.js'
+      - 'functions/_lib/ai-gateway.mjs'
+      - 'ai-gateway/**'
+      - 'scripts/test-ai-gateway.mjs'
+      - '_routes.json'
+      - '.github/workflows/ai-gateway.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'functions/api/ai-gateway.js'
+      - 'functions/_lib/ai-gateway.mjs'
+      - 'ai-gateway/**'
+      - 'scripts/test-ai-gateway.mjs'
+      - '_routes.json'
+      - '.github/workflows/ai-gateway.yml'
+permissions:
+  contents: read
+jobs:
+  mock-gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/test-ai-gateway.mjs
