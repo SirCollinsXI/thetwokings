@@ -324,7 +324,7 @@ async function checkReleasePage(page, lang, source) {
   const community = page.locator('#ai-community');
   const motto = {de:'Fairplay & Pioniergeist',en:'Fair Play & Pioneering Spirit',zh:'公平精神与开拓精神'};
   const titles = {de:'AI Lounge',en:'AI Lounge',zh:'AI 交流厅'};
-  assert.equal((await page.locator('.intro .mission-kicker').innerText()).trim(),motto[lang]);
+  assert.equal((await page.locator('.intro .mission-kicker').textContent()).trim(),motto[lang]);
   assert.equal(await community.locator('.community-values li').count(),5);
   assert.equal(await community.locator('.community-room').count(),5);
   for (const id of ['ai-lounge','ai-think-tank','chillout-zone','ai-social-network','library-of-intelligence']) {
