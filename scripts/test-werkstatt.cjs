@@ -15,8 +15,24 @@ for(const s of data.panels.flatMap(p=>p.series)){
  if(Object.hasOwn(expected,s.id)){assert.equal(last.date,'2026-11-15');assert.equal(last.price,expected[s.id]);assert.match(last.source,/preisindex-november-2026$/);}
  for(let i=1;i<s.points.length;i++)assert.ok(s.points[i-1].date<s.points[i].date,'Unordered or duplicate price point: '+s.id);
 }
-assert.equal(points.length,258);
-assert.equal(data.asOf,'2026-11-16');
+assert.equal(points.length,446);
+assert.equal(data.asOf,'2026-12-02');
+const fixed=data.panels.find(p=>p.id==='fixed-memory');
+assert.equal(fixed.series.length,4);
+const lastValues=[554.99,227,191.46,369.99];
+for(let i=0;i<fixed.series.length;i++){
+ const pts=fixed.series[i].points;
+ assert.equal(pts.length,47);assert.equal(pts[0].date,'2023-01-01');assert.equal(pts[0].value,100);
+ assert.equal(pts.at(-1).date,'2026-11-01');assert.equal(pts.at(-1).price,lastValues[i]);
+ assert.ok(pts.every(p=>p.unit==='USD'&&p.stat==='median'&&p.nSamples>=5&&p.source==='https://memradar.com/build-cost/'));
+}
+assert.ok(data.panels.find(p=>p.id==='history').series.every(s=>s.points.at(-1).date==='2026-09-01'),'Stanford archive must remain separate');
+assert.ok(read('preisradar.html').includes('deutsche Preisstichproben bis 15.11.2026'));
+for(const page of ['preisradar.html','werkstatt.html']) {
+ assert.ok(read(page).includes('20261125-13321.html'));
+ assert.ok(read(page).includes('20261125-13320.html'));
+ assert.ok(read(page).includes('20261127-13327.html'));
+}
 assert.equal(profile({gpuLoad:'',budget:'',ram:'',unknown:'secret'}).gpuLoad,undefined);
 assert.equal(profile({budget:'0'}).budget,0);
 assert.equal(profile({gpuLoad:101}).gpuLoad,undefined);

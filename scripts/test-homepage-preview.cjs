@@ -165,6 +165,21 @@ async function testWorkshop(page, lang) {
   await page.locator('#symptom').selectOption('none');
   await page.locator('#upgrade-form [type="submit"]').click();
   assert.equal(await title.evaluate(el => el === document.activeElement), true);
+  const radarUrl = new URL('/preisradar',preview);radarUrl.searchParams.set('lang',lang);
+  const radarResponse=await page.goto(radarUrl.href,{waitUntil:'domcontentloaded'});
+  assert.equal(radarResponse.status(),200);
+  await page.locator('[data-view="history"]').click();
+  const fixed=page.locator('[data-chart="fixed-memory"]');
+  await fixed.waitFor();
+  assert.equal(await fixed.locator('.legend button').count(),4);
+  assert(await page.locator('[data-chart="history"]').isVisible());
+  await fixed.locator('select').selectOption('usd-total');
+  const svg=fixed.locator('svg.plot');await svg.focus();await svg.press('End');
+  assert.match(await page.locator('#price-tooltip').innerText(),/554,99/);
+  assert.match(await page.locator('#price-tooltip').innerText(),/USD/);
+  assert.equal(await page.locator('#price-tooltip a[href="https://memradar.com/build-cost/"]').count(),4);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'Radar horizontal overflow');
+
 }
 
 async function testTraces(page) {

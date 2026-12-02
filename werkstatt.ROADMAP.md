@@ -19,3 +19,9 @@ Vor Aktivierung zwingend:
 5. API-Ausfall muss den lokalen Erstcheck unberührt lassen; strukturierte Antwort prüfen, klare Fehlermeldung. Kosten-/Abuse-, Privacy-, Sprach- und mobile Browser-Tests vor Veröffentlichung.
 
 In diesem PR bewusst keine serverseitige Route, kein API-Secret, keine kostenpflichtige Anfrage und keine Aktivierung. Der Datenvertrag und die lokale UI sind Vorbereitung, kein fertiges AI Gateway.
+
+## Ergänzung 02.12.2026 – Markt und Langzeitvergleich
+- 47 abgeschlossene Monate je 4 feste Produktspezifikationen (DDR5 32GB/6000, DDR4 32GB/3200, NVMe 1TB/2TB) aus MemRadar Build-Cost Index, Seite regeneriert 02.12.2026. Aggregierte Daten laut https://memradar.com/data/ mit Quellenangabe frei nutzbar. Keine Produkt-Einzelpreishistorien übernommen. Stichprobenumfang je Punkt, nominale USD und eigener Index Januar 2023 = 100. Insgesamt 446 Datensätze inklusive historisch ausgeschlossener Punkte.
+- Stanford-Roh-CSV https://dam.stanford.edu/assets/memory-prices/memory-prices.csv erneut über Web/Download nicht abrufbar. Die 5-Jahres-Archivreihe bleibt unverändert bis September 2026; kein künstlicher DDR5-Start 2021. Der neue Vergleich ist bewusst separat. Dezember ist noch kein vollständiger Monat.
+- TrendForce (Taiwan, englische .com- und vereinfachte chinesische .cn-Fassung) Prognosen 25./27.11.2026 und HBM-Bericht 02.12.2026: DRAM-Knappheit mit möglicherweise nachlassenden Steigerungen; NAND potenziell entspannter; kein pauschaler Chip-Preisanstieg behauptet. Erreichbarkeit aus dem Festland nicht verifiziert.
+- Alte Datumsangaben im Preisradar-Kopf und CSV-Dateinamen korrigiert, Übersetzungen sowie Daten- und Browsertests ergänzt.

@@ -505,6 +505,153 @@ entries.push(...[
   "2×16GB · 德国 · 2025年7月至2026年11月"
  ]
 ]);
+entries.push(...[
+ [
+  "DDR5, GeForce RTX 50 und Radeon RX 9000 · deutsche Preisstichproben bis 15.11.2026 · US-Monatsmediane bis November 2026",
+  "DDR5, GeForce RTX 50 and Radeon RX 9000 · German price snapshots through 15 Nov 2026 · US monthly medians through November 2026",
+  "DDR5、GeForce RTX 50 和 Radeon RX 9000 · 德国价格采样截至2026年11月15日 · 美国月度中位数截至2026年11月"
+ ],
+ [
+  "DDR4, DDR5 & SSD: Langzeitvergleich",
+  "DDR4, DDR5 & SSD: long-term comparison",
+  "DDR4、DDR5 和 SSD：长期比较"
+ ],
+ [
+  "DDR4, DDR5 und NVMe-SSDs · Vergleich seit 2023",
+  "DDR4, DDR5 and NVMe SSDs · comparison since 2023",
+  "DDR4、DDR5 与 NVMe 固态硬盘 · 2023年以来对比"
+ ],
+ [
+  "Feste Produktspezifikationen · US-Monatsmediane · Januar 2023 bis November 2026",
+  "Fixed product specifications · US monthly medians · January 2023 to November 2026",
+  "固定产品规格 · 美国月度中位数 · 2023年1月至2026年11月"
+ ],
+ [
+  "DDR5 · 32 GB / 6000",
+  "DDR5 · 32 GB / 6000",
+  "DDR5 · 32GB / 6000"
+ ],
+ [
+  "DDR4 · 32 GB / 3200",
+  "DDR4 · 32 GB / 3200",
+  "DDR4 · 32GB / 3200"
+ ],
+ [
+  "NVMe-SSD · 1 TB",
+  "NVMe SSD · 1 TB",
+  "NVMe 固态硬盘 · 1TB"
+ ],
+ [
+  "NVMe-SSD · 2 TB",
+  "NVMe SSD · 2 TB",
+  "NVMe 固态硬盘 · 2TB"
+ ],
+ [
+  "Monatsmedian für eine feste Produktspezifikation; US-Einzelhandel.",
+  "Monthly median for a fixed product specification; US retail.",
+  "固定产品规格的月度中位数；美国零售市场。"
+ ],
+ [
+  "Index: Januar 2023 = 100",
+  "Index: January 2023 = 100",
+  "指数：2023年1月 = 100"
+ ],
+ [
+  "Index · Januar 2023 = 100",
+  "Index · January 2023 = 100",
+  "指数 · 2023年1月 = 100"
+ ],
+ [
+  "US-Dollar",
+  "US dollars",
+  "美元"
+ ],
+ [
+  "Preis je Kit oder SSD (USD)",
+  "Price per kit or SSD (USD)",
+  "每套内存或每块固态硬盘的价格（美元）"
+ ],
+ [
+  "Vier vergleichbare US-Preisreihen mit festen Produktspezifikationen. Darunter bleibt die ältere Fünfjahresreihe für DDR4 und NVMe erhalten.",
+  "Four comparable US price series for fixed product specifications. The older five-year DDR4 and NVMe history remains below.",
+  "四条固定规格的美国价格对比序列。下方保留较早的 DDR4 与 NVMe 五年历史。"
+ ],
+ [
+  "Methodik des neuen Langzeitvergleichs",
+  "Methodology of the new long-term comparison",
+  "新长期比较的方法"
+ ],
+ [
+  "MemRadar: Median der Tagespreise je Produkt, danach Median der Produkte mit gleicher Spezifikation. Mindestens fünf Produkte je Monat; keine deutschen oder chinesischen Ladenpreise.",
+  "MemRadar: median daily price per product, then median across products with the same specification. At least five products per month; not German or Chinese retail prices.",
+  "MemRadar：先计算单个产品每日价格的月度中位数，再计算相同规格产品的中位数。每月至少五款产品；并非德国或中国零售价。"
+ ],
+ [
+  "Index: Januar 2023 = 100 je Reihe. Der USD-Maßstab zeigt die absoluten Monatsmediane. Die Produktstichprobe kann sich verändern. Keine Monatswerte für den laufenden Dezember.",
+  "Index: January 2023 = 100 for each series. The USD scale shows absolute monthly medians. The product sample can change. No monthly values for the ongoing December.",
+  "指数：各序列以2023年1月为100。美元刻度显示实际月度中位数。样本产品可能变化。当前12月尚无完整月度数据。"
+ ],
+ [
+  "Die Stanford-Langzeitdaten reichen in unserem Archiv bis September 2026. Die neue Datenreihe wird nicht mit den Stanford-Mindestpreisen verrechnet; der DDR5-Rohdatensatz von Stanford konnte noch nicht aktualisiert werden.",
+  "Our Stanford historical archive ends in September 2026. The new series is not combined with Stanford minimum prices; Stanford's DDR5 raw data could not yet be updated.",
+  "我们的 Stanford 历史档案截至2026年9月。新序列不与 Stanford 最低价混合；暂未能更新 Stanford 的 DDR5 原始数据。"
+ ],
+ [
+  "Stand 02.12.2026: deutsche Stichproben bis 15.11.2026, MemRadar-US-Monatsmediane bis November 2026, Stanford-US-Archiv bis September 2026. Keine automatische Aktualisierung.",
+  "As of 2 Dec 2026: German samples through 15 Nov 2026, MemRadar US monthly medians through November 2026, Stanford US archive through September 2026. No automatic updates.",
+  "截至2026年12月2日：德国采样截至11月15日，MemRadar 美国月度中位数截至11月，Stanford 美国档案截至9月。不自动更新。"
+ ],
+ [
+  "446 hinterlegte Datensätze: deutsche DDR5- und GPU-Stichproben bis 15.11.2026, US-Monatsmediane für DDR4, DDR5 und NVMe bis November 2026 sowie ältere Stanford-Langzeitdaten. Quellen und Methoden sind dokumentiert. Keine Live-Preise.",
+  "446 records: German DDR5 and GPU samples through 15 Nov 2026, US monthly medians for DDR4, DDR5 and NVMe through November 2026, and older Stanford historical data. Sources and methods are documented. Not live prices.",
+  "446 条数据：德国 DDR5 与 GPU 采样截至2026年11月15日，美国 DDR4、DDR5 与 NVMe 月度中位数截至11月，并保留较早的 Stanford 历史数据。来源与方法均有记录。非实时价格。"
+ ],
+ [
+  "Warum ist Speicher so teuer? Ausblick 2027",
+  "Why is memory so expensive? 2027 outlook",
+  "为何内存如此昂贵？2027年展望"
+ ],
+ [
+  "Marktausblick · Stand 02.12.2026",
+  "Market outlook · as of 2 Dec 2026",
+  "市场展望 · 截至2026年12月2日"
+ ],
+ [
+  "KI-Rechenzentren benötigen große Mengen HBM (High Bandwidth Memory) und Server-DRAM. Hersteller priorisieren diese Produkte; neue Fertigungskapazität und höhere Ausbeute brauchen Zeit. Die Umstellung älterer DDR4-Fertigung verknappt zusätzlich ältere Speicher.",
+  "AI data centers need large amounts of HBM (high bandwidth memory) and server DRAM. Manufacturers prioritize these products; new production capacity and higher yields take time. The shift away from older DDR4 production also constrains legacy memory.",
+  "AI 数据中心需要大量 HBM（高带宽内存）与服务器 DRAM。厂商优先供应这些产品，新产能与良率提升需要时间。DDR4 老制程转型也加剧旧一代内存的供应紧张。"
+ ],
+ [
+  "DRAM / DDR4 / DDR5: Laut TrendForce bleibt das Angebot 2027 knapp. Die Vertragspreissteigerungen dürften aber nachlassen; eine Stabilisierung im zweiten Halbjahr 2027 ist möglich.",
+  "DRAM / DDR4 / DDR5: TrendForce expects supply to remain tight in 2027, but contract-price increases may slow and prices may stabilize in the second half of 2027.",
+  "DRAM / DDR4 / DDR5：TrendForce 预计2027年供应仍偏紧，但合约价涨幅可能收敛，下半年可能趋于稳定。"
+ ],
+ [
+  "NAND / SSD: TrendForce erwartet 2027 wachsende Produktion und schwächere Bestellungen. Dadurch können NAND-Vertragspreise sinken.",
+  "NAND / SSD: TrendForce expects higher output and softer orders in 2027, which could lower NAND contract prices.",
+  "NAND / SSD：TrendForce 预计2027年产量增长、订单走弱，NAND 合约价可能下跌。"
+ ],
+ [
+  "HBM: Der Bericht vom 02.12.2026 erwartet weiterhin hohe Nachfrage und knappe HBM4-Versorgung im Jahr 2027.",
+  "HBM: The 2 Dec 2026 report expects strong demand and tight HBM4 supply in 2027.",
+  "HBM：2026年12月2日报告预计2027年需求仍强劲，HBM4 供应偏紧。"
+ ],
+ [
+  "Prognosen, keine Garantie. Speicher-Vertragspreise und Endkundenpreise sind unterschiedliche Märkte. Für Grafikkarten und einzelne PC-Komponenten sind zusätzliche Faktoren entscheidend.",
+  "Forecasts, not guarantees. Memory contract prices and consumer retail prices are different markets. GPUs and individual PC components depend on additional factors.",
+  "预测并非保证。内存合约价与消费零售价属于不同市场。显卡和具体电脑组件还受其他因素影响。"
+ ],
+ [
+  "HBM und Fertigungskapazität · 30.07.2026",
+  "HBM and manufacturing capacity · 30 Jul 2026",
+  "HBM 与制造产能 · 2026年7月30日"
+ ],
+ [
+  "MemRadar Build-Cost Index · 02.12.2026 ↗",
+  "MemRadar Build-Cost Index · 2 Dec 2026 ↗",
+  "MemRadar 装机成本指数 · 2026年12月2日 ↗"
+ ]
+]);
 const dictionary=new Map(entries.map(([de,en,zh])=>[de,{de,en,zh}]));
 const original=new WeakMap(),last=new WeakMap(),attrs=new WeakMap();
 const languages=new Set(['de','en','zh']);
@@ -516,6 +663,8 @@ function detect(){
  return browser.startsWith('zh')?'zh':browser.startsWith('en')?'en':'de';
 }
 const prefixes=[
+ [' · Monatsmedian',' · monthly median',' · 月度中位数'],
+ [' ggü. Januar 2023',' vs. January 2023',' 相比2023年1月'],
  ['Import nicht möglich: ','Import failed: ','导入失败：'],
  ['Preispunkt vom ','Price point from ','价格点日期：'],
  ['Beobachtungen · Tief ','observations · low ','条观察记录 · 最低 '],
