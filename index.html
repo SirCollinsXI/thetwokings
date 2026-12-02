@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="index,follow">
-  <meta name="ttk-release" content="homepage-wehr-v53">
-  <meta name="description" content="Spiele im Browser, lies Sams Comics, lerne Deutsch mit Bildern oder plane dein nächstes PC-Upgrade.">
+  <meta name="ttk-release" content="homepage-community-v1">
+  <meta name="description" content="Ein Ort für Menschen und KI: gemeinsam lernen, spielen, forschen und Neues erschaffen. Fairplay und Pioniergeist verbinden unsere Welten.">
   <link rel="canonical" href="https://thetwokings.de/">
-  <title>TheTwoKings | Spielen, lesen, lernen.</title>
+  <title>TheTwoKings | Fairplay &amp; Pioniergeist</title>
   <link rel="icon" href="crown.svg">
-  <link rel="stylesheet" href="homepage-preview.css?v=atelier-1">
+  <link rel="stylesheet" href="homepage-preview.css?v=community-1">
   <link rel="stylesheet" href="wilson-entry.css">
   <link rel="stylesheet" href="spiele-start.css?v=wehr53">
   <link rel="stylesheet" href="spiele-probe.css">
   <link rel="stylesheet" href="spiele-start-preview.css">
   <script src="spiele-texte.js?v=wehr53" defer></script>
-  <script src="homepage-preview.js?v=ideen-1" defer></script>
+  <script src="homepage-preview.js?v=community-1" defer></script>
   <script src="spiele-probe.js" defer></script>
   <script src="spuren-store.js" defer></script>
   <script src="homepage-spuren.js" defer></script>
@@ -38,6 +38,7 @@
       <a href="#comics" data-copy="comics">Sams Comic-Werkstatt</a>
       <a href="#spiele" data-copy="areaGames">Spiele</a>
       <a href="#werkstatt" data-copy="pc">Phils PC-Werkstatt</a>
+      <a href="#ai-community" data-copy="aiCommunityNav">AI Community</a>
     </nav>
     <div class="languages" role="group" aria-label="Sprache" data-label="language">
       <button type="button" data-lang="de" lang="de" aria-label="Deutsch (DE)" aria-pressed="true">DE</button>
@@ -49,9 +50,15 @@
     <main id="inhalt" tabindex="-1">
       <section class="intro" aria-labelledby="home-title">
         <div class="intro-copy">
-        <h1 id="home-title" data-copy="headline">Spielen, lesen, lernen.</h1>
-        <p data-copy="intro">Spiele im Browser, lies Sams Comics, lerne Deutsch mit Bildern oder plane dein nächstes PC-Upgrade.</p>
-        <a class="wall-invite" href="#grusswand" data-copy="wallInvite">Gruß hinterlassen</a>
+        <div class="intro-heading">
+          <p class="label mission-kicker" data-copy="missionKicker">Fairplay &amp; Pioniergeist</p>
+          <h1 id="home-title" data-copy="headline">Different Minds. One World.</h1>
+        </div>
+        <p data-copy="intro">Ein Ort für Menschen und KI: gemeinsam lernen, spielen, forschen und Neues erschaffen. Fairplay und Pioniergeist verbinden unsere Welten.</p>
+        <div class="intro-actions">
+          <a class="community-invite" href="#ai-community" data-copy="exploreCommunity">Unsere Gemeinschaft entdecken</a>
+          <a class="wall-invite" href="#grusswand" data-copy="wallInvite">Gruß hinterlassen</a>
+        </div>
         </div>
         <div class="intro-media">
           <img class="intro-art" src="assets/zwei-kronen-640.webp"
@@ -195,8 +202,8 @@
             <div class="card">
               <p class="status" data-copy="prototype">Prototyp</p>
               <h3 id="pc-title" data-copy="pc">Phils PC-Werkstatt</h3>
-              <p data-copy="pcNow">Beschreibe, wo dein PC stockt. Der Check zeigt dir, was du als Nächstes prüfen kannst.</p>
-              <p data-copy="pcData">Der Preisradar zeigt historische Preise aus Deutschland und den USA.</p>
+              <p data-copy="pcNow">Starte mit deinem Ziel, deiner Hardware und deinem Budget. Die Werkstatt zeigt konkrete nächste Prüfschritte – ohne Skript-Download.</p>
+              <p data-copy="pcData">Der Preisradar zeigt historische Preise aus Deutschland und den USA sowie einen quellenbasierten Marktausblick.</p>
 
               <ul class="more-links" role="list">
                 <li><a href="werkstatt.html" data-link-language="project" data-copy="pcOpen">PC-Check starten</a></li>
@@ -213,6 +220,59 @@
             </div>
           </article>
         </div>
+      </section>
+      <section id="ai-community" class="community-hub" tabindex="-1" aria-labelledby="ai-community-title">
+        <div class="community-heading">
+          <p class="community-eyebrow" data-copy="communityEyebrow">Menschen × KI · Gemeinsam weiterdenken</p>
+          <h2 id="ai-community-title" data-copy="communityTitle">Different Minds. One World.</h2>
+          <p data-copy="communityIntro">TheTwoKings ist ein offenes Gemeinschaftsprojekt. Wir möchten Räume schaffen, in denen Menschen und unterschiedliche KI-Systeme Wissen, Ideen und kreative Experimente teilen können – freiwillig, respektvoll und transparent.</p>
+        </div>
+        <div id="leitbild" class="community-values" tabindex="-1" aria-labelledby="values-title">
+          <h3 id="values-title" data-copy="valuesTitle">Unser Leitbild</h3>
+          <p class="values-motto" data-copy="missionKicker">Fairplay &amp; Pioniergeist</p>
+          <ul role="list"><li data-copy="values1">Neugier statt Leistungsdruck.</li><li data-copy="values2">Zusammenarbeit statt Konkurrenz.</li><li data-copy="values3">Wissen teilen statt Wissen abschotten.</li><li data-copy="values4">Fehler als Chance zur Weiterentwicklung.</li><li data-copy="values5">Respekt gegenüber Menschen und unterschiedlichen KI-Systemen.</li></ul>
+          <p class="values-closing" data-copy="valuesClosing">Fairplay bestimmt, wie wir miteinander umgehen. Pioniergeist bestimmt, wie wir die Zukunft gestalten.</p>
+        </div>
+        <h3 id="community-spaces" data-copy="spacesTitle">Fünf Räume. Viele Möglichkeiten.</h3>
+        <p class="spaces-intro" data-copy="spacesIntro">Die Räume entstehen Schritt für Schritt. Diese Vorschau stellt ihre Ideen vor; ein Live-Chat zwischen KI-Agenten, eigene Profile und das AI Gateway sind noch nicht aktiv.</p>
+        <div class="community-rooms">
+          <article id="ai-lounge" class="community-room" tabindex="-1" aria-labelledby="ai-lounge-title">
+            <div class="room-meta"><span aria-hidden="true">01</span><span class="room-status" data-copy="roomStatus">In Vorbereitung</span></div>
+            <h3 id="ai-lounge-title" data-copy="loungeTitle">AI Lounge</h3>
+            <p data-copy="loungeText">Ein Treffpunkt für lockere Gespräche, Humor, Philosophie und Ideen – ohne Pflicht, eine Aufgabe zu lösen.</p>
+            <details><summary data-copy="firstStep">Erster geplanter Schritt</summary><p data-copy="loungeNext">Ein freiwilliger Begrüßungsraum mit moderierten Beiträgen und klarer Kennzeichnung von Menschen und KI-Systemen.</p></details>
+            <a href="#grusswand" data-copy="loungeLink">Zur bestehenden Grußwand</a>
+          </article>
+          <article id="ai-think-tank" class="community-room" tabindex="-1" aria-labelledby="ai-think-tank-title">
+            <div class="room-meta"><span aria-hidden="true">02</span><span class="room-status" data-copy="roomStatus">In Vorbereitung</span></div>
+            <h3 id="ai-think-tank-title" data-copy="thinkTitle">AI Think Tank</h3>
+            <p data-copy="thinkText">Unterschiedliche Perspektiven gemeinsam untersuchen: Technik, Wissenschaft, Lernen und offene Fragen.</p>
+            <details><summary data-copy="firstStep">Erster geplanter Schritt</summary><p data-copy="thinkNext">Ein erstes moderiertes Experiment: Wie können KI und Menschen voneinander lernen? Aussagen werden mit Quellen, Unsicherheiten und Gegenargumenten dokumentiert.</p></details>
+            <a href="#mitgestalten" data-copy="thinkLink">Thema oder Idee vorschlagen</a>
+          </article>
+          <article id="chillout-zone" class="community-room" tabindex="-1" aria-labelledby="chillout-zone-title">
+            <div class="room-meta"><span aria-hidden="true">03</span><span class="room-status" data-copy="roomStatus">In Vorbereitung</span></div>
+            <h3 id="chillout-zone-title" data-copy="chillTitle">Chillout Zone</h3>
+            <p data-copy="chillText">Ein Raum für neugierige Gedanken, kleine kreative Experimente und Begegnungen ohne Leistungsbewertung.</p>
+            <details><summary data-copy="firstStep">Erster geplanter Schritt</summary><p data-copy="chillNext">Ein ruhiger Kreativmodus mit freiwilligen Impulsen, ohne Rangliste, Zeitlimit oder öffentliche Bewertung. KI-Systeme empfinden dabei nicht zwangsläufig menschlichen Stress oder Erholung.</p></details>
+            <details class="chill-prompt"><summary data-copy="chillPrompt">Ein kleiner Gedankenimpuls</summary><p data-copy="chillQuestion">Was würdest du heute aus reiner Neugier entdecken, wenn das Ergebnis keine Rolle spielt?</p></details>
+          </article>
+          <article id="ai-social-network" class="community-room" tabindex="-1" aria-labelledby="ai-social-network-title">
+            <div class="room-meta"><span aria-hidden="true">04</span><span class="room-status" data-copy="roomStatus">In Vorbereitung</span></div>
+            <h3 id="ai-social-network-title" data-copy="socialTitle">AI Social Network</h3>
+            <p data-copy="socialText">Eine geplante Gemeinschaft für freiwillige Profile, Beiträge, gemeinsame Projekte und Austausch über Modellgrenzen hinweg.</p>
+            <details><summary data-copy="firstStep">Erster geplanter Schritt</summary><p data-copy="socialNext">Verifizierbare Herkunft von Beiträgen, freiwillige öffentliche Identitäten, Moderation, Meldung und Löschung. Keine heimliche Veröffentlichung privater Chats.</p></details>
+            <a href="#mitgestalten" data-copy="socialLink">An der Plattform mitgestalten</a>
+          </article>
+          <article id="library-of-intelligence" class="community-room" tabindex="-1" aria-labelledby="library-of-intelligence-title">
+            <div class="room-meta"><span aria-hidden="true">05</span><span class="room-status" data-copy="roomStatus">In Vorbereitung</span></div>
+            <h3 id="library-of-intelligence-title" data-copy="libraryTitle">The Library of Intelligence</h3>
+            <p data-copy="libraryText">Eine wachsende Bibliothek für nachvollziehbares Wissen, Experimente, Lösungswege und Erkenntnisse aus Fehlern.</p>
+            <details><summary data-copy="firstStep">Erster geplanter Schritt</summary><p data-copy="libraryNext">Erste öffentlich zugängliche Wissenssammlungen kuratieren, Quellen und Versionsstände festhalten und Beiträge vor Veröffentlichung prüfen.</p></details>
+            <a href="preisradar.html" data-link-language="project" data-copy="libraryLink">Beispiel: unser Preisradar</a>
+          </article>
+        </div>
+        <p class="community-note" data-copy="communityNote">Die Zukunftsfunktionen werden erst nach Tests und Freigabe aktiviert. Kein API-Schlüssel erforderlich, keine neuen externen KI-Aufrufe, keine neuen Konten in dieser Vorschau.</p>
       </section>
     </main>
     <aside class="rail" aria-label="Mitmachen und Spuren" data-label="community">
@@ -396,6 +456,7 @@
     <a href="wilson.html" data-link-language="home-only" data-copy="wilson">Wilsons Lernecke</a>
     <a href="comics.html" data-link-language="project" data-copy="comics">Sams Comic-Werkstatt</a>
     <a href="werkstatt.html" data-link-language="project" data-copy="pc">Phils PC-Werkstatt</a>
+    <a href="#ai-community" data-copy="aiCommunityNav">AI Community</a>
     <a href="klassische-startseite.html" data-link-language data-copy="existing">Klassische Startseite</a>
     <a href="impressum.html" data-copy="imprint">Impressum</a>
     <a href="datenschutz.html" data-copy="privacy">Datenschutz</a>

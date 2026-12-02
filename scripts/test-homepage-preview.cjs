@@ -321,6 +321,22 @@ async function checkReleasePage(page, lang, source) {
       assert((await info.text()).includes('id="' + hash.slice(1) + '"'), link.href);
     }
   }
+  const community = page.locator('#ai-community');
+  const motto = {de:'Fairplay & Pioniergeist',en:'Fair Play & Pioneering Spirit',zh:'公平精神与开拓精神'};
+  const titles = {de:'AI Lounge',en:'AI Lounge',zh:'AI 交流厅'};
+  assert.equal((await page.locator('.intro .mission-kicker').textContent()).trim(),motto[lang]);
+  assert.equal(await community.locator('.community-values li').count(),5);
+  assert.equal(await community.locator('.community-room').count(),5);
+  for (const id of ['ai-lounge','ai-think-tank','chillout-zone','ai-social-network','library-of-intelligence']) {
+    assert(await community.locator('#'+id).isVisible());
+    assert(await community.locator('#'+id+' details summary').first().isVisible());
+  }
+  assert.equal((await community.locator('#ai-lounge h3').innerText()).trim(),titles[lang]);
+  await community.locator('#chillout-zone .chill-prompt summary').click();
+  assert(await community.locator('#chillout-zone .chill-prompt p').isVisible());
+  assert.equal(await community.locator('form').count(),0,'Concept spaces must not accept user data');
+  assert.equal(await page.locator('.community-invite').getAttribute('href'),'#ai-community');
+  assert.equal(await community.locator('#ai-lounge > a').getAttribute('href'),'#grusswand');
   await checkHomepageArt(page, lang, source);
   assert.ok(await page.locator('#lernen img').first().evaluate(async img => {
     await img.decode();

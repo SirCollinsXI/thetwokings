@@ -16,6 +16,16 @@ for(const file of fs.readdirSync(root)){
  }
 }
 const data=JSON.parse(fs.readFileSync(path.join(root,'preisdaten.json'),'utf8'));
-if(data.panels.flatMap(p=>p.series.flatMap(s=>s.points)).length!==251)throw Error('Price observation count changed');
+const points=data.panels.flatMap(p=>p.series.flatMap(s=>s.points));
+if(points.length<251)throw Error('Historical price observations were lost');
+const embedded=fs.readFileSync(path.join(root,'preisradar.html'),'utf8').match(/<script id="price-data" type="application\/json">([\s\S]*?)<\/script>/)?.[1];
+if(!embedded||JSON.stringify(data)!==JSON.stringify(JSON.parse(embedded)))throw Error('Embedded and external price data differ');
+for(const panel of data.panels)for(const series of panel.series){
+ const dates=new Set();
+ for(const p of series.points){
+  if(dates.has(p.date)||!/^\d{4}-\d{2}-\d{2}$/.test(p.date)||!Number.isFinite(p.price)||p.price<=0||!/^https:\/\//.test(p.source))throw Error('Invalid or duplicate observation in '+series.id);
+  dates.add(p.date);
+ }
+}
 if(/supabase|submit-score|fetch\(/i.test(fs.readFileSync(path.join(root,'piratenjagd.js'),'utf8')))throw Error('Unexpected network code in new game');
-console.log('Scripts, JSON, local links and 251 price observations verified.');
+console.log('Scripts, JSON, local links and '+points.length+' price observations verified.');
