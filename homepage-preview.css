@@ -243,3 +243,46 @@ main, .project, .rail { min-width: 0; }
   #lernen .wilson-example { flex: 1; }
   #lernen .card { flex: 0 1 auto; }
 }
+
+/* Human & AI community · V1. Local, accessible concept spaces, not a live network. */
+.intro .mission-kicker { color: #dec79a; letter-spacing: .075em; font-weight: 750; margin: 0 0 .7rem; }
+.intro-heading { min-width: 0; }
+.intro h1 { font-size: clamp(2.55rem,4.35vw,4.9rem); overflow-wrap: anywhere; }
+.intro-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; margin-top: .8rem; }
+.community-invite { display: inline-flex; min-height: 44px; align-items: center; padding: .65rem .9rem; border: 1px solid #d6bd8b; background: #e0c895; color: #1d1b16; border-radius: .3rem; text-decoration: none; font-weight: 750; }
+.community-invite:is(:hover,:focus-visible) { color: #171611; background: #f2dfb6; }
+.community-hub { margin-block: clamp(2rem,4vw,4rem) 1rem; scroll-margin-top: 1rem; min-width: 0; }
+.community-heading { border-top: 1px solid #746347; padding-top: 1.5rem; }
+.community-eyebrow { color: #dec79a; font-size: .79rem; letter-spacing: .06em; font-weight: 700; text-transform: uppercase; margin-bottom: .65rem; }
+.community-heading h2 { font-family: Georgia,"Songti SC",SimSun,serif; font-weight: 600; margin-bottom: .7rem; }
+.community-heading > p:not(.community-eyebrow), .spaces-intro { color: var(--muted); max-width: 68ch; }
+.community-values { margin-block: 1.4rem 1.9rem; padding: clamp(1.05rem,2.4vw,1.8rem); background: linear-gradient(130deg,#28231b,#1b1b1e 76%); border: 1px solid #746347; border-radius: .4rem; }
+.community-values h3 { font-size: 1rem; color: #d7cebe; letter-spacing: .015em; }
+.values-motto { margin-top: .45rem; color: #f1dcb4; font-family: Georgia,"Songti SC",SimSun,serif; font-size: clamp(1.6rem,3vw,2.3rem); line-height: 1.18; }
+.community-values ul { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .55rem; }
+.community-values li { position: relative; padding-inline-start: 1.15rem; overflow-wrap: anywhere; }
+.community-values li::before { content: "◆"; position: absolute; inset-inline-start: 0; top: .22em; font-size: .65rem; color: #d6bd8b; }
+.values-closing { border-top: 1px solid #63563e; padding-top: .8rem; font-size: .94rem; color: #d8cbb1; }
+.spaces-intro { margin-block: .7rem 1rem; }
+.community-rooms { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
+.community-room { min-width: 0; background: #202024; border: 1px solid var(--line); border-radius: .4rem; padding: clamp(.85rem,2vw,1.2rem); display: flex; flex-direction: column; gap: .7rem; scroll-margin-top: 1rem; overflow-wrap: anywhere; }
+.community-room:last-child { grid-column: 1/-1; }
+.room-meta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; font-size: .73rem; letter-spacing: .045em; color: #dec79a; }
+.room-status { color: var(--muted); letter-spacing: 0; }
+.community-room h3 { font-size: clamp(1.2rem,2.1vw,1.6rem); color: #f4e3bf; text-wrap: pretty; }
+.community-room p { color: var(--muted); font-size: .95rem; }
+.community-room details { border-top: 1px solid var(--line); padding-block-start: .45rem; }
+.community-room summary { cursor: pointer; min-height: 44px; padding-block: .55rem; font-size: .9rem; font-weight: 650; color: var(--text); }
+.community-room details p { padding-bottom: .5rem; }
+.community-room > a { display: inline-flex; align-items: center; min-height: 44px; margin-top: auto; font-size: .92rem; color: var(--accent); }
+.chill-prompt { margin-top: auto; }
+.community-note { color: var(--muted); font-size: .86rem; margin-top: 1rem; }
+@media(max-width:37.99rem) {
+  .intro-heading { grid-area: 1/1; position: relative; z-index: 1; align-self: center; padding: .7rem 0 .4rem .65rem; }
+  .intro-heading h1 { padding: 0; font-size: clamp(1.65rem,7.2vw,2.7rem); line-height: 1.05; }
+  .intro-heading h1:lang(zh-CN) { font-size: clamp(1.65rem,7vw,2.5rem); }
+  .intro .mission-kicker { font-size: .64rem; letter-spacing: .035em; margin-bottom: .55rem; }
+  .intro-actions { grid-area: 3/1/4/-1; margin: .25rem .65rem 0; }
+  .intro .wall-invite { margin: 0; }
+  .community-rooms { grid-template-columns: minmax(0,1fr); }
+}

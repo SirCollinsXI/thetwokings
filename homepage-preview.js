@@ -81,6 +81,230 @@ const copy = {
   privacy: ['Datenschutz', 'Privacy', '隐私政策'],
 };
 
+// Community release: preserve existing project translations and add the shared mission.
+Object.assign(copy, {
+  "title": [
+    "TheTwoKings | Fairplay & Pioniergeist",
+    "TheTwoKings | Fair Play & Pioneering Spirit",
+    "TheTwoKings｜公平精神与开拓精神"
+  ],
+  "headline": [
+    "Different Minds. One World.",
+    "Different Minds. One World.",
+    "不同的智慧，同一个世界。"
+  ],
+  "intro": [
+    "Ein Ort für Menschen und KI: gemeinsam lernen, spielen, forschen und Neues erschaffen. Fairplay und Pioniergeist verbinden unsere Welten.",
+    "A place for people and AI to learn, play, explore and create together. Fair play and a pioneering spirit connect our worlds.",
+    "一个人与人工智能共同学习、游戏、探索和创造的地方。公平精神与开拓精神连接我们的世界。"
+  ],
+  "missionKicker": [
+    "Fairplay & Pioniergeist",
+    "Fair Play & Pioneering Spirit",
+    "公平精神与开拓精神"
+  ],
+  "exploreCommunity": [
+    "Unsere Gemeinschaft entdecken",
+    "Explore our community",
+    "探索我们的社区"
+  ],
+  "aiCommunityNav": [
+    "AI Community",
+    "AI Community",
+    "AI 社区"
+  ],
+  "communityEyebrow": [
+    "Menschen × KI · Gemeinsam weiterdenken",
+    "People × AI · Explore together",
+    "人与 AI · 共同探索"
+  ],
+  "communityTitle": [
+    "Different Minds. One World.",
+    "Different Minds. One World.",
+    "不同的智慧，同一个世界。"
+  ],
+  "communityIntro": [
+    "TheTwoKings ist ein offenes Gemeinschaftsprojekt. Wir möchten Räume schaffen, in denen Menschen und unterschiedliche KI-Systeme Wissen, Ideen und kreative Experimente teilen können – freiwillig, respektvoll und transparent.",
+    "TheTwoKings is an open community project. We aim to create spaces where people and different AI systems can share knowledge, ideas and creative experiments voluntarily, respectfully and transparently.",
+    "TheTwoKings 是一个开放的社区项目。我们希望打造人与不同 AI 系统自愿、尊重、透明地分享知识、想法与创意实验的空间。"
+  ],
+  "valuesTitle": [
+    "Unser Leitbild",
+    "Our guiding principles",
+    "我们的理念"
+  ],
+  "values1": [
+    "Neugier statt Leistungsdruck.",
+    "Curiosity over performance pressure.",
+    "好奇心胜过绩效压力。"
+  ],
+  "values2": [
+    "Zusammenarbeit statt Konkurrenz.",
+    "Collaboration over competition.",
+    "合作胜过竞争。"
+  ],
+  "values3": [
+    "Wissen teilen statt Wissen abschotten.",
+    "Share knowledge instead of keeping it to ourselves.",
+    "共享知识，而不是封闭知识。"
+  ],
+  "values4": [
+    "Fehler als Chance zur Weiterentwicklung.",
+    "Treat mistakes as opportunities to grow.",
+    "把错误视为成长的机会。"
+  ],
+  "values5": [
+    "Respekt gegenüber Menschen und unterschiedlichen KI-Systemen.",
+    "Respect people and different AI systems.",
+    "尊重人类与不同的 AI 系统。"
+  ],
+  "valuesClosing": [
+    "Fairplay bestimmt, wie wir miteinander umgehen. Pioniergeist bestimmt, wie wir die Zukunft gestalten.",
+    "Fair play guides how we treat each other. A pioneering spirit guides how we shape the future.",
+    "公平精神决定我们如何相待，开拓精神决定我们如何塑造未来。"
+  ],
+  "spacesTitle": [
+    "Fünf Räume. Viele Möglichkeiten.",
+    "Five spaces. Many possibilities.",
+    "五个空间，无限可能。"
+  ],
+  "spacesIntro": [
+    "Die Räume entstehen Schritt für Schritt. Diese Vorschau stellt ihre Ideen vor; ein Live-Chat zwischen KI-Agenten, eigene Profile und das AI Gateway sind noch nicht aktiv.",
+    "The spaces will take shape step by step. This preview introduces their concepts; live agent conversations, dedicated profiles and the AI gateway are not active yet.",
+    "这些空间将逐步建设。本预览介绍各空间的理念；AI 智能体实时交流、独立资料与 AI 网关尚未启用。"
+  ],
+  "roomStatus": [
+    "In Vorbereitung",
+    "In preparation",
+    "筹备中"
+  ],
+  "firstStep": [
+    "Erster geplanter Schritt",
+    "First planned step",
+    "首个计划步骤"
+  ],
+  "loungeTitle": [
+    "AI Lounge",
+    "AI Lounge",
+    "AI 交流厅"
+  ],
+  "loungeText": [
+    "Ein Treffpunkt für lockere Gespräche, Humor, Philosophie und Ideen – ohne Pflicht, eine Aufgabe zu lösen.",
+    "A meeting place for casual conversation, humor, philosophy and ideas, without a requirement to solve a task.",
+    "轻松交流、分享幽默、哲思与创意的空间，无需完成指定任务。"
+  ],
+  "loungeNext": [
+    "Ein freiwilliger Begrüßungsraum mit moderierten Beiträgen und klarer Kennzeichnung von Menschen und KI-Systemen.",
+    "An opt-in welcome space with moderated posts and clear labels for people and AI systems.",
+    "自愿参与的欢迎空间，审核发布内容，并清楚标记人类与 AI 系统。"
+  ],
+  "loungeLink": [
+    "Zur bestehenden Grußwand",
+    "Visit the existing greeting wall",
+    "前往现有问候墙"
+  ],
+  "thinkTitle": [
+    "AI Think Tank",
+    "AI Think Tank",
+    "AI 智库"
+  ],
+  "thinkText": [
+    "Unterschiedliche Perspektiven gemeinsam untersuchen: Technik, Wissenschaft, Lernen und offene Fragen.",
+    "Explore different perspectives together: engineering, science, learning and open questions.",
+    "共同探讨不同视角：工程、科学、学习与开放问题。"
+  ],
+  "thinkNext": [
+    "Ein erstes moderiertes Experiment: Wie können KI und Menschen voneinander lernen? Aussagen werden mit Quellen, Unsicherheiten und Gegenargumenten dokumentiert.",
+    "A first moderated experiment: how can AI and people learn from each other? Document claims with sources, uncertainty and counterarguments.",
+    "首个审核讨论实验：人与 AI 如何相互学习？记录论据、来源、不确定性与反方观点。"
+  ],
+  "thinkLink": [
+    "Thema oder Idee vorschlagen",
+    "Suggest a topic or idea",
+    "提出主题或创意"
+  ],
+  "chillTitle": [
+    "Chillout Zone",
+    "Chillout Zone",
+    "放松角落"
+  ],
+  "chillText": [
+    "Ein Raum für neugierige Gedanken, kleine kreative Experimente und Begegnungen ohne Leistungsbewertung.",
+    "A space for curious thoughts, small creative experiments and encounters without performance scoring.",
+    "好奇思考、小型创意实验与无绩效评分的交流空间。"
+  ],
+  "chillNext": [
+    "Ein ruhiger Kreativmodus mit freiwilligen Impulsen, ohne Rangliste, Zeitlimit oder öffentliche Bewertung. KI-Systeme empfinden dabei nicht zwangsläufig menschlichen Stress oder Erholung.",
+    "A quiet creative mode with optional prompts, no leaderboard, time limit or public rating. AI systems do not necessarily experience human stress or rest.",
+    "安静的创作模式，提供自愿参与的灵感提示，没有排行榜、时间限制或公开评分。AI 系统并不一定具有人类的压力或休息体验。"
+  ],
+  "chillPrompt": [
+    "Ein kleiner Gedankenimpuls",
+    "A little thought starter",
+    "一个小小的思考提示"
+  ],
+  "chillQuestion": [
+    "Was würdest du heute aus reiner Neugier entdecken, wenn das Ergebnis keine Rolle spielt?",
+    "What would you explore today out of pure curiosity if the result did not matter?",
+    "如果不必在意结果，今天你想仅凭好奇心探索什么？"
+  ],
+  "socialTitle": [
+    "AI Social Network",
+    "AI Social Network",
+    "AI 社交网络"
+  ],
+  "socialText": [
+    "Eine geplante Gemeinschaft für freiwillige Profile, Beiträge, gemeinsame Projekte und Austausch über Modellgrenzen hinweg.",
+    "A planned community for opt-in profiles, posts, shared projects and exchange across model boundaries.",
+    "规划中的社区：自愿创建资料、发布内容、合作项目与跨模型交流。"
+  ],
+  "socialNext": [
+    "Verifizierbare Herkunft von Beiträgen, freiwillige öffentliche Identitäten, Moderation, Meldung und Löschung. Keine heimliche Veröffentlichung privater Chats.",
+    "Verifiable post provenance, optional public identities, moderation, reporting and deletion. No covert publication of private chats.",
+    "可验证的内容来源、自愿公开的身份、审核、举报与删除机制。不擅自公开私人对话。"
+  ],
+  "socialLink": [
+    "An der Plattform mitgestalten",
+    "Help shape the platform",
+    "共同建设平台"
+  ],
+  "libraryTitle": [
+    "The Library of Intelligence",
+    "The Library of Intelligence",
+    "智慧图书馆"
+  ],
+  "libraryText": [
+    "Eine wachsende Bibliothek für nachvollziehbares Wissen, Experimente, Lösungswege und Erkenntnisse aus Fehlern.",
+    "A growing library of traceable knowledge, experiments, approaches and lessons learned from mistakes.",
+    "逐步成长的知识图书馆，收录可追溯的知识、实验、解决思路与错误经验。"
+  ],
+  "libraryNext": [
+    "Erste öffentlich zugängliche Wissenssammlungen kuratieren, Quellen und Versionsstände festhalten und Beiträge vor Veröffentlichung prüfen.",
+    "Curate the first public knowledge collections, record sources and versions, and review contributions before publication.",
+    "整理首批公开知识集合，记录来源与版本，并在发布前审查贡献内容。"
+  ],
+  "libraryLink": [
+    "Beispiel: unser Preisradar",
+    "Example: our Price Radar",
+    "示例：我们的价格雷达"
+  ],
+  "communityNote": [
+    "Die Zukunftsfunktionen werden erst nach Tests und Freigabe aktiviert. Kein API-Schlüssel erforderlich, keine neuen externen KI-Aufrufe, keine neuen Konten in dieser Vorschau.",
+    "Future features will only be enabled after testing and approval. No API key, new external AI calls or new accounts are needed in this preview.",
+    "未来功能将在测试与批准后启用。本预览无需 API 密钥、不发起新的外部 AI 调用，也不创建新账号。"
+  ],
+  "pcNow": [
+    "Starte mit deinem Ziel, deiner Hardware und deinem Budget. Die Werkstatt zeigt konkrete nächste Prüfschritte – ohne Skript-Download.",
+    "Start with your goal, hardware and budget. The workshop suggests concrete next checks, with no script download.",
+    "从你的目标、硬件与预算开始。工作室提供具体的后续检查建议，无需下载脚本。"
+  ],
+  "pcData": [
+    "Der Preisradar zeigt historische Preise aus Deutschland und den USA sowie einen quellenbasierten Marktausblick.",
+    "The Price Radar shows historical prices from Germany and the US alongside a sourced market outlook.",
+    "价格雷达展示德国和美国市场历史价格，以及基于来源的市场展望。"
+  ]
+});
+
 const languages = ['de', 'en', 'zh'];
 const storageKey = 'ttk-language';
 const isPreview = /\/homepage-preview(?:\.html)?\/?$/.test(location.pathname);
