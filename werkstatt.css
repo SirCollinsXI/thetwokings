@@ -41,3 +41,6 @@
   .workshop .small { font-size: .78rem !important; }
   .workshop-tools a { line-height: 1.25; }
 }
+
+/* Workshop 2.0: local advisor, no script download or network requests. */
+.advisor-grid{align-items:start}.advisor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.advisor-fields input,.advisor-fields select{min-width:0;width:100%}.advisor-help{margin:18px 0;padding:14px 0;border-top:1px solid var(--line);font-size:13px}.advisor-help summary,.advisor-legacy summary{cursor:pointer;font-weight:650;color:var(--lime)}.advisor-help ol{margin:12px 0 0}.advisor-result h4{margin:20px 0 8px;font-size:15px}.advisor-result ul{padding-left:20px;margin:0 0 20px}.advisor-result li{margin:8px 0}.advisor-api{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}.advisor-api p{margin-bottom:0}.advisor-legacy{margin-top:20px}.advisor-legacy[open] summary{margin-bottom:14px}#advisor-export{display:block;width:100%;min-height:110px;resize:vertical;font:12px/1.5 monospace;padding:10px;background:#141416;color:inherit;border:1px solid var(--line);border-radius:5px}#advisor-result[hidden],#advisor-empty[hidden]{display:none}#advisor-submit:disabled{opacity:.55;cursor:not-allowed}@media(max-width:450px){.advisor-fields{grid-template-columns:1fr}}

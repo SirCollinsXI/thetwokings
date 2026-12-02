@@ -1,10 +1,10 @@
 {
-  "asOf": "2026-10-19",
+  "asOf": "2026-11-16",
   "panels": [
     {
       "id": "ddr5",
       "title": "DDR5 · 32 GB, mindestens 6000 MT/s",
-      "subtitle": "2 × 16 GB · Deutschland · Juli 2025 bis Oktober 2026",
+      "subtitle": "2 × 16 GB · Deutschland · Juli 2025 bis November 2026",
       "mode": "eur",
       "wide": true,
       "series": [
@@ -139,6 +139,14 @@
               "price": 447,
               "unit": "EUR",
               "source": "https://www.3dcenter.org/artikel/speicherkrise-preisindex-oktober-2026",
+              "note": "Günstigstes lieferbares Angebot der Kategorie; beliebiger Hersteller."
+            },
+            {
+              "date": "2026-11-15",
+              "dateEnd": "",
+              "price": 468,
+              "unit": "EUR",
+              "source": "https://www.3dcenter.org/artikel/speicherkrise-preisindex-november-2026",
               "note": "Günstigstes lieferbares Angebot der Kategorie; beliebiger Hersteller."
             }
           ]
@@ -346,6 +354,15 @@
               "note": "Günstigstes lieferbares deutsches Händlerangebot.",
               "approx": false,
               "early": false
+            },
+            {
+              "date": "2026-11-15",
+              "price": 8299,
+              "unit": "EUR",
+              "source": "https://www.3dcenter.org/artikel/speicherkrise-preisindex-november-2026",
+              "note": "Günstigstes lieferbares deutsches Händlerangebot.",
+              "approx": false,
+              "early": false
             }
           ]
         },
@@ -544,6 +561,15 @@
               "note": "Günstigstes lieferbares deutsches Händlerangebot.",
               "approx": false,
               "early": false
+            },
+            {
+              "date": "2026-11-15",
+              "price": 1849,
+              "unit": "EUR",
+              "source": "https://www.3dcenter.org/artikel/speicherkrise-preisindex-november-2026",
+              "note": "Günstigstes lieferbares deutsches Händlerangebot.",
+              "approx": false,
+              "early": false
             }
           ]
         },
@@ -739,6 +765,15 @@
               "price": 834,
               "unit": "EUR",
               "source": "https://www.3dcenter.org/artikel/speicherkrise-preisindex-oktober-2026",
+              "note": "Günstigstes lieferbares deutsches Händlerangebot.",
+              "approx": false,
+              "early": false
+            },
+            {
+              "date": "2026-11-15",
+              "price": 890,
+              "unit": "EUR",
+              "source": "https://www.3dcenter.org/artikel/speicherkrise-preisindex-november-2026",
               "note": "Günstigstes lieferbares deutsches Händlerangebot.",
               "approx": false,
               "early": false
@@ -948,6 +983,15 @@
               "note": "Günstigstes lieferbares deutsches Händlerangebot.",
               "approx": false,
               "early": false
+            },
+            {
+              "date": "2026-11-15",
+              "price": 919,
+              "unit": "EUR",
+              "source": "https://www.3dcenter.org/artikel/speicherkrise-preisindex-november-2026",
+              "note": "Günstigstes lieferbares deutsches Händlerangebot.",
+              "approx": false,
+              "early": false
             }
           ]
         },
@@ -1146,6 +1190,15 @@
               "note": "Günstigstes lieferbares deutsches Händlerangebot.",
               "approx": false,
               "early": false
+            },
+            {
+              "date": "2026-11-15",
+              "price": 807,
+              "unit": "EUR",
+              "source": "https://www.3dcenter.org/artikel/speicherkrise-preisindex-november-2026",
+              "note": "Günstigstes lieferbares deutsches Händlerangebot.",
+              "approx": false,
+              "early": false
             }
           ]
         },
@@ -1308,6 +1361,15 @@
               "note": "Günstigstes lieferbares deutsches Händlerangebot.",
               "approx": false,
               "early": false
+            },
+            {
+              "date": "2026-11-15",
+              "price": 573,
+              "unit": "EUR",
+              "source": "https://www.3dcenter.org/artikel/speicherkrise-preisindex-november-2026",
+              "note": "Günstigstes lieferbares deutsches Händlerangebot.",
+              "approx": false,
+              "early": false
             }
           ]
         }
@@ -1327,8 +1389,8 @@
           "points": [
             {
               "date": "2021-10-02",
-              "price": 3.0,
-              "value": 100.0,
+              "price": 3,
+              "value": 100,
               "unit": "USD/GB",
               "source": "https://dam.stanford.edu/memory-prices.html",
               "note": "Einzelbeobachtung",
@@ -1400,7 +1462,7 @@
             {
               "date": "2022-05-01",
               "price": 2.7,
-              "value": 90.0,
+              "value": 90,
               "unit": "USD/GB",
               "source": "https://dam.stanford.edu/memory-prices.html",
               "note": "Einzelbeobachtung",
@@ -1460,7 +1522,7 @@
             {
               "date": "2022-10-31",
               "price": 2.1,
-              "value": 70.0,
+              "value": 70,
               "unit": "USD/GB",
               "source": "https://dam.stanford.edu/memory-prices.html",
               "note": "Einzelbeobachtung",
@@ -1472,7 +1534,7 @@
             {
               "date": "2022-12-03",
               "price": 2.1,
-              "value": 70.0,
+              "value": 70,
               "unit": "USD/GB",
               "source": "https://dam.stanford.edu/memory-prices.html",
               "note": "Einzelbeobachtung",
@@ -1483,7 +1545,7 @@
             },
             {
               "date": "2023-01-01",
-              "price": 2.0,
+              "price": 2,
               "value": 66.66667,
               "unit": "USD/GB",
               "source": "https://dam.stanford.edu/memory-prices.html",
@@ -1496,7 +1558,7 @@
             {
               "date": "2023-01-30",
               "price": 1.8,
-              "value": 60.0,
+              "value": 60,
               "unit": "USD/GB",
               "source": "https://dam.stanford.edu/memory-prices.html",
               "note": "Einzelbeobachtung",
@@ -1508,7 +1570,7 @@
             {
               "date": "2023-03-04",
               "price": 1.8,
-              "value": 60.0,
+              "value": 60,
               "unit": "USD/GB",
               "source": "https://dam.stanford.edu/memory-prices.html",
               "note": "Einzelbeobachtung",
@@ -1520,7 +1582,7 @@
             {
               "date": "2023-05-01",
               "price": 1.5,
-              "value": 50.0,
+              "value": 50,
               "unit": "USD/GB",
               "source": "https://dam.stanford.edu/memory-prices.html",
               "note": "Einzelbeobachtung",
@@ -1604,7 +1666,7 @@
             {
               "date": "2024-01-30",
               "price": 1.68,
-              "value": 56.0,
+              "value": 56,
               "unit": "USD/GB",
               "source": "https://dam.stanford.edu/memory-prices.html",
               "note": "Einzelbeobachtung",
@@ -1616,7 +1678,7 @@
             {
               "date": "2024-03-03",
               "price": 1.53,
-              "value": 51.0,
+              "value": 51,
               "unit": "USD/GB",
               "source": "https://dam.stanford.edu/memory-prices.html",
               "note": "Einzelbeobachtung",
@@ -1628,7 +1690,7 @@
             {
               "date": "2024-04-30",
               "price": 1.62,
-              "value": 54.0,
+              "value": 54,
               "unit": "USD/GB",
               "source": "https://dam.stanford.edu/memory-prices.html",
               "note": "Einzelbeobachtung",
@@ -1640,7 +1702,7 @@
             {
               "date": "2024-07-01",
               "price": 1.53,
-              "value": 51.0,
+              "value": 51,
               "unit": "USD/GB",
               "source": "https://dam.stanford.edu/memory-prices.html",
               "note": "Einzelbeobachtung",
@@ -1971,7 +2033,7 @@
             {
               "date": "2021-10-01",
               "price": 0.07999,
-              "value": 100.0,
+              "value": 100,
               "unit": "USD/GB",
               "source": "https://dam.stanford.edu/memory-prices.html",
               "note": "Monatsminimum der Stichprobe",
@@ -1983,7 +2045,7 @@
             {
               "date": "2021-11-01",
               "price": 0.07999,
-              "value": 100.0,
+              "value": 100,
               "unit": "USD/GB",
               "source": "https://dam.stanford.edu/memory-prices.html",
               "note": "Monatsminimum der Stichprobe",

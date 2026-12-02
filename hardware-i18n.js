@@ -63,6 +63,448 @@ entries.push(
  ["Prognosen vom 30. September 2026","Forecasts published on 30 September 2026","2026 年 9 月 30 日发布的预测"],
  ["Datum, Preis und Quelle im CSV-Format","CSV columns for date, price and source","CSV 列名依次为日期、价格、来源"]
 );
+entries.push(...[
+ [
+  "Dein PC. Dein Budget. Deine Möglichkeiten.",
+  "Your PC. Your budget. Your options.",
+  "你的电脑，你的预算，你的选择。"
+ ],
+ [
+  "Persönliche Beratung starten",
+  "Start personal advice",
+  "开始个性化建议"
+ ],
+ [
+  "Was möchtest du mit deinem PC erreichen?",
+  "What do you want to achieve with your PC?",
+  "你希望电脑实现什么目标？"
+ ],
+ [
+  "Keine Installation. Keine Administratorrechte. Keine Änderung der Windows-Sicherheitseinstellungen.",
+  "No installation. No administrator rights. No changes to Windows security settings.",
+  "无需安装，无需管理员权限，无需更改 Windows 安全设置。"
+ ],
+ [
+  "Dein Ziel und deine Hardware",
+  "Your goals and hardware",
+  "你的目标与硬件"
+ ],
+ [
+  "Beginne mit deinem Ziel. Unbekannte Komponenten kannst du leer lassen.",
+  "Start with your goal. Leave unknown components blank.",
+  "从目标开始，不知道的硬件可以留空。"
+ ],
+ [
+  "Dein Ziel",
+  "Your goal",
+  "你的目标"
+ ],
+ [
+  "Meinen PC analysieren",
+  "Analyze my PC",
+  "分析我的电脑"
+ ],
+ [
+  "Meinen PC aufrüsten",
+  "Upgrade my PC",
+  "升级我的电脑"
+ ],
+ [
+  "Gaming optimieren",
+  "Optimize gaming",
+  "优化游戏性能"
+ ],
+ [
+  "Neuen PC planen",
+  "Plan a new PC",
+  "规划新电脑"
+ ],
+ [
+  "Hauptanwendung",
+  "Main use",
+  "主要用途"
+ ],
+ [
+  "Noch offen",
+  "Not decided yet",
+  "尚未确定"
+ ],
+ [
+  "Gaming",
+  "Gaming",
+  "游戏"
+ ],
+ [
+  "Lokale KI",
+  "Local AI",
+  "本地 AI"
+ ],
+ [
+  "CAD, Video oder 3D",
+  "CAD, video or 3D",
+  "CAD、视频或 3D"
+ ],
+ [
+  "Alltag und Büro",
+  "Everyday and office tasks",
+  "日常与办公"
+ ],
+ [
+  "Gemischte Nutzung",
+  "Mixed use",
+  "混合用途"
+ ],
+ [
+  "Aktuelle Beobachtung",
+  "Current observation",
+  "当前观察"
+ ],
+ [
+  "Noch nicht gemessen",
+  "Not measured yet",
+  "尚未测量"
+ ],
+ [
+  "Mein PC reicht aktuell",
+  "My PC meets my current needs",
+  "目前电脑够用"
+ ],
+ [
+  "Zu wenig Leistung / FPS",
+  "Insufficient performance / FPS",
+  "性能或帧率不足"
+ ],
+ [
+  "Arbeitsspeicher wird knapp",
+  "Running short of memory",
+  "内存不足"
+ ],
+ [
+  "Speicherplatz wird knapp",
+  "Running short of storage",
+  "存储空间不足"
+ ],
+ [
+  "Budget (€)",
+  "Budget (€)",
+  "预算（欧元）"
+ ],
+ [
+  "Monitorauflösung",
+  "Display resolution",
+  "显示器分辨率"
+ ],
+ [
+  "Noch unbekannt",
+  "Unknown",
+  "暂不清楚"
+ ],
+ [
+  "Andere",
+  "Other",
+  "其他"
+ ],
+ [
+  "RAM (GiB)",
+  "RAM (GiB)",
+  "内存（GiB）"
+ ],
+ [
+  "RAM-Takt (MT/s)",
+  "Memory speed (MT/s)",
+  "内存速率（MT/s）"
+ ],
+ [
+  "Netzteilmodell / Leistung",
+  "Power supply model / wattage",
+  "电源型号 / 功率"
+ ],
+ [
+  "Gehäusemodell",
+  "Case model",
+  "机箱型号"
+ ],
+ [
+  "z. B. Intel Core i9-12900KF",
+  "e.g. Intel Core i9-12900KF",
+  "例如 Intel Core i9-12900KF"
+ ],
+ [
+  "z. B. NVIDIA GeForce RTX 2060",
+  "e.g. NVIDIA GeForce RTX 2060",
+  "例如 NVIDIA GeForce RTX 2060"
+ ],
+ [
+  "Wo finde ich meine Hardware?",
+  "Where do I find my hardware?",
+  "在哪里查看硬件？"
+ ],
+ [
+  "Drücke Strg + Umschalt + Esc. Öffne im Task-Manager den Bereich „Leistung“. Dort findest du CPU, GPU, RAM und Datenträger.",
+  "Press Ctrl + Shift + Esc. Open Performance in Task Manager for CPU, GPU, RAM and disks.",
+  "按 Ctrl + Shift + Esc，在任务管理器中打开“性能”，查看 CPU、GPU、内存和磁盘。"
+ ],
+ [
+  "Drücke Windows + R, gib msinfo32 ein und bestätige. Suche nach „BaseBoard-Hersteller“ und „BaseBoard-Produkt“ für dein Mainboard.",
+  "Press Windows + R, enter msinfo32, and confirm. Find BaseBoard Manufacturer and BaseBoard Product.",
+  "按 Windows + R，输入 msinfo32 并确认。查找主板制造商和主板产品。"
+ ],
+ [
+  "Netzteil und Gehäuse findest du oft auf der Rechnung oder in der Produktbeschreibung. Lasse diese Angaben sonst offen.",
+  "Check your invoice or product description for the PSU and case. Leave them blank if unknown.",
+  "可在发票或产品说明中查找电源和机箱，不清楚就留空。"
+ ],
+ [
+  "Du brauchst keine Datei aus dem Internet auszuführen. Bitte gib keine Seriennummern, Namen oder anderen persönlichen Daten ein.",
+  "You do not need to run an internet download. Do not enter serial numbers, names or other personal data.",
+  "无需运行网上下载的文件。请勿输入序列号、姓名或其他个人信息。"
+ ],
+ [
+  "Messwerte ergänzen (freiwillig)",
+  "Add measurements (optional)",
+  "补充测量值（可选）"
+ ],
+ [
+  "Miss während derselben typischen Aufgabe oder Spielszene im Task-Manager. Ein einzelner Messwert beweist keinen Engpass.",
+  "Measure in Task Manager during the same typical task or game scene. A single reading does not prove a bottleneck.",
+  "在相同的典型任务或游戏场景中用任务管理器测量，单个读数无法证明瓶颈。"
+ ],
+ [
+  "GPU-Auslastung (%)",
+  "GPU utilization (%)",
+  "GPU 利用率（%）"
+ ],
+ [
+  "RAM-Auslastung (%)",
+  "RAM utilization (%)",
+  "内存利用率（%）"
+ ],
+ [
+  "Technischen Erstcheck starten",
+  "Start initial technical check",
+  "开始初步技术检查"
+ ],
+ [
+  "Eingaben zurücksetzen",
+  "Reset entries",
+  "重置输入"
+ ],
+ [
+  "Der lokale Erstcheck benötigt JavaScript.",
+  "The local check requires JavaScript.",
+  "本地检查需要 JavaScript。"
+ ],
+ [
+  "Deine Eingaben bleiben in dieser geöffneten Seite. Es wird nichts an eine KI gesendet.",
+  "Your entries stay in this open page. Nothing is sent to AI.",
+  "输入仅保留在当前页面，不会发送给 AI。"
+ ],
+ [
+  "02 / DEIN NÄCHSTER SCHRITT",
+  "02 / YOUR NEXT STEP",
+  "02 / 下一步"
+ ],
+ [
+  "Erst verstehen. Dann aufrüsten.",
+  "Understand first. Upgrade second.",
+  "先了解，再升级。"
+ ],
+ [
+  "Nach dem Erstcheck erhältst du konkrete Prüfaufgaben und erfährst, welche Angaben für eine sichere Kaufentscheidung fehlen.",
+  "The initial check gives you concrete tests and identifies information missing for a safe purchase decision.",
+  "初步检查提供具体测试，并指出安全购买决策所缺的信息。"
+ ],
+ [
+  "Technische Einschätzung",
+  "Technical assessment",
+  "技术评估"
+ ],
+ [
+  "Vor einer Kaufentscheidung prüfen",
+  "Check before buying",
+  "购买前检查"
+ ],
+ [
+  "Regelbasierte Orientierung, keine bestätigte Kompatibilität, keine FPS-Prognose und keine konkreten Kaufpreise.",
+  "Rule-based guidance, not confirmed compatibility, FPS forecasts or purchase prices.",
+  "基于规则的指导，不代表已确认兼容性、帧率预测或具体购买价格。"
+ ],
+ [
+  "Marktpreise ansehen ↗",
+  "View market prices ↗",
+  "查看市场价格 ↗"
+ ],
+ [
+  "Beratungsdaten ansehen oder kopieren",
+  "View or copy advisory data",
+  "查看或复制咨询数据"
+ ],
+ [
+  "Nur die hier eingegebenen Angaben. Du entscheidest selbst, ob du sie anderweitig verwendest.",
+  "Only the information entered here. You choose whether to use it elsewhere.",
+  "仅包含此处输入的信息，是否在其他地方使用由你决定。"
+ ],
+ [
+  "Beratungsdaten",
+  "Advisory data",
+  "咨询数据"
+ ],
+ [
+  "Beratungsdaten kopieren",
+  "Copy advisory data",
+  "复制咨询数据"
+ ],
+ [
+  "Kopiert. Es wurde nichts versendet.",
+  "Copied. Nothing was sent.",
+  "已复制，未发送任何内容。"
+ ],
+ [
+  "Text ausgewählt. Kopiere ihn mit Strg + C.",
+  "Text selected. Copy it with Ctrl + C.",
+  "已选中文本，请按 Ctrl + C 复制。"
+ ],
+ [
+  "KI-Beratung in Vorbereitung",
+  "AI advice in preparation",
+  "AI 咨询正在准备中"
+ ],
+ [
+  "Der Erstcheck funktioniert ohne KI. Eine externe Analyse wird erst nach gesonderter Freigabe und ausdrücklicher Zustimmung angeboten.",
+  "The initial check works without AI. External analysis will only be offered after a separate release and explicit consent.",
+  "初步检查无需 AI。外部分析仅在单独启用并获得明确同意后提供。"
+ ],
+ [
+  "Vorhandenen TheTwoKings-JSON-Bericht importieren (optional)",
+  "Import an existing TheTwoKings JSON report (optional)",
+  "导入已有的 TheTwoKings JSON 报告（可选）"
+ ],
+ [
+  "Nur für einen bereits vorhandenen Bericht. Kein neuer Download erforderlich. Unveränderte Importwerte können die manuellen Felder ergänzen.",
+  "For an existing report only. No new download is needed. Imported values can fill manual fields without overwriting edits.",
+  "仅适用于已有报告，无需重新下载。导入值可以补充手动字段，不覆盖编辑。"
+ ],
+ [
+  "Plane zuerst nach Anwendungen, Zielauflösung und Gesamtbudget. Bestehende Teile nur übernehmen, wenn ihre Eignung geprüft ist.",
+  "Plan around applications, target resolution and total budget. Reuse parts only after checking suitability.",
+  "先根据应用、目标分辨率和总预算规划，仅在确认适用后复用现有零件。"
+ ],
+ [
+  "Behalten ist auch ein Upgrade-Plan. Ohne neues Leistungsziel ist kein Kaufbedarf belegt.",
+  "Keeping your PC is also an upgrade plan. Without a new performance target, no purchase need is established.",
+  "保留现有电脑也是升级方案，没有新的性能目标就没有明确购买需求。"
+ ],
+ [
+  "Prüfe freien Speicherplatz und vorhandene Datenträger. Ein Kapazitätsproblem allein begründet keinen Plattformwechsel.",
+  "Check available space and installed drives. A capacity problem alone does not justify replacing the platform.",
+  "检查剩余空间和现有磁盘，容量问题本身不足以证明需要更换平台。"
+ ],
+ [
+  "Arbeitsspeicher gezielt prüfen: Hintergrundprogramme schließen, Auslastung und Reaktionszeit unter gleicher Last erneut messen.",
+  "Check memory specifically: close background programs and remeasure utilization and response time under the same load.",
+  "针对内存检查：关闭后台程序，在相同负载下重新测量利用率和响应时间。"
+ ],
+ [
+  "Die GPU ist unter der gemeldeten Last stark ausgelastet. Prüfe dieselbe Szene mit niedrigerer Auflösung oder Grafikqualität.",
+  "GPU use is high under the reported load. Test the same scene at lower resolution or graphics quality.",
+  "报告的负载下 GPU 利用率较高，请在较低分辨率或画质下测试同一场景。"
+ ],
+ [
+  "Vergleiche dieselbe Spielszene oder Aufgabe bei unveränderter und reduzierter Grafiklast. Beobachte CPU, GPU und RAM; die Ursache ist noch offen.",
+  "Compare the same scene or task at normal and reduced graphics load. Observe CPU, GPU and RAM; the cause remains unconfirmed.",
+  "对比相同场景或任务在正常和较低图形负载下的表现，观察 CPU、GPU 和内存，原因尚未确认。"
+ ],
+ [
+  "Beobachte eine typische Aufgabe und notiere, was zu langsam ist. Ohne reproduzierbares Symptom lässt sich kein Engpass bestätigen.",
+  "Observe a typical task and record what is slow. Without a reproducible symptom, no bottleneck can be confirmed.",
+  "观察典型任务并记录缓慢之处，没有可复现的症状就无法确认瓶颈。"
+ ],
+ [
+  "GPU und RAM sind stark ausgelastet. Prüfe beide Einflüsse getrennt, bevor du Hardware austauschst.",
+  "GPU and RAM utilization are high. Test both influences separately before replacing hardware.",
+  "GPU 和内存利用率均较高，更换硬件前请分别检查两者的影响。"
+ ],
+ [
+  "Ohne Kaufbudget stehen Messung, Einstellungen und Weiterverwendung im Vordergrund.",
+  "With no purchase budget, focus on measurement, settings and reuse.",
+  "没有购买预算时，优先测量、调整设置并继续使用现有硬件。"
+ ],
+ [
+  "Behandle dein Budget als Obergrenze, nicht als Pflichtausgabe. Berücksichtige mögliche Zusatzkosten für Netzteil und Kühlung.",
+  "Treat your budget as a ceiling, not a spending target. Allow for possible PSU and cooling costs.",
+  "将预算视为上限而非必须花完的金额，考虑电源和散热的额外费用。"
+ ],
+ [
+  "Für lokale KI sind Modellgröße, VRAM-Bedarf, unterstützte Software und Arbeitsspeicher entscheidend. Kläre zuerst dein konkretes Modell.",
+  "For local AI, model size, VRAM requirements, supported software and RAM matter. Identify your specific model first.",
+  "本地 AI 需要考虑模型大小、显存需求、软件支持和内存，先明确具体模型。"
+ ],
+ [
+  "CPU-Modell ergänzen.",
+  "Add CPU model.",
+  "补充 CPU 型号。"
+ ],
+ [
+  "GPU-Modell ergänzen.",
+  "Add GPU model.",
+  "补充 GPU 型号。"
+ ],
+ [
+  "RAM-Kapazität ergänzen.",
+  "Add RAM capacity.",
+  "补充内存容量。"
+ ],
+ [
+  "Exaktes Mainboard-Modell und BIOS-Version prüfen.",
+  "Check exact motherboard model and BIOS version.",
+  "检查确切主板型号和 BIOS 版本。"
+ ],
+ [
+  "Exaktes Netzteilmodell, Leistung und Anschlüsse ermitteln.",
+  "Identify exact PSU model, wattage and connectors.",
+  "确认确切电源型号、功率与接口。"
+ ],
+ [
+  "Gehäuse und verfügbaren Platz für die Grafikkarte ermitteln.",
+  "Identify case and GPU clearance.",
+  "确认机箱及显卡安装空间。"
+ ],
+ [
+  "Maximales Gesamtbudget festlegen.",
+  "Set a maximum total budget.",
+  "确定总预算上限。"
+ ],
+ [
+  "Monitorauflösung und gewünschte Bildrate festlegen.",
+  "Set display resolution and target frame rate.",
+  "确定显示器分辨率和目标帧率。"
+ ],
+ [
+  "Vor einem Kauf Herstellerangaben zu Sockel, BIOS, RAM, Anschlüssen, Abmessungen und Leistungsbedarf sowie aktuelle Preise prüfen.",
+  "Before buying, check manufacturer specifications for socket, BIOS, RAM, connectors, dimensions and power requirements, and check current prices.",
+  "购买前检查厂商的插槽、BIOS、内存、接口、尺寸及功率规格，并核对当前价格。"
+ ],
+ [
+  "258 hinterlegte Beobachtungen: deutsche DDR5- und GPU-Preise bis 15.11.2026; US-Langzeitreihen für DDR4 und NVMe-SSDs bis September 2026. Quellen und Erhebungsmethoden sind je Datenpunkt angegeben. Keine Live-Preise.",
+  "258 observations: German DDR5 and GPU prices through 15 Nov 2026; US DDR4 and NVMe history through September 2026. Sources and methods are recorded per point. Not live prices.",
+  "258 条记录：德国 DDR5 和 GPU 价格截至 2026 年 11 月 15 日，美国 DDR4 和 NVMe 历史截至 2026 年 9 月。每条记录均标注来源和方法。非实时价格。"
+ ],
+ [
+  "Datenstand: deutsche Preisstichproben 15.11.2026; US-Langzeitreihen bis September 2026. Keine automatische Aktualisierung. DDR6-PC-RAM ist mangels regulärer Endkundenpreisreihe nicht enthalten.",
+  "Data: German price snapshots 15 Nov 2026; US history through September 2026. No automatic updates. DDR6 consumer RAM is excluded because no established retail price history exists.",
+  "数据：德国价格采样截至 2026 年 11 月 15 日，美国长期数据截至 2026 年 9 月。不自动更新。DDR6 电脑内存暂无稳定零售价格历史，未纳入。"
+ ],
+ [
+  "November 2026",
+  "November 2026",
+  "2026年11月"
+ ],
+ [
+  "2 × 16 GB · Deutschland · Juli 2025 bis November 2026",
+  "2 × 16 GB · Germany · July 2025 to November 2026",
+  "2×16GB · 德国 · 2025年7月至2026年11月"
+ ]
+]);
 const dictionary=new Map(entries.map(([de,en,zh])=>[de,{de,en,zh}]));
 const original=new WeakMap(),last=new WeakMap(),attrs=new WeakMap();
 const languages=new Set(['de','en','zh']);
