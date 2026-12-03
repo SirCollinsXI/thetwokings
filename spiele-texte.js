@@ -15,6 +15,7 @@ const homepageGamesCopy = {
   wehrTitle: ["Das Wehr & Samis Dino-Insel", "The Weir & Sami’s Dino Island", "水坝与 Sami 的恐龙岛"],
   wehrAbout: ["Öffne das Wehr, finde den Waldsteg und fahre zu den Dinos. Auf der Insel kannst du bauen und Tiere auf deine Weide holen.", "Open the weir, find the forest jetty and sail to the dinosaurs. Build on the island and bring animals home to your pasture.", "打开水闸，找到森林码头，乘船去看恐龙。在岛上建造家园，把动物带回牧场。"],
   wehrPlay: ["Jetzt spielen", "Play now", "开始游戏"],
+  wehrDownload: ["Windows-Download V53", "Windows download V53", "Windows 下载 V53"],
   wehrTrailer: ["Trailer ansehen", "Watch the trailer", "观看预告片"],
   wehrBuild: ["V53 · Handy und PC", "V53 · Mobile and desktop", "V53 · 手机与电脑"],
 };
