@@ -108,6 +108,17 @@
 }
 .wehr-play:hover { text-decoration: underline; }
 .wehr-play:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.wehr-game .wehr-download {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-inline-start: .65rem;
+  color: #ffe4a8;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.wehr-download:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .wehr-info small { display: block; margin-top: .6rem; color: #c3d3cf; }
 .wehr-film { margin: 0; }
 .wehr-film video { display: block; width: 100%; height: auto; border-radius: .35rem; background: #0d191a; }
