@@ -8,8 +8,42 @@ const href = (page, lang) => new URL(page + (origin.protocol === 'https:' ? '' :
 const titles = { de: 'Mein Lernstand', en: 'My progress', zh: '我的学习进度' };
 const profileKey = 'ttk-wilson-profile-v1';
 
+async function checkActivity(page, trainer) {
+  // Midnight in Berlin on 1 April; the seven-day window crosses the March DST change.
+  await page.clock.setFixedTime(new Date('2026-03-31T22:30:00Z'));
+  await trainer.evaluate(() => localStorage.removeItem('ttk-wilson-v1'));
+  await page.locator('#activity-empty').waitFor({ state: 'visible' });
+  assert(await page.locator('#activity-chart').isHidden());
+
+  const days = {
+    '2025-12-31': 70, '2026-02-20': 1, '2026-03-25': 3, '2026-03-26': 2,
+    '2026-03-29': 4, '2026-03-31': 7, '2026-04-01': 5, '2026-04-02': 60
+  };
+  const course = JSON.stringify({ version: 1, records: {}, days });
+  await trainer.evaluate(value => localStorage.setItem('ttk-wilson-v1', value), course);
+  await page.locator('#activity-chart').waitFor({ state: 'visible' });
+  for (const [range, values, activeDays] of [
+    ['week', [2, 0, 0, 4, 0, 7, 5], 4],
+    ['month', [5], 1],
+    ['year', [0, 1, 16, 5], 6]
+  ]) {
+    const button = page.locator('[data-activity-range="' + range + '"]');
+    await button.focus();
+    await button.press('Enter');
+    assert.equal(await button.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('[data-activity-range][aria-pressed="true"]').count(), 1);
+    const cells = page.locator('#activity-table-body tr td');
+    assert.deepEqual((await cells.allTextContents()).map(Number), values);
+    const totals = (await page.locator('#activity-summary').innerText()).match(/\d+/g).map(Number);
+    assert.deepEqual(totals, [values.reduce((sum, value) => sum + value, 0), activeDays]);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  }
+  assert.equal(await page.evaluate(() => localStorage.getItem('ttk-wilson-v1')), course);
+  assert.equal(await page.evaluate(key => localStorage.getItem(key), profileKey), null);
+}
+
 async function run(browser, lang, width) {
-  const context = await browser.newContext({ viewport: { width, height: 850 } });
+  const context = await browser.newContext({ viewport: { width, height: 850 }, timezoneId: 'Europe/Berlin' });
   try {
     const page = await context.newPage();
     await page.goto(href('/wilson-input', lang));
@@ -78,13 +112,14 @@ async function run(browser, lang, width) {
     assert.deepEqual(await progress(), original);
     await continueLink.waitFor({ state: 'hidden' });
     assert.ok(await page.locator('#continue-training').isVisible(), 'Guest must be able to continue practising');
-    console.log('Wilson profile: guest, adoption, stable nickname/avatar, existing statistics and removal', lang, width, origin.origin);
+    await checkActivity(page, corner);
+    console.log('Wilson profile and calendar activity: guest, adoption, stable nickname/avatar, existing statistics and removal', lang, width, origin.origin);
   } finally { await context.close(); }
 }
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME });
   try {
-    for (const [lang, width] of [['de', 390], ['en', 1440], ['zh', 390]]) await run(browser, lang, width);
+    for (const [lang, width] of [['de', 320], ['en', 1440], ['zh', 390]]) await run(browser, lang, width);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
