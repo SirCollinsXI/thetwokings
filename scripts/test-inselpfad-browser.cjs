@@ -71,16 +71,11 @@ async function waitForProduction(origin) {
 
 async function tabTo(page, target) {
   await target.waitFor();
-  const visited = new Set();
-  for (let count = 0; count < 180; count++) {
+  // The native controls of a video all report the same activeElement.
+  // Keep tabbing through them; the bound still detects unreachable targets.
+  for (let count = 0; count <= 180; count++) {
     if (await target.evaluate(el => el === document.activeElement || el.contains(document.activeElement))) return;
-    await page.keyboard.press('Tab');
-    const focus = await page.evaluate(() => {
-      const elements = document.querySelectorAll('*');
-      return Array.prototype.indexOf.call(elements, document.activeElement);
-    });
-    if (visited.has(focus)) break;
-    visited.add(focus);
+    if (count < 180) await page.keyboard.press('Tab');
   }
   throw new Error('Keyboard focus cannot reach ' + target);
 }
