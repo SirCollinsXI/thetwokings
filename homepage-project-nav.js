@@ -4,13 +4,13 @@
   const entry = new URLSearchParams(location.search);
   const script = document.currentScript;
   const section = script.dataset.section;
-  const entryPage = entry.get('from');
   const homeFiles = new Map([
     ['homepage', 'index.html'],
     ['homepage-preview', 'homepage-preview.html'],
     ['klassische-startseite', 'klassische-startseite.html'],
   ]);
-  if (!homeFiles.has(entryPage)) return;
+  const source = entry.get('from');
+  const entryPage = homeFiles.has(source) ? source : 'homepage';
   const home = new URL(homeFiles.get(entryPage), script.src);
   const classicSection = section === 'werkstatt' ? 'pc' : section;
   const homeSection = entryPage === 'klassische-startseite' ? classicSection : section;
@@ -35,7 +35,11 @@
     const language = ['de', 'en', 'zh'].includes(requested) ? requested : 'de';
     home.searchParams.set('lang', language);
     home.hash = homeSection;
-    for (const link of returnLinks) link.href = home.href;
+    for (const link of returnLinks) {
+      const target = new URL(home);
+      if (link.classList.contains('brand')) target.hash = '';
+      link.href = target.href;
+    }
     if (menuLink) {
       const label = labels[section][language];
       menuLink.href = home.href;

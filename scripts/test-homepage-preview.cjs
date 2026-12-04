@@ -42,6 +42,7 @@ async function testStudy(browser) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const paths = [
     ['A', 'en', ['#dino-probe summary', '[data-trial-net="3"]'], 'Goal reached · Yes'],
+    ['A', 'en', ['#dino-insel .island-play'], 'Goal reached · Yes'],
     ['A', 'de', ['#navigation a[href="#spiele"]', '#wuestenbogen-play'], 'Ziel erreicht · Ja'],
     ['A', 'zh', ['a[data-game="inselpfad"]'], '是否达成目标 · 是'],
     ['A', 'zh', ['#piratenjagd-play'], '是否达成目标 · 是'],
@@ -250,7 +251,8 @@ async function checkHomepageArt(page, lang, source) {
   const original = page.viewportSize();
   const widths = new Set([original.width, 390, 1440]);
   if (source === 'homepage' && lang === 'de') widths.add(320);
-  const hero = page.locator('img.intro-art');
+  const hero = page.locator('.intro img.intro-art');
+  const island = page.locator('#dino-insel .island-photo img');
   const comic = page.locator('#comics .comic-scene img[alt]');
   const scene = page.locator('#comics .comic-scene');
   const description = await comic.getAttribute('alt');
@@ -264,7 +266,8 @@ async function checkHomepageArt(page, lang, source) {
   for (const width of widths) {
     await page.setViewportSize({ width, height: original.height });
     for (const [image, expected] of [
-      [hero, /^\/assets\/zwei-kronen-(640|1200)\.webp$/],
+      [hero, /^\/wilson-lernlabor\/assets\/machine-studio\.webp$/],
+      [island, /^\/assets\/dino-insel-v53-spielwelt\.webp$/],
       [comic, /^\/assets\/sam-piet-planke-(540|900)\.webp$/],
     ]) {
       await image.scrollIntoViewIfNeeded();
@@ -282,10 +285,17 @@ async function checkHomepageArt(page, lang, source) {
     assert.ok(picture.x <= frame.x + 3 && picture.y <= frame.y + 3
       && picture.x + picture.width >= frame.x + frame.width - 3
       && picture.y + picture.height >= frame.y + frame.height - 3, 'Comic image should fill its frame at ' + width + 'px');
+    const [labArea, islandArea] = await Promise.all(['.intro','#dino-insel'].map(selector=>page.locator(selector).boundingBox()));
+    assert.ok(islandArea.y >= labArea.y + labArea.height - 1, 'The playable island follows the lab at ' + width + 'px');
+    for (const selector of ['.intro .lab-launch', '#dino-insel .island-play']) {
+      const button = await page.locator(selector).boundingBox();
+      assert.ok(button && button.width > 0 && button.height >= 44 &&
+        button.x >= -1 && button.x + button.width <= width + 1, 'Primary action usable at ' + width + 'px: ' + selector);
+    }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Horizontal overflow at ' + width);
   }
   await page.setViewportSize(original);
-  console.log('Verified visible crowns and full-frame comic with localized description at ' + [...widths].join('/') + 'px (' + lang + ')');
+  console.log('Verified lab machine, playable island and full-frame comic with localized description at ' + [...widths].join('/') + 'px (' + lang + ')');
 }
 
 async function checkReleasePage(page, lang, source) {
@@ -321,10 +331,36 @@ async function checkReleasePage(page, lang, source) {
       assert((await info.text()).includes('id="' + hash.slice(1) + '"'), link.href);
     }
   }
+  const namesOfFeatures = {
+    de:['Wilsons Lernlabor','Lernlabor starten','Samis Dino-Insel','Insel spielen',/Spritzgießmaschine/i],
+    en:['Wilson’s Learning Lab','Launch the lab','Sami’s Dino Island','Play Dino Island',/injection moulding machine/i],
+    zh:['Wilson 的学习实验室','进入学习实验室','Sami 的恐龙岛','开始游戏',/注塑机/u],
+  };
+  const [labTitle, labAction, islandTitle, islandAction, machineDescription] = namesOfFeatures[lang];
+  assert.equal(await page.locator('main > .intro + #dino-insel + .section-layout').count(),1,
+    'The lab leads into the playable Dino Island, followed by the project directory');
+  assert.equal((await page.locator('.intro .mission-kicker').textContent()).trim(), labTitle);
+  assert.equal(await page.locator('#dino-insel h2').innerText(), islandTitle);
+  assert.match(await page.locator('.intro img.intro-art').getAttribute('alt'), machineDescription);
+  const primaryLinks = [
+    ['.intro .lab-launch', labAction, '/wilson-lernlabor/'],
+    ['#dino-insel .island-play', islandAction, '/das-wehr/'],
+  ];
+  for (const [selector,label,path] of primaryLinks) {
+    const link=page.locator(selector);
+    assert.equal(await link.count(),1,selector);
+    assert.equal(await link.innerText(),label);
+    const target=new URL(await link.getAttribute('href'), page.url());
+    assert.equal(target.origin,preview.origin);
+    assert.equal(target.pathname,path);
+    assert.equal(target.searchParams.get('lang'),lang);
+  }
+  assert.equal(await page.locator('.intro .island-jump').getAttribute('href'),'#dino-insel');
+  assert.equal(await page.locator('#dino-insel .film-jump').getAttribute('href'),'#wehr');
   const community = page.locator('#ai-community');
   const motto = {de:'Fairplay & Pioniergeist',en:'Fair Play & Pioneering Spirit',zh:'公平精神与开拓精神'};
   const titles = {de:'AI Lounge',en:'AI Lounge',zh:'AI 交流厅'};
-  assert.equal((await page.locator('.intro .mission-kicker').textContent()).trim(),motto[lang]);
+  assert.equal((await community.locator('.values-motto').textContent()).trim(),motto[lang]);
   assert.equal(await community.locator('.community-values li').count(),5);
   assert.equal(await community.locator('.community-room').count(),5);
   for (const id of ['ai-lounge','ai-think-tank','chillout-zone','ai-social-network','library-of-intelligence']) {
@@ -335,15 +371,15 @@ async function checkReleasePage(page, lang, source) {
   await community.locator('#chillout-zone .chill-prompt summary').click();
   assert(await community.locator('#chillout-zone .chill-prompt p').isVisible());
   assert.equal(await community.locator('form').count(),0,'Concept spaces must not accept user data');
-  assert.equal(await page.locator('.community-invite').getAttribute('href'),'#ai-community');
+  assert.equal(await page.locator('#navigation .community-invite').getAttribute('href'),'#ai-community');
   assert.equal(await community.locator('#ai-lounge > a').getAttribute('href'),'#grusswand');
   await checkHomepageArt(page, lang, source);
   assert.ok(await page.locator('#lernen img').first().evaluate(async img => {
     await img.decode();
     return img.naturalWidth > 0;
   }));
-  const [main, sidebar] = await Promise.all([page.locator('main').boundingBox(), page.locator('aside.rail').boundingBox()]);
-  assert(page.viewportSize().width >= 1088 ? sidebar.x >= main.x + main.width - 1 : sidebar.y >= main.y + main.height - 1,
+  const [catalogue, sidebar] = await Promise.all([page.locator('.section-layout .catalogue').boundingBox(), page.locator('aside.rail').boundingBox()]);
+  assert(page.viewportSize().width >= 1088 ? sidebar.x >= catalogue.x + catalogue.width - 1 : sidebar.y >= catalogue.y + catalogue.height - 1,
     'Guestbook must sit beside desktop content and below mobile content');
   const focus = page.locator('#lernen .project-link');
   await page.keyboard.press('Tab');

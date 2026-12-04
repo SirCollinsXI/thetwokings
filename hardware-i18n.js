@@ -2,6 +2,9 @@
    Data, calculations, source URLs, CSV schema and machine-readable history remain unchanged. */
 (()=>{'use strict';
 const entries=[
+ ["Lohnt sich ein Upgrade für deinen PC? Gib dein Ziel, deine Hardware und dein Budget an. Der Erstcheck zeigt dir, was du als Nächstes prüfen kannst.","Is it worth upgrading your PC? Enter your goal, hardware and budget to find out what to check next.","你的电脑值得升级吗？输入你的目标、硬件和预算，看看下一步该检查什么。"],
+ ["PC-Check starten","Start the PC check","开始电脑评估"],
+ ["Eigene Angebote vergleichen","Compare your offers","比较自己的报价"],
  ["Prototyp","Prototype","原型"],
  ["RAM-Takt","Memory speed","内存速率"],
  ["Import nicht möglich: Datei ist zu groß.","Import failed: the file is too large.","导入失败：文件过大。"],

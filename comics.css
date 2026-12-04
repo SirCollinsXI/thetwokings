@@ -81,3 +81,31 @@
 .monster-volume { margin-top: clamp(18px, 4vw, 32px); }
 .saga-cover { display: grid; place-items: center; background: #151818; }
 .comic-volume .saga-cover img { width: auto; height: auto; max-width: 100%; max-height: 340px; aspect-ratio: auto; object-fit: contain; }
+
+.comics-catalogue { width: min(100% - 2rem, 72rem); }
+.comics-catalogue h1 { font-size: clamp(2.2rem, 5vw, 4.4rem); margin-bottom: clamp(1.25rem, 3vw, 2rem); }
+.lead-volume {
+  grid-template-columns: minmax(18rem, 1.35fr) minmax(0, 1fr);
+  border: 0;
+  background: linear-gradient(125deg, #332c29, #232429 65%, #23242a);
+}
+.lead-plate { display: grid; place-items: center; align-self: stretch; background: radial-gradient(ellipse at center, #45504a, #252b2a 76%); }
+.lead-volume .lead-plate img { width: 100%; height: clamp(20rem, 40vw, 29rem); object-fit: contain; object-position: center; }
+.lead-volume .comic-volume-copy { padding: clamp(1.2rem, 3.5vw, 2.8rem); }
+.lead-volume .volume-number { margin: 0 0 .45rem; }
+.lead-volume h2 { font-size: clamp(2.4rem, 5vw, 4.75rem); line-height: 1.04; }
+.lead-volume p { color: #d5d3d0; }
+.lead-volume .button { font-size: 1rem; }
+.lead-volume .archive-back { font-size: .92rem; color: #e8e4de; margin-left: .75rem; }
+.monster-volume { grid-template-columns: minmax(9rem, 1fr) 2.3fr; background: transparent; border: 0; }
+.monster-volume h2 { font-size: clamp(1.8rem, 3.5vw, 3.4rem); }
+.monster-volume .saga-cover { border-radius: .8rem; }
+@media (max-width: 790px) {
+  .lead-volume { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 590px) {
+  .lead-volume, .monster-volume { grid-template-columns: 1fr; }
+  .lead-volume .lead-plate img { aspect-ratio: auto; height: 19rem; }
+  .lead-volume .comic-volume-copy { padding: 1.1rem 1.25rem 1.45rem; }
+  .monster-volume .saga-cover img { max-height: 14rem; }
+}

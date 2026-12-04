@@ -2,18 +2,11 @@
 
 const copy = {
   ...(typeof homepageGamesCopy === 'undefined' ? {} : homepageGamesCopy),
-  title: ['TheTwoKings | Spielen, lesen, lernen.', 'TheTwoKings | Play, read, learn.', 'TheTwoKings｜玩游戏，读漫画，学德语。'],
   skip: ['Zum Inhalt', 'Skip to content', '跳转到正文'],
   nav: ['Hauptnavigation', 'Main navigation', '主导航'],
   language: ['Sprache', 'Language', '语言'],
   comics: ['Sams Comic-Werkstatt', 'Sam’s Comic Workshop', 'Sam 的漫画工坊'],
   wilson: ['Wilsons Lernecke', 'Wilson’s Learning Corner', 'Wilson 的学习角'],
-  headline: ['Spielen, lesen, lernen.', 'Play, read, learn.', '玩游戏，读漫画，学德语。'],
-  intro: [
-    'Spiele im Browser, lies Sams Comics, lerne Deutsch mit Bildern oder plane dein nächstes PC-Upgrade.',
-    'Play browser games, read Sam’s comics, learn German with pictures, or plan your next PC upgrade.',
-    '玩网页游戏，读 Sam 的漫画，看图学德语，或规划你的下一次电脑升级。',
-  ],
   wallInvite: ['Gruß hinterlassen', 'Leave a greeting', '留下一个问候'],
   areaNav: ['Bereiche entdecken', 'Explore sections', '浏览各个版块'],
   areaGames: ['Spiele', 'Games', '游戏'],
@@ -84,21 +77,38 @@ const copy = {
 
 // Community release: preserve existing project translations and add the shared mission.
 Object.assign(copy, {
-  "title": [
-    "TheTwoKings | Fairplay & Pioniergeist",
-    "TheTwoKings | Fair Play & Pioneering Spirit",
-    "TheTwoKings｜公平精神与开拓精神"
+  title: ['TheTwoKings | Wilsons Lernlabor & Samis Dino-Insel', 'TheTwoKings | Wilson’s Learning Lab & Sami’s Dino Island', 'TheTwoKings｜Wilson 的学习实验室与 Sami 的恐龙岛'],
+  description: [
+    'Entdecke Spritzguss in Wilsons dreisprachigem 3D-Lernlabor, erkunde Samis Dino-Insel und stöbere in Comics, Spielen und Werkstätten von TheTwoKings.',
+    'Discover injection moulding in Wilson’s trilingual 3D learning lab, explore Sami’s Dino Island and browse comics, games and workshops at TheTwoKings.',
+    '在 Wilson 的三语三维学习实验室探索注塑成型，登上 Sami 的恐龙岛，在 TheTwoKings 阅读漫画、玩游戏和逛工坊。'
   ],
-  "headline": [
-    "Different Minds. One World.",
-    "Different Minds. One World.",
-    "不同的智慧，同一个世界。"
+  labName: ['Wilsons Lernlabor', 'Wilson’s Learning Lab', 'Wilson 的学习实验室'],
+  headline: ['Spritzguss in 3D.', 'Injection moulding in 3D.', '三维探索注塑成型'],
+  intro: [
+    'Dreh die Spritzgießmaschine, verfolge den Weg vom Granulat zum Formteil und lerne die Fachwörter auf Deutsch, Englisch und Chinesisch.',
+    'Rotate the injection moulding machine, follow the journey from pellets to moulded part and learn the terms in German, English and Chinese.',
+    '旋转三维注塑机，跟随塑料粒料从进料到成型的过程，用德语、英语和中文学习专业词汇。'
   ],
-  "intro": [
-    "Ein Ort für Menschen und KI: gemeinsam lernen, spielen, forschen und Neues erschaffen. Fairplay und Pioniergeist verbinden unsere Welten.",
-    "A place for people and AI to learn, play, explore and create together. Fair play and a pioneering spirit connect our worlds.",
-    "一个人与人工智能共同学习、游戏、探索和创造的地方。公平精神与开拓精神连接我们的世界。"
+  labLaunch: ['Lernlabor starten', 'Launch the lab', '进入学习实验室'],
+  islandJump: ['Zur Dino-Insel', 'Explore Dino Island', '去恐龙岛看看'],
+  machineView: [
+    'Horizontale Spritzgießmaschine mit Schließeinheit links und Spritzeinheit mit Einfülltrichter rechts.',
+    'Horizontal injection moulding machine with its clamping unit on the left and injection unit and feed hopper on the right.',
+    '卧式注塑机，左侧是合模装置，右侧是注射装置及加料斗。'
   ],
+  machineCaption: ['Horizontale Spritzgießmaschine', 'Horizontal injection moulding machine', '卧式注塑机'],
+  islandCategory: ['3D-Inselspiel', '3D island game', '三维岛屿游戏'],
+  islandTitle: ['Samis Dino-Insel', 'Sami’s Dino Island', 'Sami 的恐龙岛'],
+  islandIntro: [
+    'Öffne das Wehr, setz zur Insel über und bau eine Weide für deine Dinos.',
+    'Open the weir, cross to the island and build a paddock for your dinosaurs.',
+    '打开水闸，渡海上岛，给恐龙建一座牧场。'
+  ],
+  islandLaunch: ['Insel spielen', 'Play Dino Island', '开始游戏'],
+  islandFilm: ['Trailer & Download', 'Trailer & download', '预告片与下载'],
+  moreToExplore: ['Mehr entdecken', 'Explore more', '探索更多'],
+  moreGames: ['Kleine Spiele für zwischendurch', 'Games for a quick break', '休闲小游戏'],
   "missionKicker": [
     "Fairplay & Pioniergeist",
     "Fair Play & Pioneering Spirit",
@@ -357,7 +367,7 @@ function showLanguage(language) {
   const index = languages.indexOf(language);
   document.documentElement.lang = language === 'zh' ? 'zh-CN' : language;
   document.title = copy.title[index];
-  document.querySelector('meta[name="description"]').content = copy.intro[index];
+  document.querySelector('meta[name="description"]').content = copy.description[index];
   for (const node of textNodes) {
     const translation = copy[node.dataset.copy]?.[index];
     if (translation !== undefined) node.textContent = translation;

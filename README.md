@@ -1,10 +1,12 @@
-# TheTwoKings – Comics, Spiele und Hardware-Garage
+# TheTwoKings – Wilsons Lernlabor, die Dino-Insel und weitere Projekte
 
 Aktuelle Website: https://thetwokings.de
 
 Statische Website direkt aus dem Repository-Root. Kein Build-Schritt erforderlich. Die Veröffentlichung erfolgt über die bestehende Cloudflare-Pages-Anbindung des Branches main.
 
-- Startseite: index.html
+- Startseite mit den beiden 3D-Projekten unter [thetwokings.de](https://thetwokings.de/)
+- [Wilsons 3D-Lernlabor](https://thetwokings.de/wilson-lernlabor/) und [Lernecke mit Bildtrainer](https://thetwokings.de/wilson)
+- [Das Wehr und Samis Dino-Insel](https://thetwokings.de/das-wehr/) mit Browserfassung, Trailer und Windows-Download
 - Comic-Leser: comic.html
 - Hardware-Garage: werkstatt.html und preisradar.html
 - Neues Spiellabor: piratenjagd.html
@@ -12,6 +14,12 @@ Statische Website direkt aus dem Repository-Root. Kein Build-Schritt erforderlic
 
 Prüfungen: node scripts/check-site.mjs und node scripts/test-capture.cjs.
 Details: RELEASE-2026-10-27.md. Datenstand der Preisreihen: 19.10.2026.
+
+## Gestaltung und Fachredaktion
+
+Jeder Bereich beginnt mit der Handlung, für die Menschen ihn besuchen. Wilson zeigt die Maschine und öffnet die Mission. Die Dino-Insel zeigt die eigene Spielwelt und führt zum Spielstart. Für spätere Einstiege eignen sich dieselben Mittel: ein erkennbares Motiv aus dem Projekt, eine klare erste Aktion und weitere Angebote in Leserichtung darunter. Auf kleinen Displays zählen eine lesbare Überschrift und ein erreichbares Startziel. Am Desktop geben unterschiedlich breite Text- und Bildflächen dem Hauptmotiv Platz. Licht und dezente Übergänge modellieren das Motiv. Beschriftungen, Fokusmarkierung und Bedienelemente behalten klare Konturen.
+
+Für technische Aussagen verweisen die Bauteilkarten möglichst auf die konkrete Produktseite oder Datenblattseite. Zu Zahlen gehören Typ, Messort und Betriebsbedingung. Bei einer Diagnose unterscheiden wir Beobachtung, mögliche Ursachen und die Messung, mit der sie sich auseinanderhalten lassen. Abbildungen im Labor stammen aus dem Projekt. Lieferantenfotos lassen sich über die beschrifteten Links beim Hersteller ansehen. Eigene Lehrbeispiele verwenden frei beschriebene Verfahren und synthetische Messwerte.
 
 ## Bisheriger Game Hub – technische Dokumentation
 

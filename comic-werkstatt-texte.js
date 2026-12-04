@@ -1,5 +1,7 @@
 'use strict';
 window.samWorkshopCopy = [
+  ["Kapitel 1 lesen", "Read chapter one", "阅读第一章"],
+  ["Sam steht auf der Planke des Piratenschiffs.", "Sam stands on the pirate ship’s plank.", "Sam 站在海盗船伸出的跳板上。"],
   [
     "Sams erste Comic-Ideen",
     "Sam’s first comic ideas",

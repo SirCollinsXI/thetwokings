@@ -18,17 +18,19 @@
   </header>
   <main id="inhalt" class="comics-catalogue">
     <h1>Sams Comics</h1>
-    <a class="archive-back" href="#werkstatt">Zur Werkstatt ↓</a>
-    <article class="comic-volume" aria-labelledby="sam-piet-volume">
-      <img src="comic/page-01.webp" width="1055" height="1491" alt="">
+    <article class="comic-volume lead-volume" aria-labelledby="sam-piet-volume">
       <div class="comic-volume-copy">
         <p class="volume-number">Band 1 · Kapitel 1</p>
         <h2 id="sam-piet-volume">Sam &amp; Piet</h2>
         <p>Eine Piratenplanke, eine Riesenschildkröte und zwei Freunde mitten auf dem Meer.</p>
-        <p>16 illustrierte Seiten.</p>
         <p>Die Sprechblasen sind auf Deutsch. Für alle 16 Seiten kannst du die Dialoge auch auf Englisch und vereinfachtem Chinesisch lesen.</p>
-        <a class="button lime" href="comic.html">Leseprobe öffnen →</a>
+        <a class="button lime" href="comic.html">Kapitel 1 lesen</a>
+        <a class="archive-back" href="#werkstatt">Zur Werkstatt ↓</a>
       </div>
+      <picture class="lead-plate">
+        <source media="(max-width: 590px)" srcset="assets/sam-piet-planke-540.webp">
+        <img src="assets/sam-piet-planke-900.webp" width="900" height="1272" alt="Sam steht auf der Planke des Piratenschiffs.">
+      </picture>
     </article>
     <article class="comic-volume monster-volume" aria-labelledby="monster-volume">
       <a class="saga-cover" href="monster-saga.html" aria-labelledby="monster-volume"><img loading="lazy" decoding="async" src="comic/monster-saga/cover.webp" width="320" height="480" alt=""></a>
