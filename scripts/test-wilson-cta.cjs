@@ -24,6 +24,13 @@ elements.set('preview-illustration',{alt:''});
 elements.set('preview-prompt',{textContent:''});
 elements.set('challenge-title',{textContent:''});
 elements.set('challenge-subtitle',{textContent:''});
+assert.match(html, /<a [^>]*id="moulding-lab"[^>]*>/);
+elements.set('moulding-lab', {href:'', textContent:''});
+const labLabels = {
+  zh:'进入三维注塑学习实验室',
+  de:'Spritzguss im 3D-Lernlabor entdecken',
+  en:'Explore injection moulding in the 3D lab'
+};
 const document={getElementById:id=>elements.get(id)};
 vm.runInNewContext(script,{document}, {filename:'wilson-cta-inline.js'});
 for(const [language,expectedTitle,expectedSubtitle] of [
@@ -31,6 +38,8 @@ for(const [language,expectedTitle,expectedSubtitle] of [
  ['de','Wilson Challenge · Singular & Plural','Artikel + Singular, Plural'],
  ['en','Wilson Challenge · German singular & plural','type article, singular and plural']]){
   choice.value=language;choice.handlers.change();
+  assert.equal(elements.get('moulding-lab').href, 'wilson-lernlabor/?lang='+language);
+  assert.equal(elements.get('moulding-lab').textContent, labLabels[language]);
   assert.ok(elements.get('challenge-title').textContent.includes(expectedTitle),language+' title');
   assert.ok(elements.get('challenge-subtitle').textContent.includes(expectedSubtitle),language+' subtitle');
 }
