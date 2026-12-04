@@ -1,11 +1,14 @@
 (function () {
   'use strict';
   var C = window.WILSON_CONTENT, M = window.MissionModel;
-  var version = '0.1.9';
+  var version = '0.1.10';
   var state = M.initial(), storageOK = true, scene = null, cutaway = true, highlightMode = 'original';
   var routeSolved = false, routeFeedback = null, sequenceFeedback = null, quizFeedback = null;
   var cyclePlaying = false, cycleTime = 0, cycleStageIndex = -1, cycleFrame = 0, cycleTimestamp = 0;
-  var cycleReview = false, reviewDone = false, reviewWordDraft = '';
+  var cycleReview = false, reviewDone = false, guidedCycleTime = 0;
+  var chapters = ['explore','material','cycle','words','finish'];
+  var exploreParts = M.REQUIRED.concat(C.terms.map(x=>x.id).filter(id=>!M.REQUIRED.includes(id)));
+  var chapterSizes = [exploreParts.length,C.materialQuestions.length,C.cycle.length+1,C.wordTasks.length,C.recommendedFinalQuizIds.length+1];
   var overlayStage = -1, overlayLanguage = '', overlayPercent = -1;
   var activityStarted = null, activityTimer = 0;
   var toastTimeout, activeDialog = null, dialogOrigin = null;
@@ -17,7 +20,7 @@
     phases:C.cycle, durations:cycleDurations,
     onPractice:function(){if(cyclePlaying){setCyclePlaying(false);renderPanel();}}
   });
-  function inCycle(){return cycleReview || state.phase==='cycle';}
+  function inCycle(){return cycleReview || (!state.view && state.phase==='cycle');}
   function cycleFinished(){return cycleReview ? reviewDone : state.cycleDone;}
   function updateCycleLearning(){
     cycleLearning?.update({visible:inCycle(),language:state.language,stageIndex:cycleStageIndex,elapsedMs:cycleTime,done:cycleFinished()});
@@ -147,9 +150,13 @@
     return ['de','en','zh'].includes(lang)?lang:null;
   }
   state.language=languageFromUrl()||state.language;
+  if(state.view && !validSection(state.view.chapter,state.view.step))state.view=null;
+  routeSolved=state.routeSolved===true || (state.phase==='route' && state.routeSolved===null && C.materialQuestions[state.routeIndex]?.answer===state.selected);
+  routeFeedback=state.phase==='route' && !routeSolved && state.routeAttempts[state.routeIndex]>0?'wrong':null;
+  quizFeedback=state.wrongChoice===null?null:{correct:false,choice:state.wrongChoice};
   if(!C.terms.some(function(x){return x.id===state.selected;}))state.selected='machine';
   function updateActivity(){
-    var now=performance.now(),active=!document.hidden&&!$('app-dialog').open&&state.phase!=='intro'&&state.phase!=='complete';
+    var now=performance.now(),active=!document.hidden&&!$('app-dialog').open&&!state.view&&state.phase!=='intro'&&state.phase!=='complete';
     if(activityStarted!==null)state.elapsedMs+=Math.max(0,now-activityStarted);
     activityStarted=active?now:null;
     if(active&&!activityTimer)activityTimer=setTimeout(function(){activityTimer=0;save();},5000);
@@ -157,6 +164,8 @@
   }
   function save(){
     updateActivity();
+    state.routeSolved=state.phase==='route' && routeSolved;
+    state.wrongChoice=state.phase==='check' && quizFeedback && !quizFeedback.correct?quizFeedback.choice:null;
     try{localStorage.setItem(M.STORAGE_KEY,JSON.stringify(state));storageOK=true;}catch(_){storageOK=false;}
     $('save-status').textContent=t(storageOK?'saved':'unsaved');
   }
@@ -210,8 +219,9 @@
     ]
   };
   function renderMoldInspector(){
-    const visible=!cycleReview&&['intro','explore','route','sequence','complete'].includes(state.phase)&&
-      (state.selected==='mold'||state.selected==='ejector');
+    const selected=visiblePart();
+    const visible=!inCycle()&&!wordTest()&&(state.view || ['intro','explore','route','sequence','complete'].includes(state.phase))&&
+      (selected==='mold'||selected==='ejector');
     $('mold-inspector').hidden=!visible;
     const closed=visible&&moldView==='closed';
     $('cutaway-button').disabled=closed;
@@ -230,6 +240,169 @@
     if(!moldView)return;
     moldView='';
     if(scene){scene.setStage(state.cycleDone?'done':'idle',state.cycleDone?1:0);scene.setCutaway(cutaway);}
+  }
+  function validSection(chapter,step){
+    return Number.isInteger(chapter)&&Number.isInteger(step)&&chapter>=0&&chapter<chapters.length&&step>=0&&step<chapterSizes[chapter];
+  }
+  function sectionId(chapter,step){
+    if(chapter===0)return exploreParts[step];
+    if(chapter===1)return C.materialQuestions[step].id;
+    if(chapter===2)return step?C.cycle[step-1].id:'sequence';
+    if(chapter===3)return C.wordTasks[step].termId;
+    return C.recommendedFinalQuizIds[step]||'result';
+  }
+  function sectionHash(chapter,step){return '#lab/'+chapters[chapter]+'/'+sectionId(chapter,step);}
+  function sectionFromHash(){
+    const match=/^#lab\/([a-z]+)\/([a-z-]+)$/.exec(window.location?.hash||'');
+    if(!match)return null;
+    const chapter=chapters.indexOf(match[1]);
+    if(chapter<0)return null;
+    const step=Array.from({length:chapterSizes[chapter]},(_,i)=>sectionId(chapter,i)).indexOf(match[2]);
+    return step<0?null:{chapter,step};
+  }
+  function writeSectionHash(view,replace){
+    if(!window.history?.pushState || !window.location?.href)return;
+    const next=view?sectionHash(view.chapter,view.step):'';
+    if(next===window.location.hash)return;
+    try{
+      const url=new URL(window.location.href);
+      url.hash=next;
+      window.history[replace?'replaceState':'pushState'](null,'',url);
+    }catch(_){/* Local offline viewers can restrict navigation history. */}
+  }
+  function wordTest(){return !state.view && state.phase==='words';}
+  function visiblePart(){
+    if(!state.view)return state.selected;
+    const {chapter,step}=state.view;
+    if(chapter===0)return exploreParts[step];
+    if(chapter===1)return C.materialQuestions[step].answer;
+    if(chapter===2)return 'mold';
+    if(chapter===3)return C.wordTasks[step].termId;
+    return 'part';
+  }
+  function currentSection(){
+    if(state.view)return state.view;
+    const chapter=Math.min(phaseNumber(),chapters.length-1);
+    let step=-1;
+    if(state.phase==='explore')step=exploreParts.indexOf(state.selected);
+    if(state.phase==='route')step=state.routeIndex;
+    if(state.phase==='sequence')step=0;
+    if(state.phase==='cycle')step=Math.max(0,cycleStageIndex)+1;
+    if(state.phase==='words')step=state.wordIndex;
+    if(state.phase==='check')step=state.checkIndex;
+    if(state.phase==='complete')step=chapterSizes[4]-1;
+    return {chapter,step};
+  }
+  function adjacentSection(direction){
+    let {chapter,step}=currentSection();
+    step+=direction;
+    if(step<0){chapter--;step=chapter>=0?chapterSizes[chapter]-1:0;}
+    if(step>=chapterSizes[chapter]){chapter++;step=0;}
+    return validSection(chapter,step)?{chapter,step}:null;
+  }
+  function sectionName(chapter,step){
+    if(chapter===0)return termLabel(exploreParts[step]);
+    if(chapter===1){
+      const labels=[
+        tr('Material zuführen','Feeding the material','供料'),tr('Material aufschmelzen','Melting the material','熔融'),
+        tr('Schmelze weiterleiten','Transferring the melt','输送熔体'),tr('Form geben','Shaping the part','成型')
+      ];
+      return labels[step];
+    }
+    if(chapter===2)return step?C.cycle[step-1][state.language]:tr('Ablauf ordnen','Order the stages','排列阶段');
+    if(chapter===3)return state.view?termLabel(C.wordTasks[step].termId):tr('Wort ','Word ','术语 ')+(step+1);
+    return step===chapterSizes[4]-1?tr('Mein Ergebnis','My result','我的成绩'):tr('Frage ','Question ','问题 ')+(step+1);
+  }
+  function chapterEntry(chapter){
+    if(chapter===2)return 1;
+    if(chapter===4 && state.phase==='complete')return chapterSizes[4]-1;
+    return 0;
+  }
+  function renderNavigation(){
+    const {chapter,step}=currentSection(),earned=phaseNumber();
+    const nav=$('progress-nav');
+    const chapterMarkup=chapters.map(function(key,i){
+      const active=i===chapter,done=i<earned;
+      const first=chapterEntry(i);
+      return (i?'<div aria-hidden="true" class="progress-line '+(i<=earned?'done':'')+'"></div>':'')+
+        '<a href="'+sectionHash(i,first)+'" class="progress-item '+(done?'done ':'')+(active?'current':'')+'" data-action="chapter" data-chapter="'+i+'"'+
+        (active?' aria-current="step"':'')+(done?' aria-label="'+esc(t(key)+' · '+tr('abgeschlossen','completed','已完成'))+'"':'')+'><span class="step-number" aria-hidden="true">'+(done?'✓':i+1)+'</span><span>'+t(key)+'</span></a>';
+    }).join('');
+    if(nav.innerHTML!==chapterMarkup)nav.innerHTML=chapterMarkup;
+    const select=$('section-select'),label=tr('Teilabschnitt wählen','Choose a section','选择小节');
+    const options=(step<0?'<option value="-1" disabled>'+label+'</option>':'')+
+      Array.from({length:chapterSizes[chapter]},(_,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(sectionName(chapter,i))+'</option>').join('');
+    if(select.innerHTML!==options)select.innerHTML=options;
+    select.value=String(step);
+    select.setAttribute('aria-label',t(chapters[chapter])+' · '+label);
+    $('section-nav').setAttribute('aria-label',tr('Teilabschnitte','Chapter sections','章节小节'));
+    $('section-prev').textContent=tr('‹ Zurück','‹ Back','‹ 上一节');
+    $('section-next').textContent=tr('Weiter ›','Next ›','下一节 ›');
+    $('section-prev').disabled=!adjacentSection(-1);
+    $('section-next').disabled=!adjacentSection(1);
+    $('section-resume').hidden=!state.view;
+    $('section-resume').textContent=state.phase==='complete'?tr('Zum Ergebnis','Back to result','返回成绩'):state.phase==='intro'?tr('Zum Missionsstart','Back to mission start','返回任务首页'):tr('Zur laufenden Aufgabe','Resume my task','返回当前任务');
+  }
+  function renderSection(){
+    const {chapter,step}=state.view;
+    const title=sectionName(chapter,step),fraction=(step+1)+' / '+chapterSizes[chapter];
+    let h=panelStart(tr('Nachschlagen','Reference','查阅')+' · '+t(chapters[chapter]),title,null,fraction);
+    if(chapter===0)h+=vocabCard(exploreParts[step],false,true);
+    if(chapter===1){
+      const q=C.materialQuestions[step];
+      h+='<p class="task-prompt">'+esc(ct(q,'question'))+'</p><p>'+esc(ct(q,'feedback'))+'</p>'+vocabCard(q.answer,true,true);
+    }
+    if(chapter===2)h+='<ol class="review-stages">'+C.cycle.map((stage,i)=>'<li>'+btn(esc(stage[state.language]),'view-stage','text-button','data-step="'+(i+1)+'"')+'</li>').join('')+'</ol>';
+    if(chapter===3){
+      const task=C.wordTasks[step];
+      h+='<p>'+esc(ct(task,'prompt'))+'</p>'+vocabCard(task.termId,false,true);
+      if(task.accepted.length>1)h+='<p>'+t('otherTerms')+' · <span lang="de">'+task.accepted.slice(1).map(esc).join(', ')+'</span></p>';
+    }
+    if(chapter===4 && step<C.recommendedFinalQuizIds.length){
+      const q=C.quiz.find(item=>item.id===C.recommendedFinalQuizIds[step]);
+      h+='<p class="task-prompt">'+esc(ct(q,'question'))+'</p><details class="review-answer"><summary>'+tr('Antwort ansehen','Show answer','查看答案')+'</summary><p>'+esc(ct(q,'choices')[q.correct])+'</p><p>'+esc(ct(q,'feedback'))+'</p></details>';
+    }else if(chapter===4){
+      h+='<p>'+tr('Nach den beiden Abschlussfragen findest du hier deine Auswertung.','Your results will appear here after the two final questions.','完成两道结业题后，即可在此查看成绩。')+'</p>'+
+        '<p>'+t('discovered')+' · '+state.explored.length+' / '+M.REQUIRED.length+'</p>';
+    }
+    return h+panelEnd(t('localNote'));
+  }
+  function openSection(chapter,step,fromHistory){
+    if(!validSection(chapter,step))return;
+    if(chapter===4 && step===chapterSizes[4]-1 && state.phase==='complete'){resumeMission(fromHistory);return;}
+    if(!state.view){
+      if(wordTest()&&!state.wordResults[state.wordIndex])state.wordDraft=($('word-answer')?.value||'').slice(0,100);
+      if(state.phase==='cycle')guidedCycleTime=cycleTime;
+    }
+    updateActivity();setCyclePlaying(false);clearMoldInspection();
+    state.view={chapter,step};
+    if(!fromHistory)writeSectionHash(state.view);
+    cycleReview=chapter===2 && step>0;reviewDone=false;
+    if(cycleReview){
+      cycleTime=cycleDurations.slice(0,step-1).reduce((sum,time)=>sum+time,0);
+      cycleStageIndex=-1;
+      if(scene){cutaway=true;scene.setCutaway(true);scene.select('mold');}
+      setCycleFrame();
+    }else{
+      $('cycle-overlay').hidden=true;
+      if(scene){scene.setStage('idle',0);scene.select(visiblePart());focusComponent(visiblePart());}
+    }
+    render();
+  }
+  function resumeMission(fromHistory){
+    if(!fromHistory)writeSectionHash(null);
+    updateActivity();setCyclePlaying(false);clearMoldInspection();
+    state.view=null;cycleReview=false;reviewDone=false;
+    $('cycle-overlay').hidden=true;
+    if(scene){
+      scene.setStage(state.cycleDone?'done':'idle',state.cycleDone?1:0);
+      scene.select(state.selected);scene.resetView();
+      if(state.phase==='explore'||state.phase==='route'||state.selected==='nozzle')focusComponent(state.selected);
+    }
+    if(state.phase==='cycle'){
+      cycleTime=state.cycleDone?totalCycle:guidedCycleTime;cycleStageIndex=-1;setCycleFrame();
+    }
+    render();$('mission-panel').focus({preventScroll:true});
   }
   function renderGlobal(){
     updateCycleLearning();
@@ -256,18 +429,11 @@
     document.querySelector('.top-actions').setAttribute('aria-label',tr('Sprache und Hilfe','Language and help','语言与帮助'));
     document.querySelector('.scene-column').setAttribute('aria-label',tr('Interaktive 3D-Spritzgießmaschine','Interactive 3D injection moulding machine','交互式三维注塑机'));
     document.querySelector('.scene-toolbar').setAttribute('aria-label',tr('3D-Ansicht','3D view','三维视图'));
-    var keys=['explore','material','cycle','words','finish'],n=cycleReview?2:phaseNumber();
-    $('progress-nav').innerHTML=keys.map(function(key,i){
-      const reviewLink = i===2 && !inCycle();
-      const tag = reviewLink ? 'button' : 'div';
-      const control = reviewLink ? ' type="button" data-action="review-cycle" title="'+tr('Spritzgießzyklus ansehen','View the moulding cycle','查看注塑循环')+'"' : '';
-      return (i?'<div class="progress-line '+(i<=n?'done':'')+'"></div>':'')+'<'+tag+control+' class="progress-item '+(i<n?'done':i===n?'current':'')+'"'+(i===n?' aria-current="step"':'')+'><span class="step-number">'+(i<n?'✓':i+1)+'</span><span>'+t(key)+'</span></'+tag+'>';
-
-    }).join('');
-    var conceal=state.phase==='words';
+    renderNavigation();
+    var conceal=wordTest(),selected=visiblePart();
     $('parts-list').innerHTML=C.terms.map(function(x){
       var label=conceal?(state.language==='zh'?x.zh:x.en):(state.language==='de'?x.singular:state.language==='en'?x.en:x.zh);
-      return '<button type="button" class="part-button '+(state.selected===x.id?'active ':'')+(x.required?'required ':'')+(state.explored.includes(x.id)?'learned':'')+'" data-select="'+x.id+'" aria-pressed="'+(state.selected===x.id)+'"><span class="part-dot"></span>'+esc(label)+'</button>';
+      return '<button type="button" class="part-button '+(selected===x.id?'active ':'')+(x.required?'required ':'')+(state.explored.includes(x.id)?'learned':'')+'" data-select="'+x.id+'" aria-pressed="'+(selected===x.id)+'"><span class="part-dot"></span>'+esc(label)+'</button>';
     }).join('');
     $('studio-button').textContent=studioLabel();
     $('studio-button').hidden=conceal;
@@ -275,15 +441,15 @@
     $('glossary-button').title=conceal?t('wordsHidden'):t('glossary');
     renderSceneLabel();
     renderMoldInspector();
-    $('nozzle-inspector').hidden=inCycle()||conceal||state.selected!=='nozzle';
+    $('nozzle-inspector').hidden=inCycle()||conceal||selected!=='nozzle';
     $('nozzle-view-note').textContent=tr('Die Spritzeinheit ist zur Ansicht zurückgezogen. Im dargestellten Zyklus liegt die Düsenspitze an der Angussbuchse an.','The injection unit is retracted for inspection. During the cycle shown here, the nozzle tip stays seated against the sprue bush.','为便于观察，注射单元已后退。在本循环中，喷嘴头贴合模具浇口套。');
     $('nozzle-detail').textContent=tr('Ausgebaute Düse im Detail','Inspect the nozzle off the machine','查看拆下的喷嘴');
     $('save-status').textContent=t(storageOK?'saved':'unsaved');
   }
   function renderSceneLabel(){
-    var x=term(state.selected);
+    var x=term(visiblePart());
     $('scene-selection').hidden=inCycle();
-    var label=state.phase==='words'?(state.language==='zh'?x.zh:x.en):x.de;
+    var label=wordTest()?(state.language==='zh'?x.zh:x.en):x.de;
     $('scene-selection').innerHTML='<div class="selection-label"><span class="selection-kicker">'+t('selected')+'</span><span class="selection-word">'+esc(label)+'</span><span class="selection-languages">'+esc(x.en)+' · '+esc(x.zh)+'</span></div>';
   }
   function renderIntro(){
@@ -324,7 +490,7 @@
     h+='<div class="sequence-list">';
     for(var i=0;i<6;i++)h+='<div class="sequence-slot '+(i>=count?'empty':'')+'"><span class="slot-index">'+(i+1)+'</span><span>'+(i<count?esc(C.cycle[i][state.language]):i===count?t('nextStep'):'···')+'</span></div>';
     h+='</div>';
-    if(count<6)h+='<div class="sequence-options">'+order.filter(function(id){return !state.sequence.includes(id);}).map(function(id){var s=C.cycle.find(function(x){return x.id===id;});return btn(esc(s[state.language]),'sequence-pick','', 'data-stage="'+id+'"');}).join('')+'</div>';
+    if(count<6)h+='<div class="sequence-options">'+order.filter(function(id){return !state.sequence.includes(id);}).map(function(id){var s=C.cycle.find(function(x){return x.id===id;});return btn(esc(s[state.language]),'sequence-pick','sequence-option', 'data-stage="'+id+'"');}).join('')+'</div>';
     if(sequenceFeedback)h+=feedback(sequenceFeedback==='good'?'good':'retry',sequenceFeedback==='good'?t('sequenceOK'):t('tryAgain')+' '+t('sequenceWrong'));
     if(count===6){
       h+='<p class="note-small">'+t('preparedMelt')+'</p><label class="safety-check"><input id="safety-checkbox" type="checkbox" '+(state.safetyReady?'checked':'')+'><span>'+t('safetyCheck')+'</span></label>'+btn(t('startCycle'),'start-cycle','primary-button',state.safetyReady?'':'disabled');
@@ -334,7 +500,7 @@
   function renderCycle(){
     var done=cycleFinished();
     var phase=C.cycle[Math.max(0,cycleStageIndex)];
-    var h=panelStart(t('cycle'),done?t('cycleComplete'):esc(phase[state.language]),done?t('cycleCompleteDetail'):esc(ct(phase,'text')),done?'':(Math.max(0,cycleStageIndex)+1)+' / '+C.cycle.length);
+    var h=panelStart((cycleReview?tr('Nachschlagen · ','Reference · ','查阅 · '):'')+t('cycle'),done?t('cycleComplete'):esc(phase[state.language]),done?t('cycleCompleteDetail'):esc(ct(phase,'text')),done?'':(Math.max(0,cycleStageIndex)+1)+' / '+C.cycle.length);
     if(!done){
       if(reducedMotion)h+='<p class="note-small">'+t('reduced')+'</p>';
       h+='<div class="button-row">';
@@ -344,7 +510,7 @@
       if(!cycleReview)h+=nextButton(t('toWords'),'to-words');
       h+=btn(tr('Zyklus wiederholen','Replay cycle','重播循环'),'repeat-cycle','secondary-button');
     }
-    if(cycleReview)h+='<div class="button-row">'+textButton(tr('Zurück zur Mission','Back to mission','返回任务'),'exit-review')+'</div>';
+
     return h+panelEnd(t('safeView'));
   }
   function assessedWord(task,i){
@@ -402,8 +568,9 @@
   function renderPanel(){
     var renderers={intro:renderIntro,explore:renderExplore,route:renderRoute,sequence:renderSequence,cycle:renderCycle,words:renderWords,check:renderCheck,complete:renderComplete};
     document.documentElement.classList.toggle('in-cycle',inCycle());
-    document.documentElement.classList.toggle('has-guide',!cycleReview&&(state.phase==='intro'||state.phase==='explore'));
-    $('mission-panel').innerHTML=cycleReview?renderCycle():(renderers[state.phase]||renderIntro)();
+    document.documentElement.classList.toggle('has-guide',!state.view&&(state.phase==='intro'||state.phase==='explore'));
+    $('mission-panel').innerHTML=state.view?(cycleReview?renderCycle():renderSection()):(renderers[state.phase]||renderIntro)();
+    if(wordTest()&&!state.wordResults[state.wordIndex])$('word-answer').value=state.wordDraft;
   }
   function render(){renderGlobal();renderPanel();save();}
   function focusComponent(id){
@@ -415,6 +582,7 @@
     setCyclePlaying(false);
     updateActivity();
     state.phase=phase;
+    if(phase!=='words')state.wordDraft='';
     if(phase==='explore')state.selected=nextRequired()||state.selected;
     if(phase==='route'){routeSolved=false;routeFeedback=null;state.selected='granules';}
     if(phase==='sequence'){state.selected='mold';sequenceFeedback=null;state.safetyReady=false;if(scene)scene.setStage('idle',0);}
@@ -430,6 +598,11 @@
   }
   function select(id){
     if(inCycle()||!C.terms.some(function(x){return x.id===id;}))return;
+    if(state.view){
+      if(state.view.chapter===0)openSection(0,exploreParts.indexOf(id));
+      else openDialog('component',id);
+      return;
+    }
     clearMoldInspection();
     state.selected=id;if(scene)scene.select(id);
     if(state.phase==='explore'||(id==='nozzle'&&!['words','cycle','route'].includes(state.phase)))focusComponent(id);
@@ -452,6 +625,8 @@
     if(scene)scene.setStage(C.cycle[index].id,progress);
     if(index!==cycleStageIndex){
       cycleStageIndex=index;
+      if(cycleReview && state.view.step!==index+1){state.view.step=index+1;writeSectionHash(state.view,true);}
+      renderNavigation();
       scene?.focusCycle?.(C.cycle[index].id,reducedMotion);
       renderPanel();
     }
@@ -496,6 +671,7 @@
     var input=$('word-answer');if(!input)return;
     var answer=input.value,task=C.wordTasks[state.wordIndex],r=M.answerWord(state,answer,task);
     if(r.kind==='empty'){toast(t('wordEmpty'));input.focus();return;}
+    state.wordDraft=r.kind==='retry'?answer.slice(0,100):'';
     renderPanel();save();
     if(r.kind==='retry'){var next=$('word-answer');next.value=answer;next.focus();next.select();}
     else focusAction('word-next');
@@ -513,6 +689,21 @@
     if(window.innerWidth<701)$('scene-frame').scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'center'});
   }
   function handleAction(action,el){
+    if(action==='chapter'){
+      var chapter=Number(el.dataset.chapter);
+      if(!Number.isInteger(chapter)||chapter<0||chapter>=chapters.length)return;
+      openSection(chapter,chapterEntry(chapter));
+      $('progress-nav').querySelector('[data-chapter="'+chapter+'"]')?.focus({preventScroll:true});
+      return;
+    }
+    if(action==='view-stage'&&state.view?.chapter===2){openSection(2,Number(el.dataset.step));return;}
+    if(action==='section-prev'||action==='section-next'){
+      var adjacent=adjacentSection(action==='section-prev'?-1:1);
+      if(adjacent)openSection(adjacent.chapter,adjacent.step);
+      return;
+    }
+    if(action==='exit-review'&&state.view){resumeMission();return;}
+    if(state.view && !['toggle-cycle','cycle-step','repeat-cycle','dialog-close','restart-confirm'].includes(action))return;
     if(action==='start')enterPhase('explore');
     else if(action==='explore-next'&&state.phase==='explore'){
       M.discover(state,state.selected);
@@ -523,56 +714,36 @@
         focusAction('explore-next');
       }else enterPhase('route');
     }
-    else if(action==='route-next'&&routeSolved){if(state.routeIndex<3){state.routeIndex++;routeSolved=false;routeFeedback=null;render();}else{state.routeIndex=4;enterPhase('sequence');}}
-    else if(action==='sequence-pick'){var correct=M.sequencePick(state,el.dataset.stage);sequenceFeedback=correct?(state.sequence.length===6?'good':null):'wrong';render();}
+    else if(action==='route-next'&&state.phase==='route'&&routeSolved){if(state.routeIndex<3){state.routeIndex++;routeSolved=false;routeFeedback=null;render();}else{state.routeIndex=4;enterPhase('sequence');}}
+    else if(action==='sequence-pick'&&state.phase==='sequence'){var correct=M.sequencePick(state,el.dataset.stage);sequenceFeedback=correct?(state.sequence.length===6?'good':null):'wrong';render();}
     else if(action==='start-cycle'&&M.startCycle(state)){
       state.cycleDone=false;
       state.selected='mold';
       beginPlayback(true);
     }
-    else if(action==='review-cycle'&&!inCycle()){
-      reviewWordDraft=state.phase==='words'?($('word-answer')?.value||''):'';
-      cycleReview=true;
-      beginPlayback(false);
-    }
-    else if(action==='repeat-cycle'&&inCycle()&&cycleFinished()){
-      cycleReview=true;
-      beginPlayback(true);
-    }
-    else if(action==='exit-review'&&cycleReview){
-      cycleReview=false;reviewDone=false;setCyclePlaying(false);
-      if(state.phase==='cycle'&&state.cycleDone){cycleTime=totalCycle;cycleStageIndex=C.cycle.length-1;}
-      if(scene){
-        scene.setStage(state.cycleDone?'done':'idle',state.cycleDone?1:0);
-        scene.select(state.selected);scene.resetView();
-        if(state.selected==='nozzle'||state.phase==='explore')focusComponent(state.selected);
-      }
-      $('cycle-overlay').hidden=true;render();
-      if(state.phase==='words'&&$('word-answer'))$('word-answer').value=reviewWordDraft;
-      const back=$('progress-nav').querySelector('[data-action="review-cycle"]')||$('mission-panel');
-      back.focus({preventScroll:true});
-    }
+    else if(action==='review-cycle'&&!inCycle())openSection(2,1);
+    else if(action==='repeat-cycle'&&inCycle()&&cycleFinished()){openSection(2,1);setCyclePlaying(!reducedMotion);renderPanel();}
     else if(action==='toggle-cycle'&&inCycle()&&!cycleFinished()){setCyclePlaying(!cyclePlaying);renderPanel();}
     else if(action==='cycle-step'&&inCycle()&&!cycleFinished()){cycleTime=cycleDurations.slice(0,cycleStageIndex+1).reduce(function(a,b){return a+b;},0);setCycleFrame();}
     else if(action==='to-words'&&state.cycleDone)enterPhase('words');
-    else if(action==='word-next'&&state.wordResults[state.wordIndex]){
-      state.wordIndex++;
+    else if(action==='word-next'&&state.phase==='words'&&state.wordResults[state.wordIndex]){
+      state.wordDraft='';state.wordIndex++;
       if(state.wordIndex>=3)enterPhase('check');else{state.selected=C.wordTasks[state.wordIndex].termId;if(scene)scene.select(state.selected);render();}
     }
-    else if(action==='quiz-answer'){
+    else if(action==='quiz-answer'&&state.phase==='check'){
       var q=currentQuiz(),choice=Number(el.dataset.choice);
       if(state.checkResults.length>state.checkIndex)return;
       if(choice===q.correct){state.checkResults.push(state.checkAttempts[state.checkIndex]===0);quizFeedback={correct:true,choice:choice};}
       else{state.checkAttempts[state.checkIndex]++;quizFeedback={correct:false,choice:choice};}
       renderPanel();save();
     }
-    else if(action==='quiz-next'&&state.checkResults.length>state.checkIndex){state.checkIndex++;quizFeedback=null;if(state.checkIndex>=2)enterPhase('complete');else render();}
+    else if(action==='quiz-next'&&state.phase==='check'&&state.checkResults.length>state.checkIndex){state.checkIndex++;quizFeedback=null;if(state.checkIndex>=2)enterPhase('complete');else render();}
     else if(action==='practice'){
-      state.wordIndex=0;state.wordAttempts=[0,0,0];state.wordResults=[];state.wordDetails=[];state.review=[];state.checkIndex=0;state.checkResults=[];state.checkAttempts=[0,0];enterPhase('words');
+      state.wordDraft='';state.wordIndex=0;state.wordAttempts=[0,0,0];state.wordResults=[];state.wordDetails=[];state.review=[];state.checkIndex=0;state.checkResults=[];state.checkAttempts=[0,0];enterPhase('words');
     }
-    else if(action==='free-explore')openDialog('glossary');
+    else if(action==='free-explore')openSection(0,0);
     else if(action==='restart-confirm'){
-      clearMoldInspection();cycleReview=false;reviewDone=false;
+      clearMoldInspection();writeSectionHash(null);cycleReview=false;reviewDone=false;
       var lang=state.language;updateActivity();state=M.initial();state.language=lang;routeSolved=false;routeFeedback=null;sequenceFeedback=null;quizFeedback=null;setCyclePlaying(false);cycleTime=0;cycleStageIndex=-1;
       closeDialog();if(scene){scene.setStage('idle',0);scene.select('machine');scene.resetView();} $('cycle-overlay').hidden=true;render();
     }
@@ -644,8 +815,12 @@
   }
   function closeDialog(){$('app-dialog').close();activeDialog=null;if(dialogOrigin&&dialogOrigin.isConnected)dialogOrigin.focus({preventScroll:true});}
   document.addEventListener('click',function(e){
-    var el=e.target.closest('button');
+    var el=e.target.closest('button,a[data-action="chapter"]');
     if(!el)return;
+    if(el.tagName==='A'){
+      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button>0)return;
+      e.preventDefault();
+    }
     if(el.dataset.lang){if('speechSynthesis' in window)window.speechSynthesis.cancel();state.language=el.dataset.lang;
       if(window.location?.search && window.history?.replaceState && languageFromUrl()){
         var currentUrl=new URL(window.location.href);
@@ -653,7 +828,7 @@
         window.history.replaceState(null,'',currentUrl);
       }
       render();if(inCycle()&&!cycleFinished())setCycleFrame();if(activeDialog)openDialog(activeDialog.type,activeDialog.id);return;}
-    if(el.dataset.studio && studioImages[el.dataset.studio] && state.phase!=='words'){
+    if(el.dataset.studio && studioImages[el.dataset.studio] && !wordTest()){
       openDialog('studio',el.dataset.studio);
       $('dialog-content').querySelector('[data-studio="'+el.dataset.studio+'"]').focus({preventScroll:true});
       return;
@@ -682,11 +857,16 @@
     if(el.dataset.action)handleAction(el.dataset.action,el);
   });
   document.addEventListener('submit',function(e){if(e.target.id==='word-form'){e.preventDefault();checkWord();}});
-  document.addEventListener('change',function(e){if(e.target.id==='safety-checkbox'){state.safetyReady=e.target.checked;var b=$('mission-panel').querySelector('[data-action=start-cycle]');if(b)b.disabled=!state.safetyReady;save();}});
+  document.addEventListener('input',function(e){
+    if(e.target.id==='word-answer' && wordTest()){state.wordDraft=e.target.value.slice(0,100);save();}
+  });
+  document.addEventListener('change',function(e){
+    if(e.target.id==='section-select'){openSection(currentSection().chapter,Number(e.target.value));return;}
+    if(e.target.id==='safety-checkbox'){state.safetyReady=e.target.checked;var b=$('mission-panel').querySelector('[data-action=start-cycle]');if(b)b.disabled=!state.safetyReady;save();}});
   $('help-button').addEventListener('click',function(){openDialog('help');});
   $('levels-button').addEventListener('click',function(){openDialog('levels');});
-  $('studio-button').addEventListener('click',function(){if(state.phase!=='words')openDialog('studio',state.selected);});
-  $('glossary-button').addEventListener('click',function(){if(state.phase!=='words')openDialog('glossary');});
+  $('studio-button').addEventListener('click',function(){if(!wordTest())openDialog('studio',visiblePart());});
+  $('glossary-button').addEventListener('click',function(){if(!wordTest())openDialog('glossary');});
   $('about-button').addEventListener('click',function(){openDialog('about');});
   $('restart-button').addEventListener('click',function(){openDialog('restart');});
   $('dialog-close').addEventListener('click',closeDialog);
@@ -722,4 +902,12 @@
     if(state.cycleDone)scene.setStage('done',1);
     if(state.selected==='nozzle'&&!['words','cycle'].includes(state.phase))focusComponent('nozzle');
   }catch(e){console.warn('Wilson 3D: '+e.message);$('highlight-control').hidden=true;$('scene-fallback').hidden=false;$('scene-frame').classList.add('no-webgl');}
+  window.addEventListener('hashchange',function(){
+    const view=sectionFromHash();
+    if(view)openSection(view.chapter,view.step,true);
+    else if(!window.location.hash && state.view)resumeMission(true);
+  });
+  const linkedSection=sectionFromHash();
+  if(linkedSection)openSection(linkedSection.chapter,linkedSection.step,true);
+  else if(state.view)openSection(state.view.chapter,state.view.step,true);
 })();

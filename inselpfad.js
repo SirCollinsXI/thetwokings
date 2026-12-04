@@ -139,11 +139,15 @@
     window.GezeitenBild.draw(board);
   }
   function move(action, focusBoard) {
+    if (state.won) return;
     const result = core.step(state, action);
     state = result.state;
     feedback = result.event;
     render();
-    if (state.won) byId('reset').focus({ preventScroll: true });
+    if (state.won) {
+      window.TTKLeaderboard?.finish('inselpfad', state.turn);
+      byId('reset').focus({ preventScroll: true });
+    }
     else if (focusBoard) board.querySelector('.current').focus({ preventScroll: true });
   }
   board.addEventListener('click', event => {

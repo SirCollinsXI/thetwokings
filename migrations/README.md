@@ -10,3 +10,24 @@ Die Pages Functions `/api/spuren` und `/api/gastgruesse` nutzen das D1-Binding `
 Bei HTTP 503 dieselbe Produktionsumgebung, das Binding, das Deployment und die Erreichbarkeit der Datenbank prüfen. Schema- und Berechtigungsfehler können dieselbe öffentliche Antwort auslösen. Für Browser- und Veröffentlichungstests mit Testzeichen ist eine getrennte Preview-Datenbank vorgesehen.
 
 [Cloudflare-Dokumentation zu D1-Bindings und erneutem Deployment](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases)
+
+## Ideen ans Team lesen
+
+Das Onlineformular unter `/#mitgestalten` schreibt in die Tabelle `team_ideas` derselben D1-Datenbank. Der Dienst legt Tabelle und Zeitindex beim ersten gültigen Zugriff an. `GET /api/ideen` liefert ausschließlich den Betriebsstatus. Der Freitext ist nur in der geschützten D1-Konsole für das zuständige Team zugänglich. Die Vorgangsnummer aus der Sendebestätigung entspricht `request_key`.
+
+```sql
+SELECT datetime(submitted_at, 'unixepoch') AS eingang_utc,
+       section, language, suggestion, allow_publication, request_key
+FROM team_ideas
+WHERE submitted_at > unixepoch() - 90 * 86400
+ORDER BY submitted_at DESC
+LIMIT 100;
+```
+
+Der Wert 0 in `allow_publication` bedeutet teamintern. Nur bei Wert 1 darf das Team den sachlichen Vorschlag nach Prüfung, Entfernung persönlicher Angaben und Übersetzung in `feedback-freigaben.js` auf die öffentliche Ideenwand übernehmen. Eine direkte Einsendung erscheint dort nie automatisch. Zur gezielten Löschung die vollständige Vorgangsnummer des betroffenen Eintrags verwenden. Ein bereits redaktionell veröffentlichter Vorschlag muss separat aus der Freigabeliste entfernt werden.
+
+```sql
+DELETE FROM team_ideas WHERE request_key = 'VOLLSTÄNDIGE-VORGANGSNUMMER';
+```
+
+Beim nächsten Aufruf des Ideendienstes werden Einsendungen ab 90 Tagen gelöscht. Die Gesamtgrenze beträgt zehn neue Ideen pro Minute und hundert pro 24 Stunden. Dafür werden keine IP-Adressen oder Gerätekennungen in der Ideentabelle benötigt. Für einen Produktionstest genügt der Abruf des Betriebsstatus. Schreibtests gehören in die isolierte Testdatenbank.

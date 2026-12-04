@@ -99,7 +99,7 @@ module.exports = async function testEntwicklungsideen(browser, origin) {
         await note.waitFor();
         assert.ok(await page.evaluate(text => previewSpuren.read().some(entry => entry.note === text), privateNote));
         assert.equal(await note.inputValue(), '');
-        await page.locator('#feedback-compose').click();
+        await page.locator('#feedback-send').click();
         assert.equal(await page.evaluate(() => window.draftLinks.length), 0, 'Empty ideas open no mail');
       }
       const category = page.locator('#feedback-category');
@@ -107,6 +107,7 @@ module.exports = async function testEntwicklungsideen(browser, origin) {
       await category.selectOption('comics');
       const label = (await category.locator('option:checked').innerText()).trim();
       await note.fill(draftText);
+      await page.locator('.feedback-alternative > summary').click();
       await readDraft(page, false, expected, label);
       await readDraft(page, true, expected, label);
       await page.locator('#feedback-copy').click();
@@ -126,10 +127,56 @@ module.exports = async function testEntwicklungsideen(browser, origin) {
       }
       console.log('Team-only and optional public review drafts verified in', lang);
     }
-    assert.deepEqual(writer.writes, [], 'Ideas must stay local until a visitor sends the draft outside the site');
+    assert.deepEqual(writer.writes, [], 'Unsubmitted ideas, email drafts and private notes must stay local');
   } finally {
     await writer.context.close();
   }
+
+  // The route fulfils every POST locally, including runs against the public domain.
+  // Simulate a lost acknowledgment, then check the retry carries the same key.
+  for (const [lang, project] of [['de', 'lernen'], ['en', 'spiele'], ['zh', 'comics']]) {
+    const profile = await makeProfile(browser, origin);
+    try {
+      const {page} = profile;
+      const submissions = [];
+      await page.route(url => url.origin === origin.origin && url.pathname === '/api/ideen', async route => {
+        const request = route.request();
+        assert.equal(request.method(), 'POST');
+        submissions.push(request.postDataJSON());
+        const received = submissions.at(-1);
+        assert.equal(Object.keys(received).sort().join(','), 'allowPublication,language,requestId,section,suggestion');
+        assert.equal(received.suggestion, draftText);
+        if (submissions.length === 1) return route.abort();
+        await route.fulfill({status: 202, contentType: 'application/json',
+          body: JSON.stringify({status: 'received', receipt: received.requestId})});
+      });
+      await page.goto(new URL('/?lang=' + lang, origin).href);
+      await page.locator('[data-idea-context="' + project + '"]').first().click();
+      assert.equal(await page.locator('#feedback-category').inputValue(), project);
+      const note = page.locator('#feedback-note');
+      const send = page.locator('#feedback-send');
+      const permission = page.locator('#feedback-permission');
+      assert.equal(await permission.isChecked(), false);
+      assert.equal(await send.isVisible(), true);
+      assert.equal(await page.locator('#feedback-compose').isVisible(), false);
+      await note.fill(draftText);
+      const allowPublication = lang === 'zh';
+      await permission.setChecked(allowPublication);
+      await send.click();
+      await page.waitForFunction(() => /Sendebestätigung|not been confirmed|尚未确认/.test(document.querySelector('#feedback-status').textContent));
+      assert.equal(await note.inputValue(), draftText);
+      await send.click();
+      await page.waitForFunction(() => document.querySelector('#feedback-note').value === '');
+      assert.deepEqual(submissions[0], submissions[1]);
+      assert.equal(submissions[1].section, project);
+      assert.equal(submissions[1].language, lang);
+      assert.equal(submissions[1].allowPublication, allowPublication);
+      assert.ok((await page.locator('#feedback-status').innerText()).includes(submissions[1].requestId));
+      assert.equal(await page.locator('#feedback-published').getByText(draftText, {exact: true}).count(), 0);
+      assert.deepEqual(profile.writes, []);
+    } finally { await profile.context.close(); }
+  }
+  console.log('Direct ideas, project shortcuts, private defaults and retries verified in DE, EN and ZH using only local replies.');
 
   const fixture = [{ day: '2026-11-25', category: 'comics', text: {
     de: 'Mehr Platz für <b>Comics</b>', en: 'More space for <b>comics</b>', zh: '给<b>漫画</b>更多空间',

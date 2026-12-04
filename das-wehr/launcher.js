@@ -22,9 +22,15 @@ window.fetchDinoAsset = function (input, options) {
                     }
                     const next = await reader.read();
                     if (!next.done) {
+                        const start = Math.max(0, (part.start ?? 0) - bytesRead);
+                        const end = (part.end ?? part.bytes) - bytesRead;
+                        const piece = next.value.subarray(start, Math.max(0, end));
                         bytesRead += next.value.byteLength;
-                        controller.enqueue(next.value);
-                        return;
+                        if (piece.length) {
+                            controller.enqueue(piece);
+                            return;
+                        }
+                        continue;
                     }
                     if (bytesRead !== part.bytes) throw Error("Incomplete download: " + part.name);
                     reader.releaseLock();
@@ -87,6 +93,36 @@ window.fetchDinoAsset = function (input, options) {
     document.getElementById("trailer-link").textContent = landing[3];
     document.getElementById("windows-link").textContent = landing[4];
     document.getElementById("credits-link").textContent = landing[5];
+    const rankings = {
+        de: ["Bojen-Regatta · Bestenliste", "Impressum", "Datenschutz", "Bojen-Regatta beendet", "Bestenliste öffnen", "Schließen", "Esc gibt den Mauszeiger frei."],
+        en: ["Buoy regatta · Leaderboard", "Legal notice", "Privacy", "Buoy regatta finished", "Open leaderboard", "Close", "Press Esc to release the pointer."],
+        zh: ["浮标赛排行榜", "法律声明", "隐私政策", "浮标赛已完成", "查看排行榜", "关闭", "按 Esc 键释放鼠标指针。"]
+    }[lang];
+    const result = document.getElementById("buoy-result");
+    const pointerHint = document.getElementById("buoy-pointer");
+    document.getElementById("buoy-board").textContent = rankings[0];
+    document.getElementById("imprint").textContent = rankings[1];
+    document.getElementById("privacy").textContent = rankings[2];
+    document.getElementById("buoy-label").textContent = rankings[3];
+    document.getElementById("buoy-submit").textContent = rankings[4];
+    const dismiss = document.getElementById("buoy-dismiss");
+    dismiss.setAttribute("aria-label", rankings[5]);
+    pointerHint.textContent = rankings[6];
+    const syncPointerHint = () => { pointerHint.hidden = !document.pointerLockElement; };
+    document.addEventListener("pointerlockchange", syncPointerHint);
+    dismiss.addEventListener("click", () => {
+        result.hidden = true;
+        canvas.focus({preventScroll: true});
+    });
+    // Called by the native course after its third ordered cork hit.
+    window.TTKBuoyCourse = {
+        finish(milliseconds) {
+            if (!Number.isSafeInteger(milliseconds) || milliseconds < 10 || !window.TTKLeaderboard) return;
+            window.TTKLeaderboard.finish("bojen", milliseconds);
+            syncPointerHint();
+            result.hidden = false;
+        }
+    };
     const touchDevice = matchMedia("(pointer: coarse)");
     // iPads may identify as Macs, even with a touch-only game session.
     const appleTouch = /iPad|iPhone|iPod/.test(navigator.userAgent)

@@ -58,7 +58,7 @@ const copy = {
   traces: ['Meine privaten Spuren', 'My private traces', '我的私人印记'],
   traceIntro: ['Hier kannst du für dich festhalten, was dir gefällt oder was du verbessern würdest.', 'Keep a personal note of what you like or what you would improve.', '在这里记下你喜欢什么，或者哪些地方可以改进。'],
   traceLocal: ['Wer dieses Browserprofil benutzt, kann deine Spuren sehen. Andere Besucher und das Team erhalten sie nicht.', 'Anyone using this browser profile can see your traces. Other visitors and the team do not receive them.', '使用这个浏览器个人资料的人可以看到这些印记。其他访客和团队都收不到。'],
-  traceOpen: ['Spur hinterlassen', 'Leave a trace', '留下印记'],
+  traceOpen: ['Private Notiz schreiben', 'Write a private note', '写私人笔记'],
   traceCategory: ['Bereich', 'Section', '版块'],
   tracePresence: ['Ich war hier', 'I was here', '我来过'],
   traceHelpful: ['Hat mir geholfen', 'This helped me', '对我有帮助'],
@@ -77,6 +77,10 @@ const copy = {
 
 // Community release: preserve existing project translations and add the shared mission.
 Object.assign(copy, {
+  appearance: ['Farbschema', 'Colour scheme', '外观模式'],
+  themeSystem: ['System', 'System', '跟随系统'],
+  themeLight: ['Hell', 'Light', '浅色'],
+  themeDark: ['Dunkel', 'Dark', '深色'],
   title: ['TheTwoKings | Wilsons Lernlabor & Samis Dino-Insel', 'TheTwoKings | Wilson’s Learning Lab & Sami’s Dino Island', 'TheTwoKings｜Wilson 的学习实验室与 Sami 的恐龙岛'],
   description: [
     'Entdecke Spritzguss in Wilsons dreisprachigem 3D-Lernlabor, erkunde Samis Dino-Insel und stöbere in Comics, Spielen und Werkstätten von TheTwoKings.',

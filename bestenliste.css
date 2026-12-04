@@ -1,0 +1,59 @@
+button[data-ranking] {
+  display: inline-block;
+  margin: .4rem .25rem .4rem 0;
+  padding: .55rem .85rem;
+  border: 1px solid currentColor;
+  border-radius: .55rem;
+  background: transparent;
+  color: inherit;
+  font: 600 .9rem/1.35 system-ui, sans-serif;
+  cursor: pointer;
+}
+button[data-ranking]:focus-visible, #ttk-ranking :focus-visible {
+  outline: 3px solid #ec8b36;
+  outline-offset: 3px;
+}
+#ttk-ranking {
+  box-sizing: border-box;
+  width: min(94vw, 29rem);
+  max-height: min(86vh, 42rem);
+  max-height: min(86dvh, 42rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: clamp(1rem, 3.5vw, 1.65rem);
+  border: 1px solid #687c71;
+  border-radius: 1rem;
+  background: #f9f8ef;
+  color: #173a35;
+  color-scheme: light;
+  box-shadow: 0 1.5rem 5rem #14242280;
+  font: 1rem/1.45 system-ui, sans-serif;
+  text-align: left;
+}
+#ttk-ranking::backdrop { background: #071d1bd1; }
+#ttk-ranking [hidden] { display: none !important; }
+#ttk-ranking header { position: static; display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; background: transparent; padding: 0; border: 0; }
+#ttk-ranking h2 { font: 650 1.32rem/1.2 system-ui, sans-serif; color: inherit; margin: .2rem 0; letter-spacing: -.025em; }
+#ttk-ranking h3, #ttk-ranking legend { font: 650 1rem/1.35 system-ui, sans-serif; letter-spacing: normal; color: inherit; margin: 0 0 .45rem; }
+#ttk-ranking p { font: inherit; color: inherit; margin: .55rem 0; }
+#ttk-ranking .ranking-rule, #ttk-ranking .ranking-consent, #ttk-ranking .ranking-mine { font-size: .88rem; }
+#ttk-ranking form { background: #e7efdf; color: #173a35; padding: 1rem; border-radius: .65rem; margin: 1rem 0; }
+#ttk-ranking fieldset { border: 0; margin: .65rem 0; padding: 0; }
+#ttk-ranking .ranking-alias { display: flex; flex-wrap: wrap; gap: .5rem; }
+#ttk-ranking select, #ttk-ranking button {
+  display: inline-block; font: 600 .875rem/1.35 system-ui, sans-serif; letter-spacing: normal; text-transform: none;
+  padding: .55rem .7rem; border: 1px solid #698478; border-radius: .45rem; background: #fffcf5; color: #173a35; cursor: pointer;
+}
+#ttk-ranking .ranking-submit { background: #174e42; color: #fff; border-color: #174e42; }
+#ttk-ranking .ranking-score { font-weight: 700; }
+#ttk-ranking .ranking-status:not(:empty) { padding: .6rem; border-left: 3px solid #35715a; }
+#ttk-ranking .ranking-status:empty { display: none; }
+#ttk-ranking h3 { margin-top: 1.25rem; }
+#ttk-ranking ol { padding-left: 2rem; margin: .25rem 0; list-style: decimal; }
+#ttk-ranking li { padding: .24rem .12rem; font-variant-numeric: tabular-nums; }
+#ttk-ranking li strong { float: right; }
+#ttk-ranking ul { padding: 0; list-style: none; }
+#ttk-ranking .ranking-private { display: inline-block; margin-top: 1rem; color: #245c4e; text-decoration: underline; font-size: .85rem; }
+.game-legal { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin: .8rem 0; font: 500 .85rem/1.35 system-ui, sans-serif; }
+.game-legal a { display: inline-block; padding: .3rem 0; color: inherit; text-decoration: underline; }

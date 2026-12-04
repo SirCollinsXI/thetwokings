@@ -8,7 +8,7 @@
   var REQUIRED = ['hopper', 'screw', 'nozzle', 'mold', 'guard', 'ejector'];
   var CYCLE = ['close', 'inject', 'hold', 'cool', 'open', 'eject'];
   var PHASES = ['intro','explore','route','sequence','cycle','words','check','complete'];
-  function initial() { return {version:1, phase:'intro', language:'de', selected:'machine', explored:[], routeIndex:0, routeAttempts:[0,0,0,0], sequence:[], sequenceErrors:0, safetyReady:false, cycleDone:false, wordIndex:0, wordAttempts:[0,0,0], wordResults:[], wordDetails:[], checkIndex:0, checkAttempts:[0,0], checkResults:[], elapsedMs:0, review:[], completedAt:null}; }
+  function initial() { return {version:1, phase:'intro', language:'de', selected:'machine', explored:[], routeIndex:0, routeSolved:false, routeAttempts:[0,0,0,0], sequence:[], sequenceErrors:0, safetyReady:false, cycleDone:false, wordIndex:0, wordDraft:'', wordAttempts:[0,0,0], wordResults:[], wordDetails:[], checkIndex:0, wrongChoice:null, checkAttempts:[0,0], checkResults:[], elapsedMs:0, review:[], view:null, completedAt:null}; }
   function finite(n,min,max,base) { return typeof n === 'number' && Number.isFinite(n) ? Math.min(max,Math.max(min,n)) : base; }
   function normalize(s) { return String(s).normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('de-DE').replace(/ß/g,'ss'); }
   function findAnswer(answer, accepted) {
@@ -58,6 +58,10 @@
     else if(fresh.phase==='complete' && fresh.checkResults.length<2){fresh.phase='check';fresh.checkIndex=fresh.checkResults.length;}
     if(fresh.phase==='words')fresh.selected=['machine','granules','part'][fresh.wordIndex];
     if(fresh.phase==='complete')fresh.selected='part';
+    if(fresh.phase==='route' && fresh.routeIndex===s.routeIndex)fresh.routeSolved=s.routeSolved===undefined?null:s.routeSolved===true;
+    if(fresh.phase==='words' && fresh.wordIndex===s.wordIndex && !fresh.wordResults[fresh.wordIndex] && typeof s.wordDraft==='string')fresh.wordDraft=s.wordDraft.slice(0,100);
+    if(fresh.phase==='check' && s.checkIndex===fresh.checkIndex && Number.isInteger(s.wrongChoice) && s.wrongChoice>=0 && s.wrongChoice<3)fresh.wrongChoice=s.wrongChoice;
+    if(s.view && Number.isInteger(s.view.chapter) && Number.isInteger(s.view.step))fresh.view={chapter:s.view.chapter,step:s.view.step};
     return fresh;
   }
   function discover(s,id) { if(REQUIRED.includes(id)&&!s.explored.includes(id))s.explored.push(id);return s.explored.length===REQUIRED.length; }

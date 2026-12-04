@@ -380,3 +380,38 @@ h1, h2, .brand {
   .intro-media, .island-spotlight { border-radius: .6rem; }
   .community-art { float: none; width: 100%; max-height: 12rem; object-fit: cover; margin: 0 0 1rem; }
 }
+
+.header-preferences { display: flex; align-items: center; gap: clamp(.35rem, 1.15vw, 1.1rem); }
+.theme-picker { display: inline-flex; align-items: center; position: relative; color: var(--text); }
+.theme-symbol {
+  position: absolute; inset-inline-start: .55rem;
+  width: .9rem; height: .9rem; pointer-events: none;
+  border: 1.5px solid currentColor; border-radius: 50%;
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+.theme-picker select {
+  min-height: 44px; padding-inline: 1.7rem .18rem; font-size: .84rem;
+  color: inherit; background: transparent; border: 1px solid transparent;
+  border-radius: .4rem; cursor: pointer;
+}
+.theme-picker select:hover { border-color: var(--line); }
+.theme-picker option { background: var(--panel); color: var(--text); }
+.home-games .trial-controls button { background: var(--panel); border-color: #70867b; }
+.home-games .trial-controls button:hover { border-color: var(--accent); }
+.home-games .playable-games a:focus-visible, .home-games .earlier-games:focus-visible,
+.home-games .tide-feature:focus-visible { outline-color: var(--accent); }
+@media (max-width: 37.99rem) {
+  .header-preferences { grid-column: 2; grid-row: 1; }
+}
+@media (max-width: 30rem) {
+  .header-preferences { display: contents; }
+  .bar .brand { grid-column: 1 / -1; justify-self: start; }
+  .languages { grid-column: 1 / -1; justify-self: end; }
+  .bar nav { grid-row: 2; grid-column: 1; width: auto; min-width: 0; }
+  .theme-picker { grid-row: 2; grid-column: 2; justify-self: end; }
+}
+@media (max-width: 26rem) {
+  .brand { gap: .32rem; font-size: 1.12rem; }
+  .brand img { width: 1.52rem; height: 1.52rem; }
+  .languages button { min-width: 2rem; padding-inline: .32rem; }
+}

@@ -4,7 +4,9 @@
     "/homepage-preview",
     "/api/spuren",
     "/api/gastgruesse",
-    "/api/ai-gateway"
+    "/api/ai-gateway",
+    "/api/ideen",
+    "/api/bestenliste"
   ],
   "exclude": []
 }

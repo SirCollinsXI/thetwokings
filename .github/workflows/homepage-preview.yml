@@ -15,6 +15,17 @@ on:
       - 'feedback-ideen.*'
       - 'feedback-freigaben.js'
       - 'scripts/test-entwicklungsideen.cjs'
+      - 'functions/api/ideen.js'
+      - 'scripts/test-ideen-api.cjs'
+      - 'bestenliste.*'
+      - 'functions/api/bestenliste.js'
+      - 'scripts/test-bestenliste.mjs'
+      - 'scripts/test-bestenliste-browser.cjs'
+      - 'wilson-lernlabor/**'
+      - 'wuestenbogen.html'
+      - 'piratenjagd.*'
+      - 'inselpfad.*'
+      - 'scripts/dino-v53/**'
       - 'guest-wall.*'
       - 'guest-freigaben.js'
       - 'scripts/test-gastgruesse.cjs'
@@ -55,6 +66,17 @@ on:
       - 'feedback-ideen.*'
       - 'feedback-freigaben.js'
       - 'scripts/test-entwicklungsideen.cjs'
+      - 'functions/api/ideen.js'
+      - 'scripts/test-ideen-api.cjs'
+      - 'bestenliste.*'
+      - 'functions/api/bestenliste.js'
+      - 'scripts/test-bestenliste.mjs'
+      - 'scripts/test-bestenliste-browser.cjs'
+      - 'wilson-lernlabor/**'
+      - 'wuestenbogen.html'
+      - 'piratenjagd.*'
+      - 'inselpfad.*'
+      - 'scripts/dino-v53/**'
       - 'guest-wall.*'
       - 'guest-freigaben.js'
       - 'scripts/test-gastgruesse.cjs'
@@ -92,6 +114,7 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/test-werkstatt.cjs
+      - run: node scripts/test-bestenliste.mjs
   preview:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -156,6 +179,8 @@ jobs:
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/wall-test" miniflare@3 playwright-core@1.56.1
           NODE_PATH="$RUNNER_TEMP/wall-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-public-wall.cjs
           NODE_PATH="$RUNNER_TEMP/wall-test/node_modules" node scripts/test-gastgruesse-api.cjs
+          NODE_PATH="$RUNNER_TEMP/wall-test/node_modules" node scripts/test-ideen-api.cjs
+          NODE_PATH="$RUNNER_TEMP/wall-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-bestenliste-browser.cjs
 
   published:
     if: github.event_name == 'push'

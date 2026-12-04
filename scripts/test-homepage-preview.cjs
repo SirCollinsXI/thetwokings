@@ -184,17 +184,19 @@ async function testWorkshop(page, lang) {
 }
 
 async function testTraces(page) {
-  await page.locator('[data-trace-context="lernen"]').click();
+  await page.locator('#spuren > summary').click();
+  await page.locator('#trace-context').selectOption('lernen');
   assert.equal(await page.locator('#trace-context').inputValue(), 'lernen');
   const localNote = 'Homepage preview browser test';
   await page.locator('#trace-note').fill(localNote);
   await page.locator('#trace-form [type="submit"]').click();
   await page.locator('#trace-list').getByText(localNote, { exact: true }).waitFor();
-  await page.locator('[data-trace-context="spiele"]').click();
+  await page.locator('#trace-context').selectOption('spiele');
   assert.equal(await page.locator('#trace-context').inputValue(), 'spiele');
   assert.equal(await page.locator('#trace-list').getByText(localNote, { exact: true }).count(), 0);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('[data-trace-context="lernen"]').click();
+  if (!(await page.locator('#trace-note').isVisible())) await page.locator('#spuren > summary').click();
+  await page.locator('#trace-context').selectOption('lernen');
   await page.locator('#trace-list').getByText(localNote, { exact: true }).waitFor();
 }
 
@@ -298,7 +300,30 @@ async function checkHomepageArt(page, lang, source) {
   console.log('Verified lab machine, playable island and full-frame comic with localized description at ' + [...widths].join('/') + 'px (' + lang + ')');
 }
 
+async function checkAppearance(page, lang) {
+  const name = { de: 'Farbschema', en: 'Colour scheme', zh: '外观模式' }[lang];
+  const picker = page.getByRole('combobox', { name, exact: true });
+  const expectScheme = scheme => page.waitForFunction(
+    expected => getComputedStyle(document.documentElement).colorScheme === expected, scheme);
+  assert.equal(await picker.inputValue(), 'system');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expectScheme('dark');
+  await picker.selectOption('light');
+  await expectScheme('light');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  assert.equal(await picker.inputValue(), 'light');
+  await expectScheme('light');
+  await picker.selectOption('dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expectScheme('dark');
+  await picker.selectOption('system');
+  await expectScheme('light');
+  assert.equal(await page.evaluate(() => localStorage.getItem('ttk-home-theme')), null);
+  await page.emulateMedia({ colorScheme: null });
+}
+
 async function checkReleasePage(page, lang, source) {
+  await checkAppearance(page, lang);
   assert.equal(await page.locator('meta[name="ttk-release"]').getAttribute('content'), release);
   const robots = await page.locator('meta[name="robots"]').getAttribute('content');
   assert.equal(robots.split(/[,\s]+/).includes('noindex'), source === 'homepage-preview');
@@ -433,7 +458,7 @@ function mainMarkup(html) {
 
 function scriptSources(html) {
   return [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)].map(match => match[1])
-    .filter(src => ['homepage-preview.js', 'spiele-texte.js', 'guest-freigaben.js', 'guest-wall.js', 'public-wall.js'].includes(new URL(src, preview).pathname.slice(1)));
+    .filter(src => ['homepage-preview.js', 'homepage-theme.js', 'spiele-texte.js', 'guest-freigaben.js', 'guest-wall.js', 'public-wall.js'].includes(new URL(src, preview).pathname.slice(1)));
 }
 
 // Pages can briefly serve different homepage versions for each cached language URL.
@@ -441,7 +466,7 @@ async function awaitRelease(browser) {
   const main = mainMarkup(rootHTML);
   const sources = scriptSources(rootHTML);
   assert.deepEqual(sources.map(src => new URL(src, preview).pathname).sort(),
-    ['/guest-freigaben.js', '/guest-wall.js', '/homepage-preview.js', '/public-wall.js', '/spiele-texte.js']);
+    ['/guest-freigaben.js', '/guest-wall.js', '/homepage-preview.js', '/homepage-theme.js', '/public-wall.js', '/spiele-texte.js']);
   const scripts = sources.map(src => {
     const url = new URL(src, preview);
     return { url, content: readFileSync(join(__dirname, '..', url.pathname.slice(1)), 'utf8').replaceAll('\r\n', '\n') };
