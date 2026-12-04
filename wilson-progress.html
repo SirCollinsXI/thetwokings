@@ -7,13 +7,13 @@
 <title>Wilson · 我的学习进度 · TheTwoKings</title>
 <link rel="icon" href="crown.svg">
 <link rel="stylesheet" href="wilson-backup.css?v=1">
-<link rel="stylesheet" href="wilson-progress.css?v=1">
+<link rel="stylesheet" href="wilson-progress.css?v=2">
 <script defer src="wilson-storage.js?v=1"></script>
 <script defer src="wilson-lexicon.js?v=20261127p08b10"></script>
 <script defer src="wilson-image-candidates.js?v=20261127p08b10"></script>
 <script defer src="wilson-vocabulary.js?v=20261126r1"></script>
 <script defer src="wilson-profile.js?v=1"></script>
-<script defer src="wilson-progress.js?v=1"></script>
+<script defer src="wilson-progress.js?v=2"></script>
 <link rel="stylesheet" href="wilson-atelier.css?v=20261204">
 </head>
 <body class="wilson-account">
@@ -31,6 +31,26 @@
       <div><dt data-copy="first">首次正确率</dt><dd id="stat-first">—</dd></div>
       <div><dt data-copy="due">待复习</dt><dd id="stat-due">—</dd></div>
     </dl>
+  </section>
+  <section class="activity" aria-labelledby="activity-title">
+    <h2 id="activity-title" data-copy="activityTitle">学习记录</h2>
+    <p class="activity-scope" data-copy="activityScope">轻松学习和进阶学习中记录的练习。</p>
+    <div class="activity-ranges" role="group" aria-labelledby="activity-title">
+      <button type="button" data-activity-range="week" data-copy="activityWeek" aria-pressed="true">近七天</button>
+      <button type="button" data-activity-range="month" data-copy="activityMonth" aria-pressed="false">本月</button>
+      <button type="button" data-activity-range="year" data-copy="activityYear" aria-pressed="false">今年</button>
+    </div>
+    <p id="activity-period"></p>
+    <p id="activity-summary" role="status" aria-atomic="true"></p>
+    <p id="activity-empty" hidden></p>
+    <div id="activity-chart" aria-hidden="true" hidden></div>
+    <details id="activity-details" hidden>
+      <summary data-copy="activityValues">查看详细数据</summary>
+      <table aria-labelledby="activity-title activity-period">
+        <thead><tr><th scope="col" data-copy="activityBucket">时段</th><th scope="col" data-copy="activityExercises">练习次数</th></tr></thead>
+        <tbody id="activity-table-body"></tbody>
+      </table>
+    </details>
   </section>
   <section aria-labelledby="profile-title">
     <h2 id="profile-title" data-copy="profile">此设备上的学习档案</h2>

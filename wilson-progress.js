@@ -16,6 +16,12 @@
       picture: 'Bild-Eingabetraining', cards: 'Verschiedene geübte Bildkarten', attempts: 'Abgeschlossene Aufgaben',
       first: 'Im ersten Versuch richtig', due: 'Zur Wiederholung fällig', other: 'Weitere Lernmodi',
       days: 'Simple und Pro · Lerntage', kids: 'Kindermodus · abgeschlossene Runden',
+      activityTitle: 'Dein Lernverlauf', activityScope: 'Bearbeitete Aufgaben in Simple und Pro, einschließlich übersprungener Aufgaben.',
+      activityWeek: 'Letzte 7 Tage', activityMonth: 'Dieser Monat', activityYear: 'Dieses Jahr',
+      activityValues: 'Werte als Tabelle', activityBucket: 'Zeitraum', activityExercises: 'Aufgaben',
+      activityEmpty: 'Für diesen Zeitraum sind noch keine Aufgaben gespeichert.',
+      activityError: 'Die Tageswerte lassen sich gerade nicht lesen.',
+      activitySummary: (total, days) => total + (total === '1' ? ' Aufgabe' : ' Aufgaben') + ' · ' + days + (days === '1' ? ' Lerntag' : ' Lerntage'),
       avatars: { octopus: 'Oktopus', crown: 'Krone', owl: 'Eule', panda: 'Panda', fox: 'Fuchs' }
     },
     en: {
@@ -31,6 +37,12 @@
       picture: 'Picture typing practice', cards: 'Different picture cards practised', attempts: 'Completed exercises',
       first: 'Correct on the first try', due: 'Due for review', other: 'Other learning modes',
       days: 'Simple and Pro · learning days', kids: 'Kids’ mode · completed rounds',
+      activityTitle: 'Your practice history', activityScope: 'Exercises in Simple and Pro, including skipped exercises.',
+      activityWeek: 'Last 7 days', activityMonth: 'This month', activityYear: 'This year',
+      activityValues: 'View data table', activityBucket: 'Period', activityExercises: 'Exercises',
+      activityEmpty: 'There are no recorded exercises in this period yet.',
+      activityError: 'Your daily practice data could not be read.',
+      activitySummary: (total, days) => total + (total === '1' ? ' exercise' : ' exercises') + ' · ' + days + (days === '1' ? ' practice day' : ' practice days'),
       avatars: { octopus: 'Octopus', crown: 'Crown', owl: 'Owl', panda: 'Panda', fox: 'Fox' }
     },
     zh: {
@@ -46,6 +58,11 @@
       picture: '看图输入练习', cards: '已练习的不同图片卡', attempts: '已完成的练习',
       first: '首次正确率', due: '待复习', other: '其他学习方式',
       days: '轻松学习和进阶学习 · 学习日', kids: '儿童模式 · 已完成的轮数',
+      activityTitle: '学习记录', activityScope: '轻松学习和进阶学习的练习题数，含跳过的题目。',
+      activityWeek: '近7天', activityMonth: '本月', activityYear: '今年',
+      activityValues: '查看数据表', activityBucket: '时段', activityExercises: '练习题数',
+      activityEmpty: '这段时间还没有练习记录。', activityError: '暂时无法读取每日练习记录。',
+      activitySummary: (total, days) => '练习 ' + total + ' 题 · 学习 ' + days + ' 天',
       avatars: { octopus: '章鱼', crown: '王冠', owl: '猫头鹰', panda: '熊猫', fox: '狐狸' }
     }
   };
@@ -63,6 +80,11 @@
   const intl = locale === 'zh' ? 'zh-Hans' : locale;
   const integer = new Intl.NumberFormat(intl);
   const percent = new Intl.NumberFormat(intl, { style: 'percent' });
+  const activityButtons = document.querySelectorAll('[data-activity-range]');
+  const dayLabel = new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'short', year: 'numeric' });
+  const monthLabel = new Intl.DateTimeFormat(intl, { month: 'long', year: 'numeric' });
+  const monthTick = new Intl.DateTimeFormat(intl, { month: 'short' });
+  let activityRange = 'week';
   let current;
 
   document.documentElement.lang = intl;
@@ -93,6 +115,91 @@
     edit.hidden = false;
     edit.focus();
   }
+  function activityDayKey(date) {
+    return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+  }
+
+  function validDailyCounts(days) {
+    return days && typeof days === 'object' && !Array.isArray(days)
+      && Object.entries(days).every(([day, value]) => {
+        if (!count(value) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+        const parsed = new Date(day + 'T12:00:00Z');
+        return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day;
+      });
+  }
+
+  function paintActivity(days) {
+    const end = new Date();
+    end.setHours(12, 0, 0, 0);
+    const start = new Date(end);
+    if (activityRange === 'week') start.setDate(start.getDate() - 6);
+    if (activityRange === 'month') start.setDate(1);
+    if (activityRange === 'year') start.setMonth(0, 1);
+    $('activity-period').textContent = dayLabel.formatRange(start, end);
+    for (const button of activityButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.activityRange === activityRange));
+    }
+
+    const chart = $('activity-chart');
+    const table = $('activity-table-body');
+    const monthly = activityRange === 'year';
+    const buckets = [];
+    let total = 0;
+    let activeDays = 0;
+    // The trainer stores calendar dates in local time. Step through days, including DST changes.
+    if (days) {
+      for (const day = new Date(start); day <= end; day.setDate(day.getDate() + 1)) {
+        const value = days[activityDayKey(day)] ?? 0;
+        if (!monthly || day.getDate() === 1) buckets.push({ date: new Date(day), value: 0 });
+        buckets[buckets.length - 1].value += value;
+        total += value;
+        if (value > 0) activeDays++;
+      }
+    }
+    const readable = days && count(total);
+    const showData = readable && total > 0;
+    $('activity-summary').textContent = readable ? text.activitySummary(integer.format(total), integer.format(activeDays)) : '—';
+    $('activity-empty').textContent = readable ? text.activityEmpty : text.activityError;
+    $('activity-empty').hidden = Boolean(showData);
+    chart.hidden = !showData;
+    $('activity-details').hidden = !showData;
+    chart.replaceChildren();
+    table.replaceChildren();
+    if (!showData) return;
+
+    const highest = Math.max(...buckets.map(bucket => bucket.value));
+    const tickIndices = new Set([0, Math.floor((buckets.length - 1) / 2), buckets.length - 1]);
+    buckets.forEach(({ date, value }, index) => {
+      const label = (monthly ? monthLabel : dayLabel).format(date);
+      const formatted = integer.format(value);
+      const column = document.createElement('span');
+      column.className = 'activity-column';
+      column.title = label + ' · ' + formatted;
+      const bar = document.createElement('span');
+      bar.className = 'activity-bar';
+      bar.style.setProperty('--bar-height', (value / highest * 100) + '%');
+      const tick = document.createElement('span');
+      tick.className = 'activity-tick';
+      if (tickIndices.has(index)) tick.textContent = monthly ? monthTick.format(date) : integer.format(date.getDate());
+      column.append(bar, tick);
+      chart.append(column);
+
+      const row = table.insertRow();
+      const heading = document.createElement('th');
+      heading.scope = 'row';
+      heading.textContent = label;
+      row.append(heading);
+      row.insertCell().textContent = formatted;
+    });
+  }
+
+  for (const button of activityButtons) {
+    button.addEventListener('click', () => {
+      activityRange = button.dataset.activityRange;
+      paintStats();
+    });
+  }
+
   function paintStats() {
     const put = (id, value) => { $('stat-' + id).textContent = count(value) ? integer.format(value) : '—'; };
     try {
@@ -108,10 +215,14 @@
       put('attempts', tested);
       $('stat-first').textContent = count(tested) && tested > 0 && count(correct) && correct <= tested
         ? percent.format(correct / tested) : '—';
-      put('days', Object.values(state.course?.days || {}).filter(days => days > 0).length);
+      const courseDays = state.course === undefined ? {} : state.course?.days;
+      const days = validDailyCounts(courseDays) ? courseDays : null;
+      put('days', days ? Object.values(days).filter(value => value > 0).length : null);
+      paintActivity(days);
       put('kids', state.kids?.rounds ?? 0);
       $('stats-status').textContent = words ? '' : text.unreadable;
     } catch {
+      paintActivity(null);
       for (const value of document.querySelectorAll('.metrics dd')) value.textContent = '—';
       $('stats-status').textContent = text.unreadable;
     }
