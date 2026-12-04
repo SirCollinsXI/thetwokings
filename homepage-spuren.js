@@ -107,16 +107,6 @@
   }
 
   category.addEventListener('change', switchCategory);
-  for (const link of document.querySelectorAll('[data-trace-context]')) {
-    link.addEventListener('click', () => {
-      if (category.value !== link.dataset.traceContext) {
-        category.value = link.dataset.traceContext;
-        switchCategory();
-      }
-      panel.open = true;
-      requestAnimationFrame(() => panel.querySelector('summary').focus({preventScroll: true}));
-    });
-  }
   for (const button of panel.querySelectorAll('[data-trace-add]')) {
     button.addEventListener('click', () => add(button.dataset.traceAdd));
   }

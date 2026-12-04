@@ -7,8 +7,8 @@
   <meta name="description" content="Wilsons erste interaktive 3D-Spritzguss-Lernmission. Entdecke die Maschine, begleite das Granulat und lerne Fachbegriffe auf Deutsch, Englisch und Mandarin.">
   <title>Vom Granulat zum Formteil · Wilsons Lernlabor</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23193933'/%3E%3Cpath d='M13 18l8 29 11-21 11 21 8-29' fill='none' stroke='%23f6d888' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=0.1.9">
-  <link rel="stylesheet" href="cycle-learning.css?v=0.1.9">
+  <link rel="stylesheet" href="style.css?v=0.1.10">
+  <link rel="stylesheet" href="cycle-learning.css?v=0.1.10">
 </head>
 <body>
 <a class="skip-link" href="#mission-panel">Zum Lernauftrag</a>
@@ -26,10 +26,16 @@
 </header>
 <main>
   <div class="mission-heading">
-    <div><p class="eyebrow"><span class="tiny-square"></span><span data-i18n="eyebrow">MISSION 01 · SPRITZGUSS</span><span class="mission-version" data-i18n="prototype">V0.1.9</span></p><h1 data-i18n="title">Vom Granulat zum Formteil.</h1></div>
+    <div><p class="eyebrow"><span class="tiny-square"></span><span data-i18n="eyebrow">MISSION 01 · SPRITZGUSS</span><span class="mission-version" data-i18n="prototype">V0.1.10</span></p><h1 data-i18n="title">Vom Granulat zum Formteil.</h1></div>
     <div class="heading-meta"><span class="time-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M9 2h6"/></svg><span data-i18n="duration">5–10 Minuten</span></span><button class="text-button" id="levels-button" data-i18n="levels">Dein Lernpfad</button></div>
   </div>
   <nav id="progress-nav" class="progress-nav" aria-label="Missionsfortschritt"></nav>
+  <nav id="section-nav" class="section-nav" aria-label="Teilabschnitte">
+    <button id="section-prev" type="button" class="section-arrow" data-action="section-prev"></button>
+    <select id="section-select" aria-label="Teilabschnitt wählen"></select>
+    <button id="section-next" type="button" class="section-arrow" data-action="section-next"></button>
+    <button id="section-resume" type="button" class="section-resume" data-action="exit-review" hidden></button>
+  </nav>
   <div class="workbench">
     <section class="scene-column" aria-label="Interaktive 3D-Spritzgießmaschine">
       <div class="highlight-control" id="highlight-control" role="group" aria-labelledby="highlight-label">
@@ -83,11 +89,11 @@
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <dialog id="app-dialog" aria-labelledby="dialog-title"><div class="dialog-header"><h2 id="dialog-title"></h2><button class="icon-button" id="dialog-close" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="dialog-content" class="dialog-content"></div></dialog>
 <noscript><div class="noscript">Bitte aktiviere JavaScript, um die interaktive Lernmission zu starten.</div></noscript>
-<script src="content.js?v=0.1.9"></script>
-<script src="mission.js?v=0.1.9"></script>
-<script src="scene.js?v=0.1.9"></script>
-<script src="references.js?v=0.1.9"></script>
-<script src="cycle-learning.js?v=0.1.9"></script>
-<script src="app.js?v=0.1.9"></script>
+<script src="content.js?v=0.1.10"></script>
+<script src="mission.js?v=0.1.10"></script>
+<script src="scene.js?v=0.1.10"></script>
+<script src="references.js?v=0.1.10"></script>
+<script src="cycle-learning.js?v=0.1.10"></script>
+<script src="app.js?v=0.1.10"></script>
 </body>
 </html>

@@ -30,7 +30,10 @@
 #feedback-form textarea { resize: vertical; }
 #feedback-form button { cursor: pointer; }
 #feedback-form button:hover { border-color: var(--accent); }
-#feedback-compose { font-weight: 700; }
+#feedback-form #feedback-send { background: var(--accent); color: var(--page); font-weight: 700; }
+.feedback-alternative > summary { font-size: .92rem; }
+#feedback-form :disabled { cursor: progress; }
+#feedback-status { color: var(--text); }
 .feedback-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
 .feedback-permission { display: flex; align-items: flex-start; gap: .5rem; min-height: 44px; }
 .feedback-permission input { flex: none; width: 1.15rem; height: 1.15rem; margin: .16rem 0 0; }

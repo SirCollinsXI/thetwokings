@@ -168,14 +168,15 @@ dialog{border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 100px #
   .mold-inspector:not([hidden]) { grid-column: 1; order: 2; }
 }
 
-button.progress-item {
+.progress-nav .progress-item {
   min-height: 44px;
   padding: 2px 6px;
   background: transparent;
+  text-decoration: none;
   border-radius: 6px;
-  color: var(--green);
+  color: #295548;
+  text-underline-offset: .22em;
 }
-button.progress-item span:last-child { text-decoration: underline; text-underline-offset: .22em; }
 #nozzle-inspector p { margin: 0; }
 .in-cycle .parts-bar { display: none; }
 @media (max-width: 700px) {
@@ -185,3 +186,29 @@ button.progress-item span:last-child { text-decoration: underline; text-underlin
 
 .lab-links { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.2rem; margin: .25rem 0 1rem; }
 .lab-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-size: .88rem; text-underline-offset: .2em; }
+
+
+/* Persistent chapter controls make the same actions available with touch and keyboard. */
+.progress-nav { margin-bottom: .35rem; }
+.progress-nav .progress-item:hover span:last-child, .progress-nav .progress-item:focus-visible span:last-child { text-decoration: underline; }
+.progress-nav .progress-item.current .step-number { color: #fff; background: #185849; border-color: #185849; }
+.section-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-bottom: 1.15rem; }
+.section-nav button, .section-nav select {
+  max-width: 100%; min-height: 44px; padding: .5rem .85rem; border: 1px solid #81998c;
+  border-radius: .55rem; background: #fff; color: #173c32; font: inherit; font-size: .86rem;
+}
+.section-nav select { cursor: pointer; min-width: 0; }
+.section-nav button:disabled { opacity: .48; cursor: default; }
+.section-nav .section-resume { border-color: #245c4e; font-weight: 650; }
+.section-nav button:enabled:hover, .section-nav select:hover { background: #e5eee7; }
+.sequence-options .sequence-option { min-height: 44px; background: #fff; border-color: #789384; color: #183c31; }
+.sequence-options .sequence-option:hover, .sequence-options .sequence-option:focus-visible { background: #e5eee7; color: #12392e; }
+.sequence-options .sequence-option:active { background: #245c4e; color: white; }
+.section-nav :focus-visible, .progress-nav .progress-item:focus-visible, .sequence-options .sequence-option:focus-visible { outline: 3px solid #116b9f; outline-offset: 2px; }
+@media (max-width: 700px) {
+  .progress-nav .progress-item { padding-inline: 1px; min-width: 44px; }
+  .section-nav { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: .35rem; }
+  .section-nav select { width: 100%; }
+  .section-nav .section-resume { grid-column: 1/-1; justify-self: start; }
+  .section-nav button, .section-nav select { padding-inline: .5rem; }
+}
