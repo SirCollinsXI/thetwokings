@@ -2,6 +2,14 @@
 
 const copy = {
   ...(typeof homepageGamesCopy === 'undefined' ? {} : homepageGamesCopy),
+  chartHome: ["Mein Lernverlauf", "My learning activity", "我的学习记录"],
+  labResidence: ["Verweilzeit simulieren", "Simulate residence time", "模拟物料停留时间"],
+  artGallery: ["Sam, Piet und Klaus · Artworks ansehen", "Sam, Piet and Klaus · View artworks", "Sam、Piet 和克劳斯 · 欣赏原画"],
+  seaMapName: ["Die wandernde Fahrrinne", "The shifting channel", "变迁的航道"],
+  seaMapText: ["Bring den ersten Brief zum Leuchtturm. Danach entscheidest du, ob die Piratenbucht oder der Dosenkai deinen Weg zum Außenriff öffnet.", "Deliver the first letter to the lighthouse. Then choose whether Pirate Cove or the Can Dock opens your route to the outer reef.", "把第一封信送到灯塔，再选择前往海盗湾或罐头码头，开辟通往外礁的路线。"],
+  seaMapLaunch: ["Seekarte öffnen", "Open the sea chart", "打开海图"],
+  scanImport: ["Windows-Scan & lokaler Import", "Windows scan & local import", "Windows 扫描与本地导入"],
+  seaSection: ["Expedition auf der Seekarte", "Sea chart expedition", "海图探险"],
   skip: ['Zum Inhalt', 'Skip to content', '跳转到正文'],
   nav: ['Hauptnavigation', 'Main navigation', '主导航'],
   language: ['Sprache', 'Language', '语言'],

@@ -124,6 +124,8 @@ async function testPublicWall(page) {
   const state = await response.json();
   assert([200, 503].includes(response.status()));
   await page.locator('.wall-invite').click();
+  await page.locator('#fuer-den-naechsten').waitFor();
+  await page.locator('#community-archiv > summary').click();
   const wall = page.locator('#grusswand');
   await wall.locator('[data-wall-refresh]').waitFor();
   const active = response.status() === 200;
@@ -196,6 +198,7 @@ async function testWorkshop(page, lang) {
 }
 
 async function testTraces(page) {
+  if (!(await page.locator('#spuren > summary').isVisible())) await page.locator('#community-archiv > summary').click();
   await page.locator('#spuren > summary').click();
   await page.locator('#trace-context').selectOption('lernen');
   assert.equal(await page.locator('#trace-context').inputValue(), 'lernen');
@@ -207,6 +210,7 @@ async function testTraces(page) {
   assert.equal(await page.locator('#trace-context').inputValue(), 'spiele');
   assert.equal(await page.locator('#trace-list').getByText(localNote, { exact: true }).count(), 0);
   await page.reload({ waitUntil: 'domcontentloaded' });
+  if (!(await page.locator('#spuren > summary').isVisible())) await page.locator('#community-archiv > summary').click();
   if (!(await page.locator('#trace-note').isVisible())) await page.locator('#spuren > summary').click();
   await page.locator('#trace-context').selectOption('lernen');
   await page.locator('#trace-list').getByText(localNote, { exact: true }).waitFor();
@@ -640,6 +644,7 @@ async function run() {
         await page.close();
       }
     }
+    await require('./test-fundstuecke-browser.cjs')(browser, preview);
     await require('./test-entwicklungsideen.cjs')(browser, preview);
     await require('./test-gastgruesse.cjs')(browser, preview);
     await checkFormerBookmarks(browser);

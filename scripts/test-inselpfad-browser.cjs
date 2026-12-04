@@ -4,6 +4,7 @@ const http = require('node:http');
 const path = require('node:path');
 const { setTimeout: pause } = require('node:timers/promises');
 const { chromium } = require('playwright-core');
+const testSeaRoutes = require('./test-seekarte-routes.cjs');
 
 const siteRoot = process.cwd();
 const titles = { de: 'Die Gezeitenpost', en: 'The Tide Post', zh: '潮汐邮局' };
@@ -205,11 +206,13 @@ async function testGame(browser, origin, lang, touch) {
 
 async function main() {
   const live = process.env.INSELPFAD_PRODUCTION === '1';
-  const site = live ? { origin: 'https://thetwokings.de', close() {} } : await startLocalSite();
+  const localSite = await startLocalSite();
+  const site = live ? { origin: 'https://thetwokings.de' } : localSite;
   let browser;
   try {
     if (live) await waitForProduction(site.origin);
     browser = await chromium.launch({ executablePath: process.env.CHROME });
+    await testSeaRoutes(browser, localSite.origin);
     const direct = await browser.newPage();
     const response = await direct.goto(site.origin + '/inselpfad', { waitUntil: 'domcontentloaded' });
     assert.equal(response.status(), 200);
@@ -220,7 +223,7 @@ async function main() {
     }
   } finally {
     if (browser) await browser.close();
-    site.close();
+    localSite.close();
   }
 }
 

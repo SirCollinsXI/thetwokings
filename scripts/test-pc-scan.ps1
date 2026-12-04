@@ -5,7 +5,13 @@ $folder = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
 try {
     $collector = Join-Path $folder 'pc-scan.ps1'
     Copy-Item (Join-Path $PSScriptRoot '../pc-scan.ps1') $collector
-    & $collector
+    Set-Content -LiteralPath $collector -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
+    Push-Location $folder
+    try {
+        Unblock-File -LiteralPath .\pc-scan.ps1
+        powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\pc-scan.ps1
+        if ($LASTEXITCODE -ne 0) { throw 'The documented launch failed.' }
+    } finally { Pop-Location }
     $reports = @(Get-ChildItem -LiteralPath $folder -Filter 'jarvis-pc-*.json')
     if ($reports.Count -ne 1) { throw 'Expected exactly one new report next to the collector.' }
     $path = $reports[0].FullName

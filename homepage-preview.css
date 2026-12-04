@@ -417,3 +417,15 @@ h1, h2, .brand {
   .brand img { width: 1.52rem; height: 1.52rem; }
   .languages button { min-width: 2rem; padding-inline: .32rem; }
 }
+
+.home-chart {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center;
+  gap: clamp(1rem, 3vw, 2rem); margin-block: 1rem 2rem; padding: clamp(1rem, 2.6vw, 2rem);
+  color: #f3f5e9; background: linear-gradient(120deg, #16363a, #102c37 75%); border-radius: .85rem;
+}
+.home-chart h3 { margin: .35rem 0 .65rem; font-size: clamp(1.65rem, 3vw, 2.8rem); line-height: 1.08; letter-spacing: -.035em; }
+.home-chart p { color: #e2ece7; line-height: 1.55; }
+.home-chart .label { color: #d3ddad; }
+.home-chart img { width: 100%; height: auto; display: block; border-radius: .45rem; }
+.home-chart .island-play { display: inline-flex; align-items: center; min-height: 44px; margin-block-start: .5rem; padding-inline: 1rem; border-radius: .35rem; background: #e9d596; color: #183036; font-weight: 700; }
+@media (max-width: 46rem) { .home-chart { grid-template-columns: 1fr; } }

@@ -7,6 +7,12 @@ on:
       - 'index.html'
       - 'spiele-texte.js'
       - 'game-assets/thumbs/inselpfad.jpg'
+      - 'seekarte*'
+      - 'dosenkai*'
+      - 'aussenriff*'
+      - 'hafenstation*'
+      - 'piratenjagd*'
+      - 'capture-physics.js'
       - 'inselpfad.html'
       - 'inselpfad.css'
       - 'inselpfad.js'
@@ -14,6 +20,7 @@ on:
       - 'inselpfad-szene.js'
       - 'scripts/test-inselpfad.cjs'
       - 'scripts/test-inselpfad-browser.cjs'
+      - 'scripts/test-seekarte-routes.cjs'
       - '.github/workflows/inselpfad.yml'
   push:
     branches: [main]
@@ -39,7 +46,7 @@ jobs:
         run: node scripts/test-inselpfad.cjs
       - name: Browserprüfung vorbereiten
         run: npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/inselpfad-test" playwright-core@1.56.1
-      - name: Spieleinstieg, Sprache und vollständige Spielrunde prüfen
+      - name: Seekarten-Routen, Spieleinstieg und Sprache prüfen
         env:
           NODE_PATH: ${{ runner.temp }}/inselpfad-test/node_modules
           INSELPFAD_PRODUCTION: ${{ github.event_name == 'push' && '1' || '0' }}

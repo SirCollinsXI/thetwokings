@@ -17,6 +17,12 @@ on:
       - 'scripts/test-entwicklungsideen.cjs'
       - 'functions/api/ideen.js'
       - 'scripts/test-ideen-api.cjs'
+      - 'fundstueck*'
+      - 'functions/api/fundstuecke.js'
+      - 'functions/fundstuecke/**'
+      - 'functions/_lib/fundstuecke.mjs'
+      - 'scripts/test-fundstuecke*.cjs'
+      - 'scripts/test-fundstuecke.mjs'
       - 'bestenliste.*'
       - 'functions/api/bestenliste.js'
       - 'scripts/test-bestenliste.mjs'
@@ -70,6 +76,12 @@ on:
       - 'scripts/test-entwicklungsideen.cjs'
       - 'functions/api/ideen.js'
       - 'scripts/test-ideen-api.cjs'
+      - 'fundstueck*'
+      - 'functions/api/fundstuecke.js'
+      - 'functions/fundstuecke/**'
+      - 'functions/_lib/fundstuecke.mjs'
+      - 'scripts/test-fundstuecke*.cjs'
+      - 'scripts/test-fundstuecke.mjs'
       - 'bestenliste.*'
       - 'functions/api/bestenliste.js'
       - 'scripts/test-bestenliste.mjs'
@@ -192,6 +204,8 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/wall-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-public-wall.cjs
           NODE_PATH="$RUNNER_TEMP/wall-test/node_modules" node scripts/test-gastgruesse-api.cjs
           NODE_PATH="$RUNNER_TEMP/wall-test/node_modules" node scripts/test-ideen-api.cjs
+          node scripts/test-fundstuecke.mjs
+          NODE_PATH="$RUNNER_TEMP/wall-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-fundstuecke-d1-browser.cjs
           NODE_PATH="$RUNNER_TEMP/wall-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-bestenliste-browser.cjs
 
   published:

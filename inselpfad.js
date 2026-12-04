@@ -136,6 +136,7 @@
       el.disabled = state.won;
     });
     byId('reset').textContent = t[state.won ? 'again' : 'reset'];
+    byId('chart-return').hidden = !state.won;
     window.GezeitenBild.draw(board);
   }
   function move(action, focusBoard) {
@@ -145,6 +146,7 @@
     feedback = result.event;
     render();
     if (state.won) {
+      window.TTKSeaMap?.complete('post');
       window.TTKLeaderboard?.finish('inselpfad', state.turn);
       byId('reset').focus({ preventScroll: true });
     }

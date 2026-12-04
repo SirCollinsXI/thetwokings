@@ -81,6 +81,17 @@ test('rejects unauthorised types, invalid metrics, extra text and cross-origin w
   assert.deepEqual(await result('inselpfad'), []);
 });
 
+test('expedition leaderboards compare only the same game and route', async () => {
+  const { call, post, result } = setup();
+  for (const [board, minimum] of [['dosenkai', 1], ['aussenriff-land', 6], ['aussenriff-bridge', 8]]) {
+    assert.equal((await call(board, 'POST', post({ score: minimum - 1 }))).status, 400);
+    assert.deepEqual(await result(board), []);
+    assert.equal((await call(board, 'POST', post({ score: minimum }))).status, 201);
+    assert.equal((await result(board))[0].score, minimum);
+  }
+  assert.deepEqual(await result('inselpfad'), []);
+});
+
 test('per-game limit, retry after quota, and top twenty', async () => {
   const { call, post, result, advance } = setup();
   const first = post();

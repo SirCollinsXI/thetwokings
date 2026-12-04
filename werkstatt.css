@@ -135,3 +135,7 @@
 @media (max-width: 760px) {
   .scan-panel { grid-template-columns: minmax(0, 1fr); }
 }
+
+.scan-guide pre { margin: .7rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.scan-guide pre code { width: auto; padding: .8rem; line-height: 1.65; }
+.scan-source a { text-decoration: underline; text-underline-offset: .15em; }

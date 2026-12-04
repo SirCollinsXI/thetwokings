@@ -2,6 +2,12 @@
 
 Spielkonzept für die Minispielsammlung von TheTwoKings. Arbeitstitel und Stationsnamen sind Vorschläge. Der Hafen verbindet Wüstenbogen, Piratenjagd und Dino-Kurier. Das Wehr bleibt als eigene 3D-Dino-Insel erreichbar.
 
+## Spielbare Fassung vom 5. Dezember 2026
+
+[Die Seekarte öffnen](https://thetwokings.de/seekarte?lang=de) · [Dino-Kurier](https://thetwokings.de/inselpfad?lang=de) · [Piratenbucht](https://thetwokings.de/piratenjagd?lang=de) · [Dosenkai](https://thetwokings.de/dosenkai?lang=de)
+
+Der erste Kurierbrief schaltet die Piratenbucht und den Dosenkai frei. Drei Fänge öffnen den Brückenweg. Wer stattdessen den Dosenstapel vom Kai räumt, erreicht das Außenriff über Land. Jede Route hat einen eigenen Kurierauftrag und eine eigene Bestenliste. Sind beide Wege offen, lässt sich die Route vor jeder neuen Fahrt wählen. Die Karte speichert erledigte Stationen auf dem Gerät. Die später beschriebenen Fähren, Ballons und Hafenfest-Stationen sind Ideen für weitere Ausgaben.
+
 ## Der erste Abend am Hafen
 
 Der Dino bringt einen Brief zum Leuchtturm. Als das Licht über die Seekarte streicht, tauchen zwei Orte auf. An Backbord hängt ein Pirat kopfüber in seiner Takelage, an Steuerbord scheppern Dosen auf einem schwankenden Werftregal. Der Spieler entscheidet, wo er zuerst anlegt. Die bestehende Gezeitenpost liefert damit schon die erste vollständige Expedition.

@@ -29,7 +29,7 @@
       <div class="scan-about">
         <h2 id="scan-heading">Deine Hardware automatisch auslesen</h2>
         <p>Der Windows-Scan erstellt eine Datei mit Modellen und Kapazitäten. Der Import ergänzt die freien Hardwarefelder im Erstcheck auf diesem Gerät.</p>
-        <p class="scan-note">Das PowerShell-Skript ist unsigniert. Prüfe den Quelltext vor dem Start. Falls Windows die Ausführung sperrt, lasse die Sicherheitseinstellungen aktiv. Auf einem Firmen-PC gelten die Vorgaben deiner IT.</p>
+        <p class="scan-note">Das PowerShell-Skript ist unsigniert. Prüfe den Quelltext vor dem Start. Auf einem Firmen-PC gelten die Vorgaben deiner IT.</p>
         <div class="scan-actions"><a class="button lime" href="pc-scan.ps1" download="pc-scan.ps1">Windows-Scan herunterladen</a><a href="https://github.com/SirCollinsXI/thetwokings/blob/main/pc-scan.ps1">Quelltext ansehen</a></div>
         <details class="scan-guide"><summary>So erstellst du den Bericht unter Windows</summary>
           <ol>
@@ -39,7 +39,17 @@
           </ol>
           <p>Der Scan erfasst CPU, Grafik, RAM, Mainboard und Laufwerke. Netzteil und Gehäuse kannst du selbst ergänzen.</p>
         </details>
+        <details class="scan-guide" id="powershell-hilfe"><summary>PowerShell meldet „Die Ausführung von Skripts ist deaktiviert“</summary>
+          <p>Auf deinem privaten Windows-PC kannst du die geprüfte Datei im Downloadordner einzeln freigeben. Öffne dort Windows PowerShell als normaler Benutzer und führe diese zwei Zeilen nacheinander aus.</p>
+          <pre><code>Unblock-File -LiteralPath .\pc-scan.ps1
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\pc-scan.ps1</code></pre>
+          <p>Der erste Befehl entfernt die Internetmarkierung dieser Datei. Der zweite startet den Scan in einem eigenen PowerShell-Prozess. Die Ausführungsrichtlinie dieses Prozesses endet mit dem Scan.</p>
+          <p>Wähle die erstellte jarvis-pc-….json unter „Bericht lokal importieren“. Auf einem verwalteten PC oder bei einer weiteren Sperre kannst du unten den DxDiag-Weg nutzen.</p>
+          <p class="scan-source"><a href="https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies?view=powershell-5.1">Microsoft zur Ausführungsrichtlinie</a> · <a href="https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/unblock-file?view=powershell-5.1">Microsoft zur Dateifreigabe</a></p>
+        </details>
         <details class="scan-guide"><summary>Alternative mit dem Windows-Diagnoseprogramm</summary>
+          <p>Schon in PowerShell? Dieser Befehl legt den XML-Bericht im aktuellen Ordner ab.</p>
+          <code>dxdiag.exe /x "$PWD\jarvis-dxdiag.xml"</code>
           <p>Öffne „Ausführen“ mit Windows + R und gib diesen Befehl ein. Warte, bis Windows die Datei erstellt hat.</p>
           <code>dxdiag /x "%TEMP%&#92;jarvis-dxdiag.xml"</code>
           <p>Gib im Dateiauswahldialog denselben Speicherort ein.</p>

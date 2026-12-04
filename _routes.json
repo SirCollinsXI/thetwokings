@@ -6,7 +6,9 @@
     "/api/gastgruesse",
     "/api/ai-gateway",
     "/api/ideen",
-    "/api/bestenliste"
+    "/api/bestenliste",
+    "/api/fundstuecke",
+    "/fundstuecke/*"
   ],
   "exclude": []
 }

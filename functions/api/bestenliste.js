@@ -3,7 +3,10 @@ const limits = new Map([
   ['bojen', [10, 86400000]],
   ['wuestenbogen', [1000, 86400000]],
   ['piratenjagd', [4000, 86400000]],
-  ['inselpfad', [8, 99999]]
+  ['inselpfad', [8, 99999]],
+  ['dosenkai', [1, 99999]],
+  ['aussenriff-land', [6, 99999]],
+  ['aussenriff-bridge', [8, 99999]]
 ]);
 const life = 90 * 86400;
 const schema = [

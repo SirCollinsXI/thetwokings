@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153d42">
+  <meta name="description" content="Bring den ersten Brief zum Leuchtturm und wähle deinen eigenen Weg zum Außenriff. Eine Expedition durch die Minispiele von TheTwoKings.">
+  <link rel="icon" href="/crown.svg">
+  <link rel="stylesheet" href="/seekarte.css">
+  <title>Die wandernde Fahrrinne · TheTwoKings</title>
+  <script defer src="/seekarte-progress.js"></script>
+  <script defer src="/seekarte-zeichnung.js"></script>
+  <script defer src="/seekarte.js"></script>
+</head>
+<body>
+  <a class="skip" href="#stations" data-copy="skip">Zu den Stationen</a>
+  <header class="masthead">
+    <a class="brand" id="home" href="/?lang=de#spiele"><img src="/crown.svg" width="31" height="31" alt="">TheTwoKings</a>
+    <div class="langs" role="group" data-label="language" aria-label="Sprache"><button type="button" data-lang="de" lang="de" aria-label="Deutsch" aria-pressed="true">DE</button><button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button><button type="button" data-lang="zh" lang="zh-Hans" aria-label="简体中文" aria-pressed="false">简中</button></div>
+  </header>
+  <main>
+    <div class="intro"><p class="kicker" data-copy="series">Die Seekarte</p><h1 data-copy="title">Die wandernde Fahrrinne</h1><p data-copy="brief">Bring den ersten Brief zum Leuchtturm. Von dort führen zwei Wege zum Außenriff.</p></div>
+    <div class="voyage-chart">
+      <canvas id="chart" aria-hidden="true"></canvas>
+      <nav class="pins" id="pins" data-label="ports" aria-label="Häfen auf der Karte"></nav>
+    </div>
+    <section class="stations" id="stations" aria-labelledby="station-heading">
+      <div class="station-heading"><h2 id="station-heading" data-copy="ports">Häfen auf der Karte</h2><p id="log" role="status"></p></div>
+      <ol id="station-list"></ol>
+      <p class="note" data-copy="memory">Deine freigespielten Wege bleiben auf diesem Gerät gespeichert.</p>
+    </section>
+    <noscript>Zum Spielen bitte JavaScript aktivieren. · Enable JavaScript to play. · 请启用 JavaScript 以开始游戏。</noscript>
+  </main>
+  <footer><a id="library" href="/?lang=de#spiele" data-copy="library">Zur Spielesammlung</a><a href="/impressum" data-copy="legal">Impressum</a><a href="/datenschutz" data-copy="privacy">Datenschutz</a></footer>
+</body>
+</html>

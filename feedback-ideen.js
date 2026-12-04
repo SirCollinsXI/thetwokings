@@ -66,6 +66,31 @@
   }
   const categories = new Set([...category.options].map(option => option.value));
   const languages = ['de', 'en', 'zh'];
+  const feedbackParams = new URLSearchParams(location.search);
+  const stationContexts = {
+    'wuestenbogen/dock/': ['Dosenkai', 'Tin Can Quay', '码头打罐头'],
+    'inselpfad/reef/land': ['Außenriff · Landweg', 'Outer Reef · Land route', '外海礁群 · 陆路'],
+    'inselpfad/reef/bridge': ['Außenriff · Schwimmbrücke', 'Outer Reef · Floating bridge', '外海礁群 · 浮桥']
+  };
+  const stationKey = ['section', 'station', 'route'].map(key => feedbackParams.get(key) || '').join('/');
+  const station = feedbackParams.get('rule') === '1' && Object.hasOwn(stationContexts, stationKey)
+    ? stationContexts[stationKey] : null;
+  const originalLimit = note.maxLength;
+  const stationLine = document.createElement('p');
+  if (station) note.before(stationLine);
+  function stationPrefix() {
+    return station && category.value === feedbackParams.get('section') && location.hash === '#teamfeedback'
+      ? '[' + station[0] + ' · v1]\n' : '';
+  }
+  function showStation() {
+    if (!station) return;
+    const prefix = stationPrefix();
+    stationLine.hidden = !prefix;
+    stationLine.textContent = station[Math.max(0, languages.indexOf(language()))] + ' · v1';
+    note.maxLength = originalLimit - prefix.length;
+    const label = form.querySelector('label[for="feedback-note"]');
+    label.textContent = word('note').replace(String(originalLimit), String(note.maxLength));
+  }
   let chosenCategory = false;
   let statusKey = '';
   let receipt = '';
@@ -136,6 +161,7 @@
     else clearDraftCopy();
     if (note.validity.customError) note.setCustomValidity(word('invalid'));
     renderApproved();
+    showStation();
   }
 
   function suggestionText() {
@@ -146,7 +172,7 @@
       note.reportValidity();
       return null;
     }
-    return suggestion;
+    return stationPrefix() + suggestion;
   }
 
   function makeDraft() {
@@ -166,7 +192,7 @@
     const suggestion = suggestionText();
     if (!suggestion) return;
     const section = category.value;
-    const allowPublication = permission.checked;
+    const allowPublication = location.hash !== '#teamfeedback' && permission.checked;
     sending = true;
     clearDraftCopy();
     const controls = [...form.querySelectorAll('button, select, input, #feedback-note')];
@@ -238,7 +264,7 @@
     if (event.target === category) chosenCategory = true;
     clearDraftCopy();
   });
-  category.addEventListener('change', () => { chosenCategory = true; });
+  category.addEventListener('change', () => { chosenCategory = true; showStation(); });
   byId('trace-context').addEventListener('change', event => useCategory(event.target.value));
   for (const link of document.querySelectorAll('.feedback-jump')) {
     link.addEventListener('click', () => {
@@ -250,6 +276,8 @@
   new MutationObserver(translate).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   translate();
   editor.hidden = false;
-  useCategory(new URLSearchParams(location.search).get('section'));
+  useCategory(feedbackParams.get('section'));
+  showStation();
+  window.addEventListener('hashchange', showStation);
   openFromLink();
 })();
