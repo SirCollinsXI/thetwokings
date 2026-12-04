@@ -4,18 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="index,follow">
-  <meta name="ttk-release" content="homepage-seekarte-fundstuecke-v1">
+  <meta name="ttk-release" content="homepage-seekarte-fundstuecke-v2">
   <meta name="description" content="Entdecke Spritzguss in Wilsons dreisprachigem 3D-Lernlabor, erkunde Samis Dino-Insel und stöbere in Comics, Spielen und Werkstätten von TheTwoKings.">
   <link rel="canonical" href="https://thetwokings.de/">
   <title>TheTwoKings | Wilsons Lernlabor &amp; Samis Dino-Insel</title>
   <link rel="icon" href="crown.svg">
   <link rel="stylesheet" href="wilson-entry.css">
   <link rel="stylesheet" href="spiele-start.css?v=wehr53-download">
-  <link rel="stylesheet" href="spiele-probe.css">
   <link rel="stylesheet" href="spiele-start-preview.css">
   <script src="spiele-texte.js?v=wehr53-download" defer></script>
-  <script src="homepage-preview.js?v=fundstuecke-1" defer></script>
-  <script src="spiele-probe.js" defer></script>
+  <script src="homepage-preview.js?v=fundstuecke-2" defer></script>
   <script src="spuren-store.js" defer></script>
   <script src="homepage-spuren.js" defer></script>
   <link rel="stylesheet" href="public-wall.css">
@@ -27,7 +25,7 @@
   <link rel="stylesheet" href="feedback-ideen.css">
   <script src="feedback-freigaben.js" defer></script>
   <script src="feedback-ideen.js" defer></script>
-  <link rel="stylesheet" href="homepage-preview.css?v=fundstuecke-1">
+  <link rel="stylesheet" href="homepage-preview.css?v=fundstuecke-2">
   <link id="home-dark-palette" rel="stylesheet" href="homepage-dark.css?v=ansicht-1" media="(prefers-color-scheme: dark)">
   <script src="homepage-theme.js?v=ansicht-1"></script>
   <link rel="stylesheet" href="fundstuecke.css">
@@ -70,7 +68,7 @@
           <p data-copy="intro">Dreh die Spritzgießmaschine, verfolge den Weg vom Granulat zum Formteil und lerne die Fachwörter auf Deutsch, Englisch und Chinesisch.</p>
           <div class="intro-actions">
             <a class="lab-launch" href="wilson-lernlabor/" data-link-language="" data-copy="labLaunch">Lernlabor starten</a>
-            <a class="island-jump" href="wilson-lernlabor/materialzeit.html" data-link-language="project" data-copy="labResidence">Verweilzeit simulieren</a>
+            <a class="lab-residence" href="wilson-lernlabor/materialzeit.html" data-link-language="project" data-copy="labResidence">Verweilzeit simulieren</a>
             <a class="island-jump" href="#dino-insel" data-copy="islandJump">Zur Dino-Insel</a>
           </div>
         </div>
@@ -147,12 +145,12 @@
         <h2 id="games-title" data-copy="areaGames">Spiele</h2>
         <article class="home-chart" aria-labelledby="home-chart-name">
           <div>
-            <p class="label" data-copy="seaSection">Expedition auf der Seekarte</p>
+            <p class="label" data-copy="seaSection">Minispielsammlung</p>
             <h3 id="home-chart-name" data-copy="seaMapName">Die wandernde Fahrrinne</h3>
-            <p data-copy="seaMapText">Bring den ersten Brief zum Leuchtturm. Danach entscheidest du, ob die Piratenbucht oder der Dosenkai deinen Weg zum Außenriff öffnet.</p>
+            <p data-copy="seaMapText">Alle Minispiele haben hier ihren Hafen. Wähle dein Spiel direkt oder starte die Expedition mit einem Brief zum Leuchtturm.</p>
             <a href="seekarte.html" class="island-play" data-link-language="project" data-copy="seaMapLaunch">Seekarte öffnen</a>
           </div>
-          <img src="game-assets/thumbs/fahrrinne.webp" width="840" height="329" loading="lazy" decoding="async" alt="">
+          <img src="game-assets/thumbs/fahrrinne.webp" srcset="game-assets/thumbs/fahrrinne-mobil.webp 840w, game-assets/thumbs/fahrrinne.webp 1680w" sizes="(max-width: 46rem) calc(100vw - 4rem), (max-width: 80rem) 46vw, 620px" width="1680" height="686" loading="lazy" decoding="async" alt="">
         </article>
         <article id="wehr" class="wehr-game" tabindex="-1" aria-labelledby="wehr-title">
           <div class="wehr-info">
@@ -167,75 +165,6 @@
             <figcaption id="wehr-trailer" data-copy="wehrTrailer">Trailer ansehen</figcaption>
           </figure>
         </article>
-        <h3 class="extras-title" data-copy="moreGames">Kleine Spiele für zwischendurch</h3>
-        <a class="tide-feature" data-game="inselpfad" data-link-language="project" href="inselpfad.html" aria-labelledby="tide-name tide-start" aria-describedby="tide-rule">
-          <span class="tide-feature-copy">
-            <strong id="tide-name" data-copy="tideName">Dino-Kurier · Die Gezeitenpost</strong>
-            <span id="tide-rule" data-copy="tideRule">Bring den Brief zum Leuchtturm. Nimm den langen Weg über Land oder warte auf Ebbe und kürze übers Riff ab.</span>
-            <span id="tide-start" data-copy="tideStart">Mission spielen →</span>
-          </span>
-          <img class="tide-map" src="game-assets/thumbs/inselpfad.jpg" width="420" height="336" loading="lazy" decoding="async" alt="">
-        </a>
-        <ul class="playable-games game-trials" role="list">
-          <li class="home-game-card">
-            <a href="wuestenbogen.html" data-link-language="project" aria-labelledby="wuestenbogen-play" aria-describedby="wuestenbogen-hint">
-              <img src="game-assets/thumbs/wuestenbogen.webp" width="624" height="264" loading="lazy" alt="">
-              <span class="game-choice">
-                <strong id="wuestenbogen-play" data-copy="bowPlay">Wüstenbogen spielen</strong>
-                <span id="wuestenbogen-hint" data-copy="bowHint">Ziele mit Maus, Finger oder Pfeiltasten. Lande in jeder der drei Runden drei Treffer.</span>
-              </span>
-            </a>
-            <details class="trial-inline trial-controls" name="spieleproben" id="bogen-probe" hidden>
-              <summary data-copy="tryBow">Hier einen Probeschuss machen</summary>
-              <div class="trial-stage bow-stage" aria-hidden="true">
-                <img src="game-assets/thumbs/wuestenbogen.webp" alt="" width="624" height="264" loading="lazy">
-                <span class="trial-sight"></span><span class="trial-impact" hidden></span>
-              </div>
-              <div class="trial-body">
-                <p data-trial-copy="bowHint">Der Wind drückt den Pfeil nach rechts. Halte links von der Mitte vor.</p>
-                <div class="trial-controls" hidden>
-                  <label for="trial-aim" data-trial-copy="aim">Zielen</label>
-                  <input id="trial-aim" type="range" min="-2" max="2" step="1" value="0">
-                  <button type="button" id="trial-shoot" data-trial-copy="shoot">Probeschuss</button>
-                  <p class="trial-feedback" id="bow-result" role="status"></p>
-                </div>
-              </div>
-            </details>
-          </li>
-          <li class="home-game-card">
-            <a href="piratenjagd.html" data-link-language="project" aria-labelledby="piratenjagd-play" aria-describedby="piratenjagd-hint">
-              <img src="game-assets/thumbs/piratenjagd.webp" width="624" height="264" loading="lazy" alt="">
-              <span class="game-choice">
-                <strong id="piratenjagd-play" data-copy="piratePlay">Piratenjagd spielen</strong>
-                <span id="piratenjagd-hint" data-copy="pirateHint">Fange den Dino dreimal auf dem Piratendeck. Tippe auf ein Netz oder drücke 1 bis 5. Spielbare Testszene.</span>
-              </span>
-            </a>
-            <p class="pirate-adventure-entry"><a href="trex.html" data-link-language="project" data-copy="pirateAdventure">Piratenjagd · Abenteuer mit 10 Leveln</a></p>
-            <details class="trial-inline trial-controls" name="spieleproben" id="dino-probe" hidden>
-              <summary data-copy="tryDino">Hier ein Fangnetz setzen</summary>
-              <div class="trial-stage dino-stage" aria-hidden="true">
-                <img src="game-assets/thumbs/probe-deck.webp" alt="" width="624" height="264" loading="lazy">
-                <div class="trial-lanes"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
-                <img class="trial-rex" src="game-assets/thumbs/probe-dino.webp" alt="" width="174" height="110" loading="lazy">
-                <span class="trial-net" hidden></span>
-              </div>
-              <div class="trial-body">
-                <p id="trial-track">Der Dino steht auf Feld 2 und läuft nach rechts. Wähle das Netz für seinen nächsten Schritt.</p>
-                <div class="trial-controls" hidden>
-                  <div class="trial-nets" role="group" aria-labelledby="trial-track">
-                    <button type="button" data-trial-net="1"><span aria-hidden="true">1</span><span class="trial-net-label">Netz 1</span></button>
-                    <button type="button" data-trial-net="2"><span aria-hidden="true">2</span><span class="trial-net-label">Netz 2</span></button>
-                    <button type="button" data-trial-net="3"><span aria-hidden="true">3</span><span class="trial-net-label">Netz 3</span></button>
-                    <button type="button" data-trial-net="4"><span aria-hidden="true">4</span><span class="trial-net-label">Netz 4</span></button>
-                    <button type="button" data-trial-net="5"><span aria-hidden="true">5</span><span class="trial-net-label">Netz 5</span></button>
-                  </div>
-                  <p class="trial-feedback" id="dino-result" role="status"></p>
-                </div>
-              </div>
-            </details>
-          </li>
-        </ul>
-        <a class="earlier-games" href="klassischer-game-hub.html" data-link-language="project" data-copy="earlierGames">Klassiker öffnen · frühere Fassungen beider Spiele</a>
         <a class="trace-entry feedback-jump" href="#mitgestalten" data-idea-context="spiele" data-feedback-word="jump">Idee ans Team schicken</a>
       </section>
       <section id="werkstatt" class="more" tabindex="-1" aria-labelledby="workshop-title">

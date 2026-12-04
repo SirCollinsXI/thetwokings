@@ -46,3 +46,37 @@ h2 { font-size:clamp(1.6rem,3vw,2.4rem); margin:0; }
 footer { justify-content:flex-start; border-top:1px solid var(--line); padding:1rem 0 2rem; } footer a { padding:.3rem 0; }
 @media(max-width:40rem){.voyage-chart{aspect-ratio:1.65;} #station-list{grid-template-columns:1fr;} .pin span{max-width:5.7rem;} .station{padding:.85rem 0;} }
 @media(max-width:24rem){.pin span{max-width:4.7rem;font-size:.68rem;} .langs button{padding:.35rem .45rem;} }
+.voyage-modes { display:flex; flex-wrap:wrap; gap:.3rem 1.3rem; margin:-.5rem 0 1rem; }
+.voyage-modes a,.classic-hub { display:inline-flex; align-items:center; min-height:44px; font-weight:700; text-underline-offset:.24em; }
+.voyage-chart { aspect-ratio:1680 / 686; }
+.chart-art,.chart-art img { display:block; width:100%; height:100%; }
+.pin { transform:translate(-50%, -40%); filter:drop-shadow(0 1px 3px #183133); }
+.pin::before { width:.65rem; height:.65rem; background:#174e50; border-color:#fff0c1; box-shadow:0 0 0 2px #254349; }
+.pin[data-state=locked]::before { border-style:solid; background:#174e50; }
+.pin span { color:#fff9e6; background:#163d42f5; }
+#pin-post { left:22%; top:59%; } #pin-pirate { left:52%; top:25%; } #pin-dock { left:59%; top:71%; } #pin-reef { left:86%; top:32%; }
+#pin-bow { left:14%; top:19%; } #pin-island { left:86%; top:80%; }
+.ports { margin:clamp(1.7rem,4vw,3rem) 0; --lime:var(--action); }
+.ports h2 { margin:0; }
+.ports-intro { color:var(--sub); line-height:1.55; margin:.4rem 0 1.1rem; }
+.port-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:clamp(1rem,2.4vw,1.8rem); align-items:start; }
+.port { min-width:0; grid-column:span 2; border-top:1px solid var(--line); scroll-margin-top:1rem; }
+.port:nth-child(-n+2) { grid-column:span 3; }
+.port-preview { width:100%; aspect-ratio:2.55; display:block; object-fit:cover; background:#204847; border-radius:.45rem; }
+#hafen-post .port-preview { object-position:50% 43%; }
+.port-body { padding:.85rem .2rem .35rem; }
+.port-body h3 { margin:0; font-size:clamp(1.35rem,2.7vw,2.05rem); line-height:1.1; }
+.port-body > p { line-height:1.5; margin:.45rem 0 .85rem; color:var(--sub); }
+.port-links { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem .4rem; }
+.port-links a { display:inline-flex; align-items:center; min-height:44px; padding:.45rem .68rem; border:1px solid var(--line); border-radius:.35rem; font-weight:650; text-decoration:none; font-size:.92rem; }
+.port-links a:first-child { color:var(--on-action); background:var(--action); border-color:var(--action); }
+.port-links a:hover { text-decoration:underline; text-underline-offset:.2em; }
+.port .trial-inline { display:block; margin-top:.4rem; }
+.port .trial-inline[hidden] { display:none; }
+.port summary { cursor:pointer; padding:.45rem 0; font-weight:650; min-height:44px; line-height:1.7; }
+.port .trial-stage { border-radius:.4rem; }
+.port .trial-body { padding:.65rem 0 0; }
+.port .trial-controls button { background:var(--paper); color:var(--ink); border-color:var(--sub); }
+.classic-hub { margin-top:.8rem; }
+@media (max-width:49rem) { .port-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .port,.port:nth-child(-n+2) { grid-column:span 1; } }
+@media (max-width:38rem) { .port-grid { grid-template-columns:1fr; } .pin { gap:0; } .pin span { max-width:6.4rem; font-size:clamp(.65rem,2.3vw,.78rem); padding:.1rem .25rem; } .pin::before { width:.5rem; height:.5rem; } .voyage-modes { margin-bottom:.55rem; } }

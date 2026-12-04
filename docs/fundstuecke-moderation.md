@@ -2,6 +2,12 @@
 
 Öffne im Cloudflare-Dashboard das Pages-Projekt für TheTwoKings.de und unter **Settings → Bindings** die Produktionsbindung `PUBLIC_TRACES_DB`. Öffne deren D1-Datenbank unter **Storage & databases → D1 → Console**. Nur Kontomitglieder mit Leserecht für diese Datenbank können den Eingang auslesen. Freigabe und Löschung benötigen Schreibrecht. Die Pages-Function legt ihre eigene Tabelle beim ersten Zugriff an. Exporte der Warteschlange enthalten private Einreichungen.
 
+## Eingang auf einem Deployment prüfen
+
+Rufe auf genau der zu prüfenden Adresse `/api/fundstuecke?lang=de` auf. Die Antwort muss JSON enthalten. `available: true` bestätigt, dass der Feed seine Moderationstabelle erreicht. `available: false` lässt die redaktionellen Beispiele lesbar, während die Warteschlange auf diesem Deployment nicht erreichbar ist. Eine HTML-Startseite an dieser Adresse weist auf einen Stand vor Einführung der Function oder eine falsche Route hin.
+
+Cloudflare verwaltet die Bindungen für Preview und Production getrennt. Für einen schreibfähigen Vorschautest wähle im Pages-Projekt unter **Settings → Bindings** die Umgebung **Preview**, binde dort eine eigene Test-D1 unter `PUBLIC_TRACES_DB` und deploye den betreffenden Branch erneut. Prüfe den Feed auf der neuen Deployment-Adresse. Die öffentliche Website verwendet weiterhin die Production-Bindung. Formular-, Freigabe- und Löschtests laufen im automatischen Browserdurchlauf mit einer isolierten Datenbank. [Cloudflare-Dokumentation](https://developers.cloudflare.com/pages/functions/bindings/)
+
 ## Eingang lesen
 
 ```sql

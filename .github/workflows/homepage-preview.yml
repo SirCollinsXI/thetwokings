@@ -28,6 +28,14 @@ on:
       - 'scripts/test-bestenliste.mjs'
       - 'scripts/test-bestenliste-browser.cjs'
       - 'wilson-lernlabor/**'
+      - 'seekarte*'
+      - 'dosenkai*'
+      - 'aussenriff*'
+      - 'hafenstation*'
+      - 'bogen.html'
+      - 'trex.html'
+      - 'dino.html'
+      - 'klassischer-game-hub.html'
       - 'wuestenbogen.html'
       - 'piratenjagd.*'
       - 'inselpfad.*'
@@ -87,6 +95,14 @@ on:
       - 'scripts/test-bestenliste.mjs'
       - 'scripts/test-bestenliste-browser.cjs'
       - 'wilson-lernlabor/**'
+      - 'seekarte*'
+      - 'dosenkai*'
+      - 'aussenriff*'
+      - 'hafenstation*'
+      - 'bogen.html'
+      - 'trex.html'
+      - 'dino.html'
+      - 'klassischer-game-hub.html'
       - 'wuestenbogen.html'
       - 'piratenjagd.*'
       - 'inselpfad.*'
@@ -227,6 +243,20 @@ jobs:
           npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/homepage-test" playwright-core@1.56.1
           NODE_PATH="$RUNNER_TEMP/homepage-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-homepage-preview.cjs published
           NODE_PATH="$RUNNER_TEMP/homepage-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-wehr-mobile.cjs
+      - name: Check that the production discovery inbox can reach its moderation database
+        run: |
+          for attempt in {1..18}; do
+            if curl --fail --silent --show-error --max-time 8 \
+                'https://thetwokings.de/api/fundstuecke?lang=de' --output "$RUNNER_TEMP/fundstuecke.json" \
+                --write-out '%{content_type}' | grep -iq '^application/json' &&
+                jq -e '.available == true and .language == "de" and any(.items[]; .kind == "team")' "$RUNNER_TEMP/fundstuecke.json" >/dev/null; then
+              echo 'Production discovery feed is serving JSON and its moderation database is available.'
+              exit 0
+            fi
+            sleep 5
+          done
+          echo 'Production discovery inbox failed its read-only readiness check.'
+          exit 1
       - name: Save published homepage, hero and comic screenshots
         if: always()
         uses: actions/upload-artifact@v4

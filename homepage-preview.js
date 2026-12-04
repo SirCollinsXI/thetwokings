@@ -6,10 +6,10 @@ const copy = {
   labResidence: ["Verweilzeit simulieren", "Simulate residence time", "模拟物料停留时间"],
   artGallery: ["Sam, Piet und Klaus · Artworks ansehen", "Sam, Piet and Klaus · View artworks", "Sam、Piet 和克劳斯 · 欣赏原画"],
   seaMapName: ["Die wandernde Fahrrinne", "The shifting channel", "变迁的航道"],
-  seaMapText: ["Bring den ersten Brief zum Leuchtturm. Danach entscheidest du, ob die Piratenbucht oder der Dosenkai deinen Weg zum Außenriff öffnet.", "Deliver the first letter to the lighthouse. Then choose whether Pirate Cove or the Can Dock opens your route to the outer reef.", "把第一封信送到灯塔，再选择前往海盗湾或罐头码头，开辟通往外礁的路线。"],
+  seaMapText: ["Alle Minispiele haben hier ihren Hafen. Wähle dein Spiel direkt oder starte die Expedition mit einem Brief zum Leuchtturm.", "Every minigame has a port here. Pick a game or start the expedition by taking a letter to the lighthouse.", "每个小游戏都有自己的港口。你可以直接选一个游戏，也可以从给灯塔送信开始探险。"],
   seaMapLaunch: ["Seekarte öffnen", "Open the sea chart", "打开海图"],
   scanImport: ["Windows-Scan & lokaler Import", "Windows scan & local import", "Windows 扫描与本地导入"],
-  seaSection: ["Expedition auf der Seekarte", "Sea chart expedition", "海图探险"],
+  seaSection: ["Minispielsammlung", "Minigame collection", "小游戏合集"],
   skip: ['Zum Inhalt', 'Skip to content', '跳转到正文'],
   nav: ['Hauptnavigation', 'Main navigation', '主导航'],
   language: ['Sprache', 'Language', '语言'],
@@ -333,6 +333,27 @@ const languages = ['de', 'en', 'zh'];
 const storageKey = 'ttk-language';
 const isPreview = /\/homepage-preview(?:\.html)?\/?$/.test(location.pathname);
 const originPage = isPreview ? 'homepage-preview' : 'homepage';
+
+// Bookmarks to the former game cards and inline trials now open their place on the sea chart.
+const gameBookmarks = {
+  'tide-name': 'hafen-post', 'tide-rule': 'hafen-post', 'tide-start': 'hafen-post',
+  'wuestenbogen-play': 'hafen-bogen', 'wuestenbogen-hint': 'hafen-bogen',
+  'bogen-probe': 'bogen-probe', 'trial-aim': 'bogen-probe', 'trial-shoot': 'bogen-probe', 'bow-result': 'bogen-probe',
+  'piratenjagd-play': 'hafen-piraten', 'piratenjagd-hint': 'hafen-piraten',
+  'dino-probe': 'dino-probe', 'trial-track': 'dino-probe', 'dino-result': 'dino-probe',
+};
+function openGameBookmark() {
+  const id = location.hash.slice(1);
+  if (!Object.hasOwn(gameBookmarks, id)) return;
+  const target = new URL('seekarte.html', location.href);
+  const from = new URLSearchParams(location.search).get('from');
+  target.searchParams.set('lang', initialLanguage());
+  target.searchParams.set('from', ['homepage', 'homepage-preview', 'klassische-startseite'].includes(from) ? from : originPage);
+  target.hash = gameBookmarks[id];
+  location.replace(target.href);
+}
+openGameBookmark();
+window.addEventListener('hashchange', openGameBookmark);
 
 // Preserve bookmarks to tools on the original homepage, including their language.
 const classicFragments = new Set([

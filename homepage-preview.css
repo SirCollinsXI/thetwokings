@@ -280,14 +280,14 @@ h1, h2, .brand {
   line-height: 1.6;
 }
 .intro-actions, .island-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1.35rem; margin-top: 1.5rem; }
-.lab-launch, .island-play, .film-jump, .island-jump {
+.lab-launch, .island-play, .film-jump, .island-jump, .lab-residence {
   display: inline-flex; align-items: center; gap: .85rem; min-height: 48px;
   font-weight: 680; text-decoration: none; line-height: 1.25; text-underline-offset: .22em;
 }
 .lab-launch, .island-play { padding: .8rem 1.15rem; border-radius: .4rem; }
 .lab-launch { color: #fffdf6; background: #17513d; box-shadow: 0 3px 8px #183e271a; }
 .lab-launch::after, .island-play::after { content: "→" / ""; font: 1.18rem/1 sans-serif; }
-.island-jump, .film-jump { font-size: .91rem; text-decoration: underline; text-decoration-color: #86978a; }
+.island-jump, .lab-residence, .film-jump { font-size: .91rem; text-decoration: underline; text-decoration-color: #86978a; }
 .lab-launch:is(:hover, :focus-visible) { color: white; background: #103c2d; }
 .intro-media {
   position: relative;
@@ -419,6 +419,7 @@ h1, h2, .brand {
 }
 
 .home-chart {
+  position: relative;
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center;
   gap: clamp(1rem, 3vw, 2rem); margin-block: 1rem 2rem; padding: clamp(1rem, 2.6vw, 2rem);
   color: #f3f5e9; background: linear-gradient(120deg, #16363a, #102c37 75%); border-radius: .85rem;
@@ -429,3 +430,7 @@ h1, h2, .brand {
 .home-chart img { width: 100%; height: auto; display: block; border-radius: .45rem; }
 .home-chart .island-play { display: inline-flex; align-items: center; min-height: 44px; margin-block-start: .5rem; padding-inline: 1rem; border-radius: .35rem; background: #e9d596; color: #183036; font-weight: 700; }
 @media (max-width: 46rem) { .home-chart { grid-template-columns: 1fr; } }
+
+.home-chart .island-play::after { content: ''; position: absolute; inset: 0; border-radius: .85rem; }
+.home-chart:focus-within { outline: 3px solid var(--text); outline-offset: 3px; }
+.home-chart:hover .island-play { text-decoration: underline; text-underline-offset: .15em; }

@@ -10,7 +10,7 @@
   const words = {
     title: ['Eine Aufgabe für die Startseite', 'A task for the homepage', '一个首页小任务'],
     task: ['Du möchtest deutsche Wörter anhand von Bildern üben. Öffne auf der Startseite das passende Angebot.', 'You want to practise German words using pictures. Open the part of the homepage where you can do that.', '你想通过图片练习德语单词。请从首页进入可以这样练习的地方。'],
-    gamesTask: ['Du hast ein paar Minuten Zeit und möchtest direkt hier etwas spielen. Öffne ein Spiel, das du ausprobieren kannst.', 'You have a few minutes and feel like playing something right here. Open a game you can try.', '你有几分钟空闲，想直接在这里玩一会儿。请找一个现在就能玩的游戏并打开它。'],
+    gamesTask: ['Du hast ein paar Minuten Pause. Finde auf der Website ein Spiel, das dich interessiert, und öffne es. Eine kurze Runde zum Ausprobieren zählt auch.', 'You have a few minutes to spare. Find a game on the site that interests you and open it. Trying a short round counts too.', '你有几分钟休息时间。在网站上找一个感兴趣的游戏并打开，试玩一小局也算。'],
     comicTask: ['Du möchtest eine gezeichnete Geschichte lesen und darin blättern. Öffne sie auf der Startseite.', 'You’d like to read an illustrated story and turn its pages. Find and open one from the homepage.', '你想找个有图的故事，一页页往下读。请从首页找到并打开它。'],
     pcTask: ['Du möchtest herausfinden, welches Teil deines PCs du zuerst aufrüsten solltest. Öffne das Angebot, das dir dabei hilft.', 'You want to work out which part of your PC to upgrade first. Open the part of the site that can help you decide.', '你想弄清楚自己的电脑应该先升级哪个部件。请从首页找到能帮你做决定的地方。'],
     how: ['Du kannst jederzeit aufhören. Dein Ergebnis siehst zuerst nur du. Du entscheidest, ob du es teilst.', 'You can stop at any time. Only you see your result unless you choose to share it.', '你可以随时结束。结果只有你自己能看到，你可以自行决定是否分享。'],
@@ -27,7 +27,7 @@
     retry: ['Neu beginnen', 'Start again', '重新开始'],
     first: ['Erster Klick', 'First click', '首次点击'],
     opened: ['Geöffnet', 'Opened', '已打开'],
-    actions: ['Klicks auf der Startseite', 'Homepage clicks', '首页点击次数'],
+    actions: ['Klicks bis zum Ende', 'Clicks during the task', '任务中的点击次数'],
     menu: ['Hauptmenü', 'Main menu', '主菜单'],
     tiles: ['Bereichskacheln', 'Section tiles', '版块卡片'],
     content: ['Seiteninhalt', 'Page content', '页面内容'],
@@ -39,6 +39,9 @@
     noClick: ['Kein Klick', 'No click', '尚未点击'],
     wilson: ['Wilsons Trainingsecke', 'Wilson’s Learning Corner', 'Wilson 的德语学习角'],
     island: ['Samis Dino-Insel', 'Sami’s Dino Island', 'Sami 的恐龙岛'],
+    chart: ['Seekarte', 'Sea chart', '海图'],
+    dock: ['Dosenkai', 'Tin Can Quay', '码头打罐头'],
+    reef: ['Außenriff', 'Outer Reef', '外海礁群'],
     tide: ['Die Gezeitenpost', 'The Tide Post', '潮汐邮局'],
     bow: ['Wüstenbogen', 'Desert Archery', '沙漠射箭'],
     pirate: ['Piratenjagd', 'Pirate Hunt', '海盗冒险'],
@@ -83,6 +86,9 @@
   const trainer = route(new URL('wilson.html', location.href));
   // Confirm an opened page using both its canonical path and an element unique to that page.
   const destinationPages = [
+    ['seekarte', 'A', '#freispiel', 'chart', true],
+    ['dosenkai', 'A', '#fair', 'dock'],
+    ['aussenriff', 'A', '#board', 'reef'],
     ['inselpfad', 'A', '#board', 'tide'],
     ['wuestenbogen', 'A', '#gameCanvas', 'bow'],
     ['piratenjagd', 'A', '.game-shell #game', 'pirate'],
@@ -131,7 +137,7 @@
   function record(event) {
     if (!run || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const element = event.target.closest?.('*');
-    if (!element || element.closest('.languages, .skip')) return;
+    if (!element || element.closest('.languages, .langs, .skip')) return;
     const link = element.closest('a[href]');
     let label = t('plain');
     if (link) {
@@ -178,16 +184,6 @@
       const path = route(new URL(doc.URL));
       if (path === route(homepage) && doc.getElementById('projekte')) {
         doc.addEventListener('click', record, true);
-        if (secondRound && taskId === 'A') {
-          doc.addEventListener('click', event => {
-            const action = event.target.closest?.('#trial-shoot, [data-trial-net]');
-            if (!action) return;
-            const bow = action.id === 'trial-shoot';
-            if (doc.getElementById(bow ? 'bow-result' : 'dino-result')?.textContent.trim()) {
-              finish(t(bow ? 'bowTrial' : 'pirateTrial'), 'yes');
-            }
-          });
-        }
         run.catalogue = null;
         run.destination = null;
         run.ready = true;
@@ -204,8 +200,19 @@
         const destination = destinations.get(path);
         if (destination) {
           if (!doc.querySelector(destination.marker)) return finish(t('unavailable'));
-          if (destination.catalogue && destination.task === taskId) {
+          if (destination.catalogue) {
             run.catalogue = destination.label;
+            doc.addEventListener('click', record, true);
+            if (destination.label === 'chart') {
+              doc.addEventListener('click', event => {
+                const action = event.target.closest?.('#trial-shoot, [data-trial-net]');
+                if (!action) return;
+                const bow = action.id === 'trial-shoot';
+                if (doc.getElementById(bow ? 'bow-result' : 'dino-result')?.textContent.trim()) {
+                  finish(t(bow ? 'bowTrial' : 'pirateTrial'), taskId === 'A' ? 'yes' : 'no');
+                }
+              });
+            }
             return;
           }
           return finish(t(destination.label), destination.task === taskId ? 'yes' : 'no');
