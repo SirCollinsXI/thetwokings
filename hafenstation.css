@@ -12,13 +12,13 @@
 .score-box ol { padding-left: 2rem; }
 .game-legal { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 22px; align-items: center; }
 .game-legal a { display: inline-flex; min-height: 44px; align-items: center; }
-@media (prefers-color-scheme: dark) {
-  :root { --ink: #edf0dc; --navy: #204b4d; --line: #57716a; color-scheme: dark; }
-  body { background: radial-gradient(ellipse at 70% 0%, #233d40, #142a2d 66%); }
-  h1, .eyebrow, .mission .eyebrow { color: #f0dfab; }
-  .console { background: #243f40; color: #f1efdf; }
-  .controls button { color: #254340; }
-  .language-picker button:hover, .language-picker button:focus-visible { color: #173a39; }
-  .home-link:hover { color: #ffd99c; }
-}
+:root[data-station-theme="dark"] { --ink: #edf0dc; --navy: #204b4d; --line: #57716a; color-scheme: dark; }
+:root[data-station-theme="dark"] body { background: radial-gradient(ellipse at 70% 0%, #233d40, #142a2d 66%); }
+:root[data-station-theme="dark"] h1, :root[data-station-theme="dark"] .eyebrow, :root[data-station-theme="dark"] .mission .eyebrow { color: #f0dfab; }
+:root[data-station-theme="dark"] .console { background: #243f40; color: #f1efdf; }
+:root[data-station-theme="dark"] .controls button { color: #254340; }
+:root[data-station-theme="dark"] .language-picker button:hover, :root[data-station-theme="dark"] .language-picker button:focus-visible { color: #173a39; }
+:root[data-station-theme="dark"] .home-link:hover { color: #ffd99c; }
 .public-board { margin-top: 12px; min-height: 44px; padding: 8px 14px; background: #e8eee1; color: #204541; border: 1px solid #728e80; border-radius: 6px; font-weight: 700; }
+
+#personal-best { margin-block: 1rem 0; font-weight: 700; }

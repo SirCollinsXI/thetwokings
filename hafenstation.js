@@ -1,6 +1,16 @@
 'use strict';
 
 window.HarbourStation = (() => {
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme() {
+    let choice;
+    try { choice = localStorage.getItem('ttk-home-theme'); } catch {}
+    document.documentElement.dataset.stationTheme =
+      choice === 'light' || choice === 'dark' ? choice : systemTheme.matches ? 'dark' : 'light';
+  }
+  applyTheme();
+  systemTheme.addEventListener('change', applyTheme);
+  window.addEventListener('storage', e => { if (!e.key || e.key === 'ttk-home-theme') applyTheme(); });
   const params = new URLSearchParams(location.search);
   const supported = ['de', 'en', 'zh'];
   let language = supported.includes(params.get('lang')) ? params.get('lang') : 'de';
@@ -12,6 +22,7 @@ window.HarbourStation = (() => {
     restart: ['Noch einmal', 'Play again', '再玩一次'],
     records: ['Bestenliste auf diesem Gerät', 'Best scores on this device', '本机最佳成绩'],
     noScores: ['Noch kein abgeschlossener Lauf.', 'Finish a round to set your first score.', '完成一局后即可留下成绩。'],
+    best: ['Dein Bestwert', 'Personal best', '个人最佳成绩'],
     feedback: ['Rückmeldung', 'Feedback', '游戏反馈'],
     privacy: ['Datenschutz', 'Privacy', '隐私政策'],
     legal: ['Impressum', 'Legal notice', '网站信息']
@@ -43,7 +54,9 @@ window.HarbourStation = (() => {
     render();
   }
   const memory = new Map();
+  const unsaved = new Set();
   function scores(station) {
+    if (unsaved.has(station)) return memory.get(station) || [];
     let list = memory.get(station) || [];
     try {
       const stored = JSON.parse(localStorage.getItem('ttk-harbour-v1-' + station));
@@ -54,12 +67,18 @@ window.HarbourStation = (() => {
   function finish(station, score, mapId) {
     const list = [...scores(station), score].sort((a,b) => a-b).slice(0,5);
     memory.set(station, list);
-    try { localStorage.setItem('ttk-harbour-v1-' + station, JSON.stringify(list)); } catch {}
+    try {
+      localStorage.setItem('ttk-harbour-v1-' + station, JSON.stringify(list));
+      unsaved.delete(station);
+    } catch { unsaved.add(station); }
     window.TTKSeaMap?.complete(mapId);
     window.TTKLeaderboard?.finish(station, score);
   }
   function renderScores(station, unit) {
     const list = scores(station);
+    const best = document.getElementById('personal-best');
+    best.hidden = !list.length;
+    best.textContent = list.length ? text('best') + ' · ' + list[0] + ' ' + text(unit) : '';
     document.getElementById('score-empty').hidden = list.length > 0;
     const elements = list.map(value => {
       const li = document.createElement('li');
@@ -68,5 +87,5 @@ window.HarbourStation = (() => {
     });
     document.getElementById('scores').replaceChildren(...elements);
   }
-  return { init, text, finish, renderScores, language: () => language };
+  return { init, text, finish, renderScores };
 })();

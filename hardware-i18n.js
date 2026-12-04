@@ -702,6 +702,7 @@ entries.push(
  ["Aktueller PC (FPS)", "Current PC (FPS)", "当前电脑（FPS）"],
  ["PC mit Upgrade (FPS)", "Upgraded PC (FPS)", "升级后电脑（FPS）"],
  ["Gewünschte Bildrate (FPS)", "Target frame rate (FPS)", "目标帧率（FPS）"],
+ ["Vergleich als CSV herunterladen", "Download comparison as CSV", "下载 CSV 比较结果"],
  ["Mit meinem PC vergleichen", "Compare with my PC", "与我的电脑比较"],
  ["Zusätzlicher Kaufpreis beim Behalten", "New spending to keep your PC", "保留当前电脑的新增购置费"],
  ["Upgrade nach Verkauf der alten Teile", "Upgrade cost after selling old parts", "扣除旧配件收入后的升级费用"],

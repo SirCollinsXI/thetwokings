@@ -48,7 +48,7 @@ async function testStudy(browser) {
     ['A', 'zh', ['#piratenjagd-play'], '是否达成目标 · 是'],
     ['A', 'de', ['.pirate-adventure-entry a'], 'Ziel erreicht · Ja'],
     ['A', 'en', ['.earlier-games', '#card-bogen'], 'Goal reached · Yes'],
-    ['B', 'en', ['#comics .archive-entry', 'a[href*="monster-saga"].button'], 'Goal reached · Yes'],
+    ['B', 'en', ['#comics [data-copy="comicArchive"]', 'a[href*="monster-saga"].button'], 'Goal reached · Yes'],
     ['B', 'zh', ['#comics .project-link'], '是否达成目标 · 是'],
     ['C', 'en', ['#projekte a[data-link-language="home-only"]'], 'Goal reached · Yes'],
     ['D', 'de', ['#werkstatt [data-copy="pcOpen"]'], 'Ziel erreicht · Ja'],
@@ -352,7 +352,7 @@ async function checkReleasePage(page, lang, source) {
   for (const [selector, label] of [['#comics-title', 0], ['#pc-title', 1], ['#werkstatt [data-copy="prototype"]', 2]]) {
     assert.equal((await page.locator(selector).first().innerText()).trim(), names[lang][label]);
   }
-  for (const [selector, path] of [['#comics .archive-entry', '/comics'], ['#comics .project-link', '/comic'], ['#werkstatt [data-copy="pcOpen"]', '/werkstatt']]) {
+  for (const [selector, path] of [['#comics [data-copy="comicArchive"]', '/comics'], ['#comics [data-copy="artGallery"]', '/comic-artworks'], ['#comics .project-link', '/comic'], ['#werkstatt [data-copy="pcOpen"]', '/werkstatt']]) {
     const link = new URL(await page.locator(selector).getAttribute('href'), page.url());
     assert.equal(link.origin, preview.origin);
     assert.equal(link.pathname.replace(/\.html$/, ''), path);

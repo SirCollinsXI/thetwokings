@@ -77,8 +77,10 @@ document.addEventListener('ttk:hardware-profile-clear',()=>{
 const comparison = $('compare-form');
 const compared = $('compare-result');
 const options = comparison.querySelectorAll('.compare-option');
+let calculated = null;
 
 function hideComparison() {
+  calculated = null;
   compared.hidden = true;
 }
 
@@ -91,6 +93,10 @@ for (const option of options) {
   syncOption();
 }
 comparison.addEventListener('input', hideComparison);
+comparison.addEventListener('change', hideComparison);
+comparison.addEventListener('reset', hideComparison);
+document.addEventListener('ttk:hardware-profile', hideComparison);
+document.addEventListener('ttk:hardware-profile-clear', hideComparison);
 form.addEventListener('input', hideComparison);
 form.addEventListener('reset', () => {
   comparison.reset();
@@ -111,37 +117,106 @@ function showRows(name, show) {
   for (const row of compared.querySelectorAll('[data-compare-' + name + ']')) row.hidden = !show;
 }
 
-function renderComparison() {
+function comparisonInputs() {
   const fields = comparison.elements;
-  const price = fields.price.valueAsNumber - (fields.sale.valueAsNumber || 0);
+  const value = name => fields[name].valueAsNumber;
+  const data = {
+    candidate: fields.candidate.value.trim(),
+    price: value('price'),
+    sale: value('sale') || 0,
+    budget: read().budget
+  };
+  if (options[0].open) {
+    data.energy = {
+      currentWatts: value('currentWatts'), upgradeWatts: value('upgradeWatts'),
+      hours: value('hours'), years: value('years'), tariff: value('tariff')
+    };
+  }
+  if (options[1].open) {
+    data.fps = {
+      currentFps: value('currentFps'), upgradeFps: value('upgradeFps'), goalFps: value('goalFps')
+    };
+  }
+  return data;
+}
+
+function calculateComparison(input) {
+  const net = input.price - input.sale;
+  const result = { input, net };
+  if (input.energy) {
+    const { currentWatts, upgradeWatts, hours, years, tariff } = input.energy;
+    result.energyCost = (upgradeWatts - currentWatts) * hours * years * tariff / 1000;
+    result.totalCost = net + result.energyCost;
+  }
+  return result;
+}
+
+function renderComparison() {
+  const { input, net, energyCost, totalCost } = calculated;
+  const { candidate, budget, energy, fps } = input;
   const currency = new Intl.NumberFormat(document.documentElement.lang, {style: 'currency', currency: 'EUR'});
-  const energy = !fields.hours.matches(':disabled');
-  const fps = !fields.goalFps.matches(':disabled');
-  const budget = read().budget;
-  $('compare-candidate').textContent = fields.candidate.value.trim();
+  $('compare-candidate').textContent = candidate;
   $('compare-keep').textContent = currency.format(0);
-  $('compare-net').textContent = currency.format(price);
-  showRows('energy', energy);
+  $('compare-net').textContent = currency.format(net);
+  showRows('energy', Boolean(energy));
   showRows('budget', budget !== undefined);
-  showRows('fps', fps);
+  showRows('fps', Boolean(fps));
   if (budget !== undefined) $('compare-budget').textContent = currency.format(budget);
   if (energy) {
-    const watts = fields.upgradeWatts.valueAsNumber - fields.currentWatts.valueAsNumber;
-    const cost = watts * fields.hours.valueAsNumber * fields.years.valueAsNumber * fields.tariff.valueAsNumber / 1000;
-    $('compare-power').textContent = currency.format(cost);
-    $('compare-total').textContent = currency.format(price + cost);
+    $('compare-power').textContent = currency.format(energyCost);
+    $('compare-total').textContent = currency.format(totalCost);
   }
   if (fps) {
-    const goal = fields.goalFps.valueAsNumber;
-    $('compare-current-fps').textContent = fields.currentFps.valueAsNumber >= goal ? 'Ziel erreicht' : 'Unter dem Ziel';
-    $('compare-upgrade-fps').textContent = fields.upgradeFps.valueAsNumber >= goal ? 'Ziel erreicht' : 'Unter dem Ziel';
+    $('compare-current-fps').textContent = fps.currentFps >= fps.goalFps ? 'Ziel erreicht' : 'Unter dem Ziel';
+    $('compare-upgrade-fps').textContent = fps.upgradeFps >= fps.goalFps ? 'Ziel erreicht' : 'Unter dem Ziel';
   }
   compared.hidden = false;
 }
 comparison.addEventListener('submit', event => {
   event.preventDefault();
+  calculated = calculateComparison(comparisonInputs());
   renderComparison();
   $('compare-candidate').focus();
+});
+$('compare-csv').addEventListener('click', () => {
+  if (!calculated || compared.hidden || result.hidden || !comparison.checkValidity() ||
+      JSON.stringify(calculated.input) !== JSON.stringify(comparisonInputs())) {
+    hideComparison();
+    return;
+  }
+  const { input, net, energyCost, totalCost } = calculated;
+  const lang = document.documentElement.lang.split('-')[0];
+  const vocabulary = {
+    de: { headers: ['Kennzahl', 'Wert', 'Einheit'], assumption: 'Annahme', annual: 'h/Jahr', years: 'Jahre' },
+    en: { headers: ['Item', 'Value', 'Unit'], assumption: 'Assumption', annual: 'h/year', years: 'years' },
+    zh: { headers: ['项目', '数值', '单位'], assumption: '比较前提', annual: '小时/年', years: '年' }
+  };
+  const labelsForCsv = vocabulary[lang] || vocabulary.de;
+  const labels = name => comparison.elements[name].labels[0].textContent.trim();
+  const output = id => $(id).previousElementSibling.textContent.trim();
+  const cents = new Intl.NumberFormat('en-US', { useGrouping: false, maximumFractionDigits: 2 });
+  const currency = number => Number(cents.format(number));
+  const rows = [
+    labelsForCsv.headers,
+    [labels('candidate'), input.candidate, ''],
+    [labels('price'), input.price, 'EUR'],
+    [labels('sale'), input.sale, 'EUR'],
+    [output('compare-keep'), 0, 'EUR'],
+    [output('compare-net'), currency(net), 'EUR']
+  ];
+  if (input.budget !== undefined) rows.push([output('compare-budget'), input.budget, 'EUR']);
+  if (input.energy) {
+    const units = { currentWatts: 'W', upgradeWatts: 'W', hours: labelsForCsv.annual, years: labelsForCsv.years, tariff: 'EUR/kWh' };
+    rows.push([labelsForCsv.assumption, options[0].querySelector('p').textContent, '']);
+    for (const [key, unit] of Object.entries(units)) rows.push([labels(key), input.energy[key], unit]);
+    rows.push([output('compare-power'), currency(energyCost), 'EUR'], [output('compare-total'), currency(totalCost), 'EUR']);
+  }
+  if (input.fps) {
+    rows.push([labelsForCsv.assumption, options[1].querySelector('p').textContent, '']);
+    for (const [key, value] of Object.entries(input.fps)) rows.push([labels(key), value, 'FPS']);
+    for (const key of ['compare-current-fps', 'compare-upgrade-fps']) rows.push([output(key), $(key).textContent, '']);
+  }
+  downloadWorkshopCsv('jarvis-upgrade-' + lang + '.csv', rows, lang);
 });
 let compareLanguage = document.documentElement.lang;
 new MutationObserver(() => {

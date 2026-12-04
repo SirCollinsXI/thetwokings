@@ -10,12 +10,21 @@ async function deliver(page, moves) {
 
 async function clearDock(page) {
   await page.locator('#station-dock .station-actions a').click();
-  const canvas = page.locator('#fair');
-  await canvas.waitFor();
-  const {width, height} = await canvas.boundingBox();
-  for (const x of [382, 292, 346, 472, 450, 406, 494, 362, 538]) {
+  const aim = page.locator('#aim');
+  const throwButton = page.locator('#throw');
+  await page.locator('#signal[data-event="start"]').waitFor();
+  // The range control aims along the shelf at the height of its lowest row.
+  // Sweep from the centre out, then back across any tins displaced into the gaps.
+  const positions = [50, 40, 60, 30, 70, 20, 80, 10, 90, 0, 100, 95, 85, 75, 65, 55, 45, 35, 25, 15, 5];
+  for (const [index, percent] of positions.entries()) {
     if (await page.locator('#round-return').isVisible()) break;
-    await canvas.click({position: {x: x * width / 900, y: height / 2}});
+    await aim.evaluate((slider, value) => {
+      slider.valueAsNumber = value;
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+    }, percent);
+    await throwButton.click();
+    await page.waitForFunction(shots => Number(document.querySelector('#throws').textContent) === shots
+      && (!document.querySelector('#throw').disabled || !document.querySelector('#round-return').hidden), index + 1);
   }
   assert.equal(await page.locator('#cans').innerText(), '6 / 6');
   await page.locator('#round-return').click();
