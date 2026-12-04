@@ -46,6 +46,7 @@ async function testStudy(browser) {
     ['A', 'de', ['#navigation a[href="#spiele"]', '#wuestenbogen-play'], 'Ziel erreicht · Ja'],
     ['A', 'zh', ['a[data-game="inselpfad"]'], '是否达成目标 · 是'],
     ['A', 'zh', ['#piratenjagd-play'], '是否达成目标 · 是'],
+    ['A', 'de', ['.pirate-adventure-entry a'], 'Ziel erreicht · Ja'],
     ['A', 'en', ['.earlier-games', '#card-bogen'], 'Goal reached · Yes'],
     ['B', 'en', ['#comics .archive-entry', 'a[href*="monster-saga"].button'], 'Goal reached · Yes'],
     ['B', 'zh', ['#comics .project-link'], '是否达成目标 · 是'],
@@ -157,7 +158,18 @@ async function testWorkshop(page, lang) {
   const advisory=JSON.parse(await page.locator('#advisor-export').inputValue());
   assert.equal(advisory.cpu,'Intel Core i9-12900KF');
   assert.equal(advisory.goal,'gaming');
-  assert.equal(await page.locator('a[href="pc-scan.ps1"]').count(),0);
+  const scanDownload = page.locator('a[href="pc-scan.ps1"][download]');
+  assert(await scanDownload.isVisible(), 'Hardware scan download must be visible');
+  const scanFile = await page.request.get(new URL('pc-scan.ps1', url).href);
+  assert.equal(scanFile.status(), 200);
+  assert.match(await scanFile.text(), /Win32_Processor/);
+  await page.locator('#jarvis-compare summary').first().click();
+  const comparison = page.locator('#compare-form');
+  await comparison.locator('[name="candidate"]').fill('Example card');
+  await comparison.locator('[name="price"]').fill('450');
+  await comparison.locator('[name="sale"]').fill('80');
+  await comparison.locator('button[type="submit"]').click();
+  assert.match(await page.locator('#compare-net').innerText(), /370/);
   await page.locator('#advisor-gpu').fill('Edited GPU');
   assert(await page.locator('#advisor-result').isHidden());
   await page.locator('#advisor-form [type="reset"]').click();
@@ -329,9 +341,9 @@ async function checkReleasePage(page, lang, source) {
   assert.equal(robots.split(/[,\s]+/).includes('noindex'), source === 'homepage-preview');
   assert.equal(await page.locator('html').getAttribute('lang'), lang === 'zh' ? 'zh-CN' : lang);
   const names = {
-    de: ['Sams Comic-Werkstatt', 'Phils PC-Werkstatt', 'Prototyp'],
-    en: ['Sam’s Comic Workshop', 'Phil’s PC Workshop', 'Prototype'],
-    zh: ['Sam 的漫画工坊', 'Phil 的电脑工坊', '原型'],
+    de: ['Sams Comic-Werkstatt', 'JARVIS PC-Werkstatt', 'Prototyp'],
+    en: ['Sam’s Comic Workshop', 'JARVIS PC Workshop', 'Prototype'],
+    zh: ['Sam 的漫画工坊', 'JARVIS 电脑工坊', '原型'],
   };
   for (const [selector, label] of [['#comics-title', 0], ['#pc-title', 1], ['#werkstatt [data-copy="prototype"]', 2]]) {
     assert.equal((await page.locator(selector).first().innerText()).trim(), names[lang][label]);

@@ -74,5 +74,81 @@ document.addEventListener('ttk:hardware-profile-clear',()=>{
  for(const [key,value] of imported){const field=$('advisor-'+key);if(field&&field.value===value)field.value='';}
  imported.clear();invalidate();
 });
+const comparison = $('compare-form');
+const compared = $('compare-result');
+const options = comparison.querySelectorAll('.compare-option');
+
+function hideComparison() {
+  compared.hidden = true;
+}
+
+for (const option of options) {
+  function syncOption() {
+    option.querySelector('fieldset').disabled = !option.open;
+    hideComparison();
+  }
+  option.addEventListener('toggle', syncOption);
+  syncOption();
+}
+comparison.addEventListener('input', hideComparison);
+form.addEventListener('input', hideComparison);
+form.addEventListener('reset', () => {
+  comparison.reset();
+  for (const option of options) option.open = false;
+  $('jarvis-compare').open = false;
+  $('compare-hardware').textContent = '';
+  hideComparison();
+});
+form.addEventListener('submit', () => {
+  const hardware = read();
+  const summary = [hardware.cpu, hardware.gpu, hardware.ram && hardware.ram + ' GiB'].filter(Boolean).join(' · ');
+  $('compare-hardware').textContent = summary;
+  $('compare-hardware').hidden = !summary;
+  hideComparison();
+});
+
+function showRows(name, show) {
+  for (const row of compared.querySelectorAll('[data-compare-' + name + ']')) row.hidden = !show;
+}
+
+function renderComparison() {
+  const fields = comparison.elements;
+  const price = fields.price.valueAsNumber - (fields.sale.valueAsNumber || 0);
+  const currency = new Intl.NumberFormat(document.documentElement.lang, {style: 'currency', currency: 'EUR'});
+  const energy = !fields.hours.matches(':disabled');
+  const fps = !fields.goalFps.matches(':disabled');
+  const budget = read().budget;
+  $('compare-candidate').textContent = fields.candidate.value.trim();
+  $('compare-keep').textContent = currency.format(0);
+  $('compare-net').textContent = currency.format(price);
+  showRows('energy', energy);
+  showRows('budget', budget !== undefined);
+  showRows('fps', fps);
+  if (budget !== undefined) $('compare-budget').textContent = currency.format(budget);
+  if (energy) {
+    const watts = fields.upgradeWatts.valueAsNumber - fields.currentWatts.valueAsNumber;
+    const cost = watts * fields.hours.valueAsNumber * fields.years.valueAsNumber * fields.tariff.valueAsNumber / 1000;
+    $('compare-power').textContent = currency.format(cost);
+    $('compare-total').textContent = currency.format(price + cost);
+  }
+  if (fps) {
+    const goal = fields.goalFps.valueAsNumber;
+    $('compare-current-fps').textContent = fields.currentFps.valueAsNumber >= goal ? 'Ziel erreicht' : 'Unter dem Ziel';
+    $('compare-upgrade-fps').textContent = fields.upgradeFps.valueAsNumber >= goal ? 'Ziel erreicht' : 'Unter dem Ziel';
+  }
+  compared.hidden = false;
+}
+comparison.addEventListener('submit', event => {
+  event.preventDefault();
+  renderComparison();
+  $('compare-candidate').focus();
+});
+let compareLanguage = document.documentElement.lang;
+new MutationObserver(() => {
+  const language = document.documentElement.lang;
+  if (language === compareLanguage) return;
+  compareLanguage = language;
+  if (!compared.hidden) renderComparison();
+}).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
 $('advisor-submit').disabled=false;
 })();

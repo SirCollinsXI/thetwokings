@@ -38,6 +38,8 @@ on:
       - 'migrations/0002_public_trace_day.sql'
       - 'scripts/test-public-wall.cjs'
       - 'werkstatt.*'
+      - 'pc-scan.ps1'
+      - 'scripts/test-pc-scan.ps1'
       - 'preisdaten.json'
       - 'preisradar.html'
       - 'scripts/test-werkstatt.cjs'
@@ -89,6 +91,8 @@ on:
       - 'migrations/0002_public_trace_day.sql'
       - 'scripts/test-public-wall.cjs'
       - 'werkstatt.*'
+      - 'pc-scan.ps1'
+      - 'scripts/test-pc-scan.ps1'
       - 'preisdaten.json'
       - 'preisradar.html'
       - 'scripts/test-werkstatt.cjs'
@@ -105,6 +109,14 @@ permissions:
   contents: read
   checks: read
 jobs:
+  windows-scan:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read and validate a local report with Windows PowerShell
+        shell: powershell
+        run: ./scripts/test-pc-scan.ps1
   hardware:
     runs-on: ubuntu-latest
     timeout-minutes: 5

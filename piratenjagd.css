@@ -13,3 +13,41 @@
 .pirate-finish-trace p { margin: .4rem 0; }
 #pirate-status:empty, #pirate-finish-status:empty { margin: 0; }
 @media (max-width: 800px) { #pirate-traces { margin-inline: .75rem; } }
+
+.pirate-voyage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem 2rem;
+  padding: .5rem .3rem 1.15rem;
+}
+.pirate-voyage h2 {
+  margin: 0;
+  color: var(--cream);
+  font: 600 clamp(1.25rem, 3vw, 2rem)/1.2 Georgia, serif;
+  letter-spacing: -.025em;
+}
+.pirate-voyage p {
+  max-width: 60ch;
+  margin: .4rem 0 0;
+  color: #decaa9;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.voyage-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .65rem 1rem;
+  border-radius: .45rem;
+  background: #edc684;
+  color: #2a1c12;
+  font-weight: 700;
+}
+.voyage-link:hover { background: #ffdda2; }
+#intro { overflow-y: auto; align-items: safe center; }
+@media (max-width: 800px) {
+  .pirate-voyage { padding: .6rem 1rem 1rem; }
+}
+:fullscreen .pirate-voyage { display: none; }

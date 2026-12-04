@@ -64,6 +64,13 @@ async function test() {
     now += 90 * 86400_000;
     assert.deepEqual(await (await get()).json(), {available:true});
     assert.equal(await count(), 0);
+    for (const section of ['piratenjagd', 'wuestenbogen', 'inselpfad', 'das-wehr']) {
+      const idea = example({section});
+      assert.equal((await post(idea)).status, 202);
+      assert.equal(await db.prepare('SELECT section FROM team_ideas WHERE request_key = ?')
+        .bind(idea.requestId).first('section'), section);
+    }
+    assert.deepEqual(await (await get()).json(), {available:true});
     console.log('Private idea inbox passed: isolated writes, receipts, publication choice, quotas, expiry and status-only reads.');
   } finally { await worker.dispose(); }
 }

@@ -24,6 +24,20 @@ ORDER BY submitted_at DESC
 LIMIT 100;
 ```
 
+Über die Spielmenüs ist der jeweilige Bereich vorausgewählt: `piratenjagd`, `wuestenbogen`, `inselpfad` (Dino-Kurier) und `das-wehr`. Mit der folgenden Abfrage siehst du die Rückmeldungen zu den Spielen und die allgemeinen Spielideen. Öffne dafür die im Produktionsprojekt bei `PUBLIC_TRACES_DB` angegebene Datenbank in der [D1-Konsole](https://dash.cloudflare.com/208ba82aaa519349e8de5d010e62629a/workers/d1). Zugriff benötigen nur die Personen, die Feedback bearbeiten.
+
+```sql
+SELECT datetime(submitted_at, 'unixepoch') AS eingang_utc,
+       section, suggestion, language, allow_publication
+FROM team_ideas
+WHERE section IN ('spiele', 'piratenjagd', 'wuestenbogen', 'inselpfad', 'das-wehr')
+  AND submitted_at > unixepoch() - 90 * 86400
+ORDER BY submitted_at DESC
+LIMIT 100;
+```
+
+Ältere persönliche Piraten-Spuren liegen im jeweiligen Besucherbrowser. Sie sind über den Spiele-Merkzettel auf der Homepage erreichbar. Das Team kann sie erst lesen, wenn der Verfasser sie selbst als neue Rückmeldung einsendet.
+
 Der Wert 0 in `allow_publication` bedeutet teamintern. Nur bei Wert 1 darf das Team den sachlichen Vorschlag nach Prüfung, Entfernung persönlicher Angaben und Übersetzung in `feedback-freigaben.js` auf die öffentliche Ideenwand übernehmen. Eine direkte Einsendung erscheint dort nie automatisch. Zur gezielten Löschung die vollständige Vorgangsnummer des betroffenen Eintrags verwenden. Ein bereits redaktionell veröffentlichter Vorschlag muss separat aus der Freigabeliste entfernt werden.
 
 ```sql

@@ -1,4 +1,4 @@
-const sections = new Set(['startseite', 'spiele', 'comics', 'lernen', 'werkstatt']);
+const sections = new Set(['startseite', 'spiele', 'comics', 'lernen', 'werkstatt', 'piratenjagd', 'wuestenbogen', 'inselpfad', 'das-wehr']);
 const languages = new Set(['de', 'en', 'zh']);
 const fields = ['requestId', 'section', 'language', 'suggestion', 'allowPublication'];
 const requestIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
