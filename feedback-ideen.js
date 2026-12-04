@@ -11,6 +11,10 @@
     category: ["Bereich", "Section", "版块"],
     startseite: ["Startseite", "Homepage", "首页"],
     spiele: ["Spiele", "Games", "游戏"],
+    piratenjagd: ["Piratenjagd", "Pirate Hunt", "海盗狩猎"],
+    wuestenbogen: ["Wüstenbogen", "Desert Bow", "沙漠射箭"],
+    inselpfad: ["Dino-Kurier · Die Gezeitenpost", "Dino Courier · The Tide Post", "恐龙信使 · 潮汐邮局"],
+    "das-wehr": ["Das Wehr · Dino-Insel", "The Weir · Dino Island", "大坝 · 恐龙岛"],
     comics: ["Comics", "Comics", "漫画"],
     lernen: ["Lernen", "Learning", "学习"],
     werkstatt: ["PC-Werkstatt", "PC workshop", "电脑工坊"],
@@ -53,6 +57,13 @@
   const manualText = byId('feedback-manual');
   const published = byId('feedback-published');
   const recipient = byId('feedback-recipient').textContent.trim();
+  const games = ['piratenjagd', 'wuestenbogen', 'inselpfad', 'das-wehr'];
+  const firstGeneralSection = category.querySelector('option[value="spiele"]').nextElementSibling;
+  for (const game of games) {
+    const option = new Option(words[game][0], game);
+    option.dataset.feedbackWord = game;
+    category.insertBefore(option, firstGeneralSection);
+  }
   const categories = new Set([...category.options].map(option => option.value));
   const languages = ['de', 'en', 'zh'];
   let chosenCategory = false;

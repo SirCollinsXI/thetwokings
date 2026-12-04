@@ -344,6 +344,8 @@ h1, h2, .brand {
 .home-games .tide-feature { background: #eaf0e4; color: var(--text); border-color: #ced7c8; border-inline-start: 1px solid #ced7c8; }
 .home-games #tide-rule { color: var(--muted); }
 .home-games #tide-start { color: var(--accent); }
+.pirate-adventure-entry { margin: .15rem 1rem .75rem; }
+.home-games .pirate-adventure-entry a { display: inline-flex; align-items: center; min-height: 2.75rem; height: auto; background: transparent; border: 0; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
 .home-game-card { border-color: var(--line); }
 .trial-inline > summary { border-color: var(--line); }
 .wehr-game { color: #fff9eb; }

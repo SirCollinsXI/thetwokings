@@ -38,7 +38,7 @@ const copy = {
   mouldingLab: ['Spritzguss im 3D-Lernlabor entdecken', 'Explore injection moulding in the 3D lab', '进入三维注塑学习实验室'],
   learn: ['Bildtrainer öffnen', 'Open picture trainer', '打开看图练习'],
   workshop: ['Werkstatt & Experimente', 'Workshop & experiments', '工作室与实验'],
-  pc: ['Phils PC-Werkstatt', 'Phil’s PC Workshop', 'Phil 的电脑工坊'],
+  pc: ['JARVIS PC-Werkstatt', 'JARVIS PC Workshop', 'JARVIS 电脑工坊'],
   pcNow: [
     'Beschreibe, wo dein PC stockt. Der Check zeigt dir, was du als Nächstes prüfen kannst.',
     'Tell us where your PC slows down and see what to check next.',
@@ -112,6 +112,7 @@ Object.assign(copy, {
   islandLaunch: ['Insel spielen', 'Play Dino Island', '开始游戏'],
   islandFilm: ['Trailer & Download', 'Trailer & download', '预告片与下载'],
   moreToExplore: ['Mehr entdecken', 'Explore more', '探索更多'],
+  pirateAdventure: ['Piratenjagd · Abenteuer mit 10 Leveln', 'Pirate Hunt · 10-level adventure', '海盗冒险 · 十关挑战'],
   moreGames: ['Kleine Spiele für zwischendurch', 'Games for a quick break', '休闲小游戏'],
   "missionKicker": [
     "Fairplay & Pioniergeist",
@@ -309,9 +310,9 @@ Object.assign(copy, {
     "未来功能将在测试与批准后启用。本预览无需 API 密钥、不发起新的外部 AI 调用，也不创建新账号。"
   ],
   "pcNow": [
-    "Starte mit deinem Ziel, deiner Hardware und deinem Budget. Die Werkstatt zeigt konkrete nächste Prüfschritte – ohne Skript-Download.",
-    "Start with your goal, hardware and budget. The workshop suggests concrete next checks, with no script download.",
-    "从你的目标、硬件与预算开始。工作室提供具体的后续检查建议，无需下载脚本。"
+    "Hardware unter Windows einlesen oder selbst eintragen. JARVIS hilft dir einzuschätzen, welches Upgrade zu deinem PC und deinem Budget passt.",
+    "Read your hardware on Windows or enter it yourself. JARVIS helps you weigh upgrades against your PC and your budget.",
+    "在 Windows 上读取硬件信息，也可以手动填写。JARVIS 帮你根据现有电脑和预算比较升级方案。"
   ],
   "pcData": [
     "Der Preisradar zeigt historische Preise aus Deutschland und den USA sowie einen quellenbasierten Marktausblick.",

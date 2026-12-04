@@ -8,77 +8,123 @@ $('price-date').max = day();
 
 function records(value) {
   const entries = Array.isArray(value) ? value : [value];
+  if (entries.length > 256) throw Error('Kein unterstützter Hardwarebericht.');
   return entries.filter(entry => entry && typeof entry === 'object' && !Array.isArray(entry));
 }
 
-function validAmount(value) {
-  const n = Number(value);
-  return Number.isFinite(n) && n > 0;
+function modelName(value) {
+  return typeof value === 'string' ? value.replace(/[\x00-\x1f\x7f]/g, ' ').trim().slice(0, 160) : '';
 }
 
-function showProfile(data) {
-  if (!data || typeof data !== 'object') throw Error('Kein unterstützter Hardwarebericht.');
-  const cpu = records(data.cpu).map(item => item.Name).filter(Boolean);
-  const gpu = records(data.gpu).map(item => item.Name).filter(Boolean);
-  const ram = records(data.ram);
-  const board = records(data.board).map(item => [item.Manufacturer, item.Product].filter(Boolean).join(' ')).filter(Boolean);
-  const disks = records(data.disks);
-  const capacities = ram.map(item => item.Capacity);
-  const speeds = ram.map(item => item.ConfiguredClockSpeed || item.Speed).filter(validAmount);
-  const drives = disks.map(item => [
-    item.FriendlyName,
-    validAmount(item.Size) ? (Number(item.Size) / 1e12).toFixed(1) + ' TB' : '',
-  ].filter(Boolean).join(' · ')).filter(Boolean);
-  if (!cpu.length && !gpu.length && !capacities.some(validAmount) && !speeds.length && !board.length && !drives.length) {
+function positiveInteger(value, max) {
+  if (typeof value !== 'number' && !(typeof value === 'string' && /^\d+$/.test(value))) return 0;
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number > 0 && number <= max ? number : 0;
+}
+
+function readHardware(data) {
+  if (!data || Array.isArray(data) || typeof data !== 'object' ||
+      (Object.hasOwn(data, 'schemaVersion') && data.schemaVersion !== 1)) {
     throw Error('Kein unterstützter Hardwarebericht.');
   }
+  const names = items => records(items).map(item => modelName(item.Name)).filter(Boolean).join(' · ');
+  const board = records(data.board).map(item => [modelName(item.Manufacturer), modelName(item.Product)].filter(Boolean).join(' '));
+  const ram = records(data.ram);
+  const capacities = ram.map(item => positiveInteger(item.Capacity, 4096 * 1024 ** 3));
+  const speeds = ram.map(item => positiveInteger(item.ConfiguredClockSpeed, 20000) || positiveInteger(item.Speed, 20000));
+  const drives = records(data.disks).map(item => {
+    const bytes = positiveInteger(item.Size, Number.MAX_SAFE_INTEGER);
+    const size = bytes >= 1e12 ? (bytes / 1e12).toFixed(1) + ' TB' : bytes ? Math.round(bytes / 1e9) + ' GB' : '';
+    return [modelName(item.FriendlyName), size].filter(Boolean).join(' · ');
+  });
+  const gib = capacities.length && capacities.every(Boolean) ? Math.round(capacities.reduce((a, b) => a + b, 0) / 1024 ** 3) : 0;
+  return {
+    cpu: names(data.cpu), gpu: names(data.gpu), board: board.filter(Boolean).join(' · '),
+    storage: drives.filter(Boolean).join(' / '), ram: positiveInteger(gib, 4096),
+    ramSpeed: speeds.length && speeds.every(speed => speed === speeds[0]) ? speeds[0] : 0,
+    speeds: [...new Set(speeds.filter(Boolean))]
+  };
+}
 
-  const totalRam = capacities.length && capacities.every(validAmount)
-    ? (capacities.reduce((sum, size) => sum + Number(size), 0) / 1024 ** 3).toFixed(0) + ' GiB · ' + ram.length + ' Module'
-    : '';
+function readDxDiag(text) {
+  if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw Error('Kein unterstützter Hardwarebericht.');
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.documentElement.nodeName !== 'DxDiag' || doc.querySelector('parsererror')) {
+    throw Error('Kein unterstützter Hardwarebericht.');
+  }
+  const memory = (doc.querySelector('DxDiag > SystemInformation > Memory')?.textContent || '').match(/^\s*(\d+)\s*MB\b/i);
+  const devices = doc.querySelectorAll('DxDiag > DisplayDevices > DisplayDevice > CardName, DxDiag > RenderDevices > RenderDevice > CardName');
+  return {
+    cpu: modelName(doc.querySelector('DxDiag > SystemInformation > Processor')?.textContent),
+    gpu: [...new Set(Array.from(devices, node => modelName(node.textContent)).filter(Boolean))].join(' · '),
+    ram: memory ? positiveInteger(Math.round(Number(memory[1]) / 1024), 4096) : 0,
+    speeds: []
+  };
+}
+
+function showProfile(profile) {
+  const values = [
+    ['CPU', profile.cpu], ['GPU', profile.gpu], ['RAM', profile.ram ? profile.ram + ' GiB' : ''],
+    ['RAM-Takt', profile.speeds.map(speed => speed + ' MT/s laut Windows').join(' · ')],
+    ['Mainboard', profile.board], ['Speicher', profile.storage]
+  ];
+  if (!values.some(([, value]) => value)) throw Error('Kein unterstützter Hardwarebericht.');
+
   const dl = document.createElement('dl');
-  for (const [label, value] of [
-    ['CPU', cpu.join(' · ')], ['GPU', gpu.join(' · ')], ['RAM', totalRam],
-    ['RAM-Takt', speeds.map(speed => speed + ' MT/s laut Windows').join(' · ')],
-    ['Mainboard', board.join(' · ')], ['Speicher', drives.join(' / ')],
-  ]) {
+  for (const [label, value] of values.filter(([, value]) => value)) {
     const dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = label;
-    dd.textContent = value || 'Nicht angegeben';
+    dd.textContent = value;
     dl.append(dt, dd);
   }
   $('system-profile').replaceChildren(dl);
-  $('clear-system').disabled = false;
-  document.dispatchEvent(new CustomEvent('ttk:hardware-profile', {detail: {cpu: cpu.join(' · '), gpu: gpu.join(' · '), board: board.join(' · '), storage: drives.join(' / '), ram: capacities.length && capacities.every(validAmount) ? Math.round(capacities.reduce((sum,size)=>sum+Number(size),0)/1024**3) : '', ramSpeed: speeds.length && speeds.every(speed=>Number(speed)===Number(speeds[0])) ? Number(speeds[0]) : ''}}));
+  $('clear-system').hidden = false;
+  document.dispatchEvent(new CustomEvent('ttk:hardware-profile', {detail: profile}));
 }
 
 let importVersion = 0;
-$('system-file').addEventListener('change', async event => {
-  const file = event.target.files[0];
+const reportInput = $('system-file');
+reportInput.addEventListener('change', async () => {
+  const file = reportInput.files[0];
   if (!file) return;
   const version = ++importVersion;
-  event.target.value = '';
+  reportInput.value = '';
   try {
-    if (file.size > 1000000) throw Error('Datei ist zu groß.');
-    const raw = await file.text();
+    const xml = /\.xml$/i.test(file.name);
+    if (!xml && !/\.json$/i.test(file.name)) throw Error('Kein unterstützter Hardwarebericht.');
+    if (file.size > (xml ? 4000000 : 1000000)) throw Error('Datei ist zu groß.');
+    const bytes = new Uint8Array(await file.arrayBuffer());
     if (version !== importVersion) return;
-    let data;
-    try { data = JSON.parse(raw.replace(/^\uFEFF/, '')); }
-    catch { throw Error('Die Datei enthält kein gültiges JSON.'); }
-    showProfile(data);
+    // Older Windows tools also export UTF-16. TextDecoder strips the byte order mark.
+    let encoding = 'utf-8';
+    if ((bytes[0] === 255 && bytes[1] === 254) || bytes[1] === 0) encoding = 'utf-16le';
+    else if ((bytes[0] === 254 && bytes[1] === 255) || bytes[0] === 0) encoding = 'utf-16be';
+    const text = new TextDecoder(encoding).decode(bytes);
+    let profile;
+    if (xml) {
+      profile = readDxDiag(text);
+    } else {
+      let data;
+      try { data = JSON.parse(text); }
+      catch { throw Error('Die Datei enthält kein gültiges JSON.'); }
+      profile = readHardware(data);
+    }
+    showProfile(profile);
     $('import-status').textContent = 'Importiert. Das Profil bleibt nur in dieser geöffneten Seite.';
   } catch (err) {
     if (version === importVersion) $('import-status').textContent = 'Import nicht möglich: ' + err.message;
   }
 });
-$('clear-system').onclick = () => {
+reportInput.disabled = false;
+function clearProfile() {
   importVersion++;
   document.dispatchEvent(new Event('ttk:hardware-profile-clear'));
-  $('system-profile').textContent = 'Kein Hardwareprofil geladen.';
+  $('system-profile').replaceChildren();
   $('import-status').textContent = 'Profil aus dieser Ansicht entfernt.';
-  $('clear-system').disabled = true;
-  $('system-file').focus();
-};
+  $('clear-system').hidden = true;
+}
+$('clear-system').onclick = () => { clearProfile(); reportInput.focus(); };
+$('advisor-form').addEventListener('reset', clearProfile);
 
 const nextSteps = {
   none: ['Behalten ist auch ein Upgrade-Plan.', 'Wenn dein PC deine Aufgaben gut erfüllt, besteht aktuell kein begründeter Kaufbedarf. Nutze Preisreihen, um einen späteren Kauf vorzubereiten.'],

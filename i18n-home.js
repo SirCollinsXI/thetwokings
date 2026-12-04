@@ -8,7 +8,7 @@
   const projectLinks = document.querySelectorAll('[data-wilson-entry], [data-game-entry], [data-root-project]');
   entries.push(
     ["Sams Comic-Werkstatt","Sam’s Comic Workshop","Sam 的漫画工坊"],
-    ["Phils PC-Werkstatt","Phil’s PC Workshop","Phil 的电脑工坊"],
+    ["JARVIS PC-Werkstatt","JARVIS PC Workshop","JARVIS 电脑工坊"],
     ["Sam zeichnet und erfindet Geschichten. Entdecke Sam & Piet, die Monster-Saga und seine ersten Versuche mit KI.","Sam draws and invents stories. Explore Sam & Piet, the Monster Saga and his early experiments with AI.","Sam 喜欢画画、编故事。来读《Sam 与 Piet》和《怪物传奇》，也可以看看他早期尝试用 AI 创作的草稿。"],
     ["Alle Comics entdecken ↗","Explore all comics ↗","浏览全部漫画 ↗"],
     ["Prototyp","Prototype","原型"]

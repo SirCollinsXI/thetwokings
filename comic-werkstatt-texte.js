@@ -1,5 +1,11 @@
 'use strict';
 window.samWorkshopCopy = [
+  ["Zu den Comic-Entwürfen", "Explore the early comics", "探索漫画草稿"],
+  [
+    "Nach der Inselnacht in Kapitel 1 geht Sams Geschichte mit dem Mondschatz (Kapitel 2) und dem Donnerpanzer (Kapitel 3) weiter. Von beiden findest du hier frühe Bildfassungen. Piets Begegnung mit dem 30-Augen-Ungeheuer ist eine alternative Vorgeschichte.",
+    "After the night on the island in chapter 1, Sam’s story continues with the Moon Treasure (chapter 2) and the Thunder Shell (chapter 3). You can explore early illustrated versions of both here. Piet’s encounter with the thirty-eyed monster is an alternate origin story.",
+    "第一章在岛上的夜晚结束后，Sam 的故事进入第二章“月亮宝藏”，再到第三章“雷霆龟甲”。这里可以看到这两章的早期画稿。Piet 遇见三十眼怪兽的故事是另一个版本的前传。"
+  ],
   ["Kapitel 1 lesen", "Read chapter one", "阅读第一章"],
   ["Sam steht auf der Planke des Piratenschiffs.", "Sam stands on the pirate ship’s plank.", "Sam 站在海盗船伸出的跳板上。"],
   [
