@@ -74,6 +74,19 @@ window.fetchDinoAsset = function (input, options) {
     document.title = document.getElementById("title").textContent = labels[0];
     canvas.setAttribute("aria-label", labels[2]);
     play.textContent = labels[1];
+    const landing = {
+        de: ["Zur Spieleübersicht", "Fahre mit dem Boot zur Dino-Insel, fälle Bäume und sammle Holz.", "Weitere Spieloptionen", "Trailer ansehen", "Download für Windows (ZIP)", "Mitwirkende"],
+        en: ["Back to games", "Sail to Dino Island, fell trees and gather wood.", "More game options", "Watch the trailer", "Download for Windows (ZIP)", "Credits"],
+        zh: ["返回游戏区", "驾船前往恐龙岛，砍树并收集木材。", "更多游戏选项", "观看预告片", "下载 Windows 版（ZIP）", "制作人员"]
+    }[lang];
+    const home = document.getElementById("games-home");
+    home.href = "../?lang=" + lang + "#spiele";
+    home.textContent = landing[0];
+    document.getElementById("brief").textContent = landing[1];
+    document.querySelector(".launch-links").setAttribute("aria-label", landing[2]);
+    document.getElementById("trailer-link").textContent = landing[3];
+    document.getElementById("windows-link").textContent = landing[4];
+    document.getElementById("credits-link").textContent = landing[5];
     const touchDevice = matchMedia("(pointer: coarse)");
     // iPads may identify as Macs, even with a touch-only game session.
     const appleTouch = /iPad|iPhone|iPod/.test(navigator.userAgent)

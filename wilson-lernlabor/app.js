@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var C = window.WILSON_CONTENT, M = window.MissionModel;
-  var version = '0.1.8';
+  var version = '0.1.9';
   var state = M.initial(), storageOK = true, scene = null, cutaway = true, highlightMode = 'original';
   var routeSolved = false, routeFeedback = null, sequenceFeedback = null, quizFeedback = null;
   var cyclePlaying = false, cycleTime = 0, cycleStageIndex = -1, cycleFrame = 0, cycleTimestamp = 0;

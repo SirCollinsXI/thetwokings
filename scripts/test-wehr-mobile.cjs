@@ -43,7 +43,9 @@ function checkpoint(data) {
 }
 
 async function waitForSlot(page, passes) {
-  const deadline = Date.now() + 25000;
+  // Godot saves on pause, then syncs to IndexedDB on later engine frames.
+  // Software-rendered CI has taken over 50 seconds to expose that checkpoint.
+  const deadline = Date.now() + 120000;
   let value = null;
   do {
     value = checkpoint(await page.evaluate(readSlot));

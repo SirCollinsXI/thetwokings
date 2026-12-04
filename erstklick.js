@@ -38,6 +38,7 @@
     link: ['Link', 'Link', '链接'],
     noClick: ['Kein Klick', 'No click', '尚未点击'],
     wilson: ['Wilsons Trainingsecke', 'Wilson’s Learning Corner', 'Wilson 的德语学习角'],
+    island: ['Samis Dino-Insel', 'Sami’s Dino Island', 'Sami 的恐龙岛'],
     tide: ['Die Gezeitenpost', 'The Tide Post', '潮汐邮局'],
     bow: ['Wüstenbogen', 'Desert Archery', '沙漠射箭'],
     pirate: ['Piratenjagd', 'Pirate Hunt', '海盗冒险'],
@@ -96,6 +97,7 @@
   ];
   const destinations = new Map(destinationPages.map(([slug, task, marker, label, catalogue]) =>
     [route(new URL(slug + '.html', location.href)), { task, marker, label, catalogue }]));
+  destinations.set(route(new URL('das-wehr/', location.href)), { task:'A', marker:'#stage #play', label:'island' });
   if (secondRound) {
     for (const link of document.querySelectorAll('nav a[hreflang]')) {
       const url = new URL(link.href);

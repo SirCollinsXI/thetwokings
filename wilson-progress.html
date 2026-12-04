@@ -14,14 +14,24 @@
 <script defer src="wilson-vocabulary.js?v=20261126r1"></script>
 <script defer src="wilson-profile.js?v=1"></script>
 <script defer src="wilson-progress.js?v=1"></script>
+<link rel="stylesheet" href="wilson-atelier.css?v=20261204">
 </head>
-<body>
+<body class="wilson-account">
 <main>
   <nav aria-label="Wilson">
     <a id="corner-link" href="wilson.html" data-copy="back">← 学习角</a>
     <a id="backup-link" href="wilson-backup.html" data-copy="backup">备份学习进度</a>
   </nav>
   <h1 data-copy="title">我的学习进度</h1>
+  <section aria-labelledby="picture-title">
+    <h2 id="picture-title" data-copy="picture">看图输入练习</h2>
+    <dl class="metrics">
+      <div><dt data-copy="cards">已练习的不同图片卡</dt><dd id="stat-cards">—</dd></div>
+      <div><dt data-copy="attempts">已完成的练习</dt><dd id="stat-attempts">—</dd></div>
+      <div><dt data-copy="first">首次正确率</dt><dd id="stat-first">—</dd></div>
+      <div><dt data-copy="due">待复习</dt><dd id="stat-due">—</dd></div>
+    </dl>
+  </section>
   <section aria-labelledby="profile-title">
     <h2 id="profile-title" data-copy="profile">此设备上的学习档案</h2>
     <p id="learner" hidden><span id="learner-avatar" aria-hidden="true"></span> <strong id="learner-name"></strong></p>
@@ -42,15 +52,6 @@
       <a id="continue-training" href="wilson-input.html">继续练习</a>
       <a id="choose-training" href="wilson.html" data-copy="choose">选择学习方式</a>
     </div>
-  </section>
-  <section aria-labelledby="picture-title">
-    <h2 id="picture-title" data-copy="picture">看图输入练习</h2>
-    <dl class="metrics">
-      <div><dt data-copy="cards">已练习的不同图片卡</dt><dd id="stat-cards">—</dd></div>
-      <div><dt data-copy="attempts">已完成的练习</dt><dd id="stat-attempts">—</dd></div>
-      <div><dt data-copy="first">首次正确率</dt><dd id="stat-first">—</dd></div>
-      <div><dt data-copy="due">待复习</dt><dd id="stat-due">—</dd></div>
-    </dl>
   </section>
   <section aria-labelledby="other-title">
     <h2 id="other-title" data-copy="other">其他学习方式</h2>

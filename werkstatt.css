@@ -44,3 +44,40 @@
 
 /* Workshop 2.0: local advisor, no script download or network requests. */
 .advisor-grid{align-items:start}.advisor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.advisor-fields input,.advisor-fields select{min-width:0;width:100%}.advisor-help{margin:18px 0;padding:14px 0;border-top:1px solid var(--line);font-size:13px}.advisor-help summary,.advisor-legacy summary{cursor:pointer;font-weight:650;color:var(--lime)}.advisor-help ol{margin:12px 0 0}.advisor-result h4{margin:20px 0 8px;font-size:15px}.advisor-result ul{padding-left:20px;margin:0 0 20px}.advisor-result li{margin:8px 0}.advisor-api{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}.advisor-api p{margin-bottom:0}.advisor-legacy{margin-top:20px}.advisor-legacy[open] summary{margin-bottom:14px}#advisor-export{display:block;width:100%;min-height:110px;resize:vertical;font:12px/1.5 monospace;padding:10px;background:#141416;color:inherit;border:1px solid var(--line);border-radius:5px}#advisor-result[hidden],#advisor-empty[hidden]{display:none}#advisor-submit:disabled{opacity:.55;cursor:not-allowed}@media(max-width:450px){.advisor-fields{grid-template-columns:1fr}}
+
+.workshop-hero {
+  display: grid;
+  max-width: none;
+  grid-template-columns: minmax(0, 1.62fr) minmax(13rem, 1fr);
+  gap: clamp(1.5rem, 6vw, 5rem);
+  align-items: end;
+  padding: clamp(1.8rem, 5vw, 4.5rem) 0;
+}
+.workshop-lead { max-width: 51ch; color: #d3d3d8; font-size: clamp(1rem, 1.55vw, 1.2rem); line-height: 1.58; margin: .85rem 0 1.15rem; }
+.advisor-start { min-height: 46px; font-size: 1rem; }
+.workshop-tools {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  margin: 0;
+  padding: .5rem clamp(1rem, 3vw, 2rem);
+  background: linear-gradient(115deg, #262a24, #1d2020);
+  border-radius: .65rem;
+}
+.workshop-tools a, .workshop-tools a:first-child {
+  min-height: 46px;
+  padding: .65rem .15rem;
+  color: #f0efe7;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: #828a79;
+  text-underline-offset: .26em;
+}
+.workshop-tools a:hover, .workshop-tools a:focus-visible { color: var(--lime); }
+@media (max-width: 760px) {
+  .workshop-hero { grid-template-columns: minmax(0, 1fr); gap: 1.55rem; }
+  .workshop-tools { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); column-gap: .85rem; }
+}

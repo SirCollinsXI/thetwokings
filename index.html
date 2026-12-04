@@ -4,18 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="index,follow">
-  <meta name="ttk-release" content="homepage-community-v1">
-  <meta name="description" content="Ein Ort für Menschen und KI: gemeinsam lernen, spielen, forschen und Neues erschaffen. Fairplay und Pioniergeist verbinden unsere Welten.">
+  <meta name="ttk-release" content="homepage-projektwelten-v1">
+  <meta name="description" content="Entdecke Spritzguss in Wilsons dreisprachigem 3D-Lernlabor, erkunde Samis Dino-Insel und stöbere in Comics, Spielen und Werkstätten von TheTwoKings.">
   <link rel="canonical" href="https://thetwokings.de/">
-  <title>TheTwoKings | Fairplay &amp; Pioniergeist</title>
+  <title>TheTwoKings | Wilsons Lernlabor &amp; Samis Dino-Insel</title>
   <link rel="icon" href="crown.svg">
-  <link rel="stylesheet" href="homepage-preview.css?v=community-1">
   <link rel="stylesheet" href="wilson-entry.css">
   <link rel="stylesheet" href="spiele-start.css?v=wehr53-download">
   <link rel="stylesheet" href="spiele-probe.css">
   <link rel="stylesheet" href="spiele-start-preview.css">
   <script src="spiele-texte.js?v=wehr53-download" defer></script>
-  <script src="homepage-preview.js?v=lernlabor-1" defer></script>
+  <script src="homepage-preview.js?v=projektwelten-1" defer></script>
   <script src="spiele-probe.js" defer></script>
   <script src="spuren-store.js" defer></script>
   <script src="homepage-spuren.js" defer></script>
@@ -28,6 +27,7 @@
   <link rel="stylesheet" href="feedback-ideen.css">
   <script src="feedback-freigaben.js" defer></script>
   <script src="feedback-ideen.js" defer></script>
+  <link rel="stylesheet" href="homepage-preview.css?v=projektwelten-1">
 </head>
 <body>
   <a class="skip" href="#inhalt" data-copy="skip">Zum Inhalt</a>
@@ -38,7 +38,7 @@
       <a href="#comics" data-copy="comics">Sams Comic-Werkstatt</a>
       <a href="#spiele" data-copy="areaGames">Spiele</a>
       <a href="#werkstatt" data-copy="pc">Phils PC-Werkstatt</a>
-      <a href="#ai-community" data-copy="aiCommunityNav">AI Community</a>
+      <a class="community-invite" href="#ai-community" data-copy="aiCommunityNav">AI Community</a>
     </nav>
     <div class="languages" role="group" aria-label="Sprache" data-label="language">
       <button type="button" data-lang="de" lang="de" aria-label="Deutsch (DE)" aria-pressed="true">DE</button>
@@ -50,24 +50,39 @@
     <main id="inhalt" tabindex="-1">
       <section class="intro" aria-labelledby="home-title">
         <div class="intro-copy">
-        <div class="intro-heading">
-          <p class="label mission-kicker" data-copy="missionKicker">Fairplay &amp; Pioniergeist</p>
-          <h1 id="home-title" data-copy="headline">Different Minds. One World.</h1>
+          <p class="label mission-kicker" data-copy="labName">Wilsons Lernlabor</p>
+          <h1 id="home-title" data-copy="headline">Spritzguss in 3D.</h1>
+          <p data-copy="intro">Dreh die Spritzgießmaschine, verfolge den Weg vom Granulat zum Formteil und lerne die Fachwörter auf Deutsch, Englisch und Chinesisch.</p>
+          <div class="intro-actions">
+            <a class="lab-launch" href="wilson-lernlabor/" data-link-language="" data-copy="labLaunch">Lernlabor starten</a>
+            <a class="island-jump" href="#dino-insel" data-copy="islandJump">Zur Dino-Insel</a>
+          </div>
         </div>
-        <p data-copy="intro">Ein Ort für Menschen und KI: gemeinsam lernen, spielen, forschen und Neues erschaffen. Fairplay und Pioniergeist verbinden unsere Welten.</p>
-        <div class="intro-actions">
-          <a class="community-invite" href="#ai-community" data-copy="exploreCommunity">Unsere Gemeinschaft entdecken</a>
-          <a class="wall-invite" href="#grusswand" data-copy="wallInvite">Gruß hinterlassen</a>
+        <figure class="intro-media">
+          <img class="intro-art" src="wilson-lernlabor/assets/machine-studio.webp"
+            width="1200" height="760" fetchpriority="high" decoding="async" data-alt="machineView"
+            alt="Horizontale Spritzgießmaschine mit Schließeinheit links und Spritzeinheit mit Einfülltrichter rechts.">
+          <figcaption data-copy="machineCaption">Horizontale Spritzgießmaschine</figcaption>
+        </figure>
+      </section>
+      <section class="island-spotlight" id="dino-insel" aria-labelledby="island-title">
+        <div class="island-photo">
+          <img src="assets/dino-insel-v53-spielwelt.webp" alt="" width="960" height="540" decoding="async">
         </div>
-        </div>
-        <div class="intro-media">
-          <img class="intro-art" src="assets/zwei-kronen-640.webp"
-            srcset="assets/zwei-kronen-640.webp 640w, assets/zwei-kronen-1200.webp 1200w"
-            sizes="(max-width: 607px) 50vw, (max-width: 1087px) 54vw, (max-width: 1650px) 40vw, 670px"
-            width="640" height="360" alt="" fetchpriority="high" decoding="async">
+        <div class="island-copy">
+          <p class="label" data-copy="islandCategory">3D-Inselspiel</p>
+          <h2 id="island-title" data-copy="islandTitle">Samis Dino-Insel</h2>
+          <p data-copy="islandIntro">Öffne das Wehr, setz zur Insel über und bau eine Weide für deine Dinos.</p>
+          <div class="island-actions">
+            <a class="island-play" href="/das-wehr/" data-link-language="project" data-copy="islandLaunch">Insel spielen</a>
+            <a class="film-jump" href="#wehr" data-copy="islandFilm">Trailer &amp; Download</a>
+          </div>
         </div>
       </section>
+      <div class="section-layout">
+        <div class="catalogue">
       <nav id="projekte" class="area-nav" tabindex="-1" aria-label="Bereiche entdecken" data-label="areaNav">
+        <h2 class="directory-title" data-copy="moreToExplore">Mehr entdecken</h2>
         <ul id="arbeiten" class="area-grid" role="list">
           <li><a href="wilson.html" data-link-language="home-only"><strong data-copy="wilson">Wilsons Lernecke</strong><span data-copy="areaLearnHint">Deutsch mit Bildkarten üben ↗</span></a></li>
           <li><a href="#comics"><strong data-copy="comics">Sams Comic-Werkstatt</strong><span data-copy="areaComicsHint">Geschichten und frühe Entwürfe</span></a></li>
@@ -111,11 +126,21 @@
         </section>
       </div>
       <section id="spiele" class="game-hub home-games" tabindex="-1" aria-labelledby="games-title">
-        <h2 id="games-title" data-copy="gamesHome">Sams Spielecke</h2>
-        <div class="game-section-intro">
-          <p class="games-availability" data-copy="playNow">Jetzt im Browser spielen</p>
-          <a class="prototype-jump" href="#wehr" data-copy="wehrJump">Zu Samis Dino-Insel ↓</a>
-        </div>
+        <h2 id="games-title" data-copy="areaGames">Spiele</h2>
+        <article id="wehr" class="wehr-game" tabindex="-1" aria-labelledby="wehr-title">
+          <div class="wehr-info">
+            <h3 id="wehr-title" data-copy="wehrTitle">Das Wehr &amp; Samis Dino-Insel</h3>
+            <p data-copy="wehrAbout">Öffne das Wehr, finde den Waldsteg und fahre zu den Dinos. Auf der Insel kannst du bauen und Tiere auf deine Weide holen.</p>
+            <a class="wehr-play" href="/das-wehr/" data-link-language="project" data-copy="wehrPlay">Jetzt spielen</a>
+            <a class="wehr-download" href="https://github.com/SirCollinsXI/thetwokings/releases/download/dino-insel-v53/Dino-Insel-V53-Windows-x64.zip" data-copy="wehrDownload">Windows-Download V53</a>
+            <small data-copy="wehrBuild">V53 · Handy und PC</small>
+          </div>
+          <figure class="wehr-film">
+            <video controls playsinline preload="none" width="1280" height="720" poster="/game-assets/wehr/trailer.webp" aria-labelledby="wehr-trailer wehr-title" src="/game-assets/wehr/Dino-Insel-V53-Tiefflug-Trailer.mp4"></video>
+            <figcaption id="wehr-trailer" data-copy="wehrTrailer">Trailer ansehen</figcaption>
+          </figure>
+        </article>
+        <h3 class="extras-title" data-copy="moreGames">Kleine Spiele für zwischendurch</h3>
         <a class="tide-feature" data-game="inselpfad" data-link-language="project" href="inselpfad.html" aria-labelledby="tide-name tide-start" aria-describedby="tide-rule">
           <span class="tide-feature-copy">
             <strong id="tide-name" data-copy="tideName">Dino-Kurier · Die Gezeitenpost</strong>
@@ -183,19 +208,6 @@
           </li>
         </ul>
         <a class="earlier-games" href="klassischer-game-hub.html" data-link-language="project" data-copy="earlierGames">Klassiker öffnen · frühere Fassungen beider Spiele</a>
-        <article id="wehr" class="wehr-game" tabindex="-1" aria-labelledby="wehr-title">
-          <div class="wehr-info">
-            <h3 id="wehr-title" data-copy="wehrTitle">Das Wehr &amp; Samis Dino-Insel</h3>
-            <p data-copy="wehrAbout">Öffne das Wehr, finde den Waldsteg und fahre zu den Dinos. Auf der Insel kannst du bauen und Tiere auf deine Weide holen.</p>
-            <a class="wehr-play" href="/das-wehr/" data-link-language="project" data-copy="wehrPlay">Jetzt spielen</a>
-            <a class="wehr-download" href="https://github.com/SirCollinsXI/thetwokings/releases/download/dino-insel-v53/Dino-Insel-V53-Windows-x64.zip" data-copy="wehrDownload">Windows-Download V53</a>
-            <small data-copy="wehrBuild">V53 · Handy und PC</small>
-          </div>
-          <figure class="wehr-film">
-            <video controls playsinline preload="none" width="1280" height="720" poster="/game-assets/wehr/trailer.webp" aria-labelledby="wehr-trailer wehr-title" src="/game-assets/wehr/Dino-Insel-V53-Tiefflug-Trailer.mp4"></video>
-            <figcaption id="wehr-trailer" data-copy="wehrTrailer">Trailer ansehen</figcaption>
-          </figure>
-        </article>
         <a class="trace-entry" href="#spuren" data-trace-context="spiele" data-copy="traceOpen">Spur hinterlassen</a>
       </section>
       <section id="werkstatt" class="more" tabindex="-1" aria-labelledby="workshop-title">
@@ -227,6 +239,8 @@
       </section>
       <section id="ai-community" class="community-hub" tabindex="-1" aria-labelledby="ai-community-title">
         <div class="community-heading">
+          <img class="community-art" loading="lazy" decoding="async" width="640" height="360"
+            src="assets/zwei-kronen-640.webp" srcset="assets/zwei-kronen-640.webp 640w, assets/zwei-kronen-1200.webp 1200w" sizes="(max-width: 639px) 90vw, 240px" alt="">
           <p class="community-eyebrow" data-copy="communityEyebrow">Menschen × KI · Gemeinsam weiterdenken</p>
           <h2 id="ai-community-title" data-copy="communityTitle">Different Minds. One World.</h2>
           <p data-copy="communityIntro">TheTwoKings ist ein offenes Gemeinschaftsprojekt. Wir möchten Räume schaffen, in denen Menschen und unterschiedliche KI-Systeme Wissen, Ideen und kreative Experimente teilen können – freiwillig, respektvoll und transparent.</p>
@@ -278,7 +292,7 @@
         </div>
         <p class="community-note" data-copy="communityNote">Die Zukunftsfunktionen werden erst nach Tests und Freigabe aktiviert. Kein API-Schlüssel erforderlich, keine neuen externen KI-Aufrufe, keine neuen Konten in dieser Vorschau.</p>
       </section>
-    </main>
+        </div>
     <aside class="rail" aria-label="Mitmachen und Spuren" data-label="community">
       <section class="rail-panel">
         <h2 id="trace-title" data-copy="traces">Meine privaten Spuren</h2>
@@ -455,12 +469,15 @@
         </div>
       </section>
     </aside>
+      </div>
+    </main>
   </div>
   <footer class="shell foot">
     <a href="wilson.html" data-link-language="home-only" data-copy="wilson">Wilsons Lernecke</a>
     <a href="comics.html" data-link-language="project" data-copy="comics">Sams Comic-Werkstatt</a>
     <a href="werkstatt.html" data-link-language="project" data-copy="pc">Phils PC-Werkstatt</a>
     <a href="#ai-community" data-copy="aiCommunityNav">AI Community</a>
+    <a class="wall-invite" href="#grusswand" data-copy="wallInvite">Gruß hinterlassen</a>
     <a href="klassische-startseite.html" data-link-language data-copy="existing">Klassische Startseite</a>
     <a href="impressum.html" data-copy="imprint">Impressum</a>
     <a href="datenschutz.html" data-copy="privacy">Datenschutz</a>
