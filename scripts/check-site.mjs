@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {seedFeed} from '../fundstuecke-katalog.mjs';
+const publishedDiscoveries = new Set(seedFeed('de').items.map(item => '/fundstuecke/' + item.id));
 const root=fileURLToPath(new URL('../',import.meta.url));
 for(const file of fs.readdirSync(root)){
  if(file.endsWith('.js'))new vm.Script(fs.readFileSync(path.join(root,file),'utf8'),{filename:file});
@@ -12,7 +14,11 @@ for(const file of fs.readdirSync(root)){
  }
  for(const m of html.matchAll(/(?:src|href)="([^"]+)"/g)){
   const link=m[1].split(/[?#]/)[0];if(!link||link.includes(':')||link.startsWith('//')||link.includes('+')||link.includes('${'))continue;
-  if(!fs.existsSync(path.join(root,link)))throw Error(file+' missing '+link);
+  const target = path.join(root, link);
+  const servedByPages = fs.existsSync(target) || fs.existsSync(target + '.html');
+  const publicFunction = link.startsWith('/api/') && fs.existsSync(path.join(root, 'functions', link + '.js'));
+  const publishedDiscovery = publishedDiscoveries.has(link) && fs.existsSync(path.join(root, 'functions/fundstuecke/[id].js'));
+  if (!servedByPages && !publicFunction && !publishedDiscovery) throw Error(file + ' missing ' + link);
  }
 }
 const data=JSON.parse(fs.readFileSync(path.join(root,'preisdaten.json'),'utf8'));

@@ -2,11 +2,17 @@
 
 Spielkonzept für die Minispielsammlung von TheTwoKings. Arbeitstitel und Stationsnamen sind Vorschläge. Der Hafen verbindet Wüstenbogen, Piratenjagd und Dino-Kurier. Das Wehr bleibt als eigene 3D-Dino-Insel erreichbar.
 
+## Spielbare Fassung vom 5. Dezember 2026
+
+[Die Seekarte öffnen](https://thetwokings.de/seekarte?lang=de) · [Dino-Kurier](https://thetwokings.de/inselpfad?lang=de) · [Piratenbucht](https://thetwokings.de/piratenjagd?lang=de) · [Dosenkai](https://thetwokings.de/dosenkai?lang=de)
+
+Die Seekarte ist die gemeinsame Sammlung für die Minispiele der Startseite. Im freien Spiel lassen sich auch der Wüstenbogen, die Kurzfassungen und die früheren Zehn-Level-Spiele direkt wählen. Bei der Expedition schaltet der erste Kurierbrief die Piratenbucht und den Dosenkai frei. Drei Fänge öffnen den Brückenweg. Wer stattdessen den Dosenstapel vom Kai räumt, erreicht das Außenriff über Land. Jede Route hat einen eigenen Kurierauftrag und eine eigene Bestenliste. Sind beide Wege offen, lässt sich die Route vor jeder neuen Fahrt wählen. Die Karte speichert erledigte Stationen auf dem Gerät. Die später beschriebenen Fähren, Ballons und Hafenfest-Stationen sind Ideen für weitere Ausgaben.
+
 ## Der erste Abend am Hafen
 
 Der Dino bringt einen Brief zum Leuchtturm. Als das Licht über die Seekarte streicht, tauchen zwei Orte auf. An Backbord hängt ein Pirat kopfüber in seiner Takelage, an Steuerbord scheppern Dosen auf einem schwankenden Werftregal. Der Spieler entscheidet, wo er zuerst anlegt. Die bestehende Gezeitenpost liefert damit schon die erste vollständige Expedition.
 
-Wer an Deck hilft, bekommt eine schwimmende Brücke durch das Außenriff. Wer die Windwerft besucht, setzt das Hafentor wieder in Gang und erschließt einen Landweg zum selben Riff. **Ein einziger erfolgreich gespielter Zweig genügt für die nächste Kurierfahrt.** Der andere darf später folgen. Die Karte behält beide Veränderungen, sobald beide Zweige gespielt sind. Ein Klick auf eine fertige Station startet eine Wiederholung. Alle drei heutigen Einzelspiele bleiben über Spielliste und Direktlinks erreichbar.
+Wer an Deck hilft, bekommt eine schwimmende Brücke durch das Außenriff. Wer die Windwerft besucht, setzt das Hafentor wieder in Gang und erschließt einen Landweg zum selben Riff. **Ein einziger erfolgreich gespielter Zweig genügt für die nächste Kurierfahrt.** Der andere darf später folgen. Die Karte behält beide Veränderungen, sobald beide Zweige gespielt sind. Ein Klick auf eine fertige Station startet eine Wiederholung. Die Einzelspiele bleiben über das freie Spiel auf der Seekarte und ihre Direktlinks erreichbar.
 
 ## Drei Disziplinen
 

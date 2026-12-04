@@ -62,3 +62,37 @@ test('a fresh round resets location, tide and parcel', () => {
   assert.equal(core.tide(initial), 'low');
   assert.notDeepEqual(exploring, initial);
 });
+
+// Each expedition approach has its own optimal score and its own public board.
+for (const [entry, turns] of [['land', 6], ['bridge', 8]]) {
+  test('the outer reef can be reached from ' + entry + ' in exactly ' + turns + ' turns', () => {
+    const map = core.outerReef[entry];
+    const pending = [map.start()];
+    const visited = new Set();
+    for (const state of pending) {
+      if (state.won) {
+        assert.equal(state.carrying, true);
+        assert.equal(state.turn, turns);
+        return;
+      }
+      const key = [state.x, state.y, map.tide(state), state.carrying].join('/');
+      if (visited.has(key)) continue;
+      visited.add(key);
+      for (const move of ['up', 'right', 'down', 'left', 'wait']) {
+        pending.push(map.step(state, move).state);
+      }
+    }
+    assert.fail('Lighthouse could not be reached');
+  });
+}
+test('outer reef land route also has a dry southern path to the beacon', () => {
+  const map = core.outerReef.land;
+  const steps = ['right','right','down','down','down','right','right','up'];
+  let state = map.start();
+  for (const direction of steps) {
+    state = map.step(state, direction).state;
+    assert.notEqual(map.terrain(state.x, state.y), 'reef');
+  }
+  assert.equal(state.won, true);
+  assert.equal(state.turn, 8);
+});

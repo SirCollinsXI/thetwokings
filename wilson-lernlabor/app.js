@@ -52,6 +52,7 @@
     intro:['Begleite den Weg vom kleinen Kunststoffkorn zum fertigen Bauteil. Die Maschine wartet auf dich.','Follow a small plastic pellet on its journey to a finished part. Your machine is ready.','跟随小小的塑料颗粒，一步步了解它如何成为制件。机器已经准备好了。'],
     intro1:['Entdecke sechs zentrale Bauteile.','Explore six key components.','认识六个关键部件。'],
     intro2:['Setze den Spritzgießzyklus zusammen.','Put the moulding cycle in order.','排列注塑循环的步骤。'],
+    materialStudy:['Vertiefung öffnen · Verweilzeit und Ausschuss','Explore residence time and scrap','拓展学习 · 停留时间与废品判定'],
     intro3:['Lerne Fachwörter in drei Sprachen.','Learn technical words in three languages.','学习三种语言的专业词汇。'],
     start:['Mission starten','Start mission','开始任务'],localNote:['Ohne Anmeldung · Dein Fortschritt bleibt auf diesem Gerät.','No mission account needed · Progress stays on this device.','无需任务账号 · 学习进度保存在此设备。'],
     exploreTitle:['Lerne deine Maschine kennen.','Meet your machine.','认识你的机器。'],
@@ -407,6 +408,8 @@
   function renderGlobal(){
     updateCycleLearning();
     document.documentElement.lang=state.language;
+    var materialLink=document.getElementById('material-study-link');
+    if(materialLink) materialLink.href='materialzeit.html?lang='+state.language;
     $('corner-link').href='https://thetwokings.de/wilson?lang='+state.language;
     document.title=t('title')+' · Wilsons Lernlabor';
     document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=t(el.dataset.i18n);});

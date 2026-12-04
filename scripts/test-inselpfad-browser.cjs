@@ -4,11 +4,12 @@ const http = require('node:http');
 const path = require('node:path');
 const { setTimeout: pause } = require('node:timers/promises');
 const { chromium } = require('playwright-core');
+const testSeaRoutes = require('./test-seekarte-routes.cjs');
 
 const siteRoot = process.cwd();
 const titles = { de: 'Die Gezeitenpost', en: 'The Tide Post', zh: '潮汐邮局' };
 const languages = Object.keys(titles);
-const entry = '#spiele a[data-game="inselpfad"]';
+const chartEntry = '#spiele a[href*="seekarte"]';
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
@@ -37,7 +38,7 @@ async function startLocalSite() {
 }
 
 async function waitForProduction(origin) {
-  const files = ['inselpfad.css', 'inselpfad.js', 'inselpfad-kern.js', 'inselpfad-szene.js', 'spiele-texte.js'];
+  const files = ['inselpfad.css', 'inselpfad.js', 'inselpfad-kern.js', 'inselpfad-szene.js', 'seekarte.js', 'seekarte-progress.js'];
   const normalize = source => source.replace(/\r\n/g, '\n');
   const expected = new Map(await Promise.all(files.map(async file => [
     file, normalize(await fs.readFile(path.join(siteRoot, file), 'utf8')),
@@ -55,8 +56,8 @@ async function waitForProduction(origin) {
         if (file) {
           assert.ok(normalize(text) === expected.get(file), 'Release pending at /' + file);
         } else {
-          assert.match(text, /data-game\s*=\s*["']inselpfad["']/, 'Homepage entry pending');
-          assert.ok(text.includes('game-assets/thumbs/inselpfad.jpg'), 'Homepage artwork pending');
+          assert.match(text, /href=["'][^"']*seekarte(?:\.html)?(?:[?#][^"']*)?["']/, 'Sea chart entry missing');
+          assert.ok(!text.includes('id="bogen-probe"'), 'Waiting for the single homepage games entry');
         }
       }));
       console.log('Homepage and current Inselpfad assets have reached ' + origin);
@@ -147,29 +148,27 @@ async function testGame(browser, origin, lang, touch) {
     page.setDefaultTimeout(8000);
     const response = await page.goto(origin + '/?lang=' + lang + '#spiele', { waitUntil: 'domcontentloaded' });
     assert.equal(response.status(), 200);
-    const link = page.locator(entry);
-    await link.waitFor();
-    const artwork = link.locator('img.tide-map');
-    await artwork.scrollIntoViewIfNeeded();
-    await artwork.waitFor();
-    const picture = await artwork.evaluate(async image => {
-      await image.decode();
-      return { url: image.currentSrc, width: image.naturalWidth, height: image.naturalHeight };
-    });
-    assert.equal(new URL(picture.url).pathname, '/game-assets/thumbs/inselpfad.jpg');
-    assert.ok(picture.width > 0 && picture.height > 0, 'Missing decoded game artwork');
-    const target = new URL(await link.getAttribute('href'), page.url());
+    const errors = [];
+    page.on('pageerror', err => errors.push(err.message));
+    async function follow(link) {
+      await link.waitFor();
+      if (touch) await link.tap();
+      else {
+        await tabTo(page, link);
+        await page.keyboard.press('Enter');
+      }
+    }
+    const chart = page.locator(chartEntry);
+    assert.equal(await chart.count(), 1);
+    await follow(chart);
+    await page.waitForURL(url => /^\/seekarte(?:\.html)?$/.test(url.pathname));
+    await page.locator('#pin-post').waitFor({ state: 'attached' });
+    const courier = page.locator('[data-free-game="inselpfad"]');
+    const target = new URL(await courier.getAttribute('href'), page.url());
     assert.equal(target.origin, origin);
     assert.match(target.pathname, /^\/inselpfad(?:\.html)?$/);
     assert.equal(target.searchParams.get('lang'), lang);
-    const errors = [];
-    page.on('pageerror', err => errors.push(err.message));
-    if (touch) {
-      await link.tap();
-    } else {
-      await tabTo(page, link);
-      await page.keyboard.press('Enter');
-    }
+    await follow(courier);
     await page.waitForURL(url => /^\/inselpfad(?:\.html)?$/.test(url.pathname));
     assert.equal(new URL(page.url()).origin, origin);
     assert.equal(new URL(page.url()).searchParams.get('lang'), lang);
@@ -205,11 +204,13 @@ async function testGame(browser, origin, lang, touch) {
 
 async function main() {
   const live = process.env.INSELPFAD_PRODUCTION === '1';
-  const site = live ? { origin: 'https://thetwokings.de', close() {} } : await startLocalSite();
+  const localSite = await startLocalSite();
+  const site = live ? { origin: 'https://thetwokings.de' } : localSite;
   let browser;
   try {
     if (live) await waitForProduction(site.origin);
     browser = await chromium.launch({ executablePath: process.env.CHROME });
+    await testSeaRoutes(browser, localSite.origin);
     const direct = await browser.newPage();
     const response = await direct.goto(site.origin + '/inselpfad', { waitUntil: 'domcontentloaded' });
     assert.equal(response.status(), 200);
@@ -220,7 +221,7 @@ async function main() {
     }
   } finally {
     if (browser) await browser.close();
-    site.close();
+    localSite.close();
   }
 }
 

@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./inselpfad.css">
   <link rel="stylesheet" href="/bestenliste.css">
   <script defer src="/bestenliste.js"></script>
+  <script defer src="/seekarte-progress.js"></script>
   <script defer src="./inselpfad-kern.js"></script>
   <script defer src="./inselpfad-szene.js"></script>
   <script defer src="./inselpfad.js"></script>
@@ -16,6 +17,7 @@
   <main class="game-shell">
     <header class="topbar">
       <a class="home-link" href="/?lang=de#spiele" id="home"><span aria-hidden="true">←</span> <span data-copy="home">Zur Spielecke</span></a>
+      <a class="home-link" data-sea-return="post" data-sea-expedition="post" hidden href="/seekarte">Zur Seekarte</a>
       <nav class="language-picker" aria-label="Sprache" data-label="language">
         <button type="button" data-lang="de" lang="de" aria-label="Deutsch" aria-pressed="true">DE</button>
         <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
@@ -54,13 +56,14 @@
             <button type="button" data-dir="down" aria-label="Nach unten"><span aria-hidden="true">↓</span></button>
             <button type="button" data-dir="right" aria-label="Nach rechts"><span aria-hidden="true">→</span></button>
           </div>
+          <a id="chart-return" class="home-link" data-sea-return="post" hidden href="/seekarte">Zur Seekarte</a>
           <button type="button" id="reset" data-copy="reset">Neu starten</button>
           <button type="button" data-ranking="inselpfad">Bestenliste</button>
         </div>
       </section>
     </div>
-<div class="game-legal"><a data-game-feedback="inselpfad" href="/?lang=de&amp;section=inselpfad#mitgestalten" target="_blank" rel="noopener" aria-label="Feedback zum Spiel (öffnet in einem neuen Tab)">Feedback zum Spiel</a> · <a href="/impressum.html" data-game-legal="legal">Impressum</a> · <a href="/datenschutz.html" data-game-legal="private">Datenschutz</a></div>
+<div class="game-legal"><a class="" data-discovery-place="erstes-riff" href="/?lang=de&amp;ort=erstes-riff#fuer-den-naechsten">Hinweise zu dieser Stelle</a> · <a data-game-feedback="inselpfad" href="/?lang=de&amp;section=inselpfad#mitgestalten" target="_blank" rel="noopener" aria-label="Feedback zum Spiel (öffnet in einem neuen Tab)">Feedback zum Spiel</a> · <a href="/impressum.html" data-game-legal="legal">Impressum</a> · <a href="/datenschutz.html" data-game-legal="private">Datenschutz</a></div>
     <noscript>Zum Spielen bitte JavaScript aktivieren. · Enable JavaScript to play. · 请启用 JavaScript 以开始游戏。</noscript>
   </main>
-</body>
+<script src="fundstuecke-ort.js"></script></body>
 </html>

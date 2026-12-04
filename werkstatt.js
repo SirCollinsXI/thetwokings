@@ -213,5 +213,34 @@ function renderTiming(){const points=ordered(),urgent=$('urgency').value==='yes'
 $('series-select').onchange=()=>{if(selected())$('sku').value=selected();renderPrices()};$('urgency').onchange=renderTiming;$('target-price').oninput=renderTiming;$('clear-history').onclick=()=>{if(!selected())return;delete series[selected()];reportRemoval();updateSelect()};
 function parseCSV(raw){raw=raw.replace(/^\uFEFF/,'');const delimiter=raw.split(/\r?\n/,1)[0].includes(';')?';':',';let rows=[],row=[],cell='',quoted=false;for(let i=0;i<raw.length;i++){const c=raw[i];if(c==='"'){if(quoted&&raw[i+1]==='"'){cell+='"';i++}else quoted=!quoted}else if(c===delimiter&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&raw[i+1]==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))rows.push(row);row=[];cell=''}else cell+=c}if(quoted)throw Error('Ungeschlossene Anführungszeichen in CSV.');row.push(cell);if(row.some(x=>x.trim()))rows.push(row);return rows}
 $('price-file').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>1000000)throw Error('CSV maximal 1 MB.');const rows=parseCSV(await f.text());if(!rows.length)throw Error('CSV ist leer.');const header=rows.shift().map(x=>x.trim().toLowerCase());if(header.join(';')!=='datum;preis;quelle')throw Error('Erwartete Spalten: datum;preis;quelle');const points=rows.map((r,i)=>{const p={date:r[0]?.trim(),price:Number(r[1]?.trim().replace(',','.')),source:r[2]?.trim()};if(r.length!==3||!validPoint(p))throw Error('Ungültiger Preispunkt in Zeile '+(i+2));return p});if(!points.length)throw Error('Keine Preispunkte in der Datei.');$('price-status').textContent=addSeries($('sku').value,points)}catch(err){$('price-status').textContent=err.message}finally{e.target.value=''}};
-$('export-history').onclick=()=>{if(!selected())return;const q=s=>'"'+String(s).replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"';const csv='\ufeffdatum;preis;quelle\r\n'+ordered().map(p=>[p.date,p.price,p.source].map(q).join(';')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=selected().replace(/[^a-z0-9_-]/gi,'_')+'-preise.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+// The price history and upgrade comparison share a local, UTF-8 spreadsheet download.
+function downloadWorkshopCsv(filename, rows, numberLocale) {
+  const decimals = numberLocale && new Intl.NumberFormat(numberLocale, { useGrouping: false, maximumSignificantDigits: 21 });
+  function cell(value) {
+    if (typeof value === 'number' && Number.isFinite(value)) return decimals ? decimals.format(value) : String(value);
+    const text = String(value ?? '');
+    const guarded = /^(?:[\t\r\n]|[\s\u200B-\u200F\u2060]*[=+@\-＝＋＠－])/u.test(text) ? "'" + text : text;
+    return /[;",\r\n]/.test(guarded) ? '"' + guarded.replaceAll('"', '""') + '"' : guarded;
+  }
+  const csv = '\uFEFF' + rows.map(row => row.map(cell).join(';')).join('\r\n') + '\r\n';
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('export-history').onclick = () => {
+  if (!selected()) return;
+  const rows = ordered().map(point => [point.date, point.price, point.source]);
+  downloadWorkshopCsv(selected().replace(/[^a-z0-9_-]/gi, '_') + '-preise.csv', [['datum','preis','quelle'], ...rows]);
+};
 $('tco-form').onsubmit=e=>{e.preventDefault();const price=Number($('tco-price').value),resale=Number($('tco-resale').value),years=Number($('tco-years').value),watts=Number($('tco-watts').value),hours=Number($('tco-hours').value),idle=Number($('tco-idle').value),idleHours=Number($('tco-idle-hours').value),electricity=Number($('tco-electricity').value);if(resale>price){$('tco-result').textContent='Restwert darf in diesem Kostenmodell nicht höher als der Kaufpreis sein.';return}if(hours+idleHours>8760){$('tco-result').textContent='Last- und Leerlaufstunden dürfen zusammen 8.760 Stunden pro Jahr nicht überschreiten.';return}const power=(watts*hours+idle*idleHours)/1000*electricity,total=price-resale+years*power;$('tco-result').textContent=`${eur(total)} über ${years} Jahre · ${eur(total/years)} pro Jahr · davon Strom ${eur(power)} pro Jahr.`};updateSelect();
+
+function openScanHelp() {
+  if (location.hash === '#powershell-hilfe') document.getElementById('powershell-hilfe').open = true;
+}
+window.addEventListener('hashchange', openScanHelp);
+openScanHelp();

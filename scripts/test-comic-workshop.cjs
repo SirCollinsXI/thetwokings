@@ -11,7 +11,12 @@ async function run() {
     await page.goto(catalogue);
     await page.locator('#werkstatt-title').waitFor();
     const links = await page.locator('.workshop-links a').evaluateAll(items => items.map(a => a.href));
-    assert(new Set(links).size === links.length && links.length >= 9);
+    assert.equal(new Set(links).size, links.length);
+    const earlyStory = '/comic-entwurf-planke-bis-inselnacht.html';
+    const morningVariant = '/comic-entwurf-huettenmorgen.html';
+    const moon = '/comic-entwurf-mondschatz-bildfassung.html';
+    const paths = links.map(href => new URL(href).pathname);
+    for (const required of [earlyStory, morningVariant, moon]) assert(paths.includes(required), required);
     assert(await page.locator('#werkstatt').innerText().then(s => s.includes('der KI')));
     const total = [];
     for (const href of links) {
@@ -19,6 +24,16 @@ async function run() {
       const plates = page.locator('.archive-plate img');
       const count = await plates.count();
       assert(count > 0, href);
+      const path = new URL(href).pathname;
+      if (path === earlyStory || path === morningVariant) {
+        assert.equal(count, path === earlyStory ? 11 : 1);
+        assert.equal(await plates.first().evaluate(img => img.currentSrc.endsWith('-mobil.webp')), true);
+      }
+      if (path === morningVariant || path === moon) {
+        const compareWith = path === moon ? morningVariant : moon;
+        assert(await page.locator('main a').evaluateAll((anchors, other) =>
+          anchors.some(a => new URL(a.href).pathname === other), compareWith));
+      }
       assert.equal(await page.locator('main h1').count(), 1);
       const sources = await plates.evaluateAll(list => list.map(img => img.src));
       assert.equal(new Set(sources).size, count);

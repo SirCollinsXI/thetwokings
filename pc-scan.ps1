@@ -1,7 +1,11 @@
 # JARVIS PC Workshop | TheTwoKings.de | Windows PowerShell 5.1+
 # Local inventory. No network, elevation, serial numbers, or system changes.
 [CmdletBinding()]
-param([string]$OutputPath = (Join-Path $PSScriptRoot ('jarvis-pc-{0}.json' -f (Get-Date -Format 'yyyyMMdd-HHmmssfff'))))
+param([string]$OutputPath)
+
+if (-not $PSBoundParameters.ContainsKey('OutputPath')) {
+    $OutputPath = Join-Path $PSScriptRoot ('jarvis-pc-{0}.json' -f (Get-Date -Format 'yyyyMMdd-HHmmssfff'))
+}
 
 $ErrorActionPreference = 'Stop'
 function Read-Hardware([string]$ClassName, [string[]]$Properties) {

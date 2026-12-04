@@ -21,6 +21,7 @@ module.exports = async function testShareCard(browser, preview, path = '/homepag
       } });
     });
     await sender.goto(url.href, { waitUntil: 'domcontentloaded' });
+    if (!(await sender.locator('#grusskarte summary').isVisible())) await sender.locator('#community-archiv > summary').click();
     await sender.locator('#grusskarte summary').focus();
     await sender.keyboard.press('Enter');
     await sender.locator('#card-mark').selectOption('star');

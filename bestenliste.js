@@ -1,12 +1,18 @@
 (() => {
   'use strict';
   const names = {
+    dosenkai: ['Dosenkai', 'Can Dock', '罐头码头'],
+    'aussenriff-land': ['Außenriff · Landweg', 'Outer reef · Land route', '外礁 · 陆路'],
+    'aussenriff-bridge': ['Außenriff · Brücke', 'Outer reef · Bridge', '外礁 · 桥线'],
     wuestenbogen: ['Wüstenbogen', 'Desert Bow', '沙漠射箭'],
     piratenjagd: ['Piratenjagd', 'Pirate Hunt', '海盗狩猎'],
     inselpfad: ['Die Gezeitenpost', 'The Tide Post', '潮汐邮局'],
     bojen: ['Samiinsels Bojenrunde', 'Sami Island buoy run', '萨米岛浮标挑战']
   };
   const hints = {
+    dosenkai: ['Räume den Kai mit möglichst wenigen Würfen ab.', 'Clear the dock in the fewest throws.', '用最少的投掷次数清空码头。'],
+    'aussenriff-land': ['Nur Lieferungen über den Landweg. Jeder Zug zählt, auch Warten.', 'Land-route deliveries only. Every turn counts, including waiting.', '仅比较陆路投递。等待也算一回合。'],
+    'aussenriff-bridge': ['Nur Lieferungen über die Brücke. Jeder Zug zählt, auch Warten.', 'Bridge-route deliveries only. Every turn counts, including waiting.', '仅比较桥线投递。等待也算一回合。'],
     wuestenbogen: ['Drei Runden, je drei Treffer. Die kürzeste Gesamtzeit einschließlich Strafzeit gewinnt.', 'Three hits in each of three rounds. The shortest time including penalties wins.', '每轮命中三次，共三轮。总用时含罚时，越短越好。'],
     piratenjagd: ['Drei Fänge. Die kürzeste Spielzeit gewinnt.', 'Catch the dinosaur three times. The shortest play time wins.', '捕获恐龙三次，用时越短越好。'],
     inselpfad: ['Liefere den Brief mit möglichst wenigen Zügen ab. Warten zählt als Zug.', 'Deliver the letter in the fewest turns. Waiting counts as a turn.', '用最少的回合送达信件。等待也算一个回合。'],
@@ -23,6 +29,8 @@
     retry: ['Erneut laden', 'Reload', '重新加载'],
     share: ['Mein Ergebnis veröffentlichen', 'Publish my result', '发布我的成绩'],
     yours: ['Dein Ergebnis', 'Your result', '你的成绩'],
+    oneThrow: ['Wurf', 'throw', '次投掷'],
+    throws: ['Würfe', 'throws', '次投掷'],
     turns: ['Züge', 'turns', '回合'],
     choose: ['Wähle deinen Spielnamen', 'Choose your player name', '选择你的游戏昵称'],
     first: ['Erster Namensteil', 'First part of name', '昵称前半部分'],
@@ -84,7 +92,8 @@
   let previousLanguage = lang();
 
   function format(board, value) {
-    if (board === 'inselpfad') return value + ' ' + t('turns');
+    if (board === 'dosenkai') return value + ' ' + t(value === 1 ? 'oneThrow' : 'throws');
+    if (board === 'inselpfad' || board.startsWith('aussenriff-')) return value + ' ' + t('turns');
     return Math.floor(value / 60000) + ':' + String(Math.floor(value / 1000) % 60).padStart(2, '0')
       + (lang() === 0 ? ',' : '.') + String(value % 1000).padStart(3, '0');
   }
