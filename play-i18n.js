@@ -44,7 +44,7 @@ const pirateVoyages = [
 ];
 for (const [de, en, zh] of pirateVoyages) dict.set(de, { en, zh });
 let lang='de';
-const comicViews = ['comic', 'comics', 'archive', 'monster'];
+const comicViews = ['comic', 'comics', 'archive', 'monster', 'artworks'];
 const entrySource = new URLSearchParams(location.search).get('from');
 const comicSource = comicViews.includes(document.body.dataset.playI18n) &&
   ['homepage', 'homepage-preview', 'klassische-startseite'].includes(entrySource) ? entrySource : null;
@@ -127,14 +127,14 @@ function apply(){
    const dest=new URL(href,location.href);
    if(dest.origin!==location.origin)continue;
    dest.searchParams.set('lang',lang);
-   if (comicSource && /\/(?:comic(?:s|-entwurf-[a-z-]+)?|monster-saga)\.html$/.test(dest.pathname)) {
+   if (comicSource && /\/(?:comic(?:s|-artworks|-entwurf-[a-z-]+)?|monster-saga)\.html$/.test(dest.pathname)) {
     dest.searchParams.set('from', comicSource);
    }
    const updated=(dest.pathname==='/wilson' ? '/wilson' : dest.pathname.split('/').pop())+dest.search+dest.hash;
    if(href!==updated)a.setAttribute('href',updated);
   }
   const oldTitle=document.title;
-  const titleMap={monster:{en:'The Great Monster Saga | TheTwoKings',zh:'怪物传奇 | TheTwoKings'},comics:{en:'Sam’s Comics | TheTwoKings',zh:'Sam 的漫画 | TheTwoKings'},comic:{en:'Sam & Piet — Comic Preview | TheTwoKings',zh:'Sam与Piet — 漫画试读 | TheTwoKings'},
+  const titleMap={artworks:{en:'Artworks · Sam’s Comics | TheTwoKings',zh:'原画作品 · Sam 的漫画 | TheTwoKings'},monster:{en:'The Great Monster Saga | TheTwoKings',zh:'怪物传奇 | TheTwoKings'},comics:{en:'Sam’s Comics | TheTwoKings',zh:'Sam 的漫画 | TheTwoKings'},comic:{en:'Sam & Piet — Comic Preview | TheTwoKings',zh:'Sam与Piet — 漫画试读 | TheTwoKings'},
     pirate:{en:'T. rex — On Deck! | TheTwoKings',zh:'霸王龙海盗狩猎 | TheTwoKings'},
     bow:{en:'Desert Bow | TheTwoKings',zh:'沙漠射箭 | TheTwoKings'},
     trex:{en:'T. rex Pirate Hunt | TheTwoKings',zh:'霸王龙海盗狩猎 | TheTwoKings'},

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Figurenentwürfe und Ausrüstung aus Sams Comics in der Artwork-Galerie von TheTwoKings.">
+  <title>Artworks · Sams Comics | TheTwoKings</title>
+  <link rel="icon" href="crown.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="play-i18n.css">
+  <link rel="stylesheet" href="comic-artworks.css">
+</head>
+<body class="art-exhibition" data-play-i18n="artworks">
+  <a class="skip" href="#inhalt">Zum Inhalt</a>
+  <header>
+    <a class="brand" href="index.html"><img src="crown.svg" width="34" height="34" alt="">THE TWO KINGS</a>
+    <nav aria-label="Hauptnavigation"><a href="comics.html#artworks">Zur Comic-Sammlung</a></nav>
+  </header>
+  <main id="inhalt" class="art-exhibit">
+    <h1>Artworks</h1>
+    <p class="art-intro">Figurenentwürfe aus Sams Comicwelt. Wähle ein Bild für die Großansicht.</p>
+    <p id="art-load-error" hidden>Die Bilder konnten nicht geladen werden.</p>
+    <ul class="art-grid" id="art-grid"></ul>
+    <noscript><p>Für die Galerie bitte JavaScript aktivieren. · Please enable JavaScript to view the gallery. · 请启用 JavaScript 以查看画廊。</p></noscript>
+  </main>
+  <dialog class="art-viewer" id="art-viewer" aria-labelledby="art-view-title" aria-describedby="art-view-caption">
+    <div class="art-view-controls">
+      <h2 id="art-view-title"></h2>
+      <button id="art-close" type="button" autofocus>Großansicht schließen</button>
+    </div>
+    <img id="art-view-image" class="art-view-image" alt="">
+    <p id="art-view-caption"></p>
+    <div class="art-view-footer">
+      <div class="art-step">
+        <button id="art-prev" type="button">Vorheriges Bild</button>
+        <button id="art-next" type="button">Nächstes Bild</button>
+      </div>
+      <a id="art-original">Bilddatei öffnen</a>
+    </div>
+  </dialog>
+  <div id="language-tools" role="group" aria-label="Website language">
+    <button type="button" data-set-language="de" lang="de" aria-pressed="true">DE</button>
+    <button type="button" data-set-language="en" lang="en" aria-pressed="false">EN</button>
+    <button type="button" data-set-language="zh" lang="zh-CN" aria-pressed="false">简体中文</button>
+  </div>
+  <script src="comic-artworks-data.js"></script>
+  <script src="comic-werkstatt-texte.js"></script>
+  <script src="play-i18n.js"></script>
+  <script src="comic-artworks.js"></script>
+  <script src="homepage-project-nav.js" data-section="comics"></script>
+</body>
+</html>
