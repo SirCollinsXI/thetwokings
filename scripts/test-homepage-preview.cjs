@@ -410,10 +410,25 @@ async function checkFormerBookmarks(browser) {
   }
 }
 
+function decodeProtectedEmail(hex) {
+  assert.match(hex, /^(?:[0-9a-f]{2}){2,}$/i, 'Invalid Cloudflare email payload');
+  const bytes = Buffer.from(hex, 'hex');
+  const key = bytes[0];
+  const address = bytes.subarray(1).map(byte => byte ^ key).toString('utf8');
+  assert.match(address, /^[^@\s<>"\uFFFD]+@[^@\s<>"\uFFFD]+$/, 'Invalid protected email address');
+  return address;
+}
+
 function mainMarkup(html) {
   const main = html.match(/<main\b[^>]*>[\s\S]*?<\/main>/i)?.[0];
   assert.ok(main, 'Missing main element');
-  return main.replaceAll('\r\n', '\n');
+  // Cloudflare wraps plain address text and rewrites mailto targets in production.
+  // Decode only those transformations so the comparison still checks the recipient.
+  return main.replaceAll('\r\n', '\n')
+    .replace(/<a href="\/cdn-cgi\/l\/email-protection" class="__cf_email__" data-cfemail="([0-9a-f]+)">\[email&#160;protected\]<\/a>/gi,
+      (_, hex) => decodeProtectedEmail(hex))
+    .replace(/(<a\b[^>]*?\shref=")\/cdn-cgi\/l\/email-protection#([0-9a-f]+)"/gi,
+      (_, prefix, hex) => prefix + 'mailto:' + decodeProtectedEmail(hex) + '"');
 }
 
 function scriptSources(html) {
