@@ -1,5 +1,15 @@
 'use strict';
 window.samWorkshopCopy = [
+  ["Artworks", "Artworks", "原画作品"],
+  ["Figuren und Ausrüstung aus Sams Comicwelt in der Einzelansicht entdecken.", "Explore the characters and equipment from Sam’s comics up close.", "近距离欣赏 Sam 漫画中的角色与装备。"],
+  ["Galerie öffnen", "Open gallery", "打开画廊"],
+  ["Zur Comic-Sammlung", "Back to the comics", "返回漫画合集"],
+  ["Figurenentwürfe aus Sams Comicwelt. Wähle ein Bild für die Großansicht.", "Character art from Sam’s comics. Choose a picture to see it up close.", "Sam 漫画中的角色设定。选择一张图片即可查看大图。"],
+  ["Die Bilder konnten nicht geladen werden.", "The images could not be loaded.", "图片未能加载。"],
+  ["Vorheriges Bild", "Previous picture", "上一张"],
+  ["Nächstes Bild", "Next picture", "下一张"],
+  ["Bilddatei öffnen", "Open image file", "打开原图"],
+  ["Großansicht schließen", "Close image viewer", "关闭大图"],
   ["Zu den Comic-Entwürfen", "Explore the early comics", "探索漫画草稿"],
   [
     "Nach der Inselnacht in Kapitel 1 geht Sams Geschichte mit dem Mondschatz (Kapitel 2) und dem Donnerpanzer (Kapitel 3) weiter. Von beiden findest du hier frühe Bildfassungen. Piets Begegnung mit dem 30-Augen-Ungeheuer ist eine alternative Vorgeschichte.",

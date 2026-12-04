@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="play-i18n.css">
   <link rel="stylesheet" href="comics.css">
+  <link rel="stylesheet" href="comic-artworks.css">
 </head>
 <body data-play-i18n="comics">
   <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -42,6 +43,16 @@
         <a class="button lime" href="monster-saga.html">Kompendium lesen →</a>
       </div>
     </article>
+    <section class="art-catalogue-entry" id="artworks" aria-labelledby="archive-art-title">
+      <a class="art-entry-link" href="comic-artworks.html" aria-labelledby="archive-art-title archive-art-open">
+        <div class="art-entry-copy">
+          <h2 id="archive-art-title">Artworks</h2>
+          <p>Figuren und Ausrüstung aus Sams Comicwelt in der Einzelansicht entdecken.</p>
+          <span id="archive-art-open">Galerie öffnen</span>
+        </div>
+        <span id="art-entry-preview" aria-hidden="true"></span>
+      </a>
+    </section>
     <section id="werkstatt" class="comic-workshop" aria-labelledby="werkstatt-title">
       <h2 id="werkstatt-title">Sams erste Comic-Ideen</h2>
       <p class="workshop-intro">In dieser Werkstatt hat Sam seine ersten Geschichten mit seinem Freund und Helfer, der KI, ausprobiert. Hier kannst du frühe Zeichnungen, erste Fassungen und andere Wege durch dieselbe Geschichte entdecken.</p>
@@ -69,6 +80,8 @@
     <button type="button" data-set-language="en" lang="en" aria-pressed="false">EN</button>
     <button type="button" data-set-language="zh" lang="zh-CN" aria-pressed="false">简体中文</button>
   </div>
+  <script src="comic-artworks-data.js"></script>
+  <script src="comic-artworks.js"></script>
   <script src="comic-werkstatt-texte.js"></script>
   <script src="monster-saga-texte.js"></script>
   <script src="play-i18n.js"></script>
