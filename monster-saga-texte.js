@@ -1,6 +1,15 @@
 'use strict';
 (() => {
   const interfaceText = [
+    ["Über die Entstehung der Monster-Saga","About the making of the Monster Saga","关于《怪物传奇》的创作过程"],
+    ["Sams Fantasie, gemeinsam zum Leben erweckt","Bringing Sam’s imagination to life together","共同让 Sam 的想象变为现实"],
+    ["Die Geschichten und Gestaltungsideen der Monster-Saga entstanden in Sams gesprochenen Gesprächen mit einer KI. Aus seinen Einfällen entwickelten sich die Abenteuer, Figuren und Bilder dieses Bandes. Sein Vater unterstützte die Ausarbeitung und übernahm den Feinschliff.","The stories and design ideas for the Monster Saga emerged from Sam’s spoken conversations with an AI. His ideas became the adventures, characters and illustrations in this volume. His father helped develop them and provided the finishing touches.","《怪物传奇》的故事和设计创意源于 Sam 与人工智能的语音对话。他的奇思妙想逐渐发展成这一卷中的冒险故事、角色和插画。他的父亲协助完善内容并进行了最后的润色。"],
+    ["Die Monster-Saga war als eigenes kreatives Familienprojekt gedacht. Einen gezielt auf Minecraft ausgerichteten Fancomic zu schaffen, war dabei nicht die Absicht. Einzelne Figuren und Gestaltungselemente weisen jedoch erkennbare Ähnlichkeiten mit Minecraft auf.","The Monster Saga was conceived as an independent creative family project. It was not intended to be a Minecraft fan comic. However, some characters and design elements bear recognizable similarities to Minecraft.","《怪物传奇》原本是一个独立的家庭创意项目，并非有意创作以《我的世界》（Minecraft）为主题的同人漫画。不过，部分角色和设计元素与《我的世界》存在明显的相似之处。"],
+    ["Dies ist keine offizielle Minecraft-Veröffentlichung. Das Projekt wurde von Mojang oder Microsoft nicht genehmigt und ist nicht mit ihnen verbunden.","This is not an official Minecraft publication. This project is not approved by or associated with Mojang or Microsoft.","本作品并非《我的世界》的官方出版物。本项目未经 Mojang 或 Microsoft（微软）批准，与两家公司均无关联。"],
+    ["Ein kreatives Familienprojekt von Sam und seinem Vater – entstanden mit KI-Unterstützung.","A creative family project by Sam and his father, made with AI assistance.","Sam 与父亲共同创作的家庭项目，借助人工智能完成。"],
+    ["Über die Entstehung der Monster-Saga ↓","About the making of the Monster Saga ↓","了解《怪物传奇》的创作过程 ↓"],
+    ["Ein Familienabenteuer aus Sams Fantasie, mit KI entwickelt und von seinem Vater verfeinert.","A family adventure from Sam’s imagination, developed with AI and refined by his father.","源自 Sam 想象力的家庭冒险故事，借助人工智能创作，由父亲完善。"],
+    ["Über die Entstehung →","About the making of the story →","了解创作过程 →"],
     ["Die große Monster-Saga","The Great Monster Saga","怪物传奇"],
     ["Das Herz der Abenteuer","The Heart of Adventure","冒险之心"],
     ["Monster-Kompendium · 32 Seiten","Monster compendium · 32 pages","怪物图鉴 · 共 32 页"],
