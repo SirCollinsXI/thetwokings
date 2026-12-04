@@ -46,6 +46,7 @@ async function testStudy(browser) {
     ['A', 'de', ['#navigation a[href="#spiele"]', '#wuestenbogen-play'], 'Ziel erreicht · Ja'],
     ['A', 'zh', ['a[data-game="inselpfad"]'], '是否达成目标 · 是'],
     ['A', 'zh', ['#piratenjagd-play'], '是否达成目标 · 是'],
+    ['A', 'de', ['.pirate-adventure-entry a'], 'Ziel erreicht · Ja'],
     ['A', 'en', ['.earlier-games', '#card-bogen'], 'Goal reached · Yes'],
     ['B', 'en', ['#comics .archive-entry', 'a[href*="monster-saga"].button'], 'Goal reached · Yes'],
     ['B', 'zh', ['#comics .project-link'], '是否达成目标 · 是'],

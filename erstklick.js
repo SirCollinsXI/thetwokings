@@ -85,7 +85,7 @@
   const destinationPages = [
     ['inselpfad', 'A', '#board', 'tide'],
     ['wuestenbogen', 'A', '#gameCanvas', 'bow'],
-    ['piratenjagd', 'A', '#pirate-idea-link', 'pirate'],
+    ['piratenjagd', 'A', '.game-shell #game', 'pirate'],
     ['bogen', 'A', '#gameCanvas', 'classicBow'],
     ['trex', 'A', '#netType', 'classicDino'],
     ['monster-saga', 'B', '#saga-reader #comic-page', 'saga'],
