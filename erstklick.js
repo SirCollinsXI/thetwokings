@@ -242,7 +242,16 @@
     byId('study').append(frame);
   });
   byId('stop').addEventListener('click', () => {
-    if (run?.catalogue) return finish(t('endedIn') + ' · ' + t(run.catalogue));
+    // A catalogue can already be visible while its images and deferred scripts are still loading.
+    let catalogue = run?.catalogue;
+    try {
+      const doc = run?.frame.contentDocument;
+      if (doc && doc.URL !== 'about:blank') {
+        const destination = destinations.get(route(new URL(doc.URL)));
+        catalogue = destination?.catalogue && doc.querySelector(destination.marker) ? destination.label : null;
+      }
+    } catch { /* A destination outside this site cannot be inspected. */ }
+    if (catalogue) return finish(t('endedIn') + ' · ' + t(catalogue));
     finish(t(run?.ready ? 'stopped' : 'beforeLoad'));
   });
   byId('retry').addEventListener('click', () => {

@@ -72,6 +72,8 @@ async function testStudy(browser) {
   await startStudy(page);
   await page.frameLocator('#site').locator(chart).click();
   await page.frameLocator('#site').locator('#freispiel').waitFor();
+  const chartFrame = page.frames().find(frame => /^\/seekarte(?:\.html)?$/.test(new URL(frame.url()).pathname));
+  await chartFrame.waitForLoadState('load');
   await page.locator('#stop').click();
   const onlyChart = await reportLines(page);
   assert(onlyChart.includes('Goal reached · Undetermined'), onlyChart.join('\n'));
