@@ -162,6 +162,7 @@ async function testGame(browser, origin, lang, touch) {
     assert.equal(await chart.count(), 1);
     await follow(chart);
     await page.waitForURL(url => /^\/seekarte(?:\.html)?$/.test(url.pathname));
+    await page.locator('#pin-post').waitFor({ state: 'attached' });
     const courier = page.locator('[data-free-game="inselpfad"]');
     const target = new URL(await courier.getAttribute('href'), page.url());
     assert.equal(target.origin, origin);

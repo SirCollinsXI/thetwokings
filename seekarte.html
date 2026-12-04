@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="/seekarte.css">
   <title>Die wandernde Fahrrinne · TheTwoKings</title>
   <script defer src="/seekarte-progress.js"></script>
-  <script defer src="/seekarte-zeichnung.js"></script>
   <script defer src="/seekarte.js"></script>
+  <script defer src="/seekarte-zeichnung.js"></script>
   <script defer src="/spiele-probe.js"></script>
 </head>
 <body>
@@ -41,8 +41,8 @@
           <div class="port-body"><h3 id="title-bogen" data-copy="portDesert">Wüstenbogen</h3>
             <p data-copy="bowAbout">Triff die Zielscheiben in drei Zeitrunden oder meistere die zehn Level der ersten Fassung.</p>
             <div class="port-links">
-              <a data-free-game="wuestenbogen" href="/wuestenbogen" data-copy="bowShort">Zeitprüfung · 3 Runden</a>
-              <a data-free-game="bogen" href="/bogen" data-copy="bowClassic">Klassiker · 10 Level</a>
+              <a data-free-game="wuestenbogen" href="/wuestenbogen?lang=de" data-copy="bowShort">Zeitprüfung · 3 Runden</a>
+              <a data-free-game="bogen" href="/bogen?lang=de" data-copy="bowClassic">Klassiker · 10 Level</a>
             </div>
 <details class="trial-inline trial-controls" name="spieleproben" id="bogen-probe" hidden>
               <summary data-copy="tryBow">Hier einen Probeschuss machen</summary>
@@ -67,8 +67,8 @@
           <div class="port-body"><h3 id="title-piraten" data-copy="portPirates">Piratenjagd</h3>
             <p data-copy="pirateAbout">Setze deine Netze im richtigen Moment. Wähle die kurze Jagd oder das Abenteuer mit dem Transportkäfig.</p>
             <div class="port-links">
-              <a data-free-game="piratenjagd" href="/piratenjagd" data-copy="pirateShort">Zeitprüfung · 3 Fänge</a>
-              <a data-free-game="trex" href="/trex" data-copy="pirateLong">Abenteuer · 10 Level</a>
+              <a data-free-game="piratenjagd" href="/piratenjagd?lang=de" data-copy="pirateShort">Zeitprüfung · 3 Fänge</a>
+              <a data-free-game="trex" href="/trex?lang=de" data-copy="pirateLong">Abenteuer · 10 Level</a>
             </div>
 <details class="trial-inline trial-controls" name="spieleproben" id="dino-probe" hidden>
               <summary data-copy="tryDino">Hier ein Fangnetz setzen</summary>
@@ -99,9 +99,9 @@
           <div class="port-body"><h3 id="title-post" data-copy="portCourier">Dino-Kurier</h3>
             <p data-copy="mailAbout">Lies die Gezeiten und bring die Post ans Ziel. Am Außenriff stehen dir im freien Spiel beide Routen offen.</p>
             <div class="port-links">
-              <a data-free-game="inselpfad" href="/inselpfad" data-copy="postFirst">Gezeitenpost</a>
-              <a id="freispiel-riff" data-free-game="aussenriff" href="/aussenriff?route=land" data-copy="postLand">Außenriff · Hafentor</a>
-              <a data-free-game="aussenriff-bruecke" href="/aussenriff?route=bridge" data-copy="postBridge">Außenriff · Schwimmbrücke</a>
+              <a data-free-game="inselpfad" href="/inselpfad?lang=de" data-copy="postFirst">Gezeitenpost</a>
+              <a id="freispiel-riff" data-free-game="aussenriff" href="/aussenriff?route=land&amp;lang=de" data-copy="postLand">Außenriff · Hafentor</a>
+              <a data-free-game="aussenriff-bruecke" href="/aussenriff?route=bridge&amp;lang=de" data-copy="postBridge">Außenriff · Schwimmbrücke</a>
             </div>
 
           </div>
@@ -111,7 +111,7 @@
           <div class="port-body"><h3 id="title-dosenkai" data-copy="portDock">Dosenkai</h3>
             <p data-copy="dockAbout">Auf dem schwimmenden Regal stehen sechs Dosen. Wie viele Korkbälle brauchst du, bis sie über Bord sind?</p>
             <div class="port-links">
-              <a data-free-game="dosenkai" href="/dosenkai" data-copy="dockFree">Dosenkai spielen</a>
+              <a data-free-game="dosenkai" href="/dosenkai?lang=de" data-copy="dockFree">Dosenkai spielen</a>
             </div>
 
           </div>
@@ -121,14 +121,27 @@
           <div class="port-body"><h3 id="title-insel" data-copy="portIsland">Samis Dino-Insel</h3>
             <p data-copy="islandAbout">Die Bojen-Regatta findest du im eigenen 3D-Spiel „Das Wehr & Samis Dino-Insel“.</p>
             <div class="port-links">
-              <a data-free-game="bojen" href="/das-wehr/" data-copy="islandFree">3D-Insel öffnen</a>
+              <a data-free-game="bojen" href="/das-wehr/?lang=de" data-copy="islandFree">3D-Insel öffnen</a>
             </div>
 
           </div>
         </article>
       </div>
-      <a class="classic-hub" data-free-game="klassischer-game-hub" href="/klassischer-game-hub" data-copy="hub">Zum klassischen Game Hub</a>
+      <a class="classic-hub" data-free-game="klassischer-game-hub" href="/klassischer-game-hub?lang=de" data-copy="hub">Zum klassischen Game Hub</a>
     </section>
+    <script>
+      {
+        const requested = new URLSearchParams(location.search).get('lang');
+        let saved;
+        try { saved = sessionStorage.getItem('ttk-language'); } catch {}
+        const lang = [requested, saved, navigator.language.split('-')[0]].find(value => ['de', 'en', 'zh'].includes(value));
+        if (lang && lang !== 'de') {
+          for (const link of document.querySelectorAll('[data-free-game]')) {
+            link.search = link.search.replace('lang=de', 'lang=' + lang);
+          }
+        }
+      }
+    </script>
     <section class="stations" id="stations" aria-labelledby="station-heading">
       <div class="station-heading"><h2 id="station-heading" data-copy="expedition">Expedition</h2><p id="log" role="status"></p></div>
       <p class="ports-intro" data-copy="tourIntro">Bring den ersten Brief zum Leuchtturm. Danach entscheidest du, welcher Hafen dir den Weg zum Außenriff öffnet.</p>

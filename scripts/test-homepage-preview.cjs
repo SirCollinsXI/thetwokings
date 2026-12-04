@@ -256,7 +256,10 @@ async function testCounter(page) {
 async function testCollection(page, lang) {
   const homepage = page.url();
   await page.locator('#spiele a[href*="seekarte"]').click();
-  await page.locator('#freispiel').waitFor();
+  // The catalogue is static HTML. Its pins are inserted after all links and labels have been localized.
+  await page.locator('#pin-post').waitFor({ state: 'attached' });
+  assert.equal((await page.locator('html').getAttribute('lang')).split('-')[0], lang);
+  assert.equal(await page.locator('button[data-lang="' + lang + '"]').getAttribute('aria-pressed'), 'true');
   const expected = {
     inselpfad: 'inselpfad', piratenjagd: 'piratenjagd', wuestenbogen: 'wuestenbogen',
     dosenkai: 'dosenkai', aussenriff: 'aussenriff', 'aussenriff-bruecke': 'aussenriff',
@@ -269,7 +272,7 @@ async function testCollection(page, lang) {
     const url = new URL(await link.getAttribute('href'), page.url());
     assert.equal(url.origin, preview.origin);
     assert.equal(url.pathname.replace(/\.html$/, ''), '/' + file);
-    assert.equal(url.searchParams.get('lang'), lang);
+    assert.equal(url.searchParams.get('lang'), lang, 'Freispiel link ' + id + ' on ' + page.url());
     assert.equal(url.searchParams.has('expedition'), false);
   }
   assert.equal(new URL(await page.locator('[data-free-game="aussenriff-bruecke"]').getAttribute('href'), page.url()).searchParams.get('route'), 'bridge');
@@ -291,7 +294,7 @@ async function testCollection(page, lang) {
   await page.locator('[data-trial-net="3"]').click();
   const dino = { de: 'Gefangen auf Feld 3', en: 'Caught in lane 3', zh: '第 3 格' };
   assert((await page.locator('#dino-result').innerText()).includes(dino[lang]));
-  if (lang === 'de') {
+  if (lang === 'de' && new URL(homepage).pathname === '/') {
     // These bookmarks predate the chart. The redirect alias must still lead to a playable page.
     for (const [path, marker] of [['/bogen', '#gameCanvas'], ['/trex', '#netType'], ['/wuestenbogen', '#gameCanvas'],
       ['/piratenjagd', '#game'], ['/inselpfad', '#board'], ['/dino', '#game'],
@@ -703,7 +706,6 @@ async function run() {
             });
             assert.deepEqual(dimensions, [1280, 720], 'the trailer plays its 720p film on the homepage');
           }
-          await testCollection(page, lang);
           if (lang === 'de') {
             await testPublicWall(page);
             if (mode === 'preview') {
@@ -712,6 +714,7 @@ async function run() {
             }
           }
         }
+        if (redesigned) await testCollection(page, lang);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), url.href);
         console.log('HTTP 200; localized Wilson and games entries, prototype and layout verified:', url.href);
         if (mode === 'preview' && source === 'homepage') await testWorkshop(page, lang);
