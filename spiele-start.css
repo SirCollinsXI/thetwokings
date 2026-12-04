@@ -120,8 +120,60 @@
 }
 .wehr-download:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .wehr-info small { display: block; margin-top: .6rem; color: #c3d3cf; }
+.wehr-info .wehr-download-meta {
+  margin: .45rem 0 0;
+  color: #dce8e1;
+  font-size: 1rem;
+}
+.wehr-windows-help {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-top: 1px solid #506a69;
+}
+.wehr-windows-help summary {
+  min-height: 48px;
+  padding-block: .75rem;
+  color: #ffe4a8;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.wehr-windows-help summary:hover { text-decoration: underline; }
+.wehr-windows-help :is(summary, a):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.wehr-help-content { min-width: 0; padding-block: .25rem .5rem; }
+.wehr-help-content p { margin-block: .5rem; line-height: 1.55; }
+.wehr-help-content a { color: #ffe4a8; }
+.wehr-help-content code { font-size: .875rem; overflow-wrap: anywhere; }
+.wehr-help-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 2rem;
+  margin-block: 1.25rem;
+}
+.wehr-help-columns h4 { font-size: 1.125rem; line-height: 1.4; }
+.wehr-help-columns ol { margin: .6rem 0; padding-inline-start: 1.4rem; }
+.wehr-help-columns li { margin-block: .65rem; line-height: 1.55; }
+.wehr-help-columns :is(p, li) { overflow-wrap: anywhere; }
+.wehr-checksum { min-width: 0; border-top: 1px solid #506a69; }
+.wehr-checksum pre {
+  max-width: 100%;
+  margin-block: .65rem;
+  padding: .8rem;
+  border: 1px solid #506a69;
+  border-radius: .3rem;
+  background: #0d191a;
+  color: #fff8e7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wehr-checksum code { font-size: .875rem; line-height: 1.6; }
 .wehr-film { margin: 0; }
 .wehr-film video { display: block; width: 100%; height: auto; border-radius: .35rem; background: #0d191a; }
 .wehr-film figcaption { margin-top: .3rem; font-size: .85rem; color: #dae3dd; }
 @media (max-width: 42rem) { .wehr-game { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 42rem) { .wehr-help-columns { grid-template-columns: minmax(0, 1fr); } }
 

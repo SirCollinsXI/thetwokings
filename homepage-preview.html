@@ -11,10 +11,10 @@
   <link rel="icon" href="crown.svg">
   <link rel="stylesheet" href="homepage-preview.css?v=community-1">
   <link rel="stylesheet" href="wilson-entry.css">
-  <link rel="stylesheet" href="spiele-start.css?v=wehr53-download">
+  <link rel="stylesheet" href="spiele-start.css?v=wehr53-install-help">
   <link rel="stylesheet" href="spiele-probe.css">
   <link rel="stylesheet" href="spiele-start-preview.css">
-  <script src="spiele-texte.js?v=wehr53-download" defer></script>
+  <script src="spiele-texte.js?v=wehr53-install-help" defer></script>
   <script src="homepage-preview.js?v=community-1" defer></script>
   <script src="spiele-probe.js" defer></script>
   <script src="spuren-store.js" defer></script>
@@ -185,13 +185,48 @@
             <h3 id="wehr-title" data-copy="wehrTitle">Das Wehr &amp; Samis Dino-Insel</h3>
             <p data-copy="wehrAbout">Öffne das Wehr, finde den Waldsteg und fahre zu den Dinos. Auf der Insel kannst du bauen und Tiere auf deine Weide holen.</p>
             <a class="wehr-play" href="/das-wehr/" data-link-language="project" data-copy="wehrPlay">Jetzt spielen</a>
-            <a class="wehr-download" href="https://github.com/SirCollinsXI/thetwokings/releases/download/dino-insel-v53/Dino-Insel-V53-Windows-x64.zip" data-copy="wehrDownload">Windows-Download V53</a>
+            <a class="wehr-download" href="https://github.com/SirCollinsXI/thetwokings/releases/download/dino-insel-v53/Dino-Insel-V53-Windows-x64.zip" aria-describedby="wehr-download-meta" data-copy="wehrDownload">Windows-Download V53</a>
+            <p class="wehr-download-meta" id="wehr-download-meta" data-copy="wehrDownloadMeta">Windows x64 · ZIP · 120,45 MB</p>
             <small data-copy="wehrBuild">V53 · Handy und PC</small>
           </div>
           <figure class="wehr-film">
             <video controls playsinline preload="none" width="1280" height="720" poster="/game-assets/wehr/trailer.webp" aria-labelledby="wehr-trailer wehr-title" src="/game-assets/wehr/trailer.mp4"></video>
             <figcaption id="wehr-trailer" data-copy="wehrTrailer">Trailer ansehen</figcaption>
           </figure>
+          <details class="wehr-windows-help" id="wehr-windows-help">
+            <summary data-copy="wehrWindowsHelp">Windows V53: Installation &amp; Sicherheit</summary>
+            <div class="wehr-help-content">
+              <p><code>Dino-Insel-V53-Windows-x64.zip</code></p>
+              <p data-copy="wehrFileSize">Dateigröße: 120.454.111 Bytes (120,45 MB / 114,87 MiB).</p>
+              <p><a href="https://github.com/SirCollinsXI/thetwokings/releases/tag/dino-insel-v53" data-copy="wehrRelease">Release und Originaldatei auf GitHub</a></p>
+              <div class="wehr-help-columns">
+                <section aria-labelledby="wehr-install-title">
+                  <h4 id="wehr-install-title" data-copy="wehrInstallTitle">In drei Schritten starten</h4>
+                  <ol>
+                    <li data-copy="wehrInstallDownload">Lade die ZIP über „Windows-Download V53“ aus dem GitHub-Repository SirCollinsXI/thetwokings herunter.</li>
+                    <li data-copy="wehrInstallExtract">Entpacke die ZIP vollständig mit „Alle extrahieren“. Starte das Spiel nicht direkt aus der ZIP.</li>
+                    <li data-copy="wehrInstallRun">Öffne DasWehr-V53.exe im entpackten Ordner. Lass die EXE und ihre gleichnamige PCK-Datei immer zusammen in diesem Ordner.</li>
+                  </ol>
+                  <p data-copy="wehrPackageContents">Enthalten: Godot 4.7.2 und 150 Sprachaufnahmen in Deutsch, Englisch und Mandarin.</p>
+                </section>
+                <section aria-labelledby="wehr-security-title">
+                  <h4 id="wehr-security-title" data-copy="wehrSecurityTitle">Sicherheit vor dem Start</h4>
+                  <p data-copy="wehrSecuritySource">Kontrolliere Downloadquelle und Dateiname und prüfe die Datei mit aktuellem Virenschutz.</p>
+                  <p data-copy="wehrSecurityWarning">Windows oder dein Browser können bei wenig bekannten Downloads warnen. Eine solche Warnung allein beweist weder Sicherheit noch Schadsoftware.</p>
+                  <p data-copy="wehrSecurityAdvice">Deaktiviere keine Schutzfunktionen. Wenn du unsicher bist, brich den Start ab.</p>
+                </section>
+              </div>
+              <details class="wehr-checksum">
+                <summary data-copy="wehrChecksumTitle">Optional: ZIP mit SHA-256 prüfen</summary>
+                <p data-copy="wehrChecksumIntro">Öffne vor dem Entpacken PowerShell im Ordner der heruntergeladenen ZIP und führe den folgenden Befehl aus. Er liest nur die Datei.</p>
+                <pre><code>(Get-FileHash -LiteralPath '.\Dino-Insel-V53-Windows-x64.zip' -Algorithm SHA256).Hash</code></pre>
+                <p id="wehr-checksum-label" data-copy="wehrChecksumExpected">Erwarteter SHA-256-Wert der ZIP</p>
+                <pre aria-labelledby="wehr-checksum-label"><code>71c46a1050888edb26bf9ae7f87a0c1168900a347a5481a358e44188a4d84045</code></pre>
+                <p data-copy="wehrChecksumCompare">Vergleiche alle 64 Zeichen; Groß- und Kleinschreibung spielt keine Rolle. Bei einer Abweichung: nicht starten und die ZIP erneut vom Release herunterladen.</p>
+                <p data-copy="wehrChecksumLimit">Ein passender Hash bestätigt die Übereinstimmung mit der veröffentlichten ZIP-Datei. Er bestätigt nicht, dass die Datei frei von Schadsoftware ist.</p>
+              </details>
+            </div>
+          </details>
         </article>
         <a class="trace-entry" href="#spuren" data-trace-context="spiele" data-copy="traceOpen">Spur hinterlassen</a>
       </section>
