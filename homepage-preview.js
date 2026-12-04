@@ -42,6 +42,7 @@ const copy = {
     'Practise German words, articles and plurals through pictures.',
     '看图练习德语单词、冠词和复数形式。',
   ],
+  mouldingLab: ['Spritzguss im 3D-Lernlabor entdecken', 'Explore injection moulding in the 3D lab', '进入三维注塑学习实验室'],
   learn: ['Bildtrainer öffnen', 'Open picture trainer', '打开看图练习'],
   workshop: ['Werkstatt & Experimente', 'Workshop & experiments', '工作室与实验'],
   pc: ['Phils PC-Werkstatt', 'Phil’s PC Workshop', 'Phil 的电脑工坊'],
