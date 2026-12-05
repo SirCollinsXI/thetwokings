@@ -13,7 +13,8 @@
 <script defer src="wilson-image-candidates.js?v=20261127p08b10"></script>
 <script defer src="wilson-vocabulary.js?v=20261126r1"></script>
 <script defer src="wilson-profile.js?v=1"></script>
-<script defer src="wilson-progress.js?v=2"></script>
+<script defer src="wilson-lernlabor/mission.js"></script>
+<script defer src="wilson-progress.js?v=3"></script>
 <link rel="stylesheet" href="wilson-atelier.css?v=20261204">
 </head>
 <body class="wilson-account">
@@ -31,6 +32,15 @@
       <div><dt data-copy="first">首次正确率</dt><dd id="stat-first">—</dd></div>
       <div><dt data-copy="due">待复习</dt><dd id="stat-due">—</dd></div>
     </dl>
+  </section>
+  <section aria-labelledby="lab-title">
+    <h2 id="lab-title" data-copy="labTitle">注塑学习实验室</h2>
+    <dl class="metrics">
+      <div><dt data-copy="labPhase">当前环节</dt><dd id="lab-phase">—</dd></div>
+      <div><dt data-copy="labParts">已探索的部件</dt><dd id="lab-parts">—</dd></div>
+      <div><dt data-copy="labTerms">已完成的术语题</dt><dd id="lab-terms">—</dd></div>
+    </dl>
+    <a id="lab-open" href="wilson-lernlabor/" data-copy="labOpen">进入注塑任务</a>
   </section>
   <section class="activity" aria-labelledby="activity-title">
     <h2 id="activity-title" data-copy="activityTitle">学习记录</h2>
