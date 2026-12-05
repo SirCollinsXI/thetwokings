@@ -22,6 +22,7 @@ const comicCopy=[
  ["Tippe auf das Bild, um es zu vergrößern. Wische zur Seite, um die Details zu sehen. Tippe erneut für die ganze Seite.","Tap the image to zoom in. Swipe sideways to see the details. Tap again to see the full page.","点按图片可放大，左右滑动可查看细节。再次点按可查看整页。"]
 ];
 lines.push(
+ ["Deck frei! · Gatter und Netze","Clear the deck! · Gates and nets","清空甲板！· 闸门与捕网"],
  ["Segelmacher spielen","Play Sailmaker","挑战帆匠模式"],
  ["Zur klassischen Runde","Play the classic round","返回经典模式"],
  ["Knotennetz","Knotted net","结绳网"],

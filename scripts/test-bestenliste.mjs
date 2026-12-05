@@ -83,7 +83,7 @@ test('rejects unauthorised types, invalid metrics, extra text and cross-origin w
 
 test('expedition leaderboards compare only the same game and route', async () => {
   const { call, post, result } = setup();
-  for (const [board, minimum] of [['dosenkai', 1], ['aussenriff-land', 6], ['aussenriff-bridge', 8]]) {
+  for (const [board, minimum] of [['deck-frei', 1], ['dosenkai', 1], ['aussenriff-land', 6], ['aussenriff-bridge', 8]]) {
     assert.equal((await call(board, 'POST', post({ score: minimum - 1 }))).status, 400);
     assert.deepEqual(await result(board), []);
     assert.equal((await call(board, 'POST', post({ score: minimum }))).status, 201);
