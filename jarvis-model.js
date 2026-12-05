@@ -22,6 +22,18 @@ window.makeBench = function(canvas, inspect) {
       face([[.23,0],[.74,-.35],[.91,-.22],[.88,.08],[.51,.19],[.24,.17]].map(([s,t])=>[x+r*(s*Math.cos(a)-t*Math.sin(a)),y+r*(s*Math.sin(a)+t*Math.cos(a)),z+.025]),i%3?'#3e4d53':'#566569',id)}
     circle(x,y,z+.04,r*.24,'#758889',id);circle(x,y,z+.05,r*.12,'#293639',id)
   }
+  function chassisFan(z){
+    const y=.38,r=.42,x=1.333;
+    function ring(radius,color,offset){
+      face(Array.from({length:36},(_,i)=>[x+offset,y+radius*Math.sin(i*Math.PI/18),z+radius*Math.cos(i*Math.PI/18)]),color,'case');
+    }
+    ring(r,'#7f9094',0);ring(r*.91,'#121d23',.007);
+    for(let i=0;i<9;i++){
+      const a=i*Math.PI*2/9;
+      face([[.16,0],[.75,-.30],[.91,-.17],[.78,.23],[.25,.25]].map(([u,v])=>[x+.015,y+r*(u*Math.sin(a)+v*Math.cos(a)),z+r*(u*Math.cos(a)-v*Math.sin(a))]),'#4e6469','case');
+    }
+    ring(.10,'#94a29d',.02);
+  }
   function card(x,y,z,w,n,id){
     box(x,y,z,w,.73,.13,'#264e49',id);box(x+.035,y+.045,z+.14,w-.07,.69,.22,n===3?'#9ca8a7':'#69777b',id);
     for(let i=0;i<26;i++)box(x+.05+i*(w-.12)/26,y+.70,z+.13,.023,.052,.23,'#c5c6b8',id);
@@ -60,6 +72,12 @@ window.makeBench = function(canvas, inspect) {
     box(-.95,.06,.68,.85,.11,.25,'#474e53','board');
     for(let i=0;i<5;i++)box(-.9+i*.15,.18,.71,.105,.025,.18,'#202929','board');
     for(let i=0;i<10;i++)box(-2.39+i*.097,.03,-.33,.047,.09,.09,'#b4b1a1','board');
+    box(1.25,-.16,-1.62,.08,.99,2.98,'#3b4a50','case');
+    for(const z of [-1.12,-.14,.84])chassisFan(z);
+    for(const z of [-1.5,-.69,-.55,.29,.43,1.20])for(const y of [.01,.75])box(1.339,y,z,.015,.045,.045,'#bec9be','case');
+    for(let i=0;i<7;i++)box(-3.03,-.065,.01+i*.17,.095,.34,.038,'#a5adae','case');
+    for(let i=0;i<4;i++){const x=-2.7+i*.22;box(x,.033,-.44,.14,.13,.14,'#555d5d','board');box(x+.015,.168,-.42,.11,.015,.10,'#a8b2a7','board')}
+    for(const x of [-2.7,-.81,.82])for(const z of [-1.38,.91])box(x,.023,z,.07,.015,.07,'#b3a885','board');
     const oldIn=step<4,newIn=step>=5;
     card(oldIn?-2.76:-.15,oldIn?.17:-.42,oldIn?.22:2.08,1.68,2,'old');
     card(newIn?-2.76:-.15,newIn?.17:-.42,newIn?.22:2.08,2.36,3,'new');
@@ -94,6 +112,13 @@ window.makeBench = function(canvas, inspect) {
       for(let i=1;i<pts.length-1;i++)tri(pts[0],pts[i],pts[i+1],...rgb,ids.indexOf(s.id)+1);
     }
     ctx.putImageData(frame,0,0);
+    ctx.save();ctx.globalCompositeOperation='destination-over';
+    for(const [x,z,r] of [[-1.0,0,2.75],[.8,2.17,1.3],[2.3,-1.2,.95]]){
+      const [u,v]=project([x,-.53,z]);ctx.save();ctx.translate(u,v);ctx.scale(1,.26);
+      const shadow=ctx.createRadialGradient(0,0,0,0,0,r*scale);shadow.addColorStop(0,'#030f17c2');shadow.addColorStop(.58,'#07121966');shadow.addColorStop(1,'#07121900');
+      ctx.fillStyle=shadow;ctx.fillRect(-r*scale,-r*scale,2*r*scale,2*r*scale);ctx.restore();
+    }
+    ctx.restore();
   }
   let drag;
   canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,a:angle,t:tilt};canvas.setPointerCapture(e.pointerId)};
