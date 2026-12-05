@@ -13,12 +13,18 @@
     aim:['Zielposition','Aim position','瞄准位置'],toss:['Korkball werfen','Throw a cork ball','投掷软木球'],
     rolling:['Die Dosen rollen …','The tins are rolling…','铁罐在滚动……'],hit:['Getroffen! Auf dem Regal sind noch Dosen.','Hit! There are still tins on the shelf.','击中了！木架上还有铁罐。'],miss:['Daneben. Richte das Fadenkreuz auf eine Dose.','Missed. Line the crosshair up with a tin.','没打中，请将准星对准铁罐。'],
     clear:['Das Hafentor ist offen!','The harbour gate is open!','港口大门已开启！'],endHint:['Am Weststeg beginnt jetzt der Landweg zum Außenriff.','The land route to the outer reef starts at the west jetty.','现在可以从西码头走陆路前往外海礁群。'],
+    warehouse:['Lagerauftrag · Zwei Stapel','Warehouse order · Two stacks','仓库任务 · 两摞铁罐'],
+    warehouseGoal:['Neun Dosen über Bord','Nine tins overboard','让九个铁罐落水'],
+    warehouseBrief:['Am Kai stehen zwei getrennte Stapel. Wähle, welche tragende Dose du zuerst triffst.','Two stacks stand apart on the quay. Choose which supporting tin to hit first.','码头上有两摞分开的铁罐。先选一个支撑上层的罐子。'],
+    warehouseDone:['Beide Stellplätze sind frei.','Both loading bays are clear.','两个货位都清空了。'],
+    classic:['Zum ersten Stapel','Back to the first stack','返回第一摞'],
     fell:['Über Bord','Overboard','已落水']
   };
   const id = name => document.getElementById(name);
   const canvas = id('fair');
   const ctx = canvas.getContext('2d');
-  const stationId = 'dosenkai';
+  let warehouse = false;
+  const boardId = () => warehouse ? 'dosenkai-lager' : 'dosenkai';
   const shelf = { left:260, right:640, y:358 };
   const diameter = 54, radius = diameter/2;
   const colors = ['#ce6341','#397e78','#bd9036','#397e78','#ce6341','#bd9036'];
@@ -29,11 +35,14 @@
     cancelAnimationFrame(frame);
     frame = 0;
     tins = [];
-    // The lower row supports both rows above it.
-    for (let row=0; row<3; row++) {
-      for (let col=0; col<3-row; col++) {
-        tins.push({ x:450 + (col-(2-row)/2)*diameter, y:shelf.y-radius-row*diameter*Math.sqrt(3)/2,
-          vx:0,vy:0,angle:0,spin:0,sunk:false,index:tins.length });
+    const stacks = warehouse ? [[362,3],[557,2]] : [[450,3]];
+    for (const [center, rows] of stacks) {
+      for (let row=0; row<rows; row++) {
+        const count=rows-row;
+        for (let col=0; col<count; col++) {
+          tins.push({ x:center+(col-(count-1)/2)*diameter, y:shelf.y-radius-row*diameter*Math.sqrt(3)/2,
+            vx:0,vy:0,angle:0,spin:0,sunk:false,index:tins.length });
+        }
       }
     }
     aim=450; aimY=shelf.y-radius; shots=0; sunk=0; active=false; bag=null; won=false; elapsed=0; event='start';
@@ -106,9 +115,9 @@
       if (bag.progress>=1) { impact(bag.x, bag.y); bag=null; }
     }
     physics(dt);
-    if (sunk===6) {
+    if (sunk===tins.length) {
       active=false; won=true; event='clear';
-      station.finish(stationId,shots,'dock');
+      station.finish(boardId(),shots,'dock');
       id('round-return').hidden=false;
       id('round-return').focus({preventScroll:true});
     } else if (elapsed>0.75 && !bag) {
@@ -151,8 +160,8 @@
       const metal=ctx.createLinearGradient(-24,0,24,0);metal.addColorStop(0,'#a0aaa0');metal.addColorStop(.23,'#f3edde');metal.addColorStop(1,'#929b96');
       ctx.fillStyle=metal;ctx.fillRect(-24,-22,48,44);ellipse(0,21,24,5,metal);ellipse(0,-22,24,5,'#deded1');
       ctx.strokeStyle='#778579';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(0,-22,21,3.5,0,0,Math.PI*2);ctx.stroke();
-      ctx.fillStyle=colors[t.index];ctx.fillRect(-24,-13,48,26);
-      ctx.fillStyle='#fff1cb';ctx.font='bold 20px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(symbols[t.index],0,1);
+      ctx.fillStyle=colors[t.index%colors.length];ctx.fillRect(-24,-13,48,26);
+      ctx.fillStyle='#fff1cb';ctx.font='bold 20px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(symbols[t.index%symbols.length],0,1);
       ctx.restore();
     }
     if(!won){
@@ -181,15 +190,20 @@
   }
   function render() {
     const t=station.text;
-    document.title=t('title')+' · TheTwoKings'; id('cans').textContent=sunk+' / 6'; id('throws').textContent=shots;
-    id('objective').textContent=t(won?'clear':'goal'); id('hint').textContent=t(won?'endHint':'hint');
+    document.title=t('title')+' · TheTwoKings'; id('cans').textContent=sunk+' / '+tins.length; id('throws').textContent=shots;
+    id('objective').textContent=t(won?'clear':warehouse?'warehouseGoal':'goal');
+    id('hint').textContent=t(won?(warehouse?'warehouseDone':'endHint'):'hint');
+    document.querySelector('[data-word="brief"]').textContent=t(warehouse?'warehouseBrief':'brief');
+    id('change-order').hidden=!won; id('change-order').textContent=t(warehouse?'classic':'warehouse');
+    id('public-board').hidden=warehouse;
     const message = t(event)+(won?' · '+shots+' '+t('throws'):'');
     if(id('signal').textContent!==message) id('signal').textContent=message;
     id('signal').dataset.event=won?'won':event;
     id('round-return').hidden=!won; id('throw').disabled=active||won; id('aim').disabled=active||won;
-    if(!active) station.renderScores(stationId,'throws');
+    if(!active) station.renderScores(boardId(),'throws');
     draw();
   }
+  id('change-order').onclick=()=>{warehouse=!warehouse;reset();canvas.focus();};
   id('aim').oninput=e=>updateAim(shelf.left-30+(shelf.right-shelf.left+60)*Number(e.target.value)/100);
   canvas.addEventListener('click',e=>{ if(active||won)return;const rect=canvas.getBoundingClientRect();updateAim((e.clientX-rect.left)*900/rect.width,(e.clientY-rect.top)*570/rect.height);throwBall();});
   canvas.onkeydown=e=>{
