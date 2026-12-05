@@ -67,6 +67,15 @@ async function run(browser, lang, width) {
     await Promise.all([page.waitForURL(href('/wilson-progress', lang), { waitUntil: 'load' }), entry.click()]);
     assert.equal(await page.locator('h1').innerText(), titles[lang]);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    assert.equal(await page.locator('#lab-parts').innerText(), '0 / 6');
+    const lab = await context.newPage();
+    await lab.goto(await page.locator('#lab-open').evaluate(link => link.href));
+    await lab.locator('[data-action="start"]').click();
+    await lab.locator('[data-select="hopper"]').first().click();
+    await lab.locator('[data-action="explore-next"]').click();
+    await page.waitForFunction(() => document.getElementById('lab-parts').textContent === '1 / 6');
+    assert.equal(await page.locator('#lab-terms').innerText(), '0 / 3');
+    await lab.close();
     const stored = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), profileKey);
     const progress = () => page.evaluate(() => WilsonStorage.snapshot());
     assert.equal(await stored(), null, 'Viewing the overview does not create a profile');

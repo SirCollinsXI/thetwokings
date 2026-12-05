@@ -4,6 +4,8 @@
   const profile = WilsonProfile;
   const copy = {
     de: {
+      labTitle: 'Spritzguss-Lernlabor', labPhase: 'Aktueller Abschnitt', labParts: 'Erkundete Pflichtbauteile', labTerms: 'Bearbeitete Fachwortaufgaben', labOpen: 'Zur Spritzgussmission', labNew: 'Noch nicht begonnen',
+      labPhases: ['Einstieg','Erkunden','Materialweg','Zyklus ordnen','Zyklus beobachten','Fachwörter','Abschlussfragen','Abgeschlossen'],
       back: '← Trainingsecke', backup: 'Lernstand sichern', profile: 'Profil auf diesem Gerät',
       local: 'Profil und Lernstand liegen in diesem Browser.', create: 'Lokales Profil anlegen',
       edit: 'Profil bearbeiten', nickname: 'Nickname', avatar: 'Avatar',
@@ -25,6 +27,8 @@
       avatars: { octopus: 'Oktopus', crown: 'Krone', owl: 'Eule', panda: 'Panda', fox: 'Fuchs' }
     },
     en: {
+      labTitle: 'Injection moulding lab', labPhase: 'Current section', labParts: 'Required parts explored', labTerms: 'Vocabulary tasks completed', labOpen: 'Open the moulding mission', labNew: 'Not started',
+      labPhases: ['Introduction','Explore','Material path','Order the cycle','Watch the cycle','Technical terms','Final questions','Completed'],
       back: '← Learning corner', backup: 'Back up progress', profile: 'Profile on this device',
       local: 'Your profile and progress are saved in this browser.', create: 'Create a local profile',
       edit: 'Edit profile', nickname: 'Nickname', avatar: 'Avatar',
@@ -46,6 +50,8 @@
       avatars: { octopus: 'Octopus', crown: 'Crown', owl: 'Owl', panda: 'Panda', fox: 'Fox' }
     },
     zh: {
+      labTitle: '注塑学习实验室', labPhase: '当前环节', labParts: '已探索的必学部件', labTerms: '已完成的术语题', labOpen: '进入注塑任务', labNew: '尚未开始',
+      labPhases: ['入门','探索设备','材料路径','排列周期步骤','观察成型周期','专业术语','结业问题','已完成'],
       back: '← 学习角', backup: '备份学习进度', profile: '此设备上的学习档案',
       local: '档案和学习进度保存在当前浏览器中。', create: '创建本地学习档案',
       edit: '编辑学习档案', nickname: '昵称', avatar: '头像',
@@ -200,6 +206,22 @@
     });
   }
 
+  function paintLab() {
+    const model = window.MissionModel;
+    try {
+      const raw = localStorage.getItem(model.STORAGE_KEY);
+      const data = raw === null ? null : JSON.parse(raw);
+      if (raw !== null && data?.version !== 1) throw new Error('Invalid lab progress');
+      const lab = model.restore(data);
+      $('lab-phase').textContent = data ? text.labPhases[model.PHASES.indexOf(lab.phase)] : text.labNew;
+      $('lab-parts').textContent = integer.format(lab.explored.length) + ' / ' + integer.format(model.REQUIRED.length);
+      $('lab-terms').textContent = integer.format(lab.wordResults.length) + ' / ' + integer.format(lab.wordAttempts.length);
+    } catch {
+      $('lab-phase').textContent = text.unreadable;
+      $('lab-parts').textContent = $('lab-terms').textContent = '—';
+    }
+  }
+  $('lab-open').href = '/wilson-lernlabor/?lang=' + locale;
   function paintStats() {
     const put = (id, value) => { $('stat-' + id).textContent = count(value) ? integer.format(value) : '—'; };
     try {
@@ -223,7 +245,7 @@
       $('stats-status').textContent = words ? '' : text.unreadable;
     } catch {
       paintActivity(null);
-      for (const value of document.querySelectorAll('.metrics dd')) value.textContent = '—';
+      for (const value of document.querySelectorAll('.metrics dd[id^="stat-"]')) value.textContent = '—';
       $('stats-status').textContent = text.unreadable;
     }
   }
@@ -267,10 +289,12 @@
       status.textContent = text.removed;
     } catch { status.textContent = text.failure; }
   };
-  function refresh() { readProfile(); paintProfile(); paintStats(); }
+  function refresh() { readProfile(); paintProfile(); paintStats(); paintLab(); }
   refresh();
   window.addEventListener('pageshow', refresh);
   window.addEventListener('storage', event => {
+    if (event.key === window.MissionModel?.STORAGE_KEY) { paintLab(); return; }
+    if (event.key === null) paintLab();
     if (event.key === profile.key || event.key === null) { readProfile(); paintProfile(); }
     if (event.key === null || (event.key.startsWith('ttk-wilson-') && event.key !== profile.key)) paintStats();
   });
