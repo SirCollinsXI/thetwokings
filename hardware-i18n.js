@@ -2,6 +2,7 @@
    Data, calculations, source URLs, CSV schema and machine-readable history remain unchanged. */
 (()=>{'use strict';
 const entries=[
+ ["3D-Lehrwerkstatt öffnen","Open the 3D workshop","打开 3D 实训工坊"],
  ["Hardware automatisch auslesen", "Detect my hardware", "自动读取硬件"],
  ["Deine Hardware automatisch auslesen", "Detect your PC hardware", "自动读取电脑硬件"],
  ["Der Windows-Scan erstellt eine Datei mit Modellen und Kapazitäten. Der Import ergänzt die freien Hardwarefelder im Erstcheck auf diesem Gerät.", "The Windows scan creates a file with model names and capacities. Import it to fill in the available hardware fields on this device.", "Windows 扫描会生成一份包含型号和容量的文件。在本机导入后，即可补全初步评估中的硬件信息。"],
@@ -813,7 +814,7 @@ function apply(){
    {de:'Interaktive PC-Preishistorie mit transparenten Quellen.',en:'Interactive PC hardware price history with sourced observations.',zh:'电脑硬件历史价格交互式图表，包含数据来源。'}[language]:
    {de:'JARVIS PC-Werkstatt für Upgrades und Preisvergleiche.',en:'Plan PC upgrades and compare prices in JARVIS PC Workshop.',zh:'在 JARVIS 电脑工坊规划升级、比较价格。'}[language];
   document.querySelectorAll('[data-set-language]').forEach(b=>{const on=b.dataset.setLanguage===language;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));});
-  for(const a of document.querySelectorAll('a[href^="index.html"],a[href^="klassische-startseite.html"],a[href^="werkstatt.html"],a[href^="preisradar.html"]')){
+  for(const a of document.querySelectorAll('a[href^="index.html"],a[href^="klassische-startseite.html"],a[href^="werkstatt.html"],a[href^="preisradar.html"],a[href^="jarvis-labor.html"]')){
    const raw=a.getAttribute('href').replace(/\?lang=(de|en|zh)(?=#|$)/,'');
    const target=new URL(raw,location.href);
    target.searchParams.set('lang',language);
