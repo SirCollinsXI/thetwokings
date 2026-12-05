@@ -2,6 +2,7 @@
   'use strict';
   const station = window.HarbourStation;
   const words = {
+    ferry:['Ballonfähre', 'Balloon Ferry', '气球渡船'],
     title:['Der Dosenkai','Tin Can Quay','码头打罐头'],series:['Windwerft · Hafenfest','Wind Wharf · Harbour fair','风帆船厂 · 港口集市'],
     brief:['Sechs Blechdosen, ein Werftregal und Korkbälle für die Jahrmarktschleuder. Räume den Stapel mit möglichst wenigen Würfen ab.','Six tins, a shipyard shelf and cork balls for the fairground launcher. Clear the stack in as few throws as you can.','六个铁罐，一个船厂木架，一台发射软木球的游艺机。用尽量少的投掷把铁罐全部打下去。'],
     cans:['Dosen im Wasser','Cans in the water','落水铁罐'],throws:['Würfe','throws','次投掷'],
