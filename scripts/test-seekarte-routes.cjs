@@ -16,30 +16,39 @@ async function clearDock(page) {
   // The range control aims along the shelf at the height of its lowest row.
   // Sweep from the centre out, then back across any tins displaced into the gaps.
   const positions = [50, 40, 60, 30, 70, 20, 80, 10, 90, 0, 100, 95, 85, 75, 65, 55, 45, 35, 25, 15, 5];
-  for (const [index, percent] of positions.entries()) {
-    if (await page.locator('#round-return').isVisible()) break;
-    await aim.evaluate((slider, value) => {
-      slider.valueAsNumber = value;
-      slider.dispatchEvent(new Event('input', { bubbles: true }));
-    }, percent);
-    await throwButton.click();
-    await page.waitForFunction(shots => Number(document.querySelector('#throws').textContent) === shots
-      && (!document.querySelector('#throw').disabled || !document.querySelector('#round-return').hidden), index + 1);
+  for (const total of [6, 9]) {
+    if (total === 9) await page.locator('#change-order').click();
+    for (const [index, percent] of positions.entries()) {
+      if (await page.locator('#round-return').isVisible()) break;
+      await aim.evaluate((slider, value) => {
+        slider.valueAsNumber = value;
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+      }, percent);
+      await throwButton.click();
+      await page.waitForFunction(shots => Number(document.querySelector('#throws').textContent) === shots
+        && (!document.querySelector('#throw').disabled || !document.querySelector('#round-return').hidden), index + 1);
+    }
+    assert.equal(await page.locator('#cans').innerText(), total + ' / ' + total);
   }
-  assert.equal(await page.locator('#cans').innerText(), '6 / 6');
   await page.locator('#round-return').click();
 }
 
 async function secureDeck(page) {
   await page.locator('#station-pirate .station-actions a').click();
   await page.locator('#start').click();
-  // Drop only reloaded nets. All three catches still pass through the running game's physics.
-  await page.waitForFunction(() => {
-    if (!document.querySelector('#finish-panel').classList.contains('hidden')) return true;
-    for (const net of document.querySelectorAll('[data-net]:enabled')) net.click();
-    return false;
-  }, undefined, { polling: 190, timeout: 60000 });
-  assert.equal(await page.locator('#catches').innerText(), '3 / 3');
+  for (const mode of ['classic', 'sailmaker']) {
+    if (mode === 'sailmaker') {
+      await page.locator('#switch-mode').click();
+      assert.equal(await page.locator('[data-net] .wind-arrow').count(), 2);
+    }
+    // Drop only reloaded nets. All three catches still pass through the running game's physics.
+    await page.waitForFunction(() => {
+      if (!document.querySelector('#finish-panel').classList.contains('hidden')) return true;
+      for (const net of document.querySelectorAll('[data-net]:enabled')) net.click();
+      return false;
+    }, undefined, { polling: 190, timeout: 60000 });
+    assert.equal(await page.locator('#catches').innerText(), '3 / 3');
+  }
   await page.locator('#finish-panel [data-sea-return]').click();
 }
 

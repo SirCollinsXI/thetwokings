@@ -21,6 +21,13 @@ const comicCopy=[
  ["Bild vergrößern","Enlarge image","放大图片"],
  ["Tippe auf das Bild, um es zu vergrößern. Wische zur Seite, um die Details zu sehen. Tippe erneut für die ganze Seite.","Tap the image to zoom in. Swipe sideways to see the details. Tap again to see the full page.","点按图片可放大，左右滑动可查看细节。再次点按可查看整页。"]
 ];
+lines.push(
+ ["Segelmacher spielen","Play Sailmaker","挑战帆匠模式"],
+ ["Zur klassischen Runde","Play the classic round","返回经典模式"],
+ ["Knotennetz","Knotted net","结绳网"],
+ ["Segelnetz","Sail net","帆布网"],
+ ["Knotennetz fällt schnell · Segelnetz driftet","Knotted nets drop fast · Sail nets drift","结绳网下落快 · 帆布网随风漂移"]
+);
 const dict=new Map(lines.map(([de,en,zh])=>[de,{en,zh}]));
 for(const [de,en,zh] of [...extra,...comicCopy,...(window.samWorkshopCopy||[])])dict.set(de,{en,zh});
 const pirateTraces = [
