@@ -58,6 +58,11 @@ async function run(){
     await page.locator('[data-language=zh]').tap();
     assert.equal(await button('pause').textContent(),'继续');
     assert.equal(await page.evaluate(()=>document.documentElement.lang),'zh-CN');
+    const feedback = new URL(await page.locator('[data-game-feedback]').getAttribute('href'),base);
+    assert.equal(feedback.hash, '#teamfeedback');
+    assert.equal(feedback.searchParams.get('rule'), '1');
+    assert.equal(feedback.searchParams.get('station'), 'deck-frei');
+    assert.equal(feedback.searchParams.get('lang'), 'zh');
     assert.deepEqual(errors,[]);
     const oldGame=await page.request.get(new URL('/piratenjagd.html',base).href);
     assert(oldGame.ok()); assert((await oldGame.text()).includes('href="deck-frei.html"'));

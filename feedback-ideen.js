@@ -68,6 +68,7 @@
   const languages = ['de', 'en', 'zh'];
   const feedbackParams = new URLSearchParams(location.search);
   const stationContexts = {
+    'piratenjagd/deck-frei/': ['Deck frei!', 'Clear the deck!', '清空甲板！'],
     'wuestenbogen/dock/': ['Dosenkai', 'Tin Can Quay', '码头打罐头'],
     'inselpfad/reef/land': ['Außenriff · Landweg', 'Outer Reef · Land route', '外海礁群 · 陆路'],
     'inselpfad/reef/bridge': ['Außenriff · Schwimmbrücke', 'Outer Reef · Floating bridge', '外海礁群 · 浮桥']
