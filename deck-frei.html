@@ -6,6 +6,7 @@
   <title>Deck frei! · Piratenjagd | TheTwoKings</title>
   <link rel="icon" href="crown.svg">
   <link rel="stylesheet" href="deck-frei.css">
+  <link rel="stylesheet" href="/bestenliste.css">
 </head>
 <body>
   <header class="topbar">
@@ -40,12 +41,19 @@
       </fieldset>
     </div>
     <p class="keys" data-copy="keys">Tastatur: ← → für das Gatter, 1 oder 2 für das Netz, P für Pause.</p>
+    <div class="deck-links">
+      <button type="button" data-ranking="deck-frei">Bestenliste</button>
+      <a id="chart" href="/seekarte?lang=de#hafen-piraten" data-copy="chart">Zur Seekarte</a>
+      <a data-game-feedback="piratenjagd" href="/?section=piratenjagd&amp;station=deck-frei#mitgestalten" target="_blank" rel="noopener">Feedback zum Spiel</a>
+    </div>
     <noscript>Zum Spielen bitte JavaScript aktivieren.</noscript>
   </main>
   <script src="vendor/phaser-4.2.1.min.js" defer></script>
   <script src="capture-physics.js" defer></script>
   <script src="deck-frei-model.js" defer></script>
   <script src="deck-frei-scene.js" defer></script>
+  <script src="/spiel-feedback.js" defer></script>
+  <script src="/bestenliste.js" defer></script>
   <script src="deck-frei.js" defer></script>
 </body>
 </html>

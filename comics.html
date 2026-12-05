@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="play-i18n.css">
   <link rel="stylesheet" href="comics.css">
+  <link rel="stylesheet" href="comic-artworks.css">
 </head>
 <body data-play-i18n="comics">
   <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -18,17 +19,19 @@
   </header>
   <main id="inhalt" class="comics-catalogue">
     <h1>Sams Comics</h1>
-    <a class="archive-back" href="#werkstatt">Zur Werkstatt ↓</a>
-    <article class="comic-volume" aria-labelledby="sam-piet-volume">
-      <img src="comic/page-01.webp" width="1055" height="1491" alt="">
+    <article class="comic-volume lead-volume" aria-labelledby="sam-piet-volume">
       <div class="comic-volume-copy">
         <p class="volume-number">Band 1 · Kapitel 1</p>
         <h2 id="sam-piet-volume">Sam &amp; Piet</h2>
         <p>Eine Piratenplanke, eine Riesenschildkröte und zwei Freunde mitten auf dem Meer.</p>
-        <p>16 illustrierte Seiten.</p>
         <p>Die Sprechblasen sind auf Deutsch. Für alle 16 Seiten kannst du die Dialoge auch auf Englisch und vereinfachtem Chinesisch lesen.</p>
-        <a class="button lime" href="comic.html">Leseprobe öffnen →</a>
+        <a class="button lime" href="comic.html">Kapitel 1 lesen</a>
+        <a class="archive-back" href="#werkstatt">Zu den Comic-Entwürfen</a>
       </div>
+      <picture class="lead-plate">
+        <source media="(max-width: 590px)" srcset="assets/sam-piet-planke-540.webp">
+        <img src="assets/sam-piet-planke-900.webp" width="900" height="1272" alt="Sam steht auf der Planke des Piratenschiffs.">
+      </picture>
     </article>
     <article class="comic-volume monster-volume" aria-labelledby="monster-volume">
       <a class="saga-cover" href="monster-saga.html" aria-labelledby="monster-volume"><img loading="lazy" decoding="async" src="comic/monster-saga/cover.webp" width="320" height="480" alt=""></a>
@@ -40,11 +43,26 @@
         <a class="button lime" href="monster-saga.html">Kompendium lesen →</a>
       </div>
     </article>
+    <section class="art-catalogue-entry" id="artworks" aria-labelledby="archive-art-title">
+      <a class="art-entry-link" href="comic-artworks.html" aria-labelledby="archive-art-title archive-art-open">
+        <div class="art-entry-copy">
+          <h2 id="archive-art-title">Artworks</h2>
+          <p>Figuren und Ausrüstung aus Sams Comicwelt in der Einzelansicht entdecken.</p>
+          <span id="archive-art-open">Galerie öffnen</span>
+        </div>
+        <span id="art-entry-preview" aria-hidden="true"></span>
+      </a>
+    </section>
     <section id="werkstatt" class="comic-workshop" aria-labelledby="werkstatt-title">
       <h2 id="werkstatt-title">Sams erste Comic-Ideen</h2>
       <p class="workshop-intro">In dieser Werkstatt hat Sam seine ersten Geschichten mit seinem Freund und Helfer, der KI, ausprobiert. Hier kannst du frühe Zeichnungen, erste Fassungen und andere Wege durch dieselbe Geschichte entdecken.</p>
-      <div class="workshop-grid"><article class="workshop-book"><a href="comic-entwurf-mondschatz-bildfassung.html" aria-label="Die Hütte, der Zombie und der Mondschatz"><img loading="lazy" decoding="async" src="comic/werkstatt/mondschatz-bildfassung/cover.webp" alt="" width="400" height="220"></a>
-<div class="workshop-copy"><h3>Die Hütte, der Zombie und der Mondschatz</h3><p>Von der Hütte bis zum Mond. Hier kannst du die frühe Zeichenfassung und die spätere farbige Bildfassung entdecken.</p><div class="workshop-links"><a href="comic-entwurf-mondschatz-erste-fassung.html">Erste Fassung</a> <a href="comic-entwurf-mondschatz-bildfassung.html">Illustrierte Fassung</a></div></div></article>
+      <p class="workshop-intro">Nach der Inselnacht in Kapitel 1 geht Sams Geschichte mit dem Mondschatz (Kapitel 2) und dem Donnerpanzer (Kapitel 3) weiter. Von beiden findest du hier frühe Bildfassungen. Piets Begegnung mit dem 30-Augen-Ungeheuer ist eine alternative Vorgeschichte.</p>
+      <div class="workshop-grid"><article class="workshop-book">
+        <a href="comic-entwurf-planke-bis-inselnacht.html" aria-label="Von der Piratenplanke bis zur Inselnacht"><img loading="lazy" decoding="async" src="comic/werkstatt/planke-bis-inselnacht/cover.webp" width="400" height="220" alt=""></a>
+        <div class="workshop-copy"><h3>Von der Piratenplanke bis zur Inselnacht</h3><p>Elf frühe Comicseiten. Folge Sam aus dem Bauch der Riesenschildkröte aufs Meer, bis zu seinem ersten Lager mit Piet am Strand.</p><div class="workshop-links"><a href="comic-entwurf-planke-bis-inselnacht.html">Die elf Seiten lesen</a></div></div>
+      </article>
+      <article class="workshop-book"><a href="comic-entwurf-mondschatz-bildfassung.html" aria-label="Die Hütte, der Zombie und der Mondschatz"><img loading="lazy" decoding="async" src="comic/werkstatt/mondschatz-bildfassung/cover.webp" alt="" width="400" height="220"></a>
+<div class="workshop-copy"><h3>Die Hütte, der Zombie und der Mondschatz</h3><p>Von der Hütte bis zum Mond. Hier kannst du die frühe Zeichenfassung und die spätere farbige Bildfassung entdecken.</p><div class="workshop-links"><a href="comic-entwurf-mondschatz-erste-fassung.html">Erste Fassung</a> <a href="comic-entwurf-mondschatz-bildfassung.html">Illustrierte Fassung</a> <a href="comic-entwurf-huettenmorgen.html">Der Hüttenmorgen in vier Bildern</a></div></div></article>
 <article class="workshop-book"><a href="comic-entwurf-piet-30-augen.html" aria-label="Piet gegen das 30-Augen-Ungeheuer"><img loading="lazy" decoding="async" src="comic/werkstatt/piet-30-augen/cover.webp" alt="" width="400" height="220"></a>
 <div class="workshop-copy"><h3>Piet gegen das 30-Augen-Ungeheuer</h3><p>Wie Piet den Piraten trifft und es mit einem Ungeheuer mit 30 Augen aufnimmt. Eine frühe Idee für Piets Vorgeschichte.</p><div class="workshop-links"><a href="comic-entwurf-piet-30-augen.html">Lesen</a></div></div></article>
 <article class="workshop-book"><a href="comic-entwurf-schatzschildkroete.html" aria-label="Sammy und die Schatzschildkröte"><img loading="lazy" decoding="async" src="comic/werkstatt/schatzschildkroete/cover.webp" alt="" width="400" height="220"></a>
@@ -66,8 +84,11 @@
     <button type="button" data-set-language="en" lang="en" aria-pressed="false">EN</button>
     <button type="button" data-set-language="zh" lang="zh-CN" aria-pressed="false">简体中文</button>
   </div>
+  <script src="comic-artworks-data.js"></script>
+  <script src="comic-artworks.js"></script>
   <script src="comic-werkstatt-texte.js"></script>
   <script src="monster-saga-texte.js"></script>
   <script src="play-i18n.js"></script>
+  <script src="homepage-project-nav.js" data-section="comics"></script>
 </body>
 </html>

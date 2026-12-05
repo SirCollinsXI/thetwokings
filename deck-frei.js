@@ -3,7 +3,7 @@
 (() => {
   const copy = {
     de: {
-      title: 'Deck frei!', back: '← Zur Piratenjagd', board: 'Piratendeck', language: 'Sprache',
+      chart: 'Zur Seekarte', title: 'Deck frei!', back: '← Zur Piratenjagd', board: 'Piratendeck', language: 'Sprache',
       goal: 'Öffne ein Gatter und lotse den T. rex ins passende Netz.',
       gate: 'Gatter öffnen', net: 'Netz auslösen', left: 'Links', right: 'Rechts',
       keys: 'Tastatur: ← → für das Gatter, 1 oder 2 für das Netz, P für Pause.',
@@ -26,7 +26,7 @@
       error: 'Das Deck konnte nicht geladen werden. Bitte lade die Seite noch einmal.'
     },
     en: {
-      title: 'Clear the deck!', back: '← Back to Pirate Hunt', board: 'Pirate deck', language: 'Language',
+      chart: 'Back to the sea chart', title: 'Clear the deck!', back: '← Back to Pirate Hunt', board: 'Pirate deck', language: 'Language',
       goal: 'Open a gate and guide the T. rex into the matching net.',
       gate: 'Open a gate', net: 'Drop a net', left: 'Left', right: 'Right',
       keys: 'Keyboard: ← → for the gate, 1 or 2 for the net, P to pause.',
@@ -49,7 +49,7 @@
       error: 'The deck could not be loaded. Please reload this page.'
     },
     zh: {
-      title: '清空甲板！', back: '← 返回海盗追捕', board: '海盗船甲板', language: '语言',
+      chart: '返回航海图', title: '清空甲板！', back: '← 返回海盗追捕', board: '海盗船甲板', language: '语言',
       goal: '打开一道闸门，把霸王龙引到对应的捕网下。', gate: '打开闸门', net: '放下捕网', left: '左边', right: '右边',
       keys: '键盘：← → 选择闸门，1 或 2 放下捕网，P 暂停。',
       loading: '正在加载甲板……', start: '开始游戏', replay: '交换两侧', pause: '暂停', resume: '继续',
@@ -127,6 +127,7 @@
     document.querySelectorAll('[data-copy]').forEach(el => { el.textContent = t[el.dataset.copy]; });
     $('languages').setAttribute('aria-label', t.language);
     languageButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.language === lang)));
+    $('chart').href = '/seekarte?lang=' + lang + '#hafen-piraten';
     $('back').href = 'piratenjagd.html?lang=' + lang;
     if (updateUrl) {
       const url = new URL(location.href); url.searchParams.set('lang', lang);
@@ -143,11 +144,14 @@
   };
   function pause() { if (available) { game.togglePause(); paint(); } }
   $('pause').onclick = pause;
+  document.querySelector('[data-ranking="deck-frei"]').addEventListener('click', () => {
+    if (available && !game.state.paused && ['run','retry'].includes(game.state.phase)) pause();
+  });
   gates.forEach(b => b.onclick = () => { game.setGate(b.dataset.gate); paint(); });
   nets.forEach(b => b.onclick = () => { game.drop(b.dataset.net); paint(); });
   languageButtons.forEach(b => b.onclick = () => { lang=b.dataset.language; applyLanguage(true); });
   document.addEventListener('keydown', event => {
-    if (!available || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (document.querySelector('#ttk-ranking[open]') || !available || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault(); game.setGate(event.key === 'ArrowLeft' ? 'left' : 'right');
     } else if (event.key === '1' || event.key === '2') {
@@ -168,8 +172,10 @@
       ready() { available=true; paint(); },
       fail,
       tick(milliseconds) {
+        const finished = game.state.phase === 'won';
         game.step(milliseconds);
         const s = game.state;
+        if (!finished && s.phase === 'won') window.TTKLeaderboard?.finish('deck-frei', s.attempt);
         const next = [s.phase,s.paused,s.gate,s.lane,Boolean(s.armed),messageKey(s)].join('|');
         if (next !== previousUI) { previousUI=next; paint(); }
         return s;

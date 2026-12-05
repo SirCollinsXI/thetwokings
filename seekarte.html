@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153d42">
+  <meta name="description" content="Bring den ersten Brief zum Leuchtturm und wähle deinen eigenen Weg zum Außenriff. Eine Expedition durch die Minispiele von TheTwoKings.">
+  <link rel="icon" href="/crown.svg">
+  <link rel="stylesheet" href="/spiele-probe.css">
+  <link rel="stylesheet" href="/seekarte.css">
+  <title>Die wandernde Fahrrinne · TheTwoKings</title>
+  <script defer src="/seekarte-progress.js"></script>
+  <script defer src="/seekarte.js"></script>
+  <script defer src="/seekarte-zeichnung.js"></script>
+  <script defer src="/spiele-probe.js"></script>
+</head>
+<body>
+  <a class="skip" href="#stations" data-copy="skip">Zu den Stationen</a>
+  <header class="masthead">
+    <a class="brand" id="home" href="/?lang=de#spiele"><img src="/crown.svg" width="31" height="31" alt="">TheTwoKings</a>
+    <div class="langs" role="group" data-label="language" aria-label="Sprache"><button type="button" data-lang="de" lang="de" aria-label="Deutsch" aria-pressed="true">DE</button><button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button><button type="button" data-lang="zh" lang="zh-Hans" aria-label="简体中文" aria-pressed="false">简中</button></div>
+  </header>
+  <main>
+    <div class="intro"><p class="kicker" data-copy="series">Die Seekarte</p><h1 data-copy="title">Die wandernde Fahrrinne</h1><p data-copy="brief">Bring den ersten Brief zum Leuchtturm. Von dort führen zwei Wege zum Außenriff.</p></div>
+    <nav class="voyage-modes" aria-label="Spielauswahl" data-label="modeLabel"><a href="#freispiel" data-copy="free">Freies Spiel</a><a href="#stations" data-copy="expedition">Expedition</a></nav>
+    <div class="voyage-chart">
+      <picture class="chart-art">
+        <source media="(max-width: 700px)" srcset="/game-assets/thumbs/fahrrinne-mobil.webp">
+        <img src="/game-assets/thumbs/fahrrinne.webp" width="1680" height="686" fetchpriority="high" alt="">
+      </picture>
+      <canvas id="chart" aria-hidden="true"></canvas>
+      <nav class="pins" id="pins" data-label="ports" aria-label="Häfen auf der Karte"></nav>
+    </div>
+
+    <section class="ports game-trials" id="freispiel" aria-labelledby="free-heading">
+      <h2 id="free-heading" data-copy="free">Freies Spiel</h2>
+      <p class="ports-intro" data-copy="freeIntro">Wähle einen Hafen. Im freien Spiel kannst du jede Runde sofort starten.</p>
+      <div class="port-grid">
+        <article class="port" id="hafen-bogen" tabindex="-1" aria-labelledby="title-bogen">
+          <img class="port-preview" src="/game-assets/thumbs/wuestenbogen.webp" alt="" loading="lazy" decoding="async">
+          <div class="port-body"><h3 id="title-bogen" data-copy="portDesert">Wüstenbogen</h3>
+            <p data-copy="bowAbout">Triff die Zielscheiben in drei Zeitrunden oder meistere die zehn Level der ersten Fassung.</p>
+            <div class="port-links">
+              <a data-free-game="wuestenbogen" href="/wuestenbogen?lang=de" data-copy="bowShort">Zeitprüfung · 3 Runden</a>
+              <a data-free-game="bogen" href="/bogen?lang=de" data-copy="bowClassic">Klassiker · 10 Level</a>
+            </div>
+<details class="trial-inline trial-controls" name="spieleproben" id="bogen-probe" hidden>
+              <summary data-copy="tryBow">Hier einen Probeschuss machen</summary>
+              <div class="trial-stage bow-stage" aria-hidden="true">
+                <img src="game-assets/thumbs/wuestenbogen.webp" alt="" width="624" height="264" loading="lazy">
+                <span class="trial-sight"></span><span class="trial-impact" hidden></span>
+              </div>
+              <div class="trial-body">
+                <p data-trial-copy="bowHint">Der Wind drückt den Pfeil nach rechts. Halte links von der Mitte vor.</p>
+                <div class="trial-controls" hidden>
+                  <label for="trial-aim" data-trial-copy="aim">Zielen</label>
+                  <input id="trial-aim" type="range" min="-2" max="2" step="1" value="0">
+                  <button type="button" id="trial-shoot" data-trial-copy="shoot">Probeschuss</button>
+                  <p class="trial-feedback" id="bow-result" role="status"></p>
+                </div>
+              </div>
+            </details>
+          </div>
+        </article>
+        <article class="port" id="hafen-piraten" tabindex="-1" aria-labelledby="title-piraten">
+          <img class="port-preview" src="/game-assets/thumbs/piratenjagd.webp" alt="" loading="lazy" decoding="async">
+          <div class="port-body"><h3 id="title-piraten" data-copy="portPirates">Piratenjagd</h3>
+            <p data-copy="pirateAbout">Setze deine Netze im richtigen Moment. Wähle die kurze Jagd oder das Abenteuer mit dem Transportkäfig.</p>
+            <div class="port-links">
+              <a data-free-game="piratenjagd" href="/piratenjagd?lang=de" data-copy="pirateShort">Zeitprüfung · 3 Fänge</a>
+              <a data-free-game="deck-frei" href="/deck-frei?lang=de" data-copy="deckFree">Deck frei! · Gatter und Netze</a>
+              <a data-free-game="trex" href="/trex?lang=de" data-copy="pirateLong">Abenteuer · 10 Level</a>
+            </div>
+<details class="trial-inline trial-controls" name="spieleproben" id="dino-probe" hidden>
+              <summary data-copy="tryDino">Hier ein Fangnetz setzen</summary>
+              <div class="trial-stage dino-stage" aria-hidden="true">
+                <img src="game-assets/thumbs/probe-deck.webp" alt="" width="624" height="264" loading="lazy">
+                <div class="trial-lanes"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+                <img class="trial-rex" src="game-assets/thumbs/probe-dino.webp" alt="" width="174" height="110" loading="lazy">
+                <span class="trial-net" hidden></span>
+              </div>
+              <div class="trial-body">
+                <p id="trial-track">Der Dino steht auf Feld 2 und läuft nach rechts. Wähle das Netz für seinen nächsten Schritt.</p>
+                <div class="trial-controls" hidden>
+                  <div class="trial-nets" role="group" aria-labelledby="trial-track">
+                    <button type="button" data-trial-net="1"><span aria-hidden="true">1</span><span class="trial-net-label">Netz 1</span></button>
+                    <button type="button" data-trial-net="2"><span aria-hidden="true">2</span><span class="trial-net-label">Netz 2</span></button>
+                    <button type="button" data-trial-net="3"><span aria-hidden="true">3</span><span class="trial-net-label">Netz 3</span></button>
+                    <button type="button" data-trial-net="4"><span aria-hidden="true">4</span><span class="trial-net-label">Netz 4</span></button>
+                    <button type="button" data-trial-net="5"><span aria-hidden="true">5</span><span class="trial-net-label">Netz 5</span></button>
+                  </div>
+                  <p class="trial-feedback" id="dino-result" role="status"></p>
+                </div>
+              </div>
+            </details>
+          </div>
+        </article>
+        <article class="port" id="hafen-post" tabindex="-1" aria-labelledby="title-post">
+          <img class="port-preview" src="/game-assets/thumbs/inselpfad.jpg" alt="" loading="lazy" decoding="async">
+          <div class="port-body"><h3 id="title-post" data-copy="portCourier">Dino-Kurier</h3>
+            <p data-copy="mailAbout">Lies die Gezeiten und bring die Post ans Ziel. Am Außenriff stehen dir im freien Spiel beide Routen offen.</p>
+            <div class="port-links">
+              <a data-free-game="inselpfad" href="/inselpfad?lang=de" data-copy="postFirst">Gezeitenpost</a>
+              <a data-free-game="faehrpost" href="/faehrpost/?mission=zwei-briefe&amp;lang=de" data-copy="postTwo">Zweiter Auftrag · Zwei Briefe</a>
+              <a id="freispiel-riff" data-free-game="aussenriff" href="/aussenriff?route=land&amp;lang=de" data-copy="postLand">Außenriff · Hafentor</a>
+              <a data-free-game="aussenriff-bruecke" href="/aussenriff?route=bridge&amp;lang=de" data-copy="postBridge">Außenriff · Schwimmbrücke</a>
+            </div>
+
+          </div>
+        </article>
+        <article class="port" id="hafen-dosenkai" tabindex="-1" aria-labelledby="title-dosenkai">
+          <img class="port-preview" src="/game-assets/thumbs/dosenkai.webp" alt="" loading="lazy" decoding="async">
+          <div class="port-body"><h3 id="title-dosenkai" data-copy="portDock">Dosenkai</h3>
+            <p data-copy="dockAbout">Auf dem schwimmenden Regal stehen sechs Dosen. Wie viele Korkbälle brauchst du, bis sie über Bord sind?</p>
+            <div class="port-links">
+              <a data-free-game="dosenkai" href="/dosenkai?lang=de" data-copy="dockFree">Dosenkai spielen</a>
+            </div>
+
+          </div>
+        </article>
+        <article class="port" id="hafen-insel" tabindex="-1" aria-labelledby="title-insel">
+          <img class="port-preview" src="/assets/dino-insel-v53-spielwelt.webp" alt="" loading="lazy" decoding="async">
+          <div class="port-body"><h3 id="title-insel" data-copy="portIsland">Samis Dino-Insel</h3>
+            <p data-copy="islandAbout">Die Bojen-Regatta findest du im eigenen 3D-Spiel „Das Wehr & Samis Dino-Insel“.</p>
+            <div class="port-links">
+              <a data-free-game="bojen" href="/das-wehr/?lang=de" data-copy="islandFree">3D-Insel öffnen</a>
+            </div>
+
+          </div>
+        </article>
+      </div>
+      <a class="classic-hub" data-free-game="klassischer-game-hub" href="/klassischer-game-hub?lang=de" data-copy="hub">Zum klassischen Game Hub</a>
+    </section>
+    <script>
+      {
+        const requested = new URLSearchParams(location.search).get('lang');
+        let saved;
+        try { saved = sessionStorage.getItem('ttk-language'); } catch {}
+        const lang = [requested, saved, navigator.language.split('-')[0]].find(value => ['de', 'en', 'zh'].includes(value));
+        if (lang && lang !== 'de') {
+          for (const link of document.querySelectorAll('[data-free-game]')) {
+            link.search = link.search.replace('lang=de', 'lang=' + lang);
+          }
+        }
+      }
+    </script>
+    <section class="stations" id="stations" aria-labelledby="station-heading">
+      <div class="station-heading"><h2 id="station-heading" data-copy="expedition">Expedition</h2><p id="log" role="status"></p></div>
+      <p class="ports-intro" data-copy="tourIntro">Bring den ersten Brief zum Leuchtturm. Danach entscheidest du, welcher Hafen dir den Weg zum Außenriff öffnet.</p>
+      <ol id="station-list"></ol>
+      <p class="note" data-copy="memory">Deine freigespielten Wege bleiben auf diesem Gerät gespeichert.</p>
+    </section>
+    <noscript>Zum Spielen bitte JavaScript aktivieren. · Enable JavaScript to play. · 请启用 JavaScript 以开始游戏。</noscript>
+  </main>
+  <footer><a id="library" href="/?lang=de#spiele" data-copy="library">Zur Startseite</a><a href="/impressum" data-copy="legal">Impressum</a><a href="/datenschutz" data-copy="privacy">Datenschutz</a></footer>
+</body>
+</html>

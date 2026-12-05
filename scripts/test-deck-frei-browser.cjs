@@ -45,6 +45,10 @@ async function run(){
     await page.locator('[data-net=right]').tap();
     await cue('catch');
     await page.screenshot({path:path.join(output,'deck-fang.png')});
+    await page.locator('[data-ranking="deck-frei"]').tap();
+    assert.match(await page.locator('.ranking-score').innerText(), /2 Anläufe/);
+    await page.locator('.ranking-close').tap();
+    assert.equal(new URL(await button('chart').getAttribute('href'),base).hash, '#hafen-piraten');
 
     await button('go').tap(); await cue('openLeft');
     await page.keyboard.press('p'); await cue('paused');

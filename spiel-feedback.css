@@ -1,0 +1,6 @@
+a[data-game-feedback] {
+  display: inline-flex; min-height: 44px; align-items: center; padding-inline: .2rem;
+  color: inherit; font: 600 .95rem/1.35 system-ui, sans-serif;
+  text-decoration: underline; text-underline-offset: .22em;
+}
+a[data-game-feedback]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

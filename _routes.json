@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "include": [
+    "/homepage-preview",
+    "/api/spuren",
+    "/api/gastgruesse",
+    "/api/ai-gateway",
+    "/api/ideen",
+    "/api/bestenliste",
+    "/api/fundstuecke",
+    "/fundstuecke/*"
+  ],
+  "exclude": []
+}

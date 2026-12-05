@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "application": "pc-workshop",
+  "operation": "hardware-advice",
+  "language": "de",
+  "consent": {
+    "version": 1,
+    "mode": "mock",
+    "accepted": true
+  },
+  "profile": {
+    "schemaVersion": 1,
+    "goal": "gaming",
+    "usage": "gaming",
+    "symptom": "fps",
+    "resolution": "1440p",
+    "cpu": "Intel Core i9-12900KF",
+    "gpu": "NVIDIA GeForce RTX 2060",
+    "budget": 1500,
+    "gpuLoad": 98
+  }
+}

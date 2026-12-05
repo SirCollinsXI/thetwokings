@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#193933">
+  <meta name="description" content="Wilsons erste interaktive 3D-Spritzguss-Lernmission. Entdecke die Maschine, begleite das Granulat und lerne Fachbegriffe auf Deutsch, Englisch und Mandarin.">
+  <title>Vom Granulat zum Formteil · Wilsons Lernlabor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23193933'/%3E%3Cpath d='M13 18l8 29 11-21 11 21 8-29' fill='none' stroke='%23f6d888' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css?v=0.1.10">
+  <link rel="stylesheet" href="cycle-learning.css?v=0.1.10">
+</head>
+<body>
+<a class="skip-link" href="#mission-panel">Zum Lernauftrag</a>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="Wilsons Lernlabor"><span class="brand-mark">w<span>·</span></span><span>Wilson<span class="brand-sub">LERNLABOR</span></span></a>
+  <div class="top-context"><span class="desktop-only" data-i18n="level">Auszubildender</span></div>
+  <nav class="top-actions" aria-label="Sprache und Hilfe">
+    <div class="language-switch" role="group" aria-label="Sprache / Language / 语言">
+      <button type="button" data-lang="de" lang="de" aria-pressed="true">DE</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+      <button type="button" data-lang="zh" lang="zh" aria-pressed="false">中文</button>
+    </div>
+    <button class="icon-button" id="help-button" aria-label="Hilfe und Bedienung"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 0 1 4.8 1c0 1.6-2.4 1.8-2.4 3.5M12 17h.01"/></svg></button>
+  </nav>
+</header>
+<main>
+  <div class="mission-heading">
+    <div><p class="eyebrow"><span class="tiny-square"></span><span data-i18n="eyebrow">MISSION 01 · SPRITZGUSS</span><span class="mission-version" data-i18n="prototype">V0.1.10</span></p><h1 data-i18n="title">Vom Granulat zum Formteil.</h1></div>
+    <div class="heading-meta"><span class="time-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M9 2h6"/></svg><span data-i18n="duration">5–10 Minuten</span></span><button class="text-button" id="levels-button" data-i18n="levels">Dein Lernpfad</button></div>
+  </div>
+  <p style="margin:0 0 1.1rem"><a class="text-button" id="material-study-link" href="materialzeit.html" data-i18n="materialStudy">Vertiefung öffnen · Verweilzeit und Ausschuss</a></p>
+  <nav id="progress-nav" class="progress-nav" aria-label="Missionsfortschritt"></nav>
+  <nav id="section-nav" class="section-nav" aria-label="Teilabschnitte">
+    <button id="section-prev" type="button" class="section-arrow" data-action="section-prev"></button>
+    <select id="section-select" aria-label="Teilabschnitt wählen"></select>
+    <button id="section-next" type="button" class="section-arrow" data-action="section-next"></button>
+    <button id="section-resume" type="button" class="section-resume" data-action="exit-review" hidden></button>
+  </nav>
+  <div class="workbench">
+    <section class="scene-column" aria-label="Interaktive 3D-Spritzgießmaschine">
+      <div class="highlight-control" id="highlight-control" role="group" aria-labelledby="highlight-label">
+        <span id="highlight-label" data-i18n="highlight">Bauteilansicht</span>
+        <div class="highlight-options">
+          <button type="button" data-highlight="original" aria-pressed="true" data-i18n="highlightOriginal">Original</button>
+          <button type="button" data-highlight="outline" aria-pressed="false" data-i18n="highlightOutline">Outline</button>
+          <button type="button" data-highlight="glow" aria-pressed="false" data-i18n="highlightGlow">Glow</button>
+        </div>
+      </div>
+      <div class="scene-frame" id="scene-frame">
+        <canvas id="machine-canvas" tabindex="0" role="img" aria-label="Interaktives 3D-Modell einer Spritzgießmaschine. Ziehen zum Drehen, Mausrad oder zwei Finger zum Zoomen. Bauteile auch unten als Schaltflächen erreichbar."></canvas>
+        <div class="scene-caption"><span class="scene-caption-dot"></span><span data-i18n="sceneTitle">SPRITZGIESSMASCHINE</span><span class="scene-badge" data-i18n="schematic">Lernmodell</span></div>
+        <div class="scene-toolbar" aria-label="3D-Ansicht">
+          <button class="scene-tool active" id="cutaway-button" aria-pressed="true" title="Virtuelle Schnittansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8v9l9 5 9-5V8ZM3 8l9 5 9-5M12 13v9M12 3v10" /></svg><span data-i18n="cutaway">Schnitt</span></button>
+          <button class="scene-tool square" id="reset-camera" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a9 9 0 1 1 0 6M3 3v6h6" /></svg></button>
+          <button class="scene-tool square" id="zoom-in" aria-label="Vergrößern" title="Vergrößern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+          <button class="scene-tool square" id="zoom-out" aria-label="Verkleinern" title="Verkleinern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+        </div>
+        <div id="scene-fallback" class="scene-fallback" hidden><span>3D</span><h2 data-i18n="noWebglTitle">Bauteilansicht verfügbar</h2><p data-i18n="noWebgl">Dein Browser stellt gerade kein WebGL bereit. Über die Bauteilliste kannst du alle Aufgaben weiter bearbeiten.</p></div>
+        <div id="scene-selection" class="scene-selection" aria-live="polite"></div>
+        <div class="scene-footnote"><span data-i18n="gesture">Ziehen zum Drehen · Scrollen zum Zoomen</span><span class="desktop-only" data-i18n="safeView">Virtueller Schnitt · Schutztür bleibt geschlossen</span></div>
+        <div id="cycle-overlay" class="cycle-overlay" hidden></div>
+      </div>
+      <section id="cycle-learning" hidden></section>
+      <div id="nozzle-inspector" class="mold-inspector" hidden>
+        <p id="nozzle-view-note"></p>
+        <button type="button" class="text-button" data-studio="nozzle" id="nozzle-detail"></button>
+      </div>
+      <div id="mold-inspector" class="mold-inspector" hidden>
+        <div class="studio-choices" id="mold-views" role="group" aria-label="Werkzeugansicht">
+          <button type="button" data-mold-view="nozzle" aria-pressed="false"></button>
+          <button type="button" data-mold-view="ejector" aria-pressed="false"></button>
+          <button type="button" data-mold-view="pins" aria-pressed="false"></button>
+          <button type="button" data-mold-view="closed" aria-pressed="false"></button>
+        </div>
+        <p id="mold-view-note" aria-live="polite"></p>
+      </div>
+      <div class="parts-bar"><div class="parts-bar-head"><span data-i18n="components">BAUTEILE ENTDECKEN</span><div class="parts-actions"><button type="button" class="text-button" id="studio-button">Detailbilder</button><button class="text-button" id="glossary-button"><span data-i18n="glossary">Wörterbuch</span><span class="mini-count">11</span></button></div></div><div id="parts-list" class="parts-list" aria-label="Bauteile auswählen"></div></div>
+      <div class="lab-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8M10 3v6L4 19a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2L14 9V3M7 16h10"/></svg><span data-i18n="labNote">Ein virtueller Lernraum. Vereinfacht dargestellt, ohne reale Maschineneinstellungen.</span><button id="restart-button" class="text-button" data-i18n="restart">Neu starten</button></div>
+    </section>
+    <aside id="mission-panel" class="mission-panel" tabindex="-1" aria-label="Dein Lernauftrag"></aside>
+  </div>
+  <footer class="footer"><span>WILSONS CORNER <span class="footer-divider">/</span> <span data-i18n="footer">Lernen durch Entdecken</span></span><div><a class="text-button" data-discovery-place="werkzeug-oeffnen" href="/?lang=de&amp;ort=werkzeug-oeffnen#fuer-den-naechsten">Hinweise zu dieser Stelle</a> <span id="save-status"></span><button class="text-button" id="about-button" data-i18n="about">Über diese Mission</button></div></footer>
+  <nav class="lab-links" aria-label="TheTwoKings">
+    <a id="corner-link" href="https://thetwokings.de/wilson" data-i18n="corner">Zur Lernecke</a>
+    <a href="https://thetwokings.de/impressum" data-i18n="imprint">Impressum</a>
+    <a href="https://thetwokings.de/datenschutz" data-i18n="privacy">Datenschutz</a>
+  </nav>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="app-dialog" aria-labelledby="dialog-title"><div class="dialog-header"><h2 id="dialog-title"></h2><button class="icon-button" id="dialog-close" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="dialog-content" class="dialog-content"></div></dialog>
+<noscript><div class="noscript">Bitte aktiviere JavaScript, um die interaktive Lernmission zu starten.</div></noscript>
+<script src="content.js?v=0.1.10"></script>
+<script src="mission.js?v=0.1.10"></script>
+<script src="scene.js?v=0.1.10"></script>
+<script src="references.js?v=0.1.10"></script>
+<script src="cycle-learning.js?v=0.1.10"></script>
+<script src="app.js?v=0.1.11"></script>
+<script src="../fundstuecke-ort.js"></script></body>
+</html>

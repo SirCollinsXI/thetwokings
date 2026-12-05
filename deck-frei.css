@@ -42,3 +42,7 @@ button:enabled:active { filter:brightness(1.2); }
 .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
 @media(max-width:510px) { .controls { gap:8px; } .pair button { font-size:.86rem; } .stage-actions { top:4px; right:4px; } .keys { font-size:.8rem; } }
 @media(max-width:359px) { .controls { grid-template-columns:1fr; } }
+
+.deck-links { display:flex; flex-wrap:wrap; align-items:center; gap:4px 18px; margin-top:16px; }
+.deck-links a, .deck-links button { display:inline-flex; align-items:center; min-height:44px; }
+.deck-links button { background:#332a20; border:1px solid var(--edge); border-radius:6px; padding:6px 12px; }

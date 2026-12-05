@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12272b">
+  <title>Das Wehr und Samis Dino-Insel</title>
+  <link rel="stylesheet" href="style.css?v=regatta-1">
+  <link rel="stylesheet" href="../bestenliste.css">
+<link rel="stylesheet" href="/spiel-feedback.css"><script defer src="/spiel-feedback.js"></script></head>
+<body>
+  <main id="stage">
+    <canvas id="canvas" tabindex="0" aria-label="Spielfeld"></canvas>
+    <section id="launch" aria-labelledby="title">
+      <div class="launch-panel">
+      <a id="games-home" href="../?lang=de#spiele">Zur Spieleübersicht</a>
+      <h1 id="title">Das Wehr und Samis Dino-Insel</h1>
+      <p class="brief" id="brief">Fahre mit dem Boot zur Dino-Insel, fälle Bäume und sammle Holz.</p>
+      <button id="play" type="button">Spielen</button>
+      <progress id="progress" max="1" value="0" hidden></progress>
+      <p id="status" role="status" aria-live="polite"></p>
+      <nav class="launch-links" aria-label="Weitere Spieloptionen">
+        <button id="buoy-board" type="button" data-ranking="bojen">Bojen-Regatta · Bestenliste</button>
+        <a id="trailer-link" href="../game-assets/wehr/Dino-Insel-V53-Tiefflug-Trailer.mp4">Trailer ansehen</a>
+        <a id="windows-link" href="https://github.com/SirCollinsXI/thetwokings/releases/download/dino-insel-v53/Dino-Insel-V53-Windows-x64.zip">Download für Windows (ZIP)</a>
+        <a data-game-feedback="das-wehr" href="/?lang=de&amp;section=das-wehr#mitgestalten" target="_blank" rel="noopener" aria-label="Feedback zum Spiel (öffnet in einem neuen Tab)">Feedback zum Spiel</a>
+        <a id="credits-link" href="credits.html">Mitwirkende</a>
+        <a id="imprint" href="../impressum.html">Impressum</a>
+        <a id="privacy" href="../datenschutz.html">Datenschutz</a>
+      </nav>
+      </div>
+    </section>
+    <aside id="buoy-result" aria-labelledby="buoy-label" hidden>
+      <strong id="buoy-label" role="status">Bojen-Regatta beendet</strong>
+      <button id="buoy-dismiss" type="button" aria-label="Schließen">×</button>
+      <button id="buoy-submit" type="button" data-ranking="bojen">Bestenliste öffnen</button>
+      <small id="buoy-pointer" hidden>Esc gibt den Mauszeiger frei.</small>
+    </aside>
+  </main>
+  <script defer src="../bestenliste.js"></script>
+  <script src="assets-2350902056740620.js"></script>
+  <script src="launcher.js?v=regatta-1"></script>
+  <script src="engine-1b0e53e05581b69f.js"></script>
+</body>
+</html>

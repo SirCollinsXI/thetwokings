@@ -1,0 +1,25 @@
+:root {
+  color-scheme: dark;
+  --page: #101b1c;
+  --panel: #1b2b2b;
+  --line: #405655;
+  --text: #f2f1e7;
+  --muted: #becfc8;
+  --accent: #9edec1;
+}
+body { background: radial-gradient(ellipse 75% 46rem at 88% 8rem, #213735 0%, transparent 76%), var(--page); }
+.bar, .community-heading, .values-closing { border-color: var(--line); }
+.languages button[aria-pressed=true] { color: #d7f6e5; background: #294b41; }
+.intro .label, .community-eyebrow, .room-meta { color: #abcfbc; }
+.intro-copy > p:not(.label), .community-values h3, .values-closing { color: var(--muted); }
+.intro .label::before, .island-copy .label::before { background: #d9b670; }
+.lab-launch, #lernen .project-link { color: #102b21; background: var(--accent); }
+.lab-launch:is(:hover, :focus-visible), #lernen .project-link:hover { color: #0b251a; background: #b6eed1; }
+.area-grid a:is(:hover, :focus-visible) { background: #263d36; }
+#comics, .community-room { background: var(--panel); border-color: var(--line); }
+#lernen .wilson-example, .home-games .tide-feature { background: #213830; border-color: var(--line); }
+.values-motto, .community-room h3, .rail-panel h2 { color: var(--text); }
+.community-values { border-color: #505d4f; background: linear-gradient(130deg, #34352a, #22312c 76%); }
+.community-values li::before { color: #d9b670; }
+:is(#feedback-form, #guest-form, .trace-controls) :is(select, input[type=text], textarea, button) { border-color: #718980; }
+.trace-controls textarea::placeholder, #feedback-form textarea::placeholder { color: #a5b8b0; }
