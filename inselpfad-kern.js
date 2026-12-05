@@ -51,7 +51,7 @@ const GezeitenKern = (() => {
     land: createMap(['dllss', 'sspss', 'sslrb', 'sslll']),
     bridge: createMap(['ssssb', 'spllr', 'srsls', 'dllss'])
   });
-  return Object.freeze({ ...original, outerReef });
+  return Object.freeze({ ...original, outerReef, createMap });
 })();
 
 if (typeof module === 'object' && module.exports) module.exports = GezeitenKern;
