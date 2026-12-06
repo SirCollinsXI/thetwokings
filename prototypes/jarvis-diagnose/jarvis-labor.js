@@ -85,7 +85,7 @@
     newAttempt(deck[0]);
   }
   function showResult(outcome) { feedback={text:outcome.feedback || copy.blocked, success:!!outcome.ok}; }
-  function inspect(checkId) { const outcome=Core.inspect(attempt,checkId); showResult(outcome); render();if(attempt.phase==='diagnosis')focusTask(); }
+  function inspect(checkId) { const outcome=Core.inspect(attempt,checkId); showResult(outcome); if(outcome.ok&&attempt.phase==='diagnosis')feedback=null; render();if(attempt.phase==='diagnosis')focusTask(); }
   function select(id, collect=false) {
     if (!parts[id]) return; selected=id;
     if (collect && attempt.phase==='inspect') { const check=current.checks.find(item=>item.part===id&&!attempt.observedIds.includes(item.id)); if(check){inspect(check.id);return;} }

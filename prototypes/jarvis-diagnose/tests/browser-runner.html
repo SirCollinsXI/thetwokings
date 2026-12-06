@@ -18,6 +18,7 @@
   <h1>JARVIS · Browser-Testlabor</h1>
   <p>Reproduzierbare Integrationstests für alle sechs Diagnosefälle in Deutsch, Englisch und Chinesisch. Das Testprogramm bedient die sichtbaren HTML-Steuerelemente einer eingebetteten Prototyp-Seite und liest deren Ergebnis.</p>
   <p class="note">Getestet werden Ablauf, Texte, Bewertung, Sicherheitsreihenfolge, Canvas-Ausgabe und Layout. Die Bedienereignisse werden programmatisch ausgelöst. Dieser Lauf ersetzt keinen Test mit echten Fingergesten, Tastatureingaben oder einem realen iPhone. Es werden keine Ergebnisse übertragen.</p>
+  <p class="note">Bitte den Testtab während des Laufs sichtbar halten. Für die Canvas-Prüfung scrollt das Testlabor zur eingebetteten Seite und wartet auf zwei echte Bildframes; ein ausgeblendeter Tab kann diese Prüfung verzögern oder abbrechen.</p>
   <div class="controls"><button id="run" type="button">Run checks · Tests starten</button><button id="stop" type="button" disabled>Stoppen</button><button id="export" type="button" disabled>Ergebnis als JSON</button></div>
   <div id="summary" role="status" aria-live="polite" data-status="idle">Bereit. 28 Prüfungen im aktuellen Browser.</div>
   <p id="environment" class="meta"></p>

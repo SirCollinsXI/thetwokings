@@ -42,6 +42,28 @@
       new Promise(resolve=>setTimeout(resolve,300))
     ]);
   }
+  // Text/DOM checks may use the short yield above. Pixel checks must receive
+  // real animation frames: a background/offscreen iframe may not paint at all.
+  function waitForCanvasFrames(){
+    const win=frame.contentWindow;
+    return new Promise((resolve,reject)=>{
+      let requestId=0;
+      const timer=setTimeout(()=>{
+        win.cancelAnimationFrame(requestId);
+        reject(new Error('Keine zwei echten Canvas-Frames innerhalb von 8 Sekunden. Testtab sichtbar halten und den Lauf erneut starten.'));
+      },8000);
+      requestId=win.requestAnimationFrame(()=>{
+        requestId=win.requestAnimationFrame(()=>{
+          clearTimeout(timer);
+          if(document.hidden||win.document.hidden){
+            reject(new Error('Canvas-Testtab war nicht sichtbar. Testtab sichtbar halten und den Lauf erneut starten.'));
+            return;
+          }
+          resolve();
+        });
+      });
+    });
+  }
   async function click(selector){
     stopCheck();const element=get(selector);
     assert(visible(element),'Control is visible: '+selector);assert(!element.disabled,'Control is enabled: '+selector);
@@ -169,8 +191,13 @@
     return 'Unsichere Antwort blockiert; Wiederholung ohne Zusatzabzug; 92,5/100 mit Hinweis, danach 100/100 beim Neustart.';
   });
   add('3D-Canvas wird gezeichnet und reagiert auf Drehung',async()=>{
-    await load(scenario('ram-seat'),'de');const before=fingerprint();assert(before.pixels>100,'Model is not blank');
-    await click('#rotateR');const after=fingerprint();assert(after.pixels>100,'Rotated model is not blank');assert(after.hash!==before.hash,'Rotate control changes rendered pixels');checkErrors();
+    await load(scenario('ram-seat'),'de');
+    frame.scrollIntoView({block:'start',behavior:'instant'});
+    await waitForCanvasFrames();
+    const before=fingerprint();assert(before.pixels>100,'Model is not blank');
+    await click('#rotateR');
+    await waitForCanvasFrames();
+    const after=fingerprint();assert(after.pixels>100,'Rotated model is not blank');assert(after.hash!==before.hash,'Rotate control changes rendered pixels');checkErrors();
     return 'Canvas enthält Modellpixel; sichtbare Drehtaste verändert das gerenderte Bild.';
   });
   add('Unbekannte Sprach-/Fallwerte fallen gültig zurück',async()=>{
