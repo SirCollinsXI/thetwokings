@@ -38,7 +38,11 @@ async function startLocalSite() {
 }
 
 async function waitForProduction(origin) {
-  const files = ['inselpfad.css', 'inselpfad.js', 'inselpfad-kern.js', 'inselpfad-szene.js', 'seekarte.js', 'seekarte-progress.js'];
+  const files = [
+    'inselpfad.css', 'inselpfad.js', 'inselpfad-kern.js', 'inselpfad-szene.js',
+    'seekarte.js', 'seekarte-progress.js',
+    'ballonfaehre.html', 'ballonfaehre.css', 'ballonfaehre.js',
+  ];
   const normalize = source => source.replace(/\r\n/g, '\n');
   const expected = new Map(await Promise.all(files.map(async file => [
     file, normalize(await fs.readFile(path.join(siteRoot, file), 'utf8')),
@@ -211,6 +215,7 @@ async function main() {
     if (live) await waitForProduction(site.origin);
     browser = await chromium.launch({ executablePath: process.env.CHROME });
     await testSeaRoutes(browser, localSite.origin);
+    await testSeaRoutes.balloonFerry(browser, site.origin);
     const direct = await browser.newPage();
     const response = await direct.goto(site.origin + '/inselpfad', { waitUntil: 'domcontentloaded' });
     assert.equal(response.status(), 200);

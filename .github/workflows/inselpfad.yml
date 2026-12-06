@@ -11,6 +11,7 @@ on:
       - 'scripts/test-faehrpost.cjs'
       - 'seekarte*'
       - 'dosenkai*'
+      - 'ballonfaehre*'
       - 'aussenriff*'
       - 'hafenstation*'
       - 'piratenjagd*'
