@@ -58,6 +58,67 @@ async function reefRoutes(page) {
     links.map(link => new URL(link.href).searchParams.get('route')).sort());
 }
 
+async function balloonFerry(browser, origin) {
+  const cases = [
+    { lang: 'de', width: 320, touch: true },
+    { lang: 'en', width: 1100, touch: false },
+    { lang: 'zh', width: 390, touch: true },
+  ];
+  const symbols = { '★': 'star', '☾': 'moon', '☁': 'cloud' };
+  for (const test of cases) {
+    const ctx = await browser.newContext({
+      viewport: { width: test.width, height: 844 },
+      isMobile: test.touch,
+      hasTouch: test.touch,
+      reducedMotion: 'reduce',
+    });
+    try {
+      await ctx.addInitScript(() => localStorage.setItem('ttk-seekarte-v1.dock', '1'));
+      const page = await ctx.newPage();
+      await page.goto(origin + '/dosenkai?lang=' + test.lang);
+      assert.equal(await page.evaluate(() => localStorage.getItem('ttk-seekarte-v1.dock')), '1');
+      await page.locator('[data-word="ferry"]').click();
+      await page.locator('[data-symbol]').first().waitFor();
+      assert.equal(new URL(page.url()).searchParams.get('lang'), test.lang);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.equal(await page.locator('.ferry').evaluate(node => getComputedStyle(node).animationName), 'none');
+
+      for (let hit = 0; hit < 3; hit++) {
+        const prompt = await page.locator('#target').innerText();
+        const target = Object.entries(symbols).find(([symbol]) => prompt.includes(symbol))[1];
+        if (hit === 0) {
+          const wrong = Object.values(symbols).find(key => key !== target);
+          await page.locator('[data-symbol="' + wrong + '"]').click();
+          assert.match(await page.locator('#result').innerText(), /1/);
+        }
+        const button = page.locator('[data-symbol="' + target + '"]');
+        if (test.touch) await button.tap();
+        else {
+          await button.focus();
+          await page.keyboard.press('Enter');
+        }
+        assert.ok(await button.isDisabled());
+      }
+
+      assert.match(await page.locator('#personal-best').innerText(), /4/);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ttk-harbour-v1-ballonfaehre'))), [4]);
+      await page.locator('[data-ranking="ballonfaehre"]').click();
+      assert.match(await page.locator('.ranking-score').innerText(), /4/);
+      await page.locator('.ranking-close').click();
+      await page.reload();
+      assert.match(await page.locator('#personal-best').innerText(), /4/);
+      await page.locator('.home-link').click();
+      assert.equal(new URL(page.url()).hash, '#hafen-dosenkai');
+      assert.equal(await page.evaluate(() => localStorage.getItem('ttk-seekarte-v1.dock')), '1');
+      await page.locator('[data-free-game="ballonfaehre"]').click();
+      assert.equal(new URL(page.url()).searchParams.get('lang'), test.lang);
+    } finally {
+      await ctx.close();
+    }
+  }
+  console.log('Ballonfähre: old dock save, touch/keyboard, DE/EN/zh, failed shot, score, reload and chart return passed.');
+}
+
 module.exports = async function testSeaRoutes(browser, origin) {
   const crossings = {
     bridge: ['right', 'wait', 'up', 'up', 'right', 'right', 'right', 'up'],
@@ -100,3 +161,5 @@ module.exports = async function testSeaRoutes(browser, origin) {
   }
   console.log('Seekarte: both first branches, both reef deliveries and stored routes passed.');
 };
+
+module.exports.balloonFerry = balloonFerry;
