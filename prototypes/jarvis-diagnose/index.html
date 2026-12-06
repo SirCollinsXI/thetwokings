@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#101a20">
+  <meta name="description" content="JARVIS Diagnose-Labor: sechs interaktive PC-Fälle mit ESD-Schutz und Lernbewertung. Separater Prototyp in Deutsch, Englisch und Chinesisch.">
+  <title>JARVIS · Diagnose-Labor</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="jarvis-labor.css">
+  <script defer src="diagnose-data.js"></script>
+  <script defer src="diagnose-core.js"></script>
+  <script defer src="jarvis-model.js"></script>
+  <script defer src="jarvis-labor.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#task" data-text="skip">Zur Aufgabe</a>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="JARVIS"><span class="brand-mark" aria-hidden="true">J</span><span>JARVIS<small data-text="brandSub">DIAGNOSE-LABOR</small></span></a>
+    <div class="topbar-tools"><span class="prototype" data-text="prototype">PROTOTYP 01</span><select id="lang" aria-label="Sprache / Language / 语言"><option value="de">Deutsch</option><option value="en">English</option><option value="zh">简体中文</option></select></div>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div><p class="eyebrow" data-text="eyebrow">DEINE VIRTUELLE PC-WERKBANK</p><h1 id="title" data-text="title">Sehen. Prüfen.<br>Verstehen.</h1><p class="intro-copy" data-text="intro">Schwarzer Bildschirm, sechs mögliche Aufträge. Sichere den Arbeitsplatz, sammle Befunde und bring den PC wieder zum Laufen.</p></div>
+      <aside class="session-card"><span class="session-label" data-text="session">DEINE WERKSTATTRUNDE</span><div><strong id="solved-count">0</strong><span> / 6</span></div><p data-text="sessionInfo">Fälle gelöst · ohne Zeitdruck</p><div id="session-dots" class="session-dots" aria-hidden="true"></div></aside>
+    </section>
+    <section class="case-bar" aria-label="Fallauswahl" id="case-bar">
+      <div class="case-picker"><label for="case-select" data-text="chooseCase">Auftrag auswählen</label><select id="case-select"></select></div>
+      <button id="open-case" class="secondary" data-text="openCase">Auftrag öffnen</button>
+      <button id="random-case" class="primary"><span aria-hidden="true">↗</span> <span data-text="randomCase">Zufälliger Auftrag</span></button>
+    </section>
+    <ol class="steps" id="steps" aria-label="Lernschritte"></ol>
+    <section class="bench" aria-label="Interaktive Diagnose" id="bench">
+      <div class="model-column">
+        <div class="view">
+          <div class="view-head"><span class="view-label" data-text="modelTitle">WERKBANK / 3D</span><span id="machine-state" class="machine-state"></span></div>
+          <canvas id="model" tabindex="0" role="img" aria-label="Drehbares PC-Modell" aria-describedby="model-help"></canvas>
+          <div id="model-unavailable" class="model-unavailable" hidden></div>
+          <div class="view-bottom"><span id="model-help" data-text="modelHelp">Ziehen zum Drehen · Bauteil antippen</span><div class="tools"><button id="rotateL" aria-label="Links drehen">↶</button><button id="rotateR" aria-label="Rechts drehen">↷</button><button id="zoom" aria-label="Zoom wechseln">＋</button><button id="resetView" aria-label="Ansicht zurücksetzen">⌂</button></div></div>
+        </div>
+        <div class="part-caption"><div class="part-title-row"><span class="small-label" data-text="selectedPart">BAUTEIL IM FOKUS</span><strong id="part"></strong></div><p id="spec"></p><div id="parts" class="parts" role="group" aria-label="Bauteile"></div></div>
+        <section class="evidence" aria-labelledby="evidence-title"><div class="section-heading"><h2 id="evidence-title" data-text="evidenceTitle">Deine Befunde</h2><span id="evidence-count">0 / 2</span></div><p id="evidence-empty" data-text="evidenceEmpty">Hier sammelst du die Beobachtungen für deine Diagnose.</p><ol id="evidence-list"></ol></section>
+      </div>
+      <section class="panel" aria-labelledby="task">
+        <div class="task-meta"><span id="lesson"></span><span id="case-number"></span></div>
+        <h2 id="case-title"></h2><p id="symptom"></p>
+        <div class="task-divider"></div>
+        <div class="task-heading"><span id="phase-label" class="small-label"></span><span id="phase-count" class="small-label"></span></div>
+        <h3 id="task" tabindex="-1"></h3><p id="desc"></p>
+        <details id="panel-evidence" class="panel-evidence" hidden><summary id="panel-evidence-title"></summary><ul id="panel-evidence-list"></ul></details>
+        <div id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+        <div id="actions" class="actions"></div>
+        <div id="hint-box" class="hint-box" hidden></div>
+        <button id="hint" class="hint-button" data-text="hint">Einen Hinweis ansehen</button>
+        <div id="assessment" hidden></div>
+        <div class="panel-footer"><button id="restart" class="text-button" data-text="restart">Fall neu beginnen</button><span data-text="simulated">SIMULATION</span></div>
+      </section>
+    </section>
+    <section class="notes" aria-label="Lernhinweise" id="notes">
+      <details><summary data-text="howTitle">So funktioniert deine Lernbewertung</summary><div id="score-explanation"></div></details>
+      <details><summary data-text="guideTitle">Modell, Bedienung und fachliche Quellen</summary><div id="guide"></div><ul class="source-list"><li><a href="https://www.asus.com/support/faq/1042632/" target="_blank" rel="noopener noreferrer">ASUS · No Power / No Boot / No Display</a></li><li><a href="https://www.asus.com/support/faq/1042678/" target="_blank" rel="noopener noreferrer">ASUS · Q-LED</a></li><li><a href="https://www.dell.com/support/kbdoc/en-us/000137973/safety-precautions-when-working-with-electrical-equipment" target="_blank" rel="noopener noreferrer">Dell · Electrical Safety &amp; ESD</a></li><li><a href="https://www.dell.com/support/kbdoc/en-us/000175301/safety-precautions-while-replacing-components-in-dell-device" target="_blank" rel="noopener noreferrer">Dell · Component replacement &amp; ESD</a></li><li><a href="https://www.corsair.com/us/en/explorer/diy-builder/power-supply-units/are-psu-cables-universal/" target="_blank" rel="noopener noreferrer">CORSAIR · PSU cable compatibility</a></li></ul></details>
+    </section>
+    <noscript><p class="noscript">Bitte JavaScript aktivieren. / Please enable JavaScript. / 请启用 JavaScript。</p></noscript>
+  </main>
+  <footer><span>THE TWO KINGS <b>×</b> JARVIS</span><span data-text="footer">Lernen durch Ausprobieren. Jeder Fehler ist ein nächster Schritt.</span></footer>
+</body>
+</html>

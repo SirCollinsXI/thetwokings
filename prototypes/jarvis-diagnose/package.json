@@ -1,0 +1,11 @@
+{
+  "name": "jarvis-diagnose-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Isolated JARVIS GPU diagnostics prototype derived from PR #59",
+  "scripts": {
+    "test": "node --test tests/core.test.cjs tests/model.test.cjs",
+    "test:browser": "node tests/browser.test.cjs"
+  },
+  "engines": { "node": ">=20" }
+}

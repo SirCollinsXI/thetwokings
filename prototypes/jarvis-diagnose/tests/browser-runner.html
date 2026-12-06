@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de" data-status="idle">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>JARVIS · Browser-Testlabor</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <style>
+    :root{color-scheme:dark;font:16px/1.55 system-ui,sans-serif;background:#101a20;color:#f1f0e7}
+    *{box-sizing:border-box}body{max-width:1450px;margin:0 auto;padding:24px}h1{font-size:clamp(24px,4vw,36px);line-height:1.15;margin:10px 0 16px}p{color:#c1cecb;max-width:940px}a{color:#c4e6a1}button{font:inherit;min-height:44px;padding:10px 18px;border:1px solid #6d8a6c;border-radius:8px;cursor:pointer;background:#c4e6a1;color:#15291b;font-weight:650}button:disabled{opacity:.55;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid #ffd597;outline-offset:3px}.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:20px 0}#summary{padding:14px 18px;border:1px solid #52645f;border-radius:8px;background:#1a2a2e}#summary[data-status=passed]{border-color:#c4e6a1;color:#d4efb8}#summary[data-status=failed]{border-color:#ffb3aa;color:#ffc2ba}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;margin:18px 0}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid #34494c}th{color:#b4c9c4}td:last-child{min-width:180px;max-width:580px;overflow-wrap:anywhere}tr[data-status=passed] td:first-child{color:#c4e6a1}tr[data-status=failed] td:first-child{color:#ffb3aa}.meta{font:12px/1.6 ui-monospace,monospace;color:#aec4bf;overflow-wrap:anywhere}.viewport{max-width:100%;overflow:auto;border:1px solid #49615d;border-radius:10px;background:#17232a}iframe{display:block;border:0;width:1440px;height:1100px;background:#101a20}.note{font-size:13px}h2{font-size:19px;margin-top:30px}[hidden]{display:none!important}@media(max-width:600px){body{padding:16px}th,td{padding:7px}.controls button{flex:1}}
+  </style>
+  <script defer src="../diagnose-data.js"></script>
+  <script defer src="browser-runner.js"></script>
+</head>
+<body>
+  <a href="../index.html">← Zum Diagnose-Prototyp</a>
+  <h1>JARVIS · Browser-Testlabor</h1>
+  <p>Reproduzierbare Integrationstests für alle sechs Diagnosefälle in Deutsch, Englisch und Chinesisch. Das Testprogramm bedient die sichtbaren HTML-Steuerelemente einer eingebetteten Prototyp-Seite und liest deren Ergebnis.</p>
+  <p class="note">Getestet werden Ablauf, Texte, Bewertung, Sicherheitsreihenfolge, Canvas-Ausgabe und Layout. Die Bedienereignisse werden programmatisch ausgelöst. Dieser Lauf ersetzt keinen Test mit echten Fingergesten, Tastatureingaben oder einem realen iPhone. Es werden keine Ergebnisse übertragen.</p>
+  <div class="controls"><button id="run" type="button">Run checks · Tests starten</button><button id="stop" type="button" disabled>Stoppen</button><button id="export" type="button" disabled>Ergebnis als JSON</button></div>
+  <div id="summary" role="status" aria-live="polite" data-status="idle">Bereit. 28 Prüfungen im aktuellen Browser.</div>
+  <p id="environment" class="meta"></p>
+  <div class="table-wrap"><table aria-label="Testergebnisse"><thead><tr><th>Status</th><th>Prüfung</th><th>Dauer</th><th>Ergebnis</th></tr></thead><tbody id="results"></tbody></table></div>
+  <h2>Aktuelle Testseite</h2>
+  <p id="frame-info" class="meta">Die Testseite wird beim Start geladen.</p>
+  <div class="viewport"><iframe id="test-frame" title="JARVIS Diagnose-Prototyp unter Test"></iframe></div>
+  <noscript>Für dieses Testlabor muss JavaScript aktiviert sein.</noscript>
+</body>
+</html>

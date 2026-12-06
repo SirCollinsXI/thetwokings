@@ -1,0 +1,15 @@
+{
+  "prototypeVersion": "0.1.0",
+  "sourceRepository": "https://github.com/SirCollinsXI/thetwokings",
+  "sourcePullRequest": 59,
+  "sourceMerge": "bce0731f9ba1d47f72f9aa25dfbd1f020be746a3",
+  "baseCommit": "0ee83dad0a4d66abe5f743c24c5a4be49f0fe917",
+  "sourceBlobs": {
+    "jarvis-labor.js": "7c3b5799d94c24600d20c1d5e648dfefaa834908",
+    "jarvis-model.js": "208fdd4ae05345667f69a4a13be15bec7472a0cd",
+    "jarvis-labor.html": "eec88c1d720257b6b2db5002a4fcce9dcb531849",
+    "jarvis-labor.css": "20e5c4858a1243cb42c7864babf09687b888eb0e"
+  },
+  "scope": "Only new files under prototypes/jarvis-diagnose; no production entry point changes.",
+  "locales": ["de", "en", "zh"]
+}
