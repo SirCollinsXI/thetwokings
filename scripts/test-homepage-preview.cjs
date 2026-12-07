@@ -465,7 +465,7 @@ async function checkReleasePage(page, lang, source) {
       assert.equal(url.searchParams.get('lang'), lang);
     }
     assert.ok(await music.locator('img').evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
-    const player = await page.context().newPage();
+    const player = await page.context().browser().newPage({viewport:page.viewportSize()});
     try {
       const url = new URL(await launch.getAttribute('href'),page.url());
       const response = await player.goto(url.href,{waitUntil:'domcontentloaded'});
