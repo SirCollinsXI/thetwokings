@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   model:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,7 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 does not support ubuntu-26.04, now used by ubuntu-latest.
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4

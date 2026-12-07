@@ -1,6 +1,6 @@
 (function(root){ "use strict"; const model=(function createModel(){
   const limits=Object.freeze({injection:.8,hold:1.2,target:50,openRate:4});
-  const defaults=Object.freeze({ballStroke:2.4,ringStroke:.8,speed:40,ballLeak:0,ringLeak:0});
+  const defaults=Object.freeze({ballStroke:.8,ringStroke:.8,speed:40,ballLeak:0,ringLeak:0});
   function finite(v,min,max){v=Number(v);if(!Number.isFinite(v)||v<min||v>max)throw new RangeError("Invalid model parameter");return v;}
   function normalize(p){
     return {ballStroke:finite(p.ballStroke,.5,4),ringStroke:finite(p.ringStroke,.2,2),speed:finite(p.speed,10,100),ballLeak:finite(p.ballLeak,0,1),ringLeak:finite(p.ringLeak,0,1)};
