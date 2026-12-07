@@ -3,6 +3,8 @@ extends Node
 
 signal finished(result: Dictionary, file_path: String)
 
+const ViewportPixels = preload("res://graphics/viewport_pixels.gd")
+
 const WARMUP_SECONDS: float = 3.0
 const SAMPLE_SECONDS: float = 20.0
 var active: bool = false
@@ -109,7 +111,11 @@ func _complete() -> void:
 	_disable_gpu_timing()
 	var adapter: String = RenderingServer.get_video_adapter_name()
 	var software: bool = adapter.to_lower().contains("llvmpipe") or adapter.to_lower().contains("lavapipe") or adapter.to_lower().contains("swiftshader")
-	var size: Vector2i = get_viewport().get_texture().get_size()
+	var size: Vector2i = ViewportPixels.render_size(get_viewport())
+	# Read back once AFTER timing ends. This verifies dimensions independently of
+	# ViewportTexture's Window size getter; it does not enter the frame samples.
+	var final_image: Image = get_viewport().get_texture().get_image()
+	var readback_size: Vector2i = final_image.get_size() if final_image != null else Vector2i.ZERO
 	var capabilities: Dictionary = {"ray_query": null, "raytracing_pipeline": null}
 	var device: RenderingDevice = RenderingServer.get_rendering_device()
 	if device != null:
@@ -122,6 +128,7 @@ func _complete() -> void:
 		"engine": Engine.get_version_info().string, "os": OS.get_name(), "cpu": OS.get_processor_name(),
 		"adapter": adapter, "software_renderer": software, "renderer": RenderingServer.get_current_rendering_method(),
 		"viewport_pixels": [size.x, size.y], "settings": settings,
+		"readback_image_pixels": [readback_size.x, readback_size.y], "render_dimensions_verified": readback_size == size,
 		"vsync_mode": DisplayServer.window_get_vsync_mode(), "engine_max_fps": Engine.max_fps,
 		"frame_intervals": summarize(samples),
 		"viewport_gpu_time_ms": {"sum_of_active_views": gpu_statistics(gpu_samples), "main_view": gpu_statistics(main_gpu_samples), "reflection_view": gpu_statistics(reflection_gpu_samples), "total_frame_samples": samples.size()},

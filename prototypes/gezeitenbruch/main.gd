@@ -5,6 +5,7 @@ const Simulation = preload("res://simulation/dock_simulation.gd")
 const PlanarWater = preload("res://planar_water.gd")
 const QualityController = preload("res://graphics/quality_controller.gd")
 const FrameReport = preload("res://graphics/frame_report.gd")
+const ViewportPixels = preload("res://graphics/viewport_pixels.gd")
 
 var simulation: Node3D
 var water: Node3D
@@ -490,7 +491,7 @@ func _process(delta: float) -> void:
 	if diagnostic_visible and _diagnostic_clock >= 0.25:
 		_diagnostic_clock = 0.0
 		var gpu: String = RenderingServer.get_video_adapter_name()
-		var pixels: Vector2i = get_viewport().get_texture().get_size()
+		var pixels: Vector2i = ViewportPixels.render_size(get_viewport())
 		diagnostics.text = "%s  |  %s  |  %d × %d  |  %.0f FPS\nProfil: %s  ·  Spiegelung %d × %d (F4)  ·  Schatten %s (F5)\nHardware-Raytracing: nicht implementiert  ·  Auftrieb: noch offen\nF6: 23-Sekunden-Messfahrt  ·  F7: Berichte öffnen" % [gpu if not gpu.is_empty() else "Kein Grafikadapter", RenderingServer.get_current_rendering_method(), pixels.x, pixels.y, Engine.get_frames_per_second(), QualityController.PROFILES[quality.profile_index].name, water.reflection_viewport.size.x, water.reflection_viewport.size.y, "an" if sun.shadow_enabled else "aus"]
 	if capture_requested and not capture_saving:
 		capture_frames += 1

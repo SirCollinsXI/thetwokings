@@ -51,19 +51,19 @@ jobs:
           timeout 180 xvfb-run -a Godot_v4.7.2-stable_linux.x86_64 --path prototypes/gezeitenbruch --rendering-method gl_compatibility --resolution 1280x720 --audio-driver Dummy -- --capture="$RUNNER_TEMP/harbour-compatibility.png" --capture-suite 2>&1 | tee "$RUNNER_TEMP/render-compatibility.log"
           test -s "$RUNNER_TEMP/harbour-compatibility.png"
           test -s "$RUNNER_TEMP/harbour-compatibility-settings.png"
-          if rg 'SHADER ERROR:|SCRIPT ERROR:|^ERROR:' "$RUNNER_TEMP/render-compatibility.log"; then exit 1; fi
+          python3 prototypes/gezeitenbruch/tests/assert_clean_log.py "$RUNNER_TEMP/render-compatibility.log"
       - name: Probe Forward+ scene using software Vulkan
         run: |
           set -o pipefail
           timeout 240 xvfb-run -a Godot_v4.7.2-stable_linux.x86_64 --path prototypes/gezeitenbruch --rendering-method forward_plus --rendering-driver vulkan --resolution 1280x720 --audio-driver Dummy -- --capture="$RUNNER_TEMP/harbour-forward-plus.png" --capture-suite 2>&1 | tee "$RUNNER_TEMP/render-forward-plus.log"
           test -s "$RUNNER_TEMP/harbour-forward-plus.png"
           test -s "$RUNNER_TEMP/harbour-forward-plus-settings.png"
-          if rg 'SHADER ERROR:|SCRIPT ERROR:|^ERROR:' "$RUNNER_TEMP/render-forward-plus.log"; then exit 1; fi
+          python3 prototypes/gezeitenbruch/tests/assert_clean_log.py "$RUNNER_TEMP/render-forward-plus.log"
       - name: Exercise local graphics report with software Vulkan
         run: |
           set -o pipefail
           timeout 150 xvfb-run -a -s '-screen 0 1920x1080x24' Godot_v4.7.2-stable_linux.x86_64 --path prototypes/gezeitenbruch --rendering-method forward_plus --rendering-driver vulkan --resolution 1920x1080 --audio-driver Dummy -- --graphics-report="$RUNNER_TEMP/harbour-software-report.json" 2>&1 | tee "$RUNNER_TEMP/report.log"
-          if rg 'SHADER ERROR:|SCRIPT ERROR:|^ERROR:' "$RUNNER_TEMP/report.log"; then exit 1; fi
+          python3 prototypes/gezeitenbruch/tests/assert_clean_log.py "$RUNNER_TEMP/report.log"
           python3 - <<'PY'
           import json, os
           from pathlib import Path
@@ -72,6 +72,8 @@ jobs:
           assert report['hardware_raytracing_effect_implemented'] is False
           assert report['frame_intervals']['count'] > 0
           assert report['viewport_pixels'] == [1920, 1080]
+          assert report['readback_image_pixels'] == [1920, 1080]
+          assert report['render_dimensions_verified'] is True
           assert report['settings']['actual_reflection_size'] == [960, 540]
           print('Graphics report completed on software renderer; not an RTX 2060 measurement.')
           PY

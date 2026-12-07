@@ -1,5 +1,6 @@
 extends Node3D
 
+const ViewportPixels = preload("res://graphics/viewport_pixels.gd")
 const WATER_LAYER: int = 2
 const DETAIL_SUBDIVISIONS: Array[int] = [96, 160, 224]
 
@@ -73,11 +74,10 @@ func _update_reflection_size() -> void:
 	if not is_instance_valid(source_camera) or not is_instance_valid(reflection_viewport):
 		return
 	var source_viewport: Viewport = source_camera.get_viewport()
-	# canvas_items stretch can expose a logical visible rect that differs from
-	# actual render pixels. A half-size 1920x1080 capture must be 960x540.
-	var source_size: Vector2 = source_viewport.get_texture().get_size()
-	if source_size.x <= 0.0 or source_size.y <= 0.0:
-		source_size = source_viewport.get_visible_rect().size
+	# Window ViewportTexture.get_size() applies stretch twice in Godot 4.7.2.
+	# Use the same render-pixel source as the diagnostics and frame report.
+	# https://github.com/godotengine/godot/issues/110922
+	var source_size: Vector2i = ViewportPixels.render_size(source_viewport)
 	var target_size: Vector2i = Vector2i(
 		maxi(2, roundi(source_size.x * reflection_scale)),
 		maxi(2, roundi(source_size.y * reflection_scale))

@@ -2,6 +2,7 @@ extends SceneTree
 ## CPU-side contract checks. These do not compile GPU shaders or assess images.
 
 const PlanarWater = preload("res://planar_water.gd")
+const ViewportPixels = preload("res://graphics/viewport_pixels.gd")
 var failures: Array[String] = []
 var checks: int = 0
 
@@ -95,7 +96,50 @@ func _run() -> void:
 	water.setup(camera)
 	verify(water.get_child_count() == children_before, "Repeated setup does not add another render pass or water mesh")
 
+	# Root Window and SubViewport have different size semantics. This covers the
+	# actual canvas_items stretch regression that an isolated SubViewport missed.
+	source_viewport.size = Vector2i(1920, 1080)
+	source_viewport.size_2d_override = Vector2i(640, 360)
+	source_viewport.size_2d_override_stretch = true
+	await process_frame
+	water._process(0.0)
+	verify(ViewportPixels.render_size(source_viewport) == Vector2i(1920, 1080), "SubViewport 2D override does not change its render target size")
+	verify(water.reflection_viewport.size == Vector2i(960, 540), "Reflection uses SubViewport pixels despite a smaller logical 2D override")
+
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	root.content_scale_size = Vector2i(1280, 720)
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+	root.size = Vector2i(1920, 1080)
+	var window_camera: Camera3D = Camera3D.new()
+	root.add_child(window_camera)
+	window_camera.position = Vector3(4.0, 4.0, 8.0)
+	window_camera.look_at(Vector3(0.0, 0.0, -10.0))
+	window_camera.current = true
+	var window_water := PlanarWater.new()
+	root.add_child(window_water)
+	window_water.set_quality(0.5, 1)
+	window_water.setup(window_camera)
+	await process_frame
+	window_water._process(0.0)
+	verify(root.get_visible_rect().size.is_equal_approx(Vector2(1280.0, 720.0)), "Full HD canvas_items Window retains its logical 1280x720 canvas")
+	verify(ViewportPixels.render_size(root) == Vector2i(1920, 1080), "Root Window helper returns 1920x1080, without applying stretch twice")
+	verify(window_water.reflection_viewport.size == Vector2i(960, 540), "Root Window half-size reflection is 960x540 under 150 percent stretch")
+	check_projection(window_water, "Root Window with canvas_items stretch")
+	root.size = Vector2i(2560, 1080)
+	await process_frame
+	window_water._process(0.0)
+	verify(ViewportPixels.render_size(root) == Vector2i(1920, 1080), "Letterboxed Window reports its content render size, excluding black bars")
+	verify(window_water.reflection_viewport.size == Vector2i(960, 540), "Letterboxing does not inflate reflection resolution or alter its aspect")
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	root.size = Vector2i(1920, 1080)
+	await process_frame
+	window_water._process(0.0)
+	verify(ViewportPixels.render_size(root) == Vector2i(1280, 720), "Viewport stretch reports the lower render target before presentation scaling")
+	verify(window_water.reflection_viewport.size == Vector2i(640, 360), "Reflection follows render pixels when the whole viewport is scaled")
+
 	print(JSON.stringify({"checks": checks, "failures": failures, "gpu_shader_compilation": false, "visual_render_test": false}))
 	source_viewport.queue_free()
+	window_water.queue_free()
+	window_camera.queue_free()
 	await process_frame
 	quit(0 if failures.is_empty() else 1)

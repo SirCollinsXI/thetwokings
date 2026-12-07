@@ -8,6 +8,10 @@ Stand: 07.12.2026. Dieser Prototyp ist ein früher technischer Nachweis, kein ab
 
 Zielkarte ist die vom Nutzer genannte RTX 2060. Full HD / 60 FPS ist ein Entwicklungsziel, kein nachgewiesenes Ergebnis. 6 GB sind eine vorsichtige Speicherannahme, nicht ausgelesene Hardware. Der neue Windows-Build muss auf dem tatsächlichen Gerät ausprobiert werden. Hardware-Raytracing wird weiterhin nicht gerendert.
 
+Lokal sind 83 Prüfungen bestanden: 23 Simulation, 10 gemeinsame Szene, 15 Grafik-/Menü-/Messfunktionen und 35 Wasser-/Projektions-/Auflösungsprüfungen. Diese Anzahl ist kein Nachweis einer Bildrate oder fotorealistischen Darstellung.
+
+Beim tatsächlichen Full-HD-Berichtstest auf Commit cfcb0f73a5084413ea6e1f5649b2e5f3e342d923 wurde eine Größenabweichung entdeckt: Godot 4.7.2 liefert für die Root-Window-Textur bei Canvas-Items-Stretch eine nochmals skalierte Größe. Ein Full-HD-Fenster wurde deshalb als 2880 × 1620 gemeldet, und seine Spiegelansicht unnötig groß gewählt. Der gemeinsame Helfer `graphics/viewport_pixels.gd` rekonstruiert die Renderzielgröße aus logischer Größe und Stretch; SubViewports verwenden ihre eigene Pixelgröße. Tests decken auch Letterboxing und eine reduzierte interne Viewport-Auflösung ab. Der CI-Bericht prüft abschließend 1920 × 1080 gegen ein tatsächlich zurückgelesenes Bild und 960 × 540 für die 50-%-Reflexion. Die Logprüfung benötigt kein auf dem Runner möglicherweise fehlendes Suchprogramm mehr.
+
 | Bereich | Tatsächlicher Stand |
 | --- | --- |
 | GDScript und Szenenaufbau | Godot 4.7.2 verfügbar; Architektur und Simulation instanziiert. |
