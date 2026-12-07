@@ -64,6 +64,7 @@
             '计量时，熔体经螺杆头的止逆阀进入螺杆前端的储料空间。注射时，止逆阀关闭以阻止熔体倒流。不同结构分别通过轴向移动的止逆环或钢球密封。Milacron 还列有短行程止逆环。'
           ),
           links: [
+            ['/wilson-lernlabor/rsp-labor.html?from=lab', translated('Rückstromsperren · Interaktives Labor', 'Non-return valves · Interactive lab', '止逆阀 · 交互实验室')],
             ['https://www.wittmann-group.com/sites/default/files/2021-09/plastifiziereinheit_de_2021-09_web_0.pdf#page=11', translated('WITTMANN · Ring und Kugel', 'WITTMANN · ring and ball designs', 'WITTMANN · 环式和球式止逆阀')],
             ['https://www.milacron.com/wp-content/uploads/2025/09/C-Serie-0925-A4-Prospekt-DE_k0.pdf#page=19', translated('Milacron · Kurzhub-Sperrring (DE)', 'Milacron · short-stroke ring (DE)', 'Milacron · 短行程止逆环（德文）')],
             ['https://www.milacron.com/wp-content/uploads/2025/09/C-Serie-0925-A4-Prospekt-EN_k0.pdf#page=19', translated('Milacron · Short-stroke ring (EN)', 'Milacron · short-stroke slider ring (EN)', 'Milacron · 短行程止逆环（英文）')]
@@ -136,7 +137,7 @@
     if (!reading) return imageLink;
 
     const topics = reading.topics.map(topic => {
-      const links = topic.links.map(([href, label]) => link(href, label[lang])).join('');
+      const links = topic.links.map(([href, label]) => link(href === '/wilson-lernlabor/rsp-labor.html?from=lab' ? href + '&lang=' + lang : href, label[lang])).join('');
       return '<div class="part-reading-topic"><strong>' + escapeHtml(topic.title[lang]) + '</strong><p>' +
         escapeHtml(topic.text[lang]) + '</p><div class="part-reading-links">' + links + '</div></div>';
     }).join('');
