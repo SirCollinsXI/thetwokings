@@ -24,6 +24,8 @@ Die lokale Laufzeit verwendet im Headless-Modus Dummy-Rendering ohne Grafikadapt
 
 Die separate GitHub-Actions-Prüfung versucht eine tatsächliche Bildausgabe mit Software-OpenGL sowie einen zusätzlichen Forward+-Versuch. Die Protokolle müssen je Verfahren gelesen werden. Ein erfolgreicher Software-Render belegt keine 60 FPS auf dem Ziel-PC und kein Hardware-Raytracing. Bilder werden erst nach Sichtung als visuell geprüft bezeichnet.
 
+Erster CI-Lauf 47909505813: alle 30 Physik-/Szenenprüfungen erfolgreich. Mesa llvmpipe startete als tatsächlicher OpenGL-Renderer, aber die Aufnahme nach 90 Frames erreichte das Zeitlimit von 180 Sekunden. Daher kein bestandener Bildnachweis. Die reine Aufnahmeprüfung wird auf zwölf Frames begrenzt und mit Start-/Frame-Markierungen versehen, um Renderkosten und Initialisierungsprobleme unterscheiden zu können. Dieser Lauf ist kein Leistungsergebnis für eine echte GPU.
+
 ## Bekannte visuelle Grenzen
 
 Planare Reflexion verwendet eine mittlere Wasserfläche und eine zusätzliche Ansicht. Die kleinen Wellen verzerren die Aufnahme. Der erste Stand hat noch keine allgemeine oblique Clip-Ebene für unter Wasser liegende Geometrie; Pfähle und Kaikanten sind deshalb gezielt zu prüfen. Die ReflectionProbe ist statisch aufgenommen und ergänzt nur die Umgebungsreflexion.

@@ -20,27 +20,37 @@ var capture_frames: int = 0
 var capture_path: String = ""
 
 func _ready() -> void:
-	_build_environment()
-	HarbourBuilder.build(self)
-	simulation = Simulation.new()
-	simulation.name = "Simulation"
-	add_child(simulation)
-	water = PlanarWater.new()
-	water.name = "PlanarWater"
-	add_child(water)
-	water.setup(simulation.camera)
-	_build_probe()
-	_build_interface()
-	simulation.connect("message_emitted", _notify)
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--capture="):
 			capture_requested = true
 			capture_path = argument.trim_prefix("--capture=")
+	_capture_stage("begin")
+	_build_environment()
+	_capture_stage("environment")
+	HarbourBuilder.build(self)
+	_capture_stage("architecture")
+	simulation = Simulation.new()
+	simulation.name = "Simulation"
+	add_child(simulation)
+	_capture_stage("simulation")
+	water = PlanarWater.new()
+	water.name = "PlanarWater"
+	add_child(water)
+	water.setup(simulation.camera)
+	_capture_stage("water")
+	_build_probe()
+	_build_interface()
+	simulation.connect("message_emitted", _notify)
+	_capture_stage("ready")
 	if capture_requested:
 		start_panel.hide()
 		simulation.set_active(true)
 		is_playing = true
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _capture_stage(stage: String) -> void:
+	if capture_requested:
+		print("CAPTURE_STAGE ", stage, " ", Time.get_ticks_msec())
 
 func _build_environment() -> void:
 	var world: WorldEnvironment = WorldEnvironment.new()
@@ -200,7 +210,9 @@ func _process(delta: float) -> void:
 		diagnostics.text = "Renderer: %s  |  %.0f FPS\nWasser: separate Spiegelkamera (F4)  |  Schatten: %s (F5)\nHardware-Raytracing: nicht implementiert  |  Auftrieb: noch offen" % [RenderingServer.get_current_rendering_method(), Engine.get_frames_per_second(), "an" if sun.shadow_enabled else "aus"]
 	if capture_requested:
 		capture_frames += 1
-		if capture_frames == 90:
+		if capture_frames in [1, 6, 12]:
+			_capture_stage("frame_" + str(capture_frames))
+		if capture_frames == 12:
 			_capture.call_deferred()
 
 func _capture() -> void:
