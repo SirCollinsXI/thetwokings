@@ -119,6 +119,70 @@ async function balloonFerry(browser, origin) {
   console.log('Ballonfähre: old dock save, touch/keyboard, DE/EN/zh, failed shot, score, reload and chart return passed.');
 }
 
+async function wallArc(browser, origin) {
+  const cases = [
+    { lang: 'de', width: 320, touch: true },
+    { lang: 'en', width: 1100, touch: false },
+    { lang: 'zh', width: 390, touch: true },
+  ];
+  for (const test of cases) {
+    const ctx = await browser.newContext({
+      viewport: { width: test.width, height: 844 }, isMobile: test.touch, hasTouch: test.touch,
+      reducedMotion: 'reduce',
+    });
+    try {
+      await ctx.addInitScript(() => {
+        localStorage.setItem('ttk-seekarte-v1.dock', '1');
+        localStorage.setItem('ttk-harbour-v1-ballonfaehre', '[4]');
+      });
+      const page = await ctx.newPage();
+      await page.goto(origin + '/ballonfaehre?lang=' + test.lang);
+      await page.locator('[data-word="wallStation"]').click();
+      const board = page.locator('#wall-game');
+      await board.waitFor();
+      assert.equal(new URL(page.url()).searchParams.get('lang'), test.lang);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.equal(await board.getAttribute('data-wall'), '0,0,0');
+
+      async function slider(id, value) {
+        await page.locator('#' + id).evaluate((element, next) => {
+          element.valueAsNumber = next;
+          element.dispatchEvent(new Event('input', { bubbles: true }));
+        }, value);
+      }
+      await slider('angle', 25); await slider('power', 70);
+      await page.locator('#fire').click();
+      assert.equal(await board.getAttribute('data-wall'), '0,0,1');
+      await page.locator('#fire').click();
+      assert.equal(await board.getAttribute('data-wall'), '0,0,2');
+      assert.equal(await page.locator('#signal').getAttribute('data-event'), 'breach');
+      await page.locator('#reset').click();
+      assert.equal(await board.getAttribute('data-wall'), '0,0,0');
+      assert.equal(await board.getAttribute('data-shots'), '0');
+
+      if (test.touch) await page.locator('#fire').tap();
+      else { await board.focus(); await page.keyboard.press('Space'); }
+      assert.equal(await board.getAttribute('data-status'), 'won');
+      assert.equal(await board.getAttribute('data-bell'), 'ringing');
+      assert.match(await page.locator('#personal-best').innerText(), /1/);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ttk-harbour-v1-hinter-mauer'))), [1]);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ttk-harbour-v1-ballonfaehre'))), [4]);
+      assert.equal(await page.evaluate(() => localStorage.getItem('ttk-seekarte-v1.dock')), '1');
+      await page.locator('[data-ranking="hinter-mauer"]').click();
+      assert.match(await page.locator('.ranking-score').innerText(), /1/);
+      await page.locator('.ranking-close').click();
+      await page.reload();
+      assert.match(await page.locator('#personal-best').innerText(), /1/);
+      await page.locator('.home-link').click();
+      await page.locator('[data-free-game="hinter-der-mauer"]').click();
+      assert.equal(new URL(page.url()).searchParams.get('lang'), test.lang);
+    } finally {
+      await ctx.close();
+    }
+  }
+  console.log('Hinter der Mauer: damage/breach/reset, high arc, old saves, touch/keyboard, DE/EN/zh, score and chart return passed.');
+}
+
 module.exports = async function testSeaRoutes(browser, origin) {
   const crossings = {
     bridge: ['right', 'wait', 'up', 'up', 'right', 'right', 'right', 'up'],
@@ -163,3 +227,4 @@ module.exports = async function testSeaRoutes(browser, origin) {
 };
 
 module.exports.balloonFerry = balloonFerry;
+module.exports.wallArc = wallArc;

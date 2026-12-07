@@ -6,6 +6,7 @@ const limits = new Map([
   ['inselpfad', [8, 99999]],
   ['deck-frei', [1, 99999]],
   ['ballonfaehre', [3, 99999]],
+  ['hinter-mauer', [1, 99999]],
   ['dosenkai', [1, 99999]],
   ['aussenriff-land', [6, 99999]],
   ['aussenriff-bridge', [8, 99999]]
