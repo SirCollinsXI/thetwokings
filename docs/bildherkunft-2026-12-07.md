@@ -7,7 +7,8 @@ grafischen Bestandteile der Website rechtlich vollständig geklärt seien, ist
 damit weiterhin nicht belegt. Fehlende Nachweise sind kein Nachweis einer
 Rechtsverletzung.
 
-Geprüfter Ausgangsstand: [`2822b07c90e2acdbdbffc5cda5e4de7408508005`](https://github.com/SirCollinsXI/thetwokings/commit/2822b07c90e2acdbdbffc5cda5e4de7408508005).
+Geprüfter Ausgangsstand nach Übernahme von PR #48:
+[`fb754ff81383030e585f9f59e308bfddd82f613c`](https://github.com/SirCollinsXI/thetwokings/commit/fb754ff81383030e585f9f59e308bfddd82f613c).
 Dieser Bericht gehört zu einem separaten Nachweis-Patch. Er erteilt keine neue
 Lizenz und ersetzt keine Prüfung von Rechten an Figuren, Marken oder Vorlagen.
 
@@ -28,14 +29,17 @@ Ablageort; er ist für sich genommen kein Entstehungs- oder Rechtebeleg.
    Die Entstehungsangabe ist damit vorhanden; die Rechte an der verwendeten
    Comic-Vorlage und an erkennbaren Drittmotiven sind damit nicht unabhängig
    geprüft. Die Phaser-MIT-Lizenz ist keine Bildlizenz dieser Dateien.
-2. **Der Minecraft-Hinweis wurde bereits vorbereitet.**
-   [PR #48](https://github.com/SirCollinsXI/thetwokings/pull/48) enthält
-   Entstehungsgeschichte und Nichtzugehörigkeitshinweis in DE/EN/ZH. Bei der
-   Prüfung war er offen; sein Head war `4c1f646a1965aa85eab9b12969197e9693a2ac9e`.
-   Auf dem oben genannten `main`-Stand ist er nicht enthalten. Ein weiterer
-   konkurrierender Hinweis-Patch wurde deshalb nicht erstellt. Aussagen im
-   offenen PR werden als Vorschlag/Eigenangabe behandelt, nicht als bereits
-   veröffentlichte oder unabhängig bestätigte Herkunft.
+2. **Der Minecraft-Hinweis ist inzwischen übernommen.**
+   [PR #48](https://github.com/SirCollinsXI/thetwokings/pull/48) wurde am
+   7. Dezember 2026 mit dem oben genannten Commit in `main` integriert.
+   Der geprüfte PR-Head war `75021597b4bcc37f445763289694c0dfa0ae22ce`.
+   Reader und Comic-Katalog enthalten Entstehungsgeschichte und
+   Nichtzugehörigkeitshinweis in DE/EN/ZH, ergänzt um den öffentlichen
+   Verantwortlichen-/Kontaktweg und die offiziellen Minecraft-Regeln.
+   Die Entstehungsgeschichte ist eine veröffentlichte Angabe des
+   Projektinhabers; ihre Übernahme ist keine unabhängige Originalitätsprüfung.
+   Der [Abnahmebericht](monster-saga-hinweis-abnahme.md) dokumentiert außerdem
+   die vollständige visuelle Sichtung der 32 Bildseiten und des Covers.
 
 ## Inventar: Dateien und aktive Lernkarten unterscheiden
 
@@ -141,14 +145,28 @@ müssen dafür nicht veröffentlicht werden.
 | sam-piet-auf-entdeckung | Von der Karte in die Takelage |
 | sam-piet-nahaufnahme | Bandanaknoten, Stiefel und Federn |
 
-## Minecraft-Bezüge und bestehender Hinweis-Entwurf
+## Monster-Saga: Herkunftshinweis, Sichtprüfung und offene Punkte
 
-Der Eintrag „Titan-Steve“ steht im aktuellen Inhaltsverzeichnis. Eine gezielte
-Sichtung von `comic/monster-saga/14.webp` und `cover.webp` bestätigt blockförmige,
-Steve-ähnliche Figuren. Auf diesen beiden Bildern wurde kein
-Minecraft-Nichtzugehörigkeitshinweis gefunden. Das Cover enthält eine eigene
-Copyrightangabe. **Die anderen Seiten wurden nicht vollständig visuell auf
-fremde Figuren/Logos oder integrierte Hinweise geprüft.**
+Die [öffentliche Entstehungsbeschreibung](../monster-saga.html) erklärt das
+Familienprojekt aus Sams gesprochenen KI-Gesprächen und dem Feinschliff durch
+seinen Vater. Nach dieser Angabe war ein gezielt auf Minecraft ausgerichteter
+Fancomic nicht beabsichtigt; erkennbare Ähnlichkeiten werden ausdrücklich
+benannt. Das Register hält diese Erklärung als Projektinhaberangabe fest und
+weist keine allgemeine Bildlizenz oder unabhängig bestätigte Urheberschaft zu.
+
+**Alle 32 Seiten und das separate Cover wurden inzwischen visuell gesichtet.**
+Der [Abnahmebericht](monster-saga-hinweis-abnahme.md) ordnet die konkreten
+Figuren- und Namensbezüge den Seiten zu. Auf den 32 Bildseiten wurde kein
+sichtbarer Minecraft-Nichtzugehörigkeitshinweis erkannt. Wiederkehrende
+blockförmige Helden, der namentliche Titan-Steve und besonders die Seiten
+20–27 zeigen deutliche Steve-Anlehnungen. Eine spätere Figurenüberarbeitung
+müsste diesen Zusammenhang berücksichtigen. Das Cover enthält eine eigene
+Copyrightangabe.
+
+Die Sichtung ist keine vollständige OCR-/Metadatenuntersuchung oder
+Originalitätsprüfung. Dass dabei keine weitere eindeutig zuordenbare
+Franchise-Figur oder fremdes Markenlogo erkannt wurde, beweist nicht deren
+Abwesenheit und ist keine Aussage über Rechtefreiheit.
 
 Die [offiziellen Minecraft-Regeln](https://www.minecraft.net/en-us/usage-guidelines)
 verlangen bei einschlägiger Nutzung einen sichtbaren Nichtzugehörigkeitshinweis
@@ -157,12 +175,32 @@ zu Cover, Branding und ausreichendem Eigenanteil. Auch kostenlose Veröffentlich
 fällt unter die dortigen Regeln zur kommerziellen Nutzung. Der Hinweis allein
 bestätigt daher nicht die Einhaltung aller Bedingungen.
 
-Nächster konkreter Schritt ist die Prüfung des vorhandenen PR #48 am aktuellen
-Projektstand: Übersetzungen/Position des Hinweises, sichtbarer Weg zum bestehenden
-[Impressum](../impressum.html), Cover und die tatsächlich verwendeten Motive.
-Im Impressum sind Betreiber und E-Mail bereits vorhanden. Neue Kontaktdaten
-werden nicht erfunden. Die übrigen Bedingungen und mögliche weitere
-Drittfiguren bleiben separat zu beurteilen.
+Der mit PR #48 integrierte Hinweis steht oberhalb des Readers und auf der
+Monster-Saga-Karte im Katalog. Er benennt TheTwoKings · Philipp Popp, verlinkt
+die bereits öffentliche Kontaktadresse sowie das [Impressum](../impressum.html)
+und ergänzt die offiziellen Minecraft-Regeln. DE/EN/ZH-Reader und Katalog
+wurden auf dem geprüften PR-Head im Browser kontrolliert; der Kontaktlink war
+erreichbar. Die [Reader-CI auf diesem Head](https://github.com/SirCollinsXI/thetwokings/actions/runs/47914181953/job/146959439737)
+war erfolgreich. Nach erfolgreicher Cloudflare-Veröffentlichung von `fb754ff…`
+wurden am 7. Dezember auch Hinweis und Kontakt auf dem
+[Live-Reader](https://thetwokings.de/monster-saga?lang=de#entstehung) und im
+[Live-Katalog](https://thetwokings.de/comics?lang=de) geprüft.
+Der Text-/Kontaktpatch verändert keine Bilddateien. Covergestaltung,
+Eigenanteil, konkrete Figuren und weitere Drittrechte bleiben offene Prüfpunkte.
+
+### Rückseite 32: unbelegtes ISBN-/Barcodefeld
+
+`comic/monster-saga/32.webp` zeigt **ISBN 978-3-00-123456-7** und eine
+entsprechende Barcodebeschriftung. Die gedruckte Prüfziffer 7 ist mathematisch
+ungültig; für die zwölf vorangehenden Ziffern ergibt sich 8. Eine tatsächlich
+zugeteilte ISBN ist nicht belegt. Die Nummer darf deshalb nicht allein durch
+eine korrigierte Prüfziffer als echt ausgegeben werden.
+
+Für eine spätere Bildkorrektur ist entweder ein echter Zuteilungsnachweis nötig
+oder das unbelegte ISBN-/Barcodefeld zu entfernen. Auch das Bildlabel
+„HERZ DER ABENTEUER ENTERTAINMENT“ ist nicht als tatsächlicher Verlagsnachweis
+bestätigt. Dieser Nachweis-Patch dokumentiert die offene Stelle und verändert
+weder die Nummer noch das Bild.
 
 ## Lizenzgrundlagen: Bedeutung und Grenzen
 
@@ -204,7 +242,7 @@ flachen Checkout (etwa `git clone --depth=1` oder dem Standard von
 Er lässt sich gezielt nachladen; das Audit selbst führt keinen Netzwerkabruf aus:
 
 ```sh
-git fetch --no-tags --depth=1 origin 2822b07c90e2acdbdbffc5cda5e4de7408508005
+git fetch --no-tags --depth=1 origin fb754ff81383030e585f9f59e308bfddd82f613c
 node scripts/audit-image-provenance.cjs --check
 ```
 
@@ -217,6 +255,9 @@ setzen.
 
 - Register erzeugt und anschließend exakt regeneriert: 1.199 Bilder,
   879 aktive Wilson-Karten; erfolgreich.
+- Nach Übernahme von PR #48 auf den neuen Ausgangsstand aktualisiert und
+  erneut erzeugt/geprüft; der neue Abnahmebericht gehört zu den gehashten
+  Quellen. Die 22 Galerie-Motivpaare behalten ihren offenen Herkunftsstatus.
 - Drei vorübergehende Gegenproben: geänderte Bildbytes, ein neu getracktes Bild
   und ein aus dem Index entferntes Bild wurden jeweils erkannt und abgewiesen.
   Anschließend Originalbytes und Index wiederhergestellt; positiver Audit-Lauf

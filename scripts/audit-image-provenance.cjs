@@ -10,15 +10,16 @@ const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const ROOT = path.resolve(__dirname, '..');
 const REPORT = 'docs/image-provenance.json';
-const SOURCE_COMMIT = '2822b07c90e2acdbdbffc5cda5e4de7408508005';
+const SOURCE_COMMIT = 'fb754ff81383030e585f9f59e308bfddd82f613c';
 const AUDIT_DATE = '2026-12-07';
 const REPOSITORY = 'https://github.com/SirCollinsXI/thetwokings';
+const MONSTER_REVIEW_DOCUMENT = 'docs/monster-saga-hinweis-abnahme.md';
 const IMAGE_EXTENSION = /\.(?:svg|png|webp|jpe?g|gif|ico|avif|bmp)$/i;
 const VOCABULARY_SOURCES = ['wilson-lexicon.js', 'wilson-image-candidates.js', 'wilson-vocabulary.js'];
 const EVIDENCE_SOURCES = [
   ...VOCABULARY_SOURCES, 'wilson/mulberry/LICENSE.txt', 'comic-artworks-data.js',
   'RELEASE-2026-10-27.md', 'piratenjagd.js', 'piratenjagd.html',
-  'monster-saga.html', 'monster-saga-texte.js'
+  'monster-saga.html', 'monster-saga-texte.js', MONSTER_REVIEW_DOCUMENT
 ].sort();
 
 function ensure(condition, message) { if (!condition) throw new Error(message); }
@@ -242,8 +243,28 @@ function buildReport() {
     if (file.startsWith('comic/monster-saga/')) {
       entry.group = 'comic-monster-saga';
       entry.provenanceStatus = 'fan-content-review-needed';
-      entry.reviewState = 'individual-origin-and-fan-use-review-pending';
-      entry.evidencePaths = ['monster-saga.html', 'monster-saga-texte.js'];
+      entry.reviewState = 'owner-origin-statement-and-visual-sighting-recorded-rights-review-open';
+      entry.declaration = {
+        provider: 'AI-assisted creation (project-owner statement)',
+        creator: 'Sam and his father (project-owner statement, not a legal authorship finding)',
+        license: null,
+        source: REPOSITORY + '/blob/' + SOURCE_COMMIT + '/monster-saga.html',
+        sourceScope: 'whole-publication-project-owner-statement',
+        sourcePath: null,
+        provenance: 'The public, volume-level project-owner account describes spoken ideas developed with AI and refinement by Sam\u2019s father. It describes an intended independent family project and acknowledges recognizable Minecraft similarities; it is not individual-file creation evidence.',
+        independentOriginalityReview: false
+      };
+      entry.evidencePaths = ['monster-saga.html', 'monster-saga-texte.js', MONSTER_REVIEW_DOCUMENT];
+      if (file === 'comic/monster-saga/32.webp') entry.openIssues = [{
+        code: 'unverified-isbn-and-barcode',
+        evidencePath: MONSTER_REVIEW_DOCUMENT,
+        printedIsbn: '978-3-00-123456-7',
+        printedCheckDigit: 7,
+        checksumRequiredDigit: 8,
+        checksumValid: false,
+        allocationEvidenceFound: false,
+        action: 'Use a genuine allocation record or remove the unsupported ISBN/barcode in a future image revision. Changing only the check digit must not be presented as a real ISBN allocation.'
+      }];
     }
     if (['game-assets/pirate-deck.png', 'game-assets/dino-run.png'].includes(file)) {
       ensure(sources.get('piratenjagd.js').toString('utf8').includes(file),
@@ -290,15 +311,25 @@ function buildReport() {
       'historical-review-only': 'A historical editorial review identifies this local file. Current replacement credits and licenses do not transfer to it.',
       'catalog-association-only': 'Gallery identifies the image or thumbnail and its item, but this is not evidence of origin or a reuse license.',
       'documented-ai-creation-reference-rights-unconfirmed': 'Project release/page states AI creation; rights to the referenced source artwork remain unconfirmed.',
-      'fan-content-review-needed': 'Monster-Saga material requires individual origin and Minecraft/fan-content review; a disclaimer proposal does not clear it.',
+      'fan-content-review-needed': 'Monster-Saga has a documented project-owner origin statement and visual sighting; Minecraft and other rights remain open. The published non-affiliation/contact notice is not legal clearance.',
       'missing-item-evidence': 'No individual origin evidence was assigned in this bounded audit. Neither repository ownership nor a nearby license is inherited.'
     },
     sourceInputs: localSourceHashes,
     historicalContext: {
-      monsterSagaDisclaimerProposal: {
-        url: REPOSITORY + '/pull/48', stateAtAuditDate: 'open-unmerged-proposal',
+      monsterSagaNotice: {
+        url: REPOSITORY + '/pull/48', stateAtAuditDate: 'merged',
+        mergedCommit: SOURCE_COMMIT,
+        reviewedHead: '75021597b4bcc37f445763289694c0dfa0ae22ce',
         currentStateCheckedByScript: false,
-        effect: 'No provenance evidence or legal clearance; fixed audit context, not a live PR-status check.'
+        effect: 'Public project-owner creation statement and DE/EN/ZH non-affiliation/contact notice integrated. Fixed audit context, not a live PR-status check or legal clearance.'
+      },
+      monsterSagaVisualSighting: {
+        evidencePath: MONSTER_REVIEW_DOCUMENT,
+        imageBasisCommit: SOURCE_COMMIT,
+        scope: 'All 32 numbered pages and the separate cover were visually viewed as documented; not a complete OCR, metadata, or legal review.',
+        findings: 'No visible Minecraft non-affiliation notice was observed on the 32 numbered image pages; recognizable Steve-like figures recur, especially on pages 20 through 27.',
+        imageChangesInNoticePatch: false,
+        rightsCleared: false
       }
     },
     summary: {
