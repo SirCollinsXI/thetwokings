@@ -62,7 +62,7 @@ jobs:
       - name: Exercise local graphics report with software Vulkan
         run: |
           set -o pipefail
-          timeout 150 xvfb-run -a Godot_v4.7.2-stable_linux.x86_64 --path prototypes/gezeitenbruch --rendering-method forward_plus --rendering-driver vulkan --resolution 1280x720 --audio-driver Dummy -- --graphics-report="$RUNNER_TEMP/harbour-software-report.json" 2>&1 | tee "$RUNNER_TEMP/report.log"
+          timeout 150 xvfb-run -a -s '-screen 0 1920x1080x24' Godot_v4.7.2-stable_linux.x86_64 --path prototypes/gezeitenbruch --rendering-method forward_plus --rendering-driver vulkan --resolution 1920x1080 --audio-driver Dummy -- --graphics-report="$RUNNER_TEMP/harbour-software-report.json" 2>&1 | tee "$RUNNER_TEMP/report.log"
           if rg 'SHADER ERROR:|SCRIPT ERROR:|^ERROR:' "$RUNNER_TEMP/report.log"; then exit 1; fi
           python3 - <<'PY'
           import json, os
@@ -71,6 +71,8 @@ jobs:
           assert report['software_renderer'] is True
           assert report['hardware_raytracing_effect_implemented'] is False
           assert report['frame_intervals']['count'] > 0
+          assert report['viewport_pixels'] == [1920, 1080]
+          assert report['settings']['actual_reflection_size'] == [960, 540]
           print('Graphics report completed on software renderer; not an RTX 2060 measurement.')
           PY
       - name: Fetch pinned Windows export template

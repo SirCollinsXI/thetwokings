@@ -369,6 +369,7 @@ func _toggle_fullscreen() -> void:
 func _open_report_folder() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	_open_settings()
 	DirAccess.make_dir_recursive_absolute("user://benchmarks")
 	OS.shell_open(ProjectSettings.globalize_path("user://benchmarks"))
 
@@ -403,6 +404,9 @@ func _report_finished(result: Dictionary, file_path: String) -> void:
 	simulation.camera.current = true
 	water.source_camera = simulation.camera
 	quality.active_camera = simulation.camera
+	# The menu pauses water processing: publish the restored camera immediately.
+	water._update_camera()
+	quality.update_light_budget()
 	simulation.set_controls_enabled(true)
 	simulation.set_active(false)
 	is_playing = false
@@ -531,5 +535,7 @@ func _capture() -> void:
 		water.source_camera = simulation.camera
 		simulation.camera.current = true
 		quality.active_camera = simulation.camera
+		water._update_camera()
+		quality.update_light_budget()
 		_open_settings()
 	capture_saving = false

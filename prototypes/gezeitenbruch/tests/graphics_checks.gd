@@ -55,10 +55,14 @@ func _run() -> void:
 	verify(result.p95_ms == 50.0 and result.frames_over_33_333_ms == 1, "Long frame remains visible in percentile and hitch count")
 	verify(FrameReport.summarize([]).count == 0, "Empty sample set does not invent performance data")
 	scene.simulation.set_controls_enabled(false)
+	scene.inspection_camera.global_position = Vector3(12.0, 5.0, -3.0)
+	scene.water.source_camera = scene.inspection_camera
+	scene.water._update_camera()
 	scene.frame_report.active = true
 	scene._unhandled_input(_key(KEY_ESCAPE))
 	verify(not scene.frame_report.active and scene.simulation.controls_enabled and scene.settings_panel.visible, "Escape cancels measurement, restores controls and returns to settings")
 	verify(scene.water.source_camera == scene.simulation.camera, "Cancelling measurement returns reflections to the gameplay camera")
+	verify(scene.water.reflection_camera.global_position.distance_to(scene.water.mirror_point(scene.simulation.camera.global_position)) < 0.001, "Paused results menu updates the restored reflection projection synchronously")
 	print(JSON.stringify({"checks": checks, "failures": failures, "gpu_performance_measured": false}))
 	scene.queue_free()
 	await process_frame
