@@ -43,3 +43,12 @@
 .saga-contents > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px 32px; margin-top: 20px; }
 .saga-contents ol { padding-left: 1.8em; margin: 6px 0 0; color: var(--muted); }
 .saga-contents a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Family project context */
+.saga-origin-notice,.saga-origin{margin:1rem 0;padding:clamp(.85rem,2vw,1.4rem);border:1px solid currentColor;border-radius:.75rem;line-height:1.6;overflow-wrap:anywhere;}
+.saga-origin{scroll-margin-top:6rem;}
+.saga-origin h2{color:#c6f36b;font-size:1.25rem;}
+.saga-origin-notice a,.saga-origin a{text-decoration:underline;text-underline-offset:.2em;}
+.saga-origin-legal{border-top:1px solid currentColor;padding-top:.8rem;}
+.saga-origin-notice p:first-child,.saga-origin h2:first-child{margin-top:0;}
+.saga-origin-notice p:last-child,.saga-origin p:last-child{margin-bottom:0;}
