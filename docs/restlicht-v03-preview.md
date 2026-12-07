@@ -8,3 +8,5 @@ Sechs vom Projektinhaber freigegebene Titel, DE/EN/ZH, neue künstlerische Namen
 - Projektinhaber meldete „Läuft! Nice!“ und erteilte anschließend ausdrücklich die Live-Freigabe.
 - Release-Patch: sichtbarer Einstieg mit Cover auf der Startseite, Navigation und Footer, DE/EN/ZH, Vorschauhinweise entfernt. Andere Bereiche bleiben unverändert.
 - Der lokale Player-Logiktest war eine Simulation. Ein unabhängiger vollständiger Desktop-/iPhone-Safari-Test und ein HTTP-Range-Test konnten nicht bestätigt werden. Produktions-Deployment und Live-URLs nach Merge kontrollieren.
+
+- Die erste Integrationsfassung unterbrach die geprüfte Reihenfolge Lernlabor → Dino-Insel → Projektübersicht. Die Musikkachel wurde hinter die Projektübersicht verschoben; der bestehende Test blieb unverändert. Ergänzt: Chromium-Regressionstest für Startseitenlinks, Cover, sechs Titel und Wiedergabe/Pause/Seek.
