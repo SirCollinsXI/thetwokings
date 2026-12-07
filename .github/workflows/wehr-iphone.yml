@@ -74,7 +74,7 @@ jobs:
               console.log('WebKit browsing', origin);
               const home = await page.goto(origin + '/?lang=de', {waitUntil: 'domcontentloaded'});
               assert.equal(home.status(), 200);
-              const link = page.locator('#dino-insel').getByRole('link', {name:'Jetzt spielen',exact:true});
+              const link = page.locator('#wehr').getByRole('link', {name:'Jetzt spielen',exact:true});
               await link.tap();
               await page.waitForURL(/\/das-wehr\//);
               const screen = await page.evaluate(() => {
