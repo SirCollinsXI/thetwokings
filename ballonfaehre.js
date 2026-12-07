@@ -2,6 +2,7 @@
   const station = window.HarbourStation;
   const words = {
     title: ['Ballonfähre', 'Balloon Ferry', '气球渡船'],
+    wallStation: ['Weiter: Hinter der Mauer', 'Next: Beyond the Wall', '下一站：高墙之后'],
     series: ['Windwerft · Station 3', 'Wind Wharf · Station 3', '风帆船厂 · 第三站'],
     brief: ['Die Fähre schaukelt. Triff drei Ballons in der angezeigten Reihenfolge. Tippe auf das gesuchte Symbol oder wähle es mit Tab und Enter.', 'The ferry rocks. Hit three balloons in the order shown. Tap the matching symbol or use Tab and Enter.', '渡船在摇晃。按提示依次击中三个气球。轻点对应符号，或用 Tab 键选择并按回车。'],
     aim: ['Gesucht', 'Find', '目标'], star: ['Stern','Star','星星'], moon: ['Mond','Moon','月亮'], cloud: ['Wolke','Cloud','云朵'],

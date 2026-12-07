@@ -7,5 +7,7 @@
 .balloons button:disabled { visibility:hidden; }
 .balloons button:focus-visible {outline:4px solid white;outline-offset:3px}
 .hull { height:27%;background:repeating-linear-gradient(#76452d 0 11px,#a36c48 12px 15px);border-top:6px solid #f0c477;clip-path:polygon(0 0,100% 0,89% 100%,12% 100%); }
+.ferry-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+.ferry-actions :is(button,a) { display:inline-grid; min-height:44px; place-items:center; padding:8px 14px; border:1px solid #728e80; border-radius:6px; background:#fffdf2; color:#204541; font-weight:700; }
 @keyframes swell {from{transform:translateX(-4%) rotate(-3deg)}to{transform:translateX(4%) rotate(3deg)}}
 @media(prefers-reduced-motion:reduce){.ferry{animation:none}}
