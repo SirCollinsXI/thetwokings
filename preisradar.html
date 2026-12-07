@@ -106,6 +106,6 @@ document.getElementById('csv-download').onclick=()=>{const lines=[['Diagramm','R
 window.priceRadar={panels:DATA.panels.map(p=>({id:p.id,series:p.series.map(s=>({id:s.id,count:s.points.filter(p=>!p.excluded).length}))})),observationCount:DATA.panels.reduce((n,p)=>n+p.series.reduce((a,s)=>a+s.points.filter(p=>!p.excluded).length,0),0)};
 })();
 </script>
-<script src="hardware-i18n.js"></script>
+<script src="hardware-i18n.js?v=e4826f0fc406"></script>
 <script src="homepage-project-nav.js" data-section="werkstatt"></script></body>
 </html>

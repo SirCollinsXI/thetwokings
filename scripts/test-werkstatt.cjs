@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const {createHash}=require('node:crypto');
 const root=path.join(__dirname,'..');
 const {profile,plan}=require('../werkstatt.berater.js');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
@@ -28,7 +29,11 @@ for(let i=0;i<fixed.series.length;i++){
 }
 assert.ok(data.panels.find(p=>p.id==='history').series.every(s=>s.points.at(-1).date==='2026-09-01'),'Stanford archive must remain separate');
 assert.ok(read('preisradar.html').includes('deutsche Preisstichproben bis 15.11.2026'));
+// HTML and its translation dictionary must change URL together for returning visitors.
+const i18nVersion=createHash('sha256').update(read('hardware-i18n.js'),'utf8').digest('hex').slice(0,12);
 for(const page of ['preisradar.html','werkstatt.html']) {
+ const i18nScripts=[...read(page).matchAll(/<script\b[^>]*\bsrc=["'](hardware-i18n\.js(?:\?[^"']*)?)["']/g)].map(match=>match[1]);
+ assert.deepEqual(i18nScripts,['hardware-i18n.js?v='+i18nVersion],page+': translation script must use its current content hash');
  assert.ok(read(page).includes('20261125-13321.html'));
  assert.ok(read(page).includes('20261125-13320.html'));
  assert.ok(read(page).includes('20261127-13327.html'));
