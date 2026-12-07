@@ -49,7 +49,7 @@ Ablageort; er ist für sich genommen kein Entstehungs- oder Rechtebeleg.
 | Aktive KI-gestützte Wilson-Projektzeichnungen | 261 | Individuelle Projektangaben zu Entstehung und Ersteller vorhanden |
 | Ursprüngliche Wilson-Projektillustrationen | 22 | Projektzuordnung im Code; weitergehende Entstehung nicht individuell dokumentiert |
 | Weitere Wilson-Dateien | 119 | Ältere/inaktive Varianten oder weitere Dateien; nicht als aktive Karten gezählt |
-| Artwork-Galerie | 44 | 22 Motive, jeweils Großansicht und Vorschaubild; Katalogzuordnung belegt |
+| Artwork-Galerie | 44 | 22 KI-Motive; Voice-to-AI-Ideen von Sam, Feinschliff durch seinen Vater, keine fremden Bildvorlagen (Eigenangabe vom 07.12.2026) |
 | Monster-Saga | 33 | 32 Seiten und Cover; Minecraft-Bezüge gesondert zu prüfen |
 | Comic-Werkstatt | 80 | Einschließlich Cover und Mobilfassungen; allgemeine Projektangaben ersetzen keine Einzelzuordnung |
 | Weitere Comicseiten | 16 | Dateibestand erfasst; individuelle Herkunft noch zu ergänzen |
@@ -106,7 +106,7 @@ Eingabetrainer bezeichnet sie als Projektillustrationen. Für diese Dateien
 bleibt die genauere Entstehung offen. Eine allgemeine Weiterverwendungslizenz
 für eigene Bilder wird durch diesen Patch nicht vergeben.
 
-## Artwork-Galerie: konkrete offene Zuordnung
+## Artwork-Galerie: Herkunft vom Projektinhaber bestätigt
 
 [comic-artworks-data.js](../comic-artworks-data.js) enthält Titel, Beschreibungen,
 Bildpfade und Größen, aber keine individuellen Herkunfts-/Lizenzfelder.
@@ -114,11 +114,19 @@ Bildpfade und Größen, aber keine individuellen Herkunfts-/Lizenzfelder.
 Integration der Galerie, nicht die Entstehung der Motive. Je Motiv sind im
 Register die Großansicht und das Vorschaubild eindeutig verbunden.
 
-Für die folgenden 22 Motive ist zu ergänzen, in welchem Projekt/Werkzeug sie
-entstanden sind und welche Vorlagen verwendet wurden. Eine Bestätigung des
-Projektinhabers wird als solche dokumentiert; sie ist keine unabhängige
-Originalitätsprüfung. Private Chatverläufe oder personenbezogene Originale
-müssen dafür nicht veröffentlicht werden.
+**Ergänzung vom 7. Dezember 2026, 21:25 Uhr UTC (Eigenangabe des Projektinhabers):**
+Alle nachstehenden 22 Galerie-Motive wurden mit KI erzeugt. Sam hat die Ideen
+in einem Sprachchat erzählt (Voice-to-AI); sein Vater hat die Ergebnisse
+anschließend redaktionell und gestalterisch verfeinert. Nach ausdrücklicher
+Bestätigung wurden **keine fremden Bilder als Vorlagen** verwendet. Ein
+konkreter KI-Anbieter beziehungsweise Modellname wurde für jedes Motiv nicht
+belegt und wird deshalb nicht erfunden. Diese Herkunftsangabe gilt für die
+22 Motivpaare (44 Dateien einschließlich Vorschaubildern), nicht für alle
+sonstigen Website-Assets. Sie begründet **keine unabhängige Prüfung der
+Bildoriginalität** und keine Garantie, dass generierte Motive keinen geschützten
+Figuren, Marken oder Designs ähneln. Private Sprachchats müssen nicht
+veröffentlicht werden. Die maschinenlesbaren Einträge werden erst nach einem
+abgeglichenen Audit auf den jeweiligen aktualisierten Status umgestellt.
 
 | Galerie-ID | Deutscher Titel |
 | --- | --- |
@@ -188,16 +196,20 @@ wurden am 7. Dezember auch Hinweis und Kontakt auf dem
 Der Text-/Kontaktpatch verändert keine Bilddateien. Covergestaltung,
 Eigenanteil, konkrete Figuren und weitere Drittrechte bleiben offene Prüfpunkte.
 
-### Rückseite 32: unbelegtes ISBN-/Barcodefeld
+### Rückseite 32: vom Projektinhaber als fiktiv bestätigtes ISBN-/Barcodefeld
 
 `comic/monster-saga/32.webp` zeigt **ISBN 978-3-00-123456-7** und eine
 entsprechende Barcodebeschriftung. Die gedruckte Prüfziffer 7 ist mathematisch
-ungültig; für die zwölf vorangehenden Ziffern ergibt sich 8. Eine tatsächlich
-zugeteilte ISBN ist nicht belegt. Die Nummer darf deshalb nicht allein durch
-eine korrigierte Prüfziffer als echt ausgegeben werden.
+ungültig; für die zwölf vorangehenden Ziffern ergibt sich 8. **Der Projektinhaber hat am 7. Dezember 2026 ausdrücklich bestätigt, dass
+die ISBN erfunden wurde und eine eigene Gestaltungsidee ist.** Es gibt damit
+keinen Zuteilungsnachweis; die Nummer darf nicht durch Reparatur der Prüfziffer
+als echte ISBN ausgegeben werden.
 
-Für eine spätere Bildkorrektur ist entweder ein echter Zuteilungsnachweis nötig
-oder das unbelegte ISBN-/Barcodefeld zu entfernen. Auch das Bildlabel
+**Bildkorrektur offen:** Das fiktive ISBN-/Barcodefeld wird in einer separaten,
+visuell kontrollierten Rückseitenvariante entfernt; übrige Motive und
+Bildkomposition bleiben erhalten. Die Originaldatei bleibt für die
+Nachvollziehbarkeit unverändert, bis die Ersatzvariante ausdrücklich
+freigegeben wird. Auch das Bildlabel
 „HERZ DER ABENTEUER ENTERTAINMENT“ ist nicht als tatsächlicher Verlagsnachweis
 bestätigt. Dieser Nachweis-Patch dokumentiert die offene Stelle und verändert
 weder die Nummer noch das Bild.
