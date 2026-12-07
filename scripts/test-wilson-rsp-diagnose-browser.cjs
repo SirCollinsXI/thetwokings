@@ -82,7 +82,7 @@ const readings=page=>page.locator("input[id^=bore]").evaluateAll(inputs=>inputs.
     await click(page.locator("[data-answer=correct]"));
     assert.equal(await page.locator("[data-answer=correct]").getAttribute("aria-pressed"),"true");
     assert((await page.locator("#quizFeedback").textContent()).trim().length>0);
-    assert(await page.evaluate(()=>document.documentElement.scrollWidth)<=context.viewportSize().width+1,"Diagnosis page overflows its requested viewport");
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth)<=page.viewportSize().width+1,"Diagnosis page overflows its requested viewport");
     if(lang==="de"&&!mobile){
      await page.locator("#ringDiameter").fill("40.5");
      assert(await page.locator("#inputError").isVisible(),"Impossible ring/bore fit must be explained");
