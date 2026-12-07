@@ -48,10 +48,11 @@
     const labels = isBall ?
       '<path d="M274 274L300 200" class="diagram-leader"/><text x="268" y="293" class="diagram-key">2</text>' +
       '<path d="M174 51L189 128" class="diagram-leader"/><text x="169" y="45" class="diagram-key">3</text>' +
-      '<path data-part="stop-leader" d="M420 274L380 168" class="diagram-leader"/><text x="415" y="293" class="diagram-key">4</text>' :
+      '<path data-part="stop-leader" d="M420 274L380 168" class="diagram-leader"/><text x="415" y="293" class="diagram-key">4</text>' +
+      '<path d="M480 52L434 96" class="diagram-leader"/><text x="475" y="45" class="diagram-key">5</text>' :
       '<path data-part="ring-leader" d="M278 52L264 96" class="diagram-leader"/><text x="273" y="45" class="diagram-key">1</text>' +
-      '<path d="M196 274L218 200" class="diagram-leader"/><text x="190" y="293" class="diagram-key">2</text>' +
-      '<path d="M350 274L344 184" class="diagram-leader"/><text x="345" y="293" class="diagram-key">3</text>';
+      '<path d="M196 274L190 190" class="diagram-leader"/><text x="190" y="293" class="diagram-key">2</text>' +
+      '<path d="M450 274L448 182" class="diagram-leader"/><text x="445" y="293" class="diagram-key">3</text>';
     return '<title id="' + kind + 'DrawingTitle"></title><desc id="' + kind + 'DrawingDesc"></desc>' +
       '<defs><pattern id="' + hatch + '" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="9" height="9" fill="#506777"/><path d="M0 0V9" stroke="#8399a8" stroke-width="2"/></pattern>' +
       '<radialGradient id="' + kind + 'Surface" cx="32%" cy="28%" r="75%"><stop stop-color="#e4ffff"/><stop offset=".48" stop-color="#78dedb"/><stop offset="1" stop-color="#238e99"/></radialGradient>' +

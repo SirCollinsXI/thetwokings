@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/test-wilson-rsp-model.cjs
+      - run: node scripts/test-wilson-rsp-diagnose-model.cjs
   browser:
     strategy:
       fail-fast: false
@@ -39,3 +40,4 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/rsp-server.log 2>&1 &
           sleep 1
           NODE_PATH="$RUNNER_TEMP/rsp/node_modules" node scripts/test-wilson-rsp-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/rsp/node_modules" node scripts/test-wilson-rsp-diagnose-browser.cjs

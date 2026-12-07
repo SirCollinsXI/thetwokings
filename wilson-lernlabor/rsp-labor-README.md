@@ -1,6 +1,10 @@
-# Wilson RSP lab — V0.3.1
+# Wilson RSP functional lab — V0.4
 
 Separate DE / EN / 简体中文 teaching page at `rsp-labor.html`. The screw reference links to it in a new tab; `?from=lab&lang=de|en|zh` enables the localized return link. This draft is independent of EN37 PR #71. It does not merge or deploy production.
+
+## Next lesson: components and barrel wear
+
+The localized next-step link opens `rsp-diagnose.html`, documented in [rsp-diagnose-README.md](rsp-diagnose-README.md). It identifies the three standard ring-valve components and explores measurement of ring/barrel wear and the separate outer leakage path. The functional model on this page still isolates internal seat leakage.
 
 ## Corrected principle cross-sections
 

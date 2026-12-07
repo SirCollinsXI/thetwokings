@@ -89,7 +89,12 @@ window.RSPTranslations={
     "neutralNote": "Beide Bauarten starten mit denselben frei gewählten Lehrwerten: 0,8 mm Hub, 40 mm/s Relativgeschwindigkeit und 0 g/s Sitzleckage. Diese Werte bewerten weder reale Schließgeschwindigkeit noch Präzision einer Bauart.",
     "ganzelewski": "Ganzelewski · Kugelprinzip, Dichtheit und Service",
     "eurostel": "Euro-Stel · Präzision, Herstellung und Instandsetzung",
-    "patent": "Demag · Patent zum äußeren Leckweg (2003)"
+    "patent": "Demag · Patent zum äußeren Leckweg (2003)",
+    "tipPart": "Schneckenspitze",
+    "pressureRingPart": "Druckring / Dichtring",
+    "bodyPart": "Grundkörper",
+    "diagnoseNext": "Weiter: Bauteile, Messung und Zylinderverschleiß",
+    "diagnoseHint": "Drei Bauteile erkennen, Flügelvarianten vergleichen und prüfen, warum ein neuer Sperrring eine ausgewaschene Zylinderbohrung nicht ausgleicht."
   },
   "en": {
     "title": "Non-return valve · functional lab",
@@ -181,7 +186,12 @@ window.RSPTranslations={
     "neutralNote": "Both designs start with the same freely chosen teaching values: 0.8 mm travel, 40 mm/s relative closing speed and 0 g/s seat leakage. These values do not rate the actual closing speed or precision of either design.",
     "ganzelewski": "Ganzelewski · Ball operation, sealing and service",
     "eurostel": "Euro-Stel · Precision, manufacture and refurbishment",
-    "patent": "Demag · Patent discussing external leakage (2003)"
+    "patent": "Demag · Patent discussing external leakage (2003)",
+    "tipPart": "Screw tip",
+    "pressureRingPart": "Thrust ring / seat ring",
+    "bodyPart": "Valve body",
+    "diagnoseNext": "Next: components, measurement and barrel wear",
+    "diagnoseHint": "Identify three components, compare tip vanes and explore why a new check ring cannot correct a worn barrel bore."
   },
   "zh": {
     "title": "止逆阀 · 功能实验台",
@@ -273,7 +283,12 @@ window.RSPTranslations={
     "neutralNote": "两种结构采用相同的自选教学初始值：行程 0.8 mm、相对关闭速度 40 mm/s、阀座泄漏 0 g/s。这些数值不代表任何结构的实际关闭速度或精度。",
     "ganzelewski": "Ganzelewski · 钢球工作原理、密封与维护",
     "eurostel": "Euro-Stel · 精度、制造与修复",
-    "patent": "Demag · 外侧泄漏相关专利（2003）"
+    "patent": "Demag · 外侧泄漏相关专利（2003）",
+    "tipPart": "螺杆头",
+    "pressureRingPart": "止推环 / 密封座环",
+    "bodyPart": "阀体",
+    "diagnoseNext": "下一步：部件、测量与料筒磨损",
+    "diagnoseHint": "识别三个部件，比较翼数，并了解为什么新止逆环无法修复已经磨损的料筒内孔。"
   }
 };
 (function startBrowser(){
@@ -295,6 +310,7 @@ window.RSPTranslations={
     document.querySelectorAll("[data-t]").forEach(el=>{el.textContent=tr(el.dataset.t);});
     $("backToLab").href="/wilson-lernlabor/?lang="+lang+"#lab/explore/screw";
     $("returnNav").hidden=params.get("from")!=="lab";
+    $("diagnoseNext").href="./rsp-diagnose.html?lang="+lang+(params.get("from")==="lab"?"&from=lab":"");
     render();renderSeries();feedback();
   }
   function state(m){return phase==="dose"?"open":m.openFraction>0?"closing":m.rate>0?"leaking":"sealed";}
