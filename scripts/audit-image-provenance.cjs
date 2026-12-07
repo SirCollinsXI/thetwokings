@@ -236,9 +236,21 @@ function buildReport() {
     if (galleryUses.length) {
       ensure(!cards.length && !candidate, 'Image has conflicting gallery/Wilson classification: ' + file);
       entry.group = 'comic-artwork-gallery';
-      entry.provenanceStatus = 'catalog-association-only';
-      entry.reviewState = 'individual-origin-unconfirmed';
-      entry.evidencePaths = ['comic-artworks-data.js'];
+      entry.provenanceStatus = 'owner-confirmed-ai-creation-no-external-image-input';
+      entry.reviewState = 'creation-process-self-declared-independent-originality-and-third-party-rights-unreviewed';
+      entry.declaration = {
+        provider: 'AI (specific service/model not verified)',
+        creator: 'Sam: spoken story/design ideas in AI voice chat; father: creative refinement (owner statement)',
+        license: null,
+        source: null,
+        sourcePath: null,
+        provenance: 'Owner confirmed on 2026-12-07 that all 22 gallery motifs arose from Sam\u2019s spoken ideas, followed by his father\u2019s refinement; no third-party images were supplied as visual inputs. This is self-report, not independent originality or third-party rights clearance.',
+        scope: 'all 22 gallery motifs and associated large/thumbnail files',
+        statementDate: '2026-12-07',
+        externalImageInputsReported: false,
+        independentOriginalityReview: false
+      };
+      entry.evidencePaths = ['comic-artworks-data.js', 'docs/bildherkunft-2026-12-07.md'];
     }
     if (file.startsWith('comic/monster-saga/')) {
       entry.group = 'comic-monster-saga';
@@ -309,7 +321,7 @@ function buildReport() {
       'project-association-only': 'Original Wilson image is assigned to an active card by project code; no individual creation or license evidence is supplied there.',
       'inactive-candidate-record-only': 'A non-active candidate record exists. Recorded claims are copied without inheriting active-card source/hash verification.',
       'historical-review-only': 'A historical editorial review identifies this local file. Current replacement credits and licenses do not transfer to it.',
-      'catalog-association-only': 'Gallery identifies the image or thumbnail and its item, but this is not evidence of origin or a reuse license.',
+      'owner-confirmed-ai-creation-no-external-image-input': 'Owner confirms 22 gallery motifs were AI-generated from Sam’s spoken ideas with father’s later refinements, without third-party image inputs. The specific model is unknown; no independent originality or third-party-rights assessment.',
       'documented-ai-creation-reference-rights-unconfirmed': 'Project release/page states AI creation; rights to the referenced source artwork remain unconfirmed.',
       'fan-content-review-needed': 'Monster-Saga has a documented project-owner origin statement and visual sighting; Minecraft and other rights remain open. The published non-affiliation/contact notice is not legal clearance.',
       'missing-item-evidence': 'No individual origin evidence was assigned in this bounded audit. Neither repository ownership nor a nearby license is inherited.'
