@@ -4,7 +4,7 @@
   const i18n = {
     de: {
       preview: 'Music Lounge', intro: 'Ein Track, fünf Sprachen und ein internationaler Gesangsmix.',
-      listen: 'Musikplayer öffnen', home: '← Zur Startseite',
+      listen: 'Musikplayer öffnen', home: '← Zur Startseite', privacy: 'Datenschutz',
       detail: '6 Titel · ca. 20:43 · MP3 256 kbit/s', notice: 'Sechs Fassungen · International Collection.',
       now: 'Aktueller Titel', prev: '← Zurück', next: 'Weiter →',
       auto: 'Nächsten Titel automatisch spielen', playlist: 'Alle Fassungen',
@@ -12,7 +12,7 @@
     },
     en: {
       preview: 'Music Lounge', intro: 'One track, five languages and an international vocal mix.',
-      listen: 'Open music player', home: '← Back to homepage',
+      listen: 'Open music player', home: '← Back to homepage', privacy: 'Privacy',
       detail: '6 tracks · approx. 20:43 · MP3 256 kbps', notice: 'Six versions · International Collection.',
       now: 'Now playing', prev: '← Previous', next: 'Next →',
       auto: 'Automatically play the next track', playlist: 'All versions',
@@ -20,7 +20,7 @@
     },
     zh: {
       preview: '音乐空间', intro: '一首歌曲，五种语言，以及国际混合人声版本。',
-      listen: '打开音乐播放器', home: '← 返回首页',
+      listen: '打开音乐播放器', home: '← 返回首页', privacy: '隐私说明',
       detail: '6 首 · 约 20:43 · MP3 256 kbps', notice: '六个版本 · 国际合集。',
       now: '当前曲目', prev: '← 上一首', next: '下一首 →',
       auto: '自动播放下一首', playlist: '所有版本',

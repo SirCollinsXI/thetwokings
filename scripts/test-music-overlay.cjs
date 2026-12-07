@@ -464,7 +464,9 @@ async function blockedAutoplay(browser, language, width) {
   const launch = policy => chromium.launch({
     executablePath: process.env.CHROME || undefined,
     headless: true,
-    ignoreDefaultArgs: ['--autoplay-policy=no-user-gesture-required'],
+    // Playwright filters the complete launch argument list, including args
+    // below. Keep the requested allow flag for the permitted-policy run.
+    ignoreDefaultArgs: policy === 'user-gesture-required' ? ['--autoplay-policy=no-user-gesture-required'] : [],
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=' + policy],
   });
   const allowed = await launch('no-user-gesture-required');
