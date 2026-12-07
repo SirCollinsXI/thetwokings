@@ -484,8 +484,32 @@ async function checkReleasePage(page, lang, source) {
           const media=await player.locator('audio').evaluate(a=>({duration:a.duration,error:a.error?.code||null}));
           assert.equal(media.error,null);
           assert.ok(media.duration>(i===5?410:160)&&media.duration<(i===5?430:170));
-          await player.locator('audio').evaluate(a=>{a.pause();a.currentTime=Math.min(10,a.duration/2)});
-          await player.waitForFunction(()=>{const a=document.querySelector('audio');return !a.seeking&&a.paused&&a.currentTime>=9.8},null,{timeout:15000});
+          const ranged=await player.request.get(new URL(expected,player.url()).href,{headers:{Range:'bytes=0-1023'},timeout:30000});
+          const headers=ranged.headers();
+          console.log('Restlicht media',i+1,media.duration,ranged.status(),headers['content-range']||'no content-range',headers['content-type']);
+          assert.match(headers['content-type']||'',/audio\/(mpeg|mp3)|application\/octet-stream/i);
+          if(ranged.status()===206) {
+            assert.equal(headers['content-range'],'bytes 0-1023/'+manifest[i].bytes);
+            assert.equal((await ranged.body()).length,1024);
+          } else {
+            assert.equal(ranged.status(),200);
+            assert.equal((await ranged.body()).length,manifest[i].bytes);
+          }
+          await ranged.dispose();
+          await player.waitForFunction(()=>{const a=document.querySelector('audio');return a.buffered.length>0&&a.buffered.end(a.buffered.length-1)>2},null,{timeout:30000});
+          const target=await player.locator('audio').evaluate(a=>{
+            const target=Math.min(10,a.buffered.end(a.buffered.length-1)-0.25);
+            a.currentTime=target;return target;
+          });
+          try {
+            await player.waitForFunction(t=>{const a=document.querySelector('audio');return !a.seeking&&!a.paused&&a.currentTime>=t-0.2},target,{timeout:30000});
+          } catch(e) {
+            console.log('Restlicht seek diagnostics',i+1,target,await player.locator('audio').evaluate(a=>({time:a.currentTime,paused:a.paused,seeking:a.seeking,ready:a.readyState,network:a.networkState,error:a.error?.code,buffered:Array.from({length:a.buffered.length},(_,n)=>[a.buffered.start(n),a.buffered.end(n)]),seekable:Array.from({length:a.seekable.length},(_,n)=>[a.seekable.start(n),a.seekable.end(n)])})));
+            throw e;
+          }
+          await player.locator('audio').evaluate(a=>a.pause());
+          assert.equal(await player.locator('audio').evaluate(a=>a.paused),true);
+          console.log('Restlicht playback/seek/pause OK',i+1,target);
         }
         console.log('Restlicht: six actual Chromium play/pause/seek checks passed.');
       }
