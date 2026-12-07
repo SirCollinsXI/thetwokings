@@ -434,3 +434,9 @@ h1, h2, .brand {
 .home-chart .island-play::after { content: ''; position: absolute; inset: 0; border-radius: .85rem; }
 .home-chart:focus-within { outline: 3px solid var(--text); outline-offset: 3px; }
 .home-chart:hover .island-play { text-decoration: underline; text-underline-offset: .15em; }
+
+/* Restlicht: independent music spotlight. */
+.music-spotlight{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);align-items:center;gap:clamp(1rem,3vw,2.4rem);margin-block-start:clamp(1rem,2.5vw,2rem);padding:clamp(1rem,3vw,2rem);background:#201b22;color:#fff7ed;border:1px solid #55404b;border-radius:.85rem;min-width:0}
+.music-cover-link{display:block;min-width:0;max-width:20rem;border-radius:.55rem;overflow:hidden}.music-cover-link img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#151219}
+.music-spotlight-copy{min-width:0}.music-spotlight .label,.music-spotlight .music-tagline{color:#f9c68a}.music-spotlight h2{color:#fff7ed;font-size:clamp(2rem,4.4vw,4rem);line-height:1.04;letter-spacing:-.04em;margin-block:.35rem}.music-spotlight-copy p:not(.label){margin-block:.45rem;color:#efe0d7}.music-spotlight .music-tagline{font-weight:700}.music-launch{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-block-start:.7rem;padding:.65rem 1rem;border-radius:.35rem;background:#efcf83;color:#251a18;font-weight:750;text-decoration:none}.music-launch:hover{background:#ffdfaa;color:#251a18}.music-spotlight :focus-visible{outline:2px solid #ffdfaa;outline-offset:3px}
+@media(max-width:42rem){.music-spotlight{grid-template-columns:minmax(0,1fr);gap:1rem}.music-cover-link{width:min(100%,16rem);justify-self:center}.music-spotlight-copy h2{font-size:clamp(2rem,10vw,3rem)}}
