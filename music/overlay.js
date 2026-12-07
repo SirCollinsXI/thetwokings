@@ -11,19 +11,26 @@
       expand: 'Titelliste öffnen', collapse: 'Player einklappen', stop: 'Musik beenden und Player schließen',
       browse: 'Musik hören. Weiter entdecken.', hint: 'Die Musik begleitet dich beim Stöbern auf TheTwoKings.',
       home: 'Zur Startseite', content: 'TheTwoKings · Seiteninhalt', loading: 'Seite wird geladen …',
+      start: '▶ Musik starten', quiet: 'International · leiser Mix',
+      levels: 'Der internationale Mix startet leise. Die anderen Fassungen spielen in Original-Lautstärke.',
       slow: 'Diese Seite braucht etwas länger.', retry: 'Erneut versuchen', separate: 'Seite in neuem Tab öffnen' },
     en: { play: 'Play', pause: 'Pause', previous: 'Previous track', next: 'Next track',
       expand: 'Open track list', collapse: 'Collapse player', stop: 'Stop music and close player',
       browse: 'Keep listening. Keep exploring.', hint: 'Your music stays with you as you explore TheTwoKings.',
       home: 'Back to homepage', content: 'TheTwoKings · Page content', loading: 'Loading page …',
+      start: '▶ Start music', quiet: 'International · quiet mix',
+      levels: 'The international mix starts quietly. The other versions play at their original volume.',
       slow: 'This page is taking a little longer.', retry: 'Try again', separate: 'Open page in a new tab' },
     zh: { play: '播放', pause: '暂停', previous: '上一首', next: '下一首',
       expand: '打开曲目列表', collapse: '收起播放器', stop: '停止音乐并关闭播放器',
       browse: '听音乐，继续探索。', hint: '浏览 TheTwoKings 时，音乐将持续播放。',
       home: '返回首页', content: 'TheTwoKings · 页面内容', loading: '正在加载页面 …',
+      start: '▶ 点按播放', quiet: '国际混音 · 轻声版',
+      levels: '国际混音以较低音量开始播放。其他版本使用原始音量。',
       slow: '此页面加载时间较长。', retry: '重试', separate: '在新标签页中打开页面' }
   };
   const entryURL = new URL(location.href);
+  const preferenceKey = 'ttk.music.autostart';
   const ownHosts = new Set(['thetwokings.de', 'www.thetwokings.de', 'wuesten-bogen-app.pages.dev']);
   let shell, frame, player, audio, details, mini, activePage, loadTimer, languageObserver;
   let expanded = true;
@@ -33,6 +40,18 @@
   const language = value => String(value || '').toLowerCase().split('-')[0];
   const isMusic = url => /^\/music(?:\/|\/index\.html)?$/.test(url.pathname);
   const isHome = url => /^\/(?:index\.html)?$/.test(url.pathname);
+
+  function autostartSuppressed() {
+    if (entryURL.searchParams.get('music') === 'off') return true;
+    try { return sessionStorage.getItem(preferenceKey) === 'off'; } catch { return false; }
+  }
+
+  function rememberIntent(intent) {
+    try {
+      if (intent === 'pause') sessionStorage.setItem(preferenceKey, 'off');
+      else if (intent === 'play') sessionStorage.removeItem(preferenceKey);
+    } catch { /* Playback remains available when session storage is disabled. */ }
+  }
 
   function pageURL(raw, base = location.href) {
     let url;
@@ -77,7 +96,7 @@
     shell.lang = lang === 'zh' ? 'zh-Hans' : lang;
     shell.querySelectorAll('[data-ttk-word]').forEach(node => { node.textContent = textFor(node.dataset.ttkWord); });
     $('ttk-music-title').textContent = track.title;
-    $('ttk-music-language').textContent = track[lang];
+    $('ttk-music-language').textContent = player.quiet ? textFor('quiet') : track[lang];
     $('ttk-music-play').textContent = audio.paused ? '▶' : 'Ⅱ';
     for (const [id, key] of [['play', audio.paused ? 'play' : 'pause'], ['previous', 'previous'], ['next', 'next'], ['stop', 'stop']]) {
       const button = $('ttk-music-' + id);
@@ -90,6 +109,9 @@
     $('ttk-music-auto-label').textContent = i18n[lang].auto;
     $('ttk-music-status').textContent = player.statusKey ? i18n[lang][player.statusKey] : '';
     $('ttk-music-status').hidden = !player.statusKey;
+    $('ttk-music-mini-status').textContent = player.statusKey === 'tap' ? textFor('start') : player.statusKey ? i18n[lang][player.statusKey] : '';
+    $('ttk-music-mini-status').hidden = !player.statusKey;
+    $('ttk-music-levels').hidden = !player.quiet;
     $('ttk-music-playlist-label').textContent = i18n[lang].playlist;
     $('ttk-music-home').href = '/?lang=' + lang;
     frame.title = textFor('content');
@@ -201,8 +223,9 @@
     }
   }
 
-  function open(raw, { restore = false, focus = true } = {}) {
+  function open(raw, { restore = false, focus = true, compact = false, autostart = false } = {}) {
     if (shell) { setExpanded(true, focus); return; }
+    expanded = !compact;
     let first = pageURL(raw);
     const fromMusicPage = isMusic(entryURL);
     if (!first || isMusic(first)) first = new URL('/?lang=' + language(document.documentElement.lang), location.origin);
@@ -213,7 +236,11 @@
     audio.setAttribute('aria-label', 'Restlicht · TheTwoKings');
     audio.controls = true;
     audio.preload = 'metadata';
-    player = window.TTKMusicPlayer || window.TTKMusicPlayback.create(audio, { lang: language(document.documentElement.lang) || 'de' });
+    player = window.TTKMusicPlayer || window.TTKMusicPlayback.create(audio, {
+      lang: language(document.documentElement.lang) || 'de',
+      initialTrack: tracks.findIndex(track => track.backgroundFile), backgroundMix: true
+    });
+    player.subscribeIntent(rememberIntent);
     window.TTKMusicShell = { open: () => setExpanded(true, true), player };
     shell = document.createElement('div');
     shell.id = 'ttk-music-shell';
@@ -229,6 +256,7 @@
         <div id="ttk-music-details">
           <div class="ttk-music-heading"><div><p class="ttk-music-eyebrow">THE TWO KINGS · MUSIC LOUNGE</p><h2>Restlicht</h2><p class="ttk-music-tagline">One Light. Many Voices.</p></div><img src="/music/cover.jpg" alt="Restlicht" width="96" height="96"></div>
           <p class="ttk-music-hint" data-ttk-word="hint"></p>
+          <p id="ttk-music-levels" class="ttk-music-hint" data-ttk-word="levels"></p>
           <div id="ttk-music-audio-slot"></div>
           <label class="ttk-music-auto"><input id="ttk-music-auto" type="checkbox"><span id="ttk-music-auto-label"></span></label>
           <p id="ttk-music-status" role="status" hidden></p>
@@ -236,7 +264,7 @@
           <a id="ttk-music-home" data-ttk-word="home"></a>
         </div>
         <div id="ttk-music-mini">
-          <button id="ttk-music-toggle" type="button" aria-controls="ttk-music-details" aria-expanded="true"><img src="/music/cover.jpg" alt="" width="46" height="46"><span><span id="ttk-music-title"></span><small id="ttk-music-language"></small></span><span class="ttk-music-chevron" aria-hidden="true">⌃</span></button>
+          <button id="ttk-music-toggle" type="button" aria-controls="ttk-music-details" aria-expanded="false"><img src="/music/cover.jpg" alt="" width="46" height="46"><span><span id="ttk-music-title"></span><small id="ttk-music-language"></small><small id="ttk-music-mini-status" role="status" hidden></small></span><span class="ttk-music-chevron" aria-hidden="true">⌃</span></button>
           <div class="ttk-music-buttons"><button id="ttk-music-previous" type="button">❮</button><button id="ttk-music-play" type="button">▶</button><button id="ttk-music-next" type="button">❯</button><button id="ttk-music-stop" type="button">×</button></div>
         </div>
       </aside>`;
@@ -281,7 +309,13 @@
       player.pause();
       // The stop button explicitly ends the listening session and restores a
       // normal top-level page. Collapsing the panel never changes the audio.
-      location.replace((activePage || first).href);
+      const target = new URL((activePage || first).href);
+      // Even if storage is unavailable, closing on the homepage must not
+      // immediately reverse the listener's choice by auto-opening again.
+      try {
+        if (sessionStorage.getItem(preferenceKey) !== 'off') target.searchParams.set('music', 'off');
+      } catch { target.searchParams.set('music', 'off'); }
+      location.replace(target.href);
     });
     $('ttk-page-retry').addEventListener('click', () => {
       showLoading(activePage || first);
@@ -298,6 +332,9 @@
     showLoading(first);
     frame.src = first.href;
     if (focus) $('ttk-music-play').focus({ preventScroll: true });
+    // One ordinary attempt. A denied browser policy is handled by the visible
+    // Play control; unrelated taps and navigation never silently retry it.
+    if (autostart && !autostartSuppressed()) player.play({automatic: true});
   }
 
   document.addEventListener('click', event => {
@@ -313,7 +350,8 @@
   });
   if (entryURL.searchParams.get('music') === '1') {
     const restored = pageURL(entryURL.href);
-    open(restored?.href || '/?lang=de', { restore: true, focus: false });
-    setExpanded(false);
+    open(restored?.href || '/?lang=de', { restore: true, focus: false, compact: true, autostart: true });
+  } else if (isHome(entryURL) && !autostartSuppressed()) {
+    open(entryURL.href, { restore: true, focus: false, compact: true, autostart: true });
   }
 })();

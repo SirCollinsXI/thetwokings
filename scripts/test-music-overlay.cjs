@@ -10,6 +10,8 @@ const { chromium } = require('playwright-core');
 const base = new URL(process.env.BASE_URL || process.env.PREVIEW_URL || 'http://127.0.0.1:8765/');
 assert.ok(['http:', 'https:'].includes(base.protocol), 'BASE_URL must be an HTTP(S) site');
 const shotDir = process.env.HOMEPAGE_SCREENSHOTS;
+const quietSource = '/music/audio/restlicht-one-light-background.mp3';
+const autostartPreference = 'ttk.music.autostart';
 
 function diagnostics(page, label) {
   page.on('pageerror', error => console.error('[' + label + '] pageerror:', error.message));
@@ -66,26 +68,36 @@ async function waitForRoute(page, path, hash) {
   return frame;
 }
 
-async function begin(page, language = 'de') {
-  await page.goto(new URL('/?lang=' + language, base).href, { waitUntil: 'domcontentloaded' });
-  await page.locator('#musik .music-launch').click();
+async function assertDefault(page, language) {
   await page.locator('#ttk-music-player').waitFor();
   const frame = await waitForRoute(page, /^\/(?:index(?:\.html)?)?$/);
   assert.equal(await page.locator('#ttk-music-tracks button').count(), 6);
   const audio = page.locator('[data-ttk-audio]');
   assert.equal(await audio.count(), 1, 'There must be exactly one persistent audio element');
-  assert.equal(await audio.evaluate(a => a.paused), true, 'Opening the player must not autoplay');
-  assert.ok(await audio.evaluate(a => a.currentTime < 0.1), 'Opening starts at the beginning, paused');
-  await page.locator('#ttk-music-play').click();
+  assert.equal(await audio.evaluate(a => new URL(a.currentSrc || a.src).pathname), quietSource,
+    'Homepage starts with the attenuated multilingual recording');
+  assert.equal(await audio.evaluate(a => a.muted), false, 'Quiet playback must remain audible, not muted');
+  assert.equal(await page.locator('#ttk-music-tracks button').last().getAttribute('aria-current'), 'true');
+  assert.equal(await page.locator('#ttk-music-details').isVisible(), false, 'Homepage starts collapsed');
+  assert.equal(await page.locator('#ttk-music-toggle').getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator('#ttk-music-shell').getAttribute('lang'), language === 'zh' ? 'zh-Hans' : language);
+  return frame;
+}
+
+async function waitForPlayback(page) {
   await page.waitForFunction(() => {
     const a = document.querySelector('[data-ttk-audio]');
     return a && !a.paused && a.currentTime > 0.2 && Number.isFinite(a.duration) && !a.error;
   }, null, { timeout: 25000 });
+}
+
+async function begin(page, language = 'de') {
+  await page.goto(new URL('/?lang=' + language, base).href, { waitUntil: 'domcontentloaded' });
+  const frame = await assertDefault(page, language);
+  // No click or play() injection before this assertion: this is actual autoplay
+  // under the browser policy that permits audible media.
+  await waitForPlayback(page);
   await startProbe(page, '[data-ttk-audio]');
-  if (await page.locator('#ttk-music-details').isVisible()) {
-    await page.locator('#ttk-music-toggle').click();
-  }
-  assert.equal(await page.locator('#ttk-music-details').isVisible(), false);
   return frame;
 }
 
@@ -149,7 +161,7 @@ async function desktop(browser) {
   diagnostics(page, 'desktop');
   try {
     let frame = await begin(page);
-    await continuous(page, 'open and collapse');
+    await continuous(page, 'quiet homepage autoplay, initially collapsed');
     await compactLayout(page, 1440);
 
     await frame.locator('.lab-launch').click();
@@ -203,7 +215,7 @@ async function desktop(browser) {
     await page.locator('#ttk-music-details').waitFor();
     assert.equal(await page.locator('[data-ttk-audio]').count(), 1);
     await continuous(page, 'reopen player from a child homepage');
-    await page.locator('#ttk-music-tracks button').first().click();
+    await page.locator('#ttk-music-tracks button').last().click();
     await continuous(page, 'reselect the currently playing track');
     await page.locator('#ttk-music-toggle').click();
     await continuous(page, 'collapse again');
@@ -211,7 +223,16 @@ async function desktop(browser) {
     if (shotDir) await page.screenshot({ path: join(shotDir, 'music-overlay-desktop.png') });
 
     // User-requested track changes may reload the media; the continuity probe
-    // above has finished before this intentional change.
+    // above has finished before this intentional change. The default mix is
+    // last in the playlist, so explicitly choose track one before testing Next.
+    assert.equal(await page.locator('#ttk-music-next').isDisabled(), true);
+    await page.locator('#ttk-music-toggle').click();
+    await page.locator('#ttk-music-tracks button').first().click();
+    await page.waitForFunction(() => {
+      const a = document.querySelector('[data-ttk-audio]');
+      return /restlicht-nachglut\.mp3$/.test(a.currentSrc) && !a.paused && a.currentTime > 0.1;
+    }, null, { timeout: 25000 });
+    await page.locator('#ttk-music-toggle').click();
     const oldSource = await page.locator('[data-ttk-audio]').evaluate(a => a.currentSrc);
     await page.locator('#ttk-music-next').click();
     await page.waitForFunction(previous => {
@@ -219,22 +240,56 @@ async function desktop(browser) {
       return a.currentSrc !== previous && !a.paused && a.currentTime > 0.1;
     }, oldSource, { timeout: 25000 });
     assert.match(await page.locator('[data-ttk-audio]').evaluate(a => a.currentSrc), /restlicht-ultima-luz\.mp3$/);
-    await page.locator('#ttk-music-play').click();
-    await page.waitForFunction(() => document.querySelector('[data-ttk-audio]').paused);
-    console.log('Verified explicit next-track and pause controls.');
+    console.log('Verified explicit track selection and next-track control.');
 
     const restoredRoute = new URL(page.url()).searchParams.get('view');
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.locator('#ttk-music-player').waitFor();
-    await waitForRoute(page, /^\/(?:index(?:\.html)?)?$/);
+    frame = await assertDefault(page, 'en');
+    await waitForPlayback(page);
     assert.equal(new URL(page.url()).searchParams.get('view'), restoredRoute, 'Reload preserves the selected content page');
-    assert.equal(await page.locator('[data-ttk-audio]').evaluate(a => a.paused), true, 'Reload must not autoplay');
-    console.log('Verified shared/reloaded browsing URL without autoplay.');
+    console.log('Verified allowed reload starts the quiet mix with a collapsed player.');
+
+    await page.locator('#ttk-music-play').click();
+    await page.waitForFunction(key => {
+      return document.querySelector('[data-ttk-audio]').paused && sessionStorage.getItem(key) === 'off';
+    }, autostartPreference);
+    await frame.locator('.comic-reading').click();
+    frame = await waitForRoute(page, /^\/comic(?:\.html)?$/);
+    assert.equal(await page.locator('[data-ttk-audio]').evaluate(a => a.paused), true,
+      'An explicit pause survives ordinary navigation');
+    await frame.locator('header .brand').click();
+    await waitForRoute(page, /^\/(?:index(?:\.html)?)?$/);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await assertDefault(page, 'en');
+    assert.equal(await page.locator('[data-ttk-audio]').evaluate(a => a.paused), true,
+      "Reload must honor the listener's explicit pause even when browser autoplay is allowed");
+    console.log('Verified explicit pause survives navigation and reload.');
 
     await page.locator('#ttk-music-stop').click();
-    await page.waitForFunction(() => !document.querySelector('#ttk-music-shell'));
-    assert.equal(new URL(page.url()).searchParams.has('music'), false, 'Stopping exits persistent browsing');
-    console.log('Verified player stop and return to normal site navigation.');
+    await page.waitForURL(url => !url.searchParams.has('music'));
+    await page.waitForLoadState('domcontentloaded');
+    await page.locator('#musik .music-launch').waitFor();
+    assert.equal(await page.locator('#ttk-music-shell').count(), 0, 'Stop must not immediately recreate the shell');
+    assert.equal(await page.evaluate(key => sessionStorage.getItem(key), autostartPreference), 'off');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#musik .music-launch').waitFor();
+    assert.equal(await page.locator('#ttk-music-shell').count(), 0, 'A stopped player stays closed on reload');
+
+    await page.locator('#musik .music-launch').click();
+    await page.locator('#ttk-music-details').waitFor();
+    assert.equal(await page.locator('[data-ttk-audio]').evaluate(a => a.paused), true,
+      'Manually reopening the playlist does not undo an explicit stop');
+    await page.locator('#ttk-music-play').click();
+    await waitForPlayback(page);
+    assert.notEqual(await page.evaluate(key => sessionStorage.getItem(key), autostartPreference), 'off',
+      'An explicit play starts a new listening session');
+    await page.locator('#ttk-music-stop').click();
+    await page.waitForURL(url => !url.searchParams.has('music'));
+    await page.waitForLoadState('domcontentloaded');
+    await page.locator('#musik .music-launch').waitFor();
+    assert.equal(await page.locator('#ttk-music-shell').count(), 0, 'Closing a playing mix leaves the normal homepage');
+    console.log('Verified stop preference, no automatic reopening, and manual restart.');
+
   } finally {
     await page.close();
   }
@@ -246,6 +301,8 @@ async function standalone(browser) {
   diagnostics(page, 'standalone');
   try {
     await page.goto(new URL('/music/?lang=de', base).href, { waitUntil: 'domcontentloaded' });
+    await page.locator('.track').first().waitFor();
+    assert.equal(await page.locator('#audio').evaluate(a => a.paused), true, 'Standalone lounge remains manual');
     await page.locator('.track').first().click();
     await page.waitForFunction(() => {
       const a = document.querySelector('#audio');
@@ -266,6 +323,22 @@ async function standalone(browser) {
     await waitForRoute(page, /^\/comic(?:\.html)?$/);
     await continuous(page, 'adopted standalone audio → comic');
     console.log('Verified standalone adoption without pausing, replacing or reloading its audio.');
+
+    // Restoring this URL starts a new listening document, still hosted under
+    // /music/. It must choose the quiet mix rather than the lounge's track one.
+    const restoredRoute = new URL(page.url()).searchParams.get('view');
+    assert.equal(new URL(page.url()).pathname, '/music/');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#ttk-music-player').waitFor();
+    await waitForRoute(page, /^\/comic(?:\.html)?$/);
+    assert.equal(new URL(page.url()).searchParams.get('view'), restoredRoute,
+      'Reloading a standalone-hosted shell preserves its content route');
+    assert.equal(await page.locator('[data-ttk-audio]').count(), 1);
+    assert.equal(await page.locator('[data-ttk-audio]').evaluate(a => new URL(a.currentSrc || a.src).pathname), quietSource);
+    assert.equal(await page.locator('#ttk-music-details').isVisible(), false);
+    assert.equal(await page.locator('#ttk-music-toggle').getAttribute('aria-expanded'), 'false');
+    await waitForPlayback(page);
+    console.log('Verified standalone-hosted URL restoration uses the collapsed quiet mix.');
   } finally {
     await page.close();
   }
@@ -301,21 +374,117 @@ async function mobile(browser, width) {
   }
 }
 
-(async () => {
-  if (shotDir) await mkdir(shotDir, { recursive: true });
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROME || undefined,
-    headless: true,
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+async function stopWithoutStorage(browser) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  page.setDefaultTimeout(15000);
+  diagnostics(page, 'storage-unavailable');
+  // Exercise the real unavailable-storage branch. Media playback and browser
+  // policy remain native; no play(), volume, or audio events are simulated.
+  await page.addInitScript(() => {
+    if (window.parent !== window) return;
+    Object.defineProperty(window, 'sessionStorage', {
+      configurable: true,
+      get() { throw new DOMException('Session storage unavailable', 'SecurityError'); },
+    });
   });
   try {
-    await desktop(browser);
-    await standalone(browser);
-    await mobile(browser, 390);
-    await mobile(browser, 320);
-    console.log('Persistent music overlay regression passed. Touch emulation is not an iPhone Safari test.');
+    await begin(page);
+    await page.locator('#ttk-music-stop').click();
+    await page.waitForURL(url => url.searchParams.get('music') === 'off');
+    await page.waitForLoadState('domcontentloaded');
+    await page.locator('#musik .music-launch').waitFor();
+    assert.equal(await page.locator('#ttk-music-shell').count(), 0,
+      'Closing must not reopen autoplay when storage is unavailable');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#musik .music-launch').waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('music'), 'off');
+    assert.equal(await page.locator('#ttk-music-shell').count(), 0,
+      'The URL fallback preserves the explicit stop on reload');
+    console.log('Verified closing and reload with unavailable session storage.');
   } finally {
-    await browser.close();
+    await page.close();
+  }
+}
+
+async function blockedAutoplay(browser, language, width) {
+  const page = await browser.newPage({
+    viewport: { width, height: width === 320 ? 740 : 844 },
+    isMobile: width <= 390,
+    hasTouch: width <= 390,
+  });
+  page.setDefaultTimeout(15000);
+  diagnostics(page, 'blocked-' + language);
+  try {
+    await page.goto(new URL('/?lang=' + language, base).href, { waitUntil: 'domcontentloaded' });
+    let frame = await assertDefault(page, language);
+    const hint = page.locator('#ttk-music-mini-status');
+    await hint.waitFor();
+    assert.ok((await hint.innerText()).trim(), 'Autoplay denial needs a visible compact hint');
+    const pausedAtStart = await page.locator('[data-ttk-audio]').evaluate(a => ({ paused: a.paused, time: a.currentTime }));
+    assert.equal(pausedAtStart.paused, true, 'Strict native autoplay policy must reject the initial play');
+    assert.ok(pausedAtStart.time < 0.1, 'Denied autoplay must not silently advance the track');
+    assert.equal(await page.locator('#ttk-music-play').innerText(), '▶', 'Denied playback must show Play');
+    await compactLayout(page, width);
+
+    // A normal content click must not act as an undisclosed play button. This
+    // uses genuine gestures and real policy, without patching HTMLMediaElement.
+    await page.evaluate(() => {
+      window.__unexpectedMusicPlays = 0;
+      document.querySelector('[data-ttk-audio]').addEventListener('play', () => ++window.__unexpectedMusicPlays);
+    });
+    await frame.locator('.comic-reading').click();
+    frame = await waitForRoute(page, /^\/comic(?:\.html)?$/);
+    await frame.locator('header .brand').click();
+    await waitForRoute(page, /^\/(?:index(?:\.html)?)?$/);
+    assert.equal(await page.evaluate(() => window.__unexpectedMusicPlays), 0,
+      'Ordinary browsing must not secretly retry denied autoplay');
+    assert.equal(await page.locator('[data-ttk-audio]').evaluate(a => a.paused), true);
+    assert.equal(await page.locator('#ttk-music-details').isVisible(), false);
+    assert.equal(await hint.isVisible(), true);
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'music-autoplay-blocked-' + language + '.png') });
+
+    await page.locator('#ttk-music-play').click();
+    await waitForPlayback(page);
+    assert.equal(await hint.isVisible(), false, 'The denial hint clears after successful manual play');
+    assert.equal(await page.locator('#ttk-music-details').isVisible(), false,
+      'The fallback start button keeps the player compact');
+    await startProbe(page, '[data-ttk-audio]');
+    frame = await contentFrame(page);
+    await frame.locator('.comic-reading').click();
+    await waitForRoute(page, /^\/comic(?:\.html)?$/);
+    await continuous(page, 'native autoplay denial → manual play → page change (' + language + ')');
+    console.log('Verified native autoplay denial and accessible quiet start:', language, width + 'px');
+  } finally {
+    await page.close();
+  }
+}
+
+(async () => {
+  if (shotDir) await mkdir(shotDir, { recursive: true });
+  const launch = policy => chromium.launch({
+    executablePath: process.env.CHROME || undefined,
+    headless: true,
+    ignoreDefaultArgs: ['--autoplay-policy=no-user-gesture-required'],
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=' + policy],
+  });
+  const allowed = await launch('no-user-gesture-required');
+  try {
+    await desktop(allowed);
+    await standalone(allowed);
+    await stopWithoutStorage(allowed);
+    await mobile(allowed, 390);
+    await mobile(allowed, 320);
+  } finally {
+    await allowed.close();
+  }
+  const blocked = await launch('user-gesture-required');
+  try {
+    for (const [language, width] of [['de', 390], ['en', 1440], ['zh', 320]]) {
+      await blockedAutoplay(blocked, language, width);
+    }
+    console.log('Persistent music overlay regression passed under permitted and blocked autoplay policies. Touch emulation is not an iPhone Safari test.');
+  } finally {
+    await blocked.close();
   }
 })().catch(error => {
   console.error(error);

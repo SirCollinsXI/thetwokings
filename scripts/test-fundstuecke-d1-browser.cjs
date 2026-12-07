@@ -55,6 +55,11 @@ async function main() {
     const wanted = ['Wo bleibt der Ring?','Where does the ring go?','开模后，环件在哪里？'];
     for (const [index,lang] of ['de','en','zh'].entries()) {
       const context = await browser.newContext({viewport:{width:index===1?1150:390,height:815}});
+      // D1/content checks use a visitor who stopped music for the tab;
+      // test-music-overlay.cjs covers the default-on shell separately.
+      await context.addInitScript(() => {
+        try { sessionStorage.setItem('ttk.music.autostart', 'off'); } catch (_) {}
+      });
       await context.route('**/*',route=>new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
       const page = await context.newPage();
       await page.goto(origin+'/?lang='+lang+'#fuer-den-naechsten');
@@ -106,6 +111,9 @@ async function main() {
       await context.close();
     }
     const returning=await browser.newContext({viewport:{width:390,height:815}});
+    await returning.addInitScript(() => {
+      try { sessionStorage.setItem('ttk.music.autostart', 'off'); } catch (_) {}
+    });
     const page=await returning.newPage();
     await returning.addInitScript(saved=>localStorage.setItem('ttk-spuren-preview-v1',JSON.stringify([
       {id:'old-note',category:'spiele',kind:'idea',note:saved,parentId:null}

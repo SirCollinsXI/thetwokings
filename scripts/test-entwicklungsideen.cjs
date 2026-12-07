@@ -15,6 +15,9 @@ const draftText = 'Mehr Kontrast & größere Bilder #2 · 图片 ' + draftMarker
 async function makeProfile(browser, origin, fixture) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await context.addInitScript(() => {
+    // Exercise content with music stopped for this tab; the active shell is
+    // covered separately in test-music-overlay.cjs.
+    try { sessionStorage.setItem('ttk.music.autostart', 'off'); } catch (_) {}
     window.draftLinks = [];
     window.draftCopies = [];
     document.addEventListener('click', event => {

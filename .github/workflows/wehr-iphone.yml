@@ -58,6 +58,11 @@ jobs:
                 ...settings, locale: 'de-DE',
                 userAgent: settings.userAgent.replace('Safari/', 'EdgiOS/138.0 Safari/')
               });
+              // Exercise game entry with music explicitly stopped for this tab.
+              // Default-on music navigation is covered by test-music-overlay.cjs.
+              await context.addInitScript(() => {
+                try { sessionStorage.setItem('ttk.music.autostart', 'off'); } catch (_) {}
+              });
               const page = await context.newPage();
               page.on('crash', () => console.error('WebKit page crashed'));
               page.on('pageerror', error => console.error(error.message));
@@ -69,7 +74,7 @@ jobs:
               console.log('WebKit browsing', origin);
               const home = await page.goto(origin + '/?lang=de', {waitUntil: 'domcontentloaded'});
               assert.equal(home.status(), 200);
-              const link = page.locator('#wehr').getByRole('link', {name:'Jetzt spielen',exact:true});
+              const link = page.locator('#dino-insel').getByRole('link', {name:'Jetzt spielen',exact:true});
               await link.tap();
               await page.waitForURL(/\/das-wehr\//);
               const screen = await page.evaluate(() => {

@@ -19,6 +19,16 @@ const games = [
   ['zh', '玩沙漠射箭', '玩海盗冒险'],
 ];
 
+// Content/layout checks use the real visitor state after closing music for this
+// tab. Default-on playback and framed navigation run in test-music-overlay.cjs.
+async function newContentPage(browser, options) {
+  const page = await browser.newPage(options);
+  await page.addInitScript(() => {
+    try { sessionStorage.setItem('ttk.music.autostart', 'off'); } catch (_) {}
+  });
+  return page;
+}
+
 async function openStudy(page, query) {
   const url = new URL('/erstklick', preview);
   url.search = new URLSearchParams(query);
@@ -553,7 +563,7 @@ async function checkReleasePage(page, lang, source) {
 }
 
 async function checkFormerBookmarks(browser) {
-  const page = await browser.newPage();
+  const page = await newContentPage(browser);
   try {
     for (const [hash, section] of [['arbeiten', '#projekte'], ['pc', '#werkstatt'], ['wilson-card-name', '#lernen']]) {
       await page.goto(new URL('/?lang=zh#' + hash, preview).href);
@@ -644,7 +654,7 @@ async function awaitRelease(browser) {
 }
 
 async function testMissingGameTranslation(browser) {
-  const page = await browser.newPage();
+  const page = await newContentPage(browser);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   let intercepted = false;
@@ -679,7 +689,7 @@ async function run() {
     if (mode === 'local-games') {
       await testStudy(browser);
       await testMissingGameTranslation(browser);
-      const page = await browser.newPage({ viewport: {width:390, height:844} });
+      const page = await newContentPage(browser, { viewport: {width:390, height:844} });
       for (const [lang] of games) {
         await page.goto(new URL('/?lang=' + lang, preview).href);
         await testCollection(page, lang);
@@ -689,7 +699,7 @@ async function run() {
       return;
     }
     if (mode === 'before') {
-      const page = await browser.newPage();
+      const page = await newContentPage(browser);
       const response = await page.goto(new URL('/?lang=de', preview).href, { waitUntil: 'domcontentloaded' });
       assert.equal(response.status(), 200);
       assert.equal(new URL(page.url()).origin, preview.origin);
@@ -705,7 +715,7 @@ async function run() {
     if (mode === 'preview') routes.push(['/homepage-preview', 'homepage-preview'], ['/klassische-startseite', 'klassische-startseite']);
     for (const [path, source] of routes) {
       for (const [lang, bow, pirate] of games) {
-        const page = await browser.newPage({ viewport: { width: lang === 'en' ? 1440 : 390, height: 844 } });
+        const page = await newContentPage(browser, { viewport: { width: lang === 'en' ? 1440 : 390, height: 844 } });
         const url = new URL(path, preview);
         url.searchParams.set('lang', lang);
         const response = await page.goto(url.href, { waitUntil: 'domcontentloaded' });

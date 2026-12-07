@@ -34,7 +34,7 @@
     {file: 'restlicht-yuhui.mp3', title: 'Restlicht (余晖 – Yúhuī)', duration: '2:44', de: 'Mandarin', en: 'Mandarin', zh: '普通话'},
     {file: 'restlicht-derniere-lueur.mp3', title: 'Restlicht (Dernière Lueur)', duration: '2:44', de: 'Französisch', en: 'French', zh: '法语'},
     {file: 'restlicht-posledniy-svet.mp3', title: 'Restlicht (Последний свет)', duration: '2:44', de: 'Russisch', en: 'Russian', zh: '俄语'},
-    {file: 'restlicht-one-light-extended-mix.mp3', title: 'Restlicht (One Light – Extended Mix)', duration: '7:00', de: 'International', en: 'International', zh: '国际混音'}
+    {file: 'restlicht-one-light-extended-mix.mp3', backgroundFile: 'restlicht-one-light-background.mp3', title: 'Restlicht (One Light – Extended Mix)', duration: '7:00', de: 'International', en: 'International', zh: '国际混音'}
   ];
 
   tracks.forEach(Object.freeze);

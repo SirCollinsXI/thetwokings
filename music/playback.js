@@ -4,7 +4,7 @@
   const controllers = new WeakMap();
   let mediaOwner = null;
 
-  function create(audio, {lang = 'de', autoNext = false} = {}) {
+  function create(audio, {lang = 'de', autoNext = false, initialTrack = 0, backgroundMix = false} = {}) {
     if (!audio || typeof audio.play !== 'function') throw new TypeError('An audio element is required.');
     if (controllers.has(audio)) return controllers.get(audio);
 
@@ -18,12 +18,17 @@
     let hasPlayed = false;
     let playSequence = 0;
     const subscribers = new Set();
+    const intentSubscribers = new Set();
     const events = new Map();
     const mediaActions = new Set();
     const session = navigator.mediaSession;
 
     function notify() {
       if (!destroyed) subscribers.forEach(fn => fn(controller));
+    }
+
+    function notifyIntent(intent) {
+      if (!destroyed) intentSubscribers.forEach(fn => fn(intent));
     }
 
     function updatePosition() {
@@ -70,8 +75,9 @@
       return false;
     }
 
-    function play() {
+    function play({automatic = false} = {}) {
       if (destroyed) return Promise.resolve(false);
+      if (!automatic) notifyIntent('play');
       const sequence = ++playSequence;
       try {
         // Keep this call in the user's click stack, including on iPhone.
@@ -88,6 +94,7 @@
 
     function pause() {
       if (destroyed) return;
+      notifyIntent('pause');
       ++playSequence;
       audio.pause();
     }
@@ -105,7 +112,7 @@
       statusKey = '';
       hasPlayed = false;
       audio.pause();
-      audio.src = '/music/audio/' + tracks[current].file;
+      audio.src = '/music/audio/' + (backgroundMix && tracks[current].backgroundFile || tracks[current].file);
       audio.load();
       updateMetadata();
       updateSession();
@@ -140,6 +147,12 @@
       return () => subscribers.delete(fn);
     }
 
+    function subscribeIntent(fn) {
+      if (destroyed || typeof fn !== 'function') return () => {};
+      intentSubscribers.add(fn);
+      return () => intentSubscribers.delete(fn);
+    }
+
     function on(type, fn) {
       events.set(type, fn);
       audio.addEventListener(type, fn);
@@ -160,6 +173,7 @@
       ++playSequence;
       events.forEach((fn, type) => audio.removeEventListener(type, fn));
       subscribers.clear();
+      intentSubscribers.clear();
       controllers.delete(audio);
       audio.pause();
       audio.removeAttribute('src');
@@ -181,9 +195,10 @@
       get lang() { return language; },
       get statusKey() { return statusKey; },
       get autoNext() { return automatic; },
+      get quiet() { return Boolean(backgroundMix && tracks[current].backgroundFile); },
       choose, play, pause,
       toggle() { return audio.paused || audio.ended ? play() : pause(); },
-      previous, next, setLanguage, setAutoNext, subscribe, destroy
+      previous, next, setLanguage, setAutoNext, subscribe, subscribeIntent, destroy
     };
     controllers.set(audio, controller);
     mediaOwner = controller;
@@ -191,6 +206,14 @@
     on('playing', () => {
       hasPlayed = true;
       statusKey = '';
+      notifyIntent('play');
+      updateSession();
+      notify();
+    });
+    on('pause', () => {
+      // Source changes reset hasPlayed before pausing. Native controls and
+      // system media controls should remember a listener's actual pause too.
+      if (hasPlayed && !audio.ended) notifyIntent('pause');
       updateSession();
       notify();
     });
@@ -205,7 +228,7 @@
       notify();
       if (automatic && current < tracks.length - 1) choose(current + 1, true);
     });
-    for (const type of ['play', 'pause', 'loadstart', 'emptied', 'loadedmetadata', 'durationchange',
+    for (const type of ['play', 'loadstart', 'emptied', 'loadedmetadata', 'durationchange',
       'timeupdate', 'seeking', 'seeked', 'ratechange', 'volumechange', 'waiting']) {
       on(type, () => { updateSession(); notify(); });
     }
@@ -226,7 +249,7 @@
       });
     }
 
-    choose(0);
+    choose(Number.isInteger(initialTrack) && initialTrack >= 0 && initialTrack < tracks.length ? initialTrack : 0);
     return controller;
   }
 
