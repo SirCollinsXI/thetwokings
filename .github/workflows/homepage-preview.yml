@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'music/**'
+      - 'scripts/test-music-overlay.cjs'
       - 'klassische-startseite.html'
       - 'assets/zwei-kronen-*.webp'
       - 'assets/sam-piet-planke-*.webp'
@@ -70,6 +72,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'music/**'
+      - 'scripts/test-music-overlay.cjs'
       - 'klassische-startseite.html'
       - 'assets/zwei-kronen-*.webp'
       - 'assets/sam-piet-planke-*.webp'
@@ -193,6 +197,7 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/homepage-test" playwright-core@1.56.1
           export NODE_PATH="$RUNNER_TEMP/homepage-test/node_modules" CHROME="$(command -v google-chrome)"
+          node scripts/test-music-overlay.cjs
           node scripts/test-homepage-preview.cjs before
           node scripts/test-homepage-preview.cjs
           node scripts/test-wehr-mobile.cjs
@@ -242,6 +247,7 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/homepage-test" playwright-core@1.56.1
           NODE_PATH="$RUNNER_TEMP/homepage-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-homepage-preview.cjs published
+          BASE_URL="https://thetwokings.de/" NODE_PATH="$RUNNER_TEMP/homepage-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-music-overlay.cjs
           NODE_PATH="$RUNNER_TEMP/homepage-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-wehr-mobile.cjs
       - name: Check that the production discovery inbox can reach its moderation database
         run: |

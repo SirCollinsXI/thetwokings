@@ -1,23 +1,97 @@
 'use strict';
+
 (() => {
-const i18n={
- de:{preview:'Music Lounge',intro:'Ein Track, fünf Sprachen und ein internationaler Gesangsmix.',listen:'Musikplayer öffnen',home:'← Zur Startseite',detail:'6 Titel · ca. 20:43 · MP3 256 kbit/s',notice:'Sechs Fassungen · International Collection.',now:'Aktueller Titel',prev:'← Zurück',next:'Weiter →',auto:'Nächsten Titel automatisch spielen',playlist:'Alle Fassungen',error:'Die Audiodatei konnte nicht geladen werden.',tap:'Tippe auf Wiedergabe, um zu starten.',ended:'Wiedergabe beendet.'},
- en:{preview:'Music Lounge',intro:'One track, five languages and an international vocal mix.',listen:'Open music player',home:'← Back to homepage',detail:'6 tracks · approx. 20:43 · MP3 256 kbps',notice:'Six versions · International Collection.',now:'Now playing',prev:'← Previous',next:'Next →',auto:'Automatically play the next track',playlist:'All versions',error:'The audio file could not be loaded.',tap:'Tap play to start.',ended:'Playback finished.'},
- zh:{preview:'音乐空间',intro:'一首歌曲，五种语言，以及国际混合人声版本。',listen:'打开音乐播放器',home:'← 返回首页',detail:'6 首 · 约 20:43 · MP3 256 kbps',notice:'六个版本 · 国际合集。',now:'当前曲目',prev:'← 上一首',next:'下一首 →',auto:'自动播放下一首',playlist:'所有版本',error:'无法加载音频文件。',tap:'点击播放按钮开始。',ended:'播放结束。'}
-};
-const tracks=[
- {file:'restlicht-nachglut.mp3',title:'Restlicht (Nachglut)',duration:'2:44',de:'Deutsch',en:'German',zh:'德语'},
- {file:'restlicht-ultima-luz.mp3',title:'Restlicht (Última Luz)',duration:'2:44',de:'Spanisch',en:'Spanish',zh:'西班牙语'},
- {file:'restlicht-yuhui.mp3',title:'Restlicht (余晖 – Yúhuī)',duration:'2:44',de:'Mandarin',en:'Mandarin',zh:'普通话'},
- {file:'restlicht-derniere-lueur.mp3',title:'Restlicht (Dernière Lueur)',duration:'2:44',de:'Französisch',en:'French',zh:'法语'},
- {file:'restlicht-posledniy-svet.mp3',title:'Restlicht (Последний свет)',duration:'2:44',de:'Russisch',en:'Russian',zh:'俄语'},
- {file:'restlicht-one-light-extended-mix.mp3',title:'Restlicht (One Light – Extended Mix)',duration:'7:00',de:'International',en:'International',zh:'国际混音'}
-];
-const langs=['de','en','zh'];let saved;try{saved=localStorage.getItem('ttk.music.lang')}catch{};let param=new URLSearchParams(location.search).get('lang');let lang=langs.includes(param)?param:langs.includes(saved)?saved:'de';let current=0;let statusKey='';const $=id=>document.getElementById(id);const audio=$('audio');
-function status(key=''){statusKey=key;if($('status'))$('status').textContent=key?i18n[lang][key]:'';}
-function render(){document.documentElement.lang=lang==='zh'?'zh-Hans':lang;document.querySelectorAll('[data-i18n]').forEach(e=>{e.textContent=i18n[lang][e.dataset.i18n]});document.querySelectorAll('[data-lang]').forEach(e=>{if(e.dataset.lang===lang)e.setAttribute('aria-current','page');else e.removeAttribute('aria-current');});for(const [id,path] of [['brand',audio?'../index.html':'index.html'],['homeLink','../index.html'],['musicLink','music/index.html']]){if($(id))$(id).href=path+'?lang='+lang;}if(audio){$('activeTitle').textContent=tracks[current].title;$('activeLanguage').textContent=tracks[current][lang];document.querySelectorAll('.track').forEach((el,i)=>{el.querySelector('.tname').textContent=tracks[i].title;el.querySelector('.tlang').textContent=tracks[i][lang];if(i===current)el.setAttribute('aria-current','true');else el.removeAttribute('aria-current');});$('prev').disabled=current===0;$('next').disabled=current===tracks.length-1;status(statusKey);}}
-function play(){audio.play().catch(e=>{if(e.name!=='AbortError')status(e.name==='NotAllowedError'?'tap':'error')});}
-function choose(i,start=false){if(i<0||i>=tracks.length)return;audio.pause();current=i;status();audio.src='audio/'+tracks[i].file;audio.load();render();if('mediaSession' in navigator&&typeof MediaMetadata==='function'){try{navigator.mediaSession.metadata=new MediaMetadata({title:tracks[i].title,artist:'TheTwoKings',album:'Restlicht',artwork:[{src:new URL('cover.jpg',location.href).href,type:'image/jpeg'}]})}catch{}}if(start)play();}
-if(audio){tracks.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='track';const n=document.createElement('span');n.className='num';n.textContent=String(i+1).padStart(2,'0');const name=document.createElement('span');name.className='tname';const sub=document.createElement('span');sub.className='tlang';const label=document.createElement('span');label.className='track-label';label.append(name,sub);const d=document.createElement('span');d.className='dur';d.textContent=t.duration;b.append(n,label,d);b.addEventListener('click',()=>choose(i,true));$('tracks').append(b);});$('prev').addEventListener('click',()=>choose(current-1,!audio.paused));$('next').addEventListener('click',()=>choose(current+1,!audio.paused));audio.addEventListener('error',()=>status('error'));audio.addEventListener('playing',()=>status());audio.addEventListener('ended',()=>{if($('autoNext').checked&&current<tracks.length-1)choose(current+1,true);else status('ended');});choose(0);}
-for(const a of document.querySelectorAll('[data-lang]'))a.addEventListener('click',e=>{e.preventDefault();lang=a.dataset.lang;try{localStorage.setItem('ttk.music.lang',lang)}catch{};try{const u=new URL(location.href);u.searchParams.set('lang',lang);history.replaceState(null,'',u.href)}catch{};render();});try{localStorage.setItem('ttk.music.lang',lang)}catch{};render();
+  // A restored/programmatic music link inside the listening shell must not
+  // initialize another audio source before the host redirects its content.
+  if (window.parent !== window) {
+    try {
+      if (window.parent.TTKMusicShell) {
+        window.parent.TTKMusicShell.open();
+        return;
+      }
+    } catch (_) { /* A standalone player may also be embedded on another site. */ }
+  }
+  const {tracks, i18n} = window.TTKMusicCatalog;
+  const $ = id => document.getElementById(id);
+  const audio = $('audio');
+  if (!audio) return;
+
+  let saved;
+  try { saved = localStorage.getItem('ttk.music.lang'); } catch (_) {}
+  const requested = new URLSearchParams(location.search).get('lang');
+  const language = Object.hasOwn(i18n, requested) ? requested : Object.hasOwn(i18n, saved) ? saved : 'de';
+  const controller = window.TTKMusicPlayback.create(audio, {lang: language, autoNext: $('autoNext').checked});
+  window.TTKMusicPlayer = controller;
+  const translatedElements = Array.from(document.querySelectorAll('[data-i18n]'));
+  const languageLinks = Array.from(document.querySelectorAll('[data-lang]'));
+
+  const trackButtons = tracks.map((track, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'track';
+    const number = document.createElement('span');
+    number.className = 'num';
+    number.textContent = String(index + 1).padStart(2, '0');
+    const name = document.createElement('span');
+    name.className = 'tname';
+    const language = document.createElement('span');
+    language.className = 'tlang';
+    const label = document.createElement('span');
+    label.className = 'track-label';
+    label.append(name, language);
+    const duration = document.createElement('span');
+    duration.className = 'dur';
+    duration.textContent = track.duration;
+    button.append(number, label, duration);
+    button.addEventListener('click', () => controller.choose(index, true));
+    $('tracks').append(button);
+    return button;
+  });
+
+  let renderedState = '';
+  function render() {
+    const {current, lang, statusKey, autoNext} = controller;
+    const state = [current, lang, statusKey, autoNext].join('|');
+    if (state === renderedState) return;
+    renderedState = state;
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
+    translatedElements.forEach(element => {
+      const value = i18n[lang][element.dataset.i18n];
+      if (value !== undefined) element.textContent = value;
+    });
+    languageLinks.forEach(link => {
+      if (link.dataset.lang === lang) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    for (const id of ['brand', 'homeLink']) {
+      if ($(id)) $(id).href = '/?lang=' + lang;
+    }
+    $('activeTitle').textContent = tracks[current].title;
+    $('activeLanguage').textContent = tracks[current][lang];
+    trackButtons.forEach((button, index) => {
+      button.querySelector('.tname').textContent = tracks[index].title;
+      button.querySelector('.tlang').textContent = tracks[index][lang];
+      if (index === current) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    });
+    $('prev').disabled = current === 0;
+    $('next').disabled = current === tracks.length - 1;
+    $('autoNext').checked = autoNext;
+    $('status').textContent = statusKey ? i18n[lang][statusKey] : '';
+    try { localStorage.setItem('ttk.music.lang', lang); } catch (_) {}
+  }
+
+  $('prev').addEventListener('click', () => controller.previous());
+  $('next').addEventListener('click', () => controller.next());
+  $('autoNext').addEventListener('change', event => controller.setAutoNext(event.target.checked));
+  languageLinks.forEach(link => link.addEventListener('click', event => {
+    event.preventDefault();
+    controller.setLanguage(link.dataset.lang);
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set('lang', controller.lang);
+      history.replaceState(history.state, '', url.href);
+    } catch (_) {}
+  }));
+  controller.subscribe(render);
 })();
