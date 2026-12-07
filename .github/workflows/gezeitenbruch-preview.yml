@@ -33,10 +33,12 @@ jobs:
           Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/gezeitenbruch --editor --quit 2>&1 | tee "$RUNNER_TEMP/import.log"
           Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/gezeitenbruch --fixed-fps 60 --script simulation/simulation_checks.gd 2>&1 | tee "$RUNNER_TEMP/physics.log"
           Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/gezeitenbruch --fixed-fps 60 --script tests/scene_checks.gd 2>&1 | tee "$RUNNER_TEMP/scene.log"
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/gezeitenbruch --fixed-fps 60 --script tests/graphics_checks.gd 2>&1 | tee "$RUNNER_TEMP/graphics.log"
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/gezeitenbruch --fixed-fps 60 --script tests/water_checks.gd 2>&1 | tee "$RUNNER_TEMP/water.log"
           python3 - <<'PY'
           import os
           from pathlib import Path
-          for name in ['import.log','physics.log','scene.log']:
+          for name in ['import.log','physics.log','scene.log','graphics.log','water.log']:
               text = (Path(os.environ['RUNNER_TEMP']) / name).read_text()
               if 'SCRIPT ERROR:' in text or '\nERROR:' in text or '\nFAIL ' in text:
                   raise SystemExit('Godot errors in ' + name)
@@ -46,16 +48,31 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           set -o pipefail
-          timeout 180 xvfb-run -a Godot_v4.7.2-stable_linux.x86_64 --path prototypes/gezeitenbruch --rendering-method gl_compatibility --resolution 1280x720 --audio-driver Dummy -- --capture="$RUNNER_TEMP/harbour-compatibility.png" 2>&1 | tee "$RUNNER_TEMP/render-compatibility.log"
+          timeout 180 xvfb-run -a Godot_v4.7.2-stable_linux.x86_64 --path prototypes/gezeitenbruch --rendering-method gl_compatibility --resolution 1280x720 --audio-driver Dummy -- --capture="$RUNNER_TEMP/harbour-compatibility.png" --capture-suite 2>&1 | tee "$RUNNER_TEMP/render-compatibility.log"
           test -s "$RUNNER_TEMP/harbour-compatibility.png"
-          if rg 'SHADER ERROR:|SCRIPT ERROR:' "$RUNNER_TEMP/render-compatibility.log"; then exit 1; fi
+          test -s "$RUNNER_TEMP/harbour-compatibility-settings.png"
+          if rg 'SHADER ERROR:|SCRIPT ERROR:|^ERROR:' "$RUNNER_TEMP/render-compatibility.log"; then exit 1; fi
       - name: Probe Forward+ scene using software Vulkan
-        continue-on-error: true
         run: |
           set -o pipefail
-          timeout 240 xvfb-run -a Godot_v4.7.2-stable_linux.x86_64 --path prototypes/gezeitenbruch --rendering-method forward_plus --rendering-driver vulkan --resolution 1280x720 --audio-driver Dummy -- --capture="$RUNNER_TEMP/harbour-forward-plus.png" 2>&1 | tee "$RUNNER_TEMP/render-forward-plus.log"
+          timeout 240 xvfb-run -a Godot_v4.7.2-stable_linux.x86_64 --path prototypes/gezeitenbruch --rendering-method forward_plus --rendering-driver vulkan --resolution 1280x720 --audio-driver Dummy -- --capture="$RUNNER_TEMP/harbour-forward-plus.png" --capture-suite 2>&1 | tee "$RUNNER_TEMP/render-forward-plus.log"
           test -s "$RUNNER_TEMP/harbour-forward-plus.png"
-          if rg 'SHADER ERROR:|SCRIPT ERROR:' "$RUNNER_TEMP/render-forward-plus.log"; then exit 1; fi
+          test -s "$RUNNER_TEMP/harbour-forward-plus-settings.png"
+          if rg 'SHADER ERROR:|SCRIPT ERROR:|^ERROR:' "$RUNNER_TEMP/render-forward-plus.log"; then exit 1; fi
+      - name: Exercise local graphics report with software Vulkan
+        run: |
+          set -o pipefail
+          timeout 150 xvfb-run -a Godot_v4.7.2-stable_linux.x86_64 --path prototypes/gezeitenbruch --rendering-method forward_plus --rendering-driver vulkan --resolution 1280x720 --audio-driver Dummy -- --graphics-report="$RUNNER_TEMP/harbour-software-report.json" 2>&1 | tee "$RUNNER_TEMP/report.log"
+          if rg 'SHADER ERROR:|SCRIPT ERROR:|^ERROR:' "$RUNNER_TEMP/report.log"; then exit 1; fi
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads((Path(os.environ['RUNNER_TEMP']) / 'harbour-software-report.json').read_text())
+          assert report['software_renderer'] is True
+          assert report['hardware_raytracing_effect_implemented'] is False
+          assert report['frame_intervals']['count'] > 0
+          print('Graphics report completed on software renderer; not an RTX 2060 measurement.')
+          PY
       - name: Fetch pinned Windows export template
         working-directory: ${{ runner.temp }}
         run: |
@@ -86,6 +103,7 @@ jobs:
           name: gezeitenbruch-render-and-tests
           path: |
             ${{ runner.temp }}/harbour-*.png
+            ${{ runner.temp }}/harbour-*.json
             ${{ runner.temp }}/*.log
           if-no-files-found: warn
           retention-days: 14

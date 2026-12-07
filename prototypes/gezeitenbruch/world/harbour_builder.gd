@@ -17,10 +17,12 @@ static func build(parent: Node3D) -> Dictionary:
 	_build_pier(root, m)
 	_build_crane(root, m)
 	_build_background(root, m, rng)
+	_build_waterline_weathering(root, m, rng)
+	_build_workshop_details(root, m)
 	# Lighting is attached to physical lanterns, not arbitrary floating points.
 	for position in [Vector3(-8.4, 1.5, -3.4), Vector3(8.7, 1.5, 1.7), Vector3(8.7, 1.5, -10.6), Vector3(5.5, 1.5, 10.8)]:
 		lights.append(_lantern(root, position, m, 3.25))
-	lights.append(_wall_lantern(root, Vector3(-2.87, 4.65, 5.2), m))
+	lights.append(_wall_lantern(root, Vector3(-2.87, 4.55, 3.6), m))
 	# Small cargo dressing stays outside the interaction test lane.
 	_crate(root, Vector3(-7.3, 1.5, 1.35), Vector3(1.05, 1.0, .85), m, .14)
 	_crate(root, Vector3(-8.2, 1.5, 1.2), Vector3(.72, .68, .68), m, -.09)
@@ -37,32 +39,42 @@ static func build(parent: Node3D) -> Dictionary:
 
 static func _materials() -> Dictionary:
 	var materials := {}
-	materials.wood = _pbr("Salt-weathered oak", Color("665247"), Color("a68a67"), .47, false, 68, Vector3(.42, 3.2, 3.4))
-	materials.wood_dark = _pbr("Wet oak", Color("3b3530"), Color("78604b"), .31, false, 68, Vector3(.42, 3.2, 3.4))
-	materials.wood_light = _pbr("Worn timber edges", Color("75654f"), Color("af9877"), .61, false, 72, Vector3(.42, 3.2, 3.4))
-	materials.stone = _pbr("Salt limestone", Color("3c484b"), Color("9b9f95"), .72, false, 25, Vector3(1.4, 1.4, 1.4))
-	materials.stone_dark = _pbr("Damp quay stones", Color("2c3739"), Color("65716d"), .43, false, 37, Vector3(1.4, 1.4, 1.4))
-	materials.brick = _pbr("Old workshop brick", Color("593b32"), Color("9b7053"), .73, false, 120, Vector3(2.5, 2.5, 2.5))
+	# Grain runs along the boards. Close-valued colours avoid a random parquet pattern.
+	materials.wood = _pbr("Salt-weathered oak", Color("51483c"), Color("79694f"), .77, false, 68, Vector3(3.2, 2.2, .19))
+	materials.wood_dark = _pbr("Damp oak", Color("4b4339"), Color("716048"), .66, false, 68, Vector3(3.2, 2.2, .19))
+	materials.wood_light = _pbr("Worn timber edges", Color("594d3e"), Color("817056"), .8, false, 72, Vector3(3.2, 2.2, .19))
+	materials.wood_cross = materials.wood.duplicate()
+	materials.wood_cross.uv1_scale = Vector3(.19, 2.2, 3.2)
+	materials.stone = _pbr("Salt limestone", Color("53605b"), Color("7e867a"), .86, false, 25, Vector3(1.3, 1.3, 1.3))
+	materials.stone_dark = _pbr("Damp quay stones", Color("34413e"), Color("55605a"), .66, false, 37, Vector3(1.1, 1.1, 1.1))
+	materials.brick = _pbr("Old workshop brick", Color("654535"), Color("89654c"), .9, false, 120, Vector3(1.4, 1.4, 1.4))
 	materials.mortar = _solid(Color("454745"), .91)
-	materials.iron = _pbr("Painted iron", Color("25383d"), Color("536b6d"), .32, true, 250, Vector3(3.0, 3.0, 3.0))
-	materials.rust = _pbr("Iron oxide", Color("533b2f"), Color("a66943"), .67, true, 11, Vector3(2.0, 2.0, 2.0))
-	materials.roof = _pbr("Slate blue roof", Color("263c49"), Color("53676b"), .4, true, 195, Vector3(2.5, 2.5, 2.5))
-	materials.rope = _pbr("Tarred natural rope", Color("71664a"), Color("baaa7a"), .8, false, 84, Vector3(7.0, 7.0, 7.0))
-	materials.white = _pbr("Lighthouse limewash", Color("9caaa8"), Color("d9ddd0"), .66, false, 325, Vector3(1.1, 1.1, 1.1))
-	materials.red = _pbr("Faded red paint", Color("5d342e"), Color("a65b43"), .5, false, 128, Vector3(1.8, 1.8, 1.8))
-	materials.glass = _solid(Color("ffc98a"), .18, false)
+	materials.iron = _pbr("Weathered painted iron", Color("293e42"), Color("485d5d"), .52, true, 250, Vector3(2.4, 2.4, 2.4))
+	# Rust and slate are dielectric surfaces, not polished metal.
+	materials.rust = _pbr("Iron oxide", Color("573d2f"), Color("8d583b"), .92, false, 11, Vector3(1.6, 1.6, 1.6))
+	materials.roof = _pbr("Blue-grey slate", Color("293c45"), Color("465762"), .86, false, 195, Vector3(1.5, 1.5, 1.5))
+	materials.rope = _pbr("Tarred natural rope", Color("776b50"), Color("a4926c"), .94, false, 84, Vector3(5.0, 5.0, 5.0))
+	materials.white = _pbr("Lighthouse limewash", Color("a0aaa1"), Color("bfc4b6"), .88, false, 325, Vector3(.9, .9, .9))
+	materials.red = _pbr("Faded red paint", Color("633d32"), Color("91583f"), .72, false, 128, Vector3(1.4, 1.4, 1.4))
+	materials.glass = _solid(Color("c69a62"), .25, false)
 	materials.glass.emission_enabled = true
-	materials.glass.emission = Color("ffa94b")
-	materials.glass.emission_energy_multiplier = 1.8
+	materials.glass.emission = Color("d99143")
+	materials.glass.emission_energy_multiplier = .7
+	materials.dark_glass = _solid(Color("263b40"), .23)
+	materials.dark_glass.metallic_specular = .45
 	materials.sign = _solid(Color("b8aa87"), .86)
+	materials.algae = _pbr("Tidal algae", Color("263c2d"), Color("52634a"), .7, false, 429, Vector3(2.2, 2.2, 2.2))
+	materials.tidal_stain = _tidal_stain_material()
+	materials.puddle = _puddle_material()
+	materials.canvas = _pbr("Oiled canvas",Color("596257"),Color("798375"),.94,false,82,Vector3(2.6,2.6,2.6))
 	return materials
 
 static func _pbr(label: String, dark: Color, light: Color, roughness: float, metallic: bool, seed_value: int, scale_value: Vector3) -> StandardMaterial3D:
 	var noise := FastNoiseLite.new()
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.seed = seed_value
-	noise.frequency = .028
-	noise.fractal_octaves = 4
+	noise.frequency = .018
+	noise.fractal_octaves = 3
 	noise.fractal_gain = .52
 	var gradient := Gradient.new()
 	gradient.colors = PackedColorArray([dark, dark.lerp(light, .36), light])
@@ -76,17 +88,22 @@ static func _pbr(label: String, dark: Color, light: Color, roughness: float, met
 	var normal := NoiseTexture2D.new()
 	normal.width = 256
 	normal.height = 256
-	normal.noise = noise
+	var micro_noise := FastNoiseLite.new()
+	micro_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	micro_noise.seed = seed_value + 481
+	micro_noise.frequency = .075
+	micro_noise.fractal_octaves = 2
+	normal.noise = micro_noise
 	normal.seamless = true
 	normal.as_normal_map = true
-	normal.bump_strength = 2.3
+	normal.bump_strength = .65
 	var rough_noise := NoiseTexture2D.new()
 	rough_noise.width = 128
 	rough_noise.height = 128
 	rough_noise.noise = noise
 	rough_noise.seamless = true
 	var rough_ramp := Gradient.new()
-	rough_ramp.colors = PackedColorArray([Color(.62,.62,.62), Color(1,1,1)])
+	rough_ramp.colors = PackedColorArray([Color(.84,.84,.84), Color(1,1,1)])
 	rough_noise.color_ramp = rough_ramp
 	var material := StandardMaterial3D.new()
 	material.resource_name = label
@@ -95,8 +112,9 @@ static func _pbr(label: String, dark: Color, light: Color, roughness: float, met
 	material.roughness_texture = rough_noise
 	material.normal_enabled = true
 	material.normal_texture = normal
-	material.normal_scale = .65
-	material.metallic = .72 if metallic else 0.0
+	material.normal_scale = .25
+	material.metallic = .45 if metallic else 0.0
+	material.metallic_specular = .36
 	material.uv1_triplanar = true
 	material.uv1_world_triplanar = true
 	material.uv1_scale = scale_value
@@ -110,20 +128,173 @@ static func _solid(color: Color, roughness: float, metallic: bool = false) -> St
 	material.metallic = .8 if metallic else 0.0
 	return material
 
+static func _tidal_stain_material() -> ShaderMaterial:
+	var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+render_mode cull_disabled;
+varying vec3 world_position;
+float hash2(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float grain(vec2 p) {
+    vec2 i=floor(p); vec2 f=fract(p); f=f*f*(3.0-2.0*f);
+    return mix(mix(hash2(i),hash2(i+vec2(1.0,0.0)),f.x),mix(hash2(i+vec2(0.0,1.0)),hash2(i+vec2(1.0)),f.x),f.y);
+}
+void vertex() { world_position=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; }
+void fragment() {
+    float coarse=grain(world_position.xz*4.4+vec2(world_position.y*1.7));
+    float fine=grain(world_position.xz*31.0+vec2(world_position.y*43.0));
+    float upper_edge=0.1+coarse*0.43;
+    if (world_position.y>upper_edge || fine<0.12) { discard; }
+    ALBEDO=mix(vec3(0.052,0.09,0.066),vec3(0.19,0.23,0.12),coarse*0.6+fine*0.4);
+    ROUGHNESS=0.72+fine*0.18;
+    METALLIC=0.0;
+    SPECULAR=0.3;
+}
+"""
+	var material:=ShaderMaterial.new()
+	material.shader=shader
+	return material
+
+static func _puddle_material() -> ShaderMaterial:
+	var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+varying vec3 world_position;
+void vertex() { world_position=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; }
+void fragment() {
+    float variation=sin(world_position.x*2.7+sin(world_position.z*3.1))*0.5+0.5;
+    ALBEDO=mix(vec3(0.035,0.045,0.038),vec3(0.055,0.064,0.048),variation);
+    METALLIC=0.0;
+    ROUGHNESS=0.18+variation*0.12;
+    SPECULAR=0.52;
+}
+"""
+	var material:=ShaderMaterial.new()
+	material.shader=shader
+	return material
+
+static func _build_waterline_weathering(parent:Node3D,m:Dictionary,rng:RandomNumberGenerator)->void:
+	# Ragged, height-limited algae at the tidal line. This is static weathering,
+	# not a second animated ocean surface or a claim of biological simulation.
+	_box(parent,"TidalGrowthFront",Vector3(0,.05,-4.142),Vector3(17.9,.95,.012),m.tidal_stain,.001)
+	for side in [-1,1]:
+		_box(parent,"TidalGrowthSide",Vector3(side*9.142,.05,4),Vector3(.012,.95,15.95),m.tidal_stain,.001)
+	for x in [-8.4,-5.6,-2.8,0.0,2.8,5.6,8.4]:
+		_cylinder(parent,"WetPilingTidalBand",Vector3(x,.05,-4.3),.181,.194,.48,m.algae)
+	for z in [-4.3,-7.2,-10.0,-12.7]:
+		for x in [7.05,9.95]:
+			_cylinder(parent,"PierTidalBand",Vector3(x,.06,z),.199,.21,.53,m.algae)
+	# Small irregular films lie in low spots near the edge; most timber stays rough.
+	for entry in [Vector4(-2.52,7.15,.42,1.25),Vector4(6.6,2.6,.57,1.35),Vector4(-4.4,.15,.65,.82),Vector4(7.9,-11.7,.35,.7)]:
+		var tool:=SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var outline:Array[Vector3]=[]
+		for index in range(18):
+			var angle:=TAU*index/18.0
+			var radius:=rng.randf_range(.77,1.0)
+			outline.append(Vector3(cos(angle)*entry.z*radius,0,sin(angle)*entry.w*radius))
+		for index in range(outline.size()):
+			_tri(tool,Vector3.ZERO,outline[index],outline[(index+1)%outline.size()],Vector3.UP)
+		var film:=MeshInstance3D.new()
+		film.name="LocalWetFilm"
+		film.mesh=tool.commit()
+		film.material_override=m.puddle
+		film.position=Vector3(entry.x,1.504,entry.y)
+		film.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(film)
+	# Scale reference: a physically placed tide staff, visible from the west side.
+	_box(parent,"TideStaff",Vector3(7.0,.62,-6.1),Vector3(.12,2.8,.24),m.white,.012)
+	for mark in range(18):
+		var width:=.19 if mark%5==0 else .11
+		_box(parent,"TideGraduation",Vector3(6.932,-.62+mark*.15,-6.1),Vector3(.014,.025,width),m.iron,.002)
+	for value in range(3):
+		var number:=Label3D.new()
+		number.text=str(value)
+		number.position=Vector3(6.917,-.54+value*.75,-6.1)
+		number.rotation.y=-PI/2
+		number.pixel_size=.002
+		number.font_size=42
+		number.modulate=Color("243b36")
+		number.outline_size=0
+		parent.add_child(number)
+
+static func _build_workshop_details(parent:Node3D,m:Dictionary)->void:
+	# Details follow the real facade and leave the centre/right walking lanes free.
+	_segment(parent,Vector3(-2.76,1.66,8.75),Vector3(-2.76,5.5,8.75),.057,m.iron)
+	_segment(parent,Vector3(-2.76,5.5,8.75),Vector3(-2.98,5.63,8.75),.057,m.iron)
+	for height in [2.05,3.35,4.7]:
+		_torus(parent,Vector3(-2.76,height,8.75),.058,.075,m.rust)
+	_box(parent,"EavesGutter",Vector3(-2.72,5.52,6),Vector3(.15,.16,6.4),m.iron,.03)
+	_box(parent,"ServiceFuseBox",Vector3(-2.75,2.63,8.05),Vector3(.19,.42,.3),m.iron,.025)
+	_segment(parent,Vector3(-2.78,1.58,8.05),Vector3(-2.78,2.43,8.05),.022,m.iron)
+	_segment(parent,Vector3(-2.78,2.83,8.05),Vector3(-2.78,4.8,8.05),.022,m.iron)
+	# A small canvas awning, with actual supports and a rolled outer edge.
+	var awning:=_box(parent,"WorkshopCanvasAwning",Vector3(-2.5,4.58,6.0),Vector3(.95,.035,3.55),m.canvas,.008)
+	awning.rotation.z=-.16
+	for z in [4.25,7.75]:
+		_segment(parent,Vector3(-2.89,4.05,z),Vector3(-2.0,4.5,z),.027,m.iron)
+		_segment(parent,Vector3(-2.9,4.66,z),Vector3(-2.0,4.5,z),.027,m.iron)
+	_segment(parent,Vector3(-2.03,4.51,4.22),Vector3(-2.03,4.51,7.78),.045,m.canvas)
+	for radius in [.31,.265,.22]:
+		_torus(parent,Vector3(-2.74,2.6,3.65),radius-.025,radius,m.rope,Vector3(0,0,PI/2))
+	_rope(parent,[Vector3(-2.74,2.5,3.78),Vector3(-2.72,1.95,3.87),Vector3(-2.68,1.57,3.71)],.023,m.rope)
+	_segment(parent,Vector3(-2.64,1.66,7.8),Vector3(-2.79,3.07,7.9),.022,m.wood_light)
+	_box(parent,"WorkshopBroom",Vector3(-2.64,1.64,7.8),Vector3(.28,.2,.1),m.rope,.02)
+	# Sparse overhead working cable gives depth without covering the camera or path.
+	_rope(parent,[Vector3(-2.8,5.3,1.65),Vector3(2.8,4.85,1.65),Vector3(8.7,4.78,1.65)],.013,m.iron)
+
+static func _weathered_rock(seed_value:int)->ArrayMesh:
+	var sphere:=SphereMesh.new()
+	sphere.radius=1.0
+	sphere.height=2.0
+	sphere.radial_segments=32
+	sphere.rings=18
+	var arrays:=sphere.surface_get_arrays(0)
+	var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var noise:=FastNoiseLite.new()
+	noise.seed=seed_value
+	noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency=2.5
+	noise.fractal_octaves=3
+	for index in range(vertices.size()):
+		var original:=vertices[index]
+		var broad:=noise.get_noise_3dv(original)
+		var fine:=noise.get_noise_3dv(original*3.3)
+		vertices[index]=original*(1.0+broad*.25+fine*.065)
+	arrays[Mesh.ARRAY_VERTEX]=vertices
+	var raw:=ArrayMesh.new()
+	raw.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	var tool:=SurfaceTool.new()
+	tool.create_from(raw,0)
+	tool.generate_normals()
+	tool.generate_tangents()
+	return tool.commit()
+
 static func _build_quay(parent: Node3D, m: Dictionary, rng: RandomNumberGenerator) -> void:
 	_box(parent, "QuayFoundation", Vector3(0, -.02, 4), Vector3(18, 2.8, 16), m.stone_dark, .035)
 	_static_box(parent, "MainDeckCollision", Vector3(0, 1.0, 4), Vector3(18, 1.0, 16))
 	var transforms: Array = [[],[],[]]
 	var nail_transforms: Array[Transform3D] = []
-	for row in range(9):
-		for column in range(40):
-			var pos := Vector3(-8.77 + column * .45, 1.44, -3.08 + row * 1.77)
-			transforms[rng.randi_range(0,2)].append(Transform3D(Basis.IDENTITY, pos))
-			if column % 2 == 0:
-				for offset in [-.73, .73]:
-					nail_transforms.append(Transform3D(Basis.IDENTITY, pos + Vector3(.12,.068,offset)))
+	for column in range(40):
+		var z_start := -3.99
+		var first := true
+		while z_start < 11.96:
+			var board_length := rng.randf_range(2.4,4.2)
+			if first:
+				board_length = rng.randf_range(.8,3.8)
+				first = false
+			board_length = minf(board_length,11.98-z_start)
+			if board_length < .03: break
+			var pos := Vector3(-8.77+column*.45,1.44,z_start+board_length*.5)
+			var selection := 0
+			var tone := rng.randf()
+			if tone < .17: selection = 1
+			elif tone > .85: selection = 2
+			transforms[selection].append(Transform3D(Basis.from_scale(Vector3(1,1,board_length-.018)),pos))
+			for offset in [-board_length*.5+.09,board_length*.5-.09]:
+				for side in [-.12,.12]:
+					nail_transforms.append(Transform3D(Basis.IDENTITY,pos+Vector3(side,.068,offset)))
+			z_start += board_length
 	for index in range(3):
-		_batch(parent, "DeckPlanks" + str(index), _beveled_box(Vector3(.428,.12,1.744), .014), transforms[index], [m.wood,m.wood_dark,m.wood_light][index])
+		_batch(parent, "DeckPlanks" + str(index), _beveled_box(Vector3(.428,.12,1.0), .009), transforms[index], [m.wood,m.wood_dark,m.wood_light][index])
 	var nail_mesh := CylinderMesh.new()
 	nail_mesh.top_radius = .014
 	nail_mesh.bottom_radius = .014
@@ -161,7 +332,7 @@ static func _build_pier(parent: Node3D, m: Dictionary) -> void:
 	var rows: Array[Transform3D] = []
 	for index in range(24):
 		rows.append(Transform3D(Basis.IDENTITY, Vector3(8.5,1.44,-4.2-index*.37)))
-	_batch(parent, "PierPlanks", _beveled_box(Vector3(2.99,.12,.348), .012), rows, m.wood)
+	_batch(parent, "PierPlanks", _beveled_box(Vector3(2.99,.12,.348), .012), rows, m.wood_cross)
 	for z in [-4.3,-7.2,-10.0,-12.7]:
 		for x in [7.05,9.95]:
 			_cylinder(parent, "PierPiling", Vector3(x,-.25,z), .18, .22, 3.7, m.wood_dark)
@@ -209,9 +380,14 @@ static func _build_workshop(parent: Node3D, m: Dictionary) -> void:
 	for side in [-1.0,1.0]:
 		var roof := _box(workshop,"SlateRoof",Vector3(side*1.53,4.57,0),Vector3(3.5,.15,6.65),m.roof,.02)
 		roof.rotation.z = -side * .42
-		for z in range(14):
-			var seam := _box(workshop,"RoofSeam",Vector3(side*1.53,4.67,-3.24+z*.5),Vector3(3.5,.04,.055),m.iron,.008)
-			seam.rotation.z = -side * .42
+		var roof_basis := Basis(Vector3(0,0,1),-side*.42)
+		var slates: Array[Transform3D] = []
+		for row in range(7):
+			for column in range(17):
+				var local := Vector3(-1.45+row*.48,.105,-3.12+column*.39)
+				if row%2==1 and column>0 and column<16: local.z+=.13
+				slates.append(Transform3D(roof_basis,Vector3(side*1.53,4.57,0)+roof_basis*local))
+		_batch(workshop,"OverlappingSlateTiles",_beveled_box(Vector3(.5,.035,.385),.008),slates,m.roof)
 	_gable(workshop,-3.04,m.wood)
 	_gable(workshop,3.04,m.wood)
 	_box(workshop,"RidgeCap",Vector3(0,5.33,0),Vector3(.22,.16,6.8),m.roof,.035)
@@ -252,9 +428,11 @@ static func _build_workshop(parent: Node3D, m: Dictionary) -> void:
 	var inside:=OmniLight3D.new()
 	inside.position=Vector3(0,2.8,0)
 	inside.light_color=Color("ffc283")
-	inside.light_energy=2.2
-	inside.omni_range=5.0
+	inside.light_energy=1.2
+	inside.omni_range=3.6
 	inside.shadow_enabled=true
+	inside.add_to_group("harbour_local_lights")
+	inside.set_meta("shadow_required",true)
 	workshop.add_child(inside)
 
 static func _window(parent:Node3D,position:Vector3,yaw:float,m:Dictionary)->void:
@@ -313,12 +491,7 @@ static func _build_background(parent:Node3D,m:Dictionary,rng:RandomNumberGenerat
 	parent.add_child(island)
 	for index in range(9):
 		var rock:=MeshInstance3D.new()
-		var sphere:=SphereMesh.new()
-		sphere.radius=1.0
-		sphere.height=2.0
-		sphere.radial_segments=24
-		sphere.rings=12
-		rock.mesh=sphere
+		rock.mesh=_weathered_rock(610+index%4)
 		rock.position=Vector3(rng.randf_range(-6,6),rng.randf_range(-.8,.4),rng.randf_range(-4,4))
 		rock.scale=Vector3(rng.randf_range(3.5,5.5),rng.randf_range(2.4,3.8),rng.randf_range(3.4,5.2))
 		rock.rotation.y=rng.randf()*TAU
@@ -345,16 +518,54 @@ static func _build_background(parent:Node3D,m:Dictionary,rng:RandomNumberGenerat
 	beacon.light_energy=4
 	beacon.omni_range=15
 	beacon.shadow_enabled=false
+	beacon.add_to_group("harbour_local_lights")
 	tower.add_child(beacon)
-	# Background wharf silhouettes are constructed geometry, visible in reflections too.
-	for index in range(7):
-		var x:=12.0+index*4.4
-		var height:=2.5+sin(index*1.7)*.8
-		_box(parent,"DistantWarehouse",Vector3(x,height*.5+1,-28),Vector3(3.7,height,5),m.stone,.08)
-		var roof:=_box(parent,"DistantRoof",Vector3(x,height+1.1,-28),Vector3(4.0,.25,5.4),m.roof,.05)
-		roof.rotation.z=.13
-		for offset in [-.9,.9]:
-			_box(parent,"DistantWindow",Vector3(x+offset,height*.5+1,-25.46),Vector3(.4,.7,.04),m.glass,.01)
+	# A broken silhouette: working wharves, taller houses and pitched warehouse roofs.
+	var building_widths := [4.1,3.6,5.8,4.4,5.2,3.4]
+	var building_heights := [3.1,4.5,2.8,5.2,3.6,4.0]
+	var waterfront_x := 11.6
+	for index in range(6):
+		var width:float=building_widths[index]
+		var height:float=building_heights[index]
+		var depth:=4.4+float(index%3)*.65
+		var root:=Node3D.new()
+		root.name="DistantHarbourBuilding"
+		root.position=Vector3(waterfront_x+width*.5,1.0,-29.2-float(index%3)*1.3)
+		root.rotation.y=-.035+float(index%3)*.035
+		parent.add_child(root)
+		var wall_material:Material=[m.brick,m.white,m.stone][index%3]
+		_box(root,"WarehouseWalls",Vector3(0,height*.5,0),Vector3(width,height,depth),wall_material,.055)
+		var rise:=width*.26
+		var slope:=atan2(rise,width*.5)
+		var roof_width:=sqrt(pow(width*.5,2)+rise*rise)+.22
+		for side in [-1.0,1.0]:
+			var roof:=_box(root,"PitchedWarehouseRoof",Vector3(side*width*.25,height+rise*.5,0),Vector3(roof_width,.14,depth+.45),m.roof,.035)
+			roof.rotation.z=-side*slope
+		for z_side in [-1.0,1.0]:
+			var tool:=SurfaceTool.new()
+			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+			_tri(tool,Vector3(-width*.5,height,z_side*depth*.5),Vector3(width*.5,height,z_side*depth*.5),Vector3(0,height+rise,z_side*depth*.5),Vector3(0,0,z_side))
+			tool.generate_tangents()
+			var gable:=MeshInstance3D.new()
+			gable.mesh=tool.commit()
+			gable.material_override=wall_material
+			root.add_child(gable)
+		var storeys:=2 if height>3.5 else 1
+		for storey in range(storeys):
+			for window in range(3):
+				var position:=Vector3(-width*.3+window*width*.3,.9+storey*1.65,depth*.5+.035)
+				_box(root,"WindowSurround",position,Vector3(.63,1.02,.08),m.wood_dark,.016)
+				var pane:Material=m.glass if (window+storey+index)%3==0 else m.dark_glass
+				_box(root,"WindowGlass",position+Vector3(0,0,.048),Vector3(.49,.85,.025),pane,.005)
+				_box(root,"WindowCrossbar",position+Vector3(0,0,.065),Vector3(.52,.05,.04),m.wood_dark,.007)
+		_box(root,"WharfWalkway",Vector3(0,-.08,depth*.5+1.05),Vector3(width+.5,.25,1.8),m.wood_dark,.035)
+		for x_side in [-1.0,1.0]:
+			_cylinder(root,"HarbourTimberPile",Vector3(x_side*width*.4,-.7,depth*.5+1.6),.14,.18,2.6,m.wood_dark)
+		if index%2==1:
+			_box(root,"BrickChimney",Vector3(-width*.25,height+rise*.5+.55,-.6),Vector3(.45,1.45,.5),m.brick,.035)
+		if index==2:
+			_box(root,"LoadingDoor",Vector3(0,.95,depth*.5+.04),Vector3(1.35,1.9,.1),m.wood_dark,.02)
+		waterfront_x+=width+.45
 
 static func _crate(parent:Node3D,position:Vector3,size:Vector3,m:Dictionary,yaw:float=0.0,collision:bool=true)->void:
 	var root:=Node3D.new()
@@ -415,11 +626,12 @@ static func _lantern(parent:Node3D,position:Vector3,m:Dictionary,height:float)->
 	lamp.name="PracticalWarmLight"
 	lamp.position=head
 	lamp.light_color=Color("ffc17a")
-	lamp.light_energy=3.0
-	lamp.omni_range=8.5
+	lamp.light_energy=1.7
+	lamp.omni_range=7.5
 	lamp.omni_attenuation=1.35
 	lamp.shadow_enabled=true
 	lamp.shadow_bias=.06
+	lamp.add_to_group("harbour_local_lights")
 	root.add_child(lamp)
 	return lamp
 
@@ -430,9 +642,10 @@ static func _wall_lantern(parent:Node3D,position:Vector3,m:Dictionary)->OmniLigh
 	var light:=OmniLight3D.new()
 	light.position=position+Vector3(.45,-.08,0)
 	light.light_color=Color("ffd09a")
-	light.light_energy=3.5
-	light.omni_range=8
+	light.light_energy=1.6
+	light.omni_range=6.5
 	light.shadow_enabled=true
+	light.add_to_group("harbour_local_lights")
 	parent.add_child(light)
 	return light
 

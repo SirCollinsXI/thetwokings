@@ -27,7 +27,7 @@ func _run() -> void:
 	verify(absf(source.x - reflected.x) < 0.001 and absf(source.z - reflected.z) < 0.001, "Reflection retains horizontal camera position")
 	verify(scene.sun.shadow_enabled, "Main directional light casts dynamic shadow maps")
 	verify(scene.water.material.shader != null, "Water shader resource is loaded (not a GPU compilation test)")
-	scene.simulation.set_active(true)
+	scene._start()
 	for i: int in range(90):
 		await physics_frame
 	verify(scene.simulation.player.is_on_floor(), "Player settles on the real constructed dock")

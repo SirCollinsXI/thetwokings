@@ -1,22 +1,32 @@
-# Prüfstand - Hafenprobe 0.1
+# Prüfstand - Hafenprobe 0.2
 
-Stand: 07.12.2026. Dieser Prototyp ist ein früher technischer Nachweis, kein abgenommenes neues Hauptspiel.
+Stand: 07.12.2026. Dieser Prototyp ist ein früher technischer Nachweis, kein abgenommenes neues Hauptspiel. Der neue Code wird im zugehörigen PR #75 geprüft; das genaue CI-Ergebnis steht am jeweiligen Commit.
+
+## Änderungen 0.2
+
+Überarbeitetes Wasser (begrenzte Planarreflexion, mehrskalige Wellen, gestaltete Kaikontakte), weniger unruhige Materialien, versetzte Bohlen, Fassadendetails und unterschiedliche Hafenhäuser. Figuren besitzen jetzt gegliederte runde Körperformen; ihre Kollisionsmaße bleiben erhalten. Die drei Grafikprofile steuern Reflexionsauflösung, Schattendistanz, Zahl lokaler Schatten und Posteffekte. Menüs pausieren die gesamte physische Simulation. Eine automatische Messfahrt zeichnet lokale Berichte auf, mit getrennten Zeitangaben für Haupt- und Reflexionsansicht und offen ausgewiesenen fehlenden Messwerten.
+
+Zielkarte ist die vom Nutzer genannte RTX 2060. Full HD / 60 FPS ist ein Entwicklungsziel, kein nachgewiesenes Ergebnis. 6 GB sind eine vorsichtige Speicherannahme, nicht ausgelesene Hardware. Der neue Windows-Build muss auf dem tatsächlichen Gerät ausprobiert werden. Hardware-Raytracing wird weiterhin nicht gerendert.
 
 | Bereich | Tatsächlicher Stand |
 | --- | --- |
 | GDScript und Szenenaufbau | Godot 4.7.2 verfügbar; Architektur und Simulation instanziiert. |
-| Simulierte Bewegung und Kontakte | 20 isolierte Headless-Prüfungen durchlaufen. Ergebnisprotokoll gehört zum konkreten Commit/Workflow. |
+| Simulierte Bewegung und Kontakte | 23 isolierte Headless-Prüfungen einschließlich gesperrter Eingaben bei weiterlaufender Welt. Ergebnisprotokoll gehört zum konkreten Commit/Workflow. |
 | Gemeinsame Szene | Zusätzliche Integration prüft Bodenhöhe, Wasser-Viewport, Kameraebene und Schattenschalter. Diese Prüfungen erzeugen kein GPU-Bild. |
-| PBR und Schatten | Im Code konfiguriert; lokale visuelle Abnahme nicht möglich. |
+| PBR und Schatten | Version 0.1 tatsächlich in beiden Rendererpfaden ausgegeben und gesichtet. Die neue Gestaltung braucht dieselbe konkrete Bildprüfung. Lokal weiterhin Dummy-Rendering. |
 | Wasserspiegelung | Zusätzlicher gespiegelter Viewport implementiert; dessen Shader/Projektion benötigen eine gerenderte Prüfung. |
-| SSR | Nur für Forward+ konfiguriert. Für Compatibility kein entsprechendes Qualitätsversprechen. |
+| SSR | Nur im Detailprofil für Forward+ konfiguriert. Für Compatibility kein entsprechendes Qualitätsversprechen. |
 | Hardware-Raytracing | Nicht implementiert. Die Fähigkeit der Ziel-GPU ist noch unbekannt. |
 | Wasserphysik | Visuelle Wellen; echte Auftriebskräfte und Nutzlast-/Tiefgangänderung sind offen. |
 | Kran und Winde | Statische Ausstattung, kein interaktiver Windennachweis. |
 | Audio | Kontakt-Ereignisse steuern Wahrnehmung; noch keine hörbaren Materialaufnahmen. |
 | Windows | Ein möglicher CI-Export ist eine Buildprüfung. Ausführung auf dem echten Ziel-PC noch offen. |
 | iPhone und Touch | Noch nicht implementiert oder auf einem echten Gerät geprüft. |
-| Fotorealismus | Nicht abgenommen. Prozedurale Ausstattung und einfache Figuren bilden die technische Probe. |
+| Fotorealismus | Nicht abgenommen. Prozedurale Ausstattung und gegliederte Figuren bilden die technische Probe. |
+
+## Vorheriger belegter Bild- und Buildstand
+
+CI-Lauf [47910582597](https://github.com/SirCollinsXI/thetwokings/actions/runs/47910582597) auf Commit a75216b579985a2c8ad09109b9e0ff584bc74292 erzeugte erfolgreich Compatibility- und Forward+-Bilder sowie einen Windows-Export. Beide Bilder wurden gesichtet. Sichtbare Schwächen waren zu helles Wasser, zu unruhige Materialoberflächen und kantige Platzhalterfiguren; diese sind Anlass für 0.2. Ein erfolgreicher Export belegt weiterhin keine Ausführung auf Windows.
 
 ## Konkrete Umgebungsgrenze
 

@@ -35,6 +35,7 @@ var ferry: AnimatableBody3D
 var guard: CharacterBody3D
 var guard_state: String = "Routine"
 var is_started: bool = false
+var controls_enabled: bool = true
 var cart_braked: bool = true
 var last_noise_position: Vector3 = Vector3.ZERO
 var last_noise_strength: float = 0.0
@@ -54,7 +55,12 @@ var _player_visual: Node3D
 var _guard_visual: Node3D
 var _player_arms: Array[Node3D] = []
 var _player_legs: Array[Node3D] = []
+var _player_elbows: Array[Node3D] = []
+var _player_knees: Array[Node3D] = []
+var _guard_arms: Array[Node3D] = []
 var _guard_legs: Array[Node3D] = []
+var _guard_elbows: Array[Node3D] = []
+var _guard_knees: Array[Node3D] = []
 var _cart_wheels: Array[Node3D] = []
 var _projectiles: Array[Dictionary] = []
 var _yaw: float = 0.0
@@ -71,6 +77,7 @@ var _guard_forward: Vector3 = Vector3.FORWARD
 var _last_guard_notice: float = -10.0
 var _last_cart_position: Vector3
 var _ready_done: bool = false
+var _cloth_normal: Texture2D
 
 func _ready() -> void:
 	setup()
@@ -94,6 +101,12 @@ func set_active(active: bool) -> void:
 		_charge = 0.0
 		if is_instance_valid(player):
 			player.velocity = Vector3.ZERO
+
+func set_controls_enabled(value: bool) -> void:
+	controls_enabled = value
+	if not value:
+		_charging = false
+		_charge = 0.0
 
 func reset_simulation() -> void:
 	if not _ready_done:
@@ -142,6 +155,7 @@ func status_text() -> String:
 func debug_snapshot() -> Dictionary:
 	return {
 		"active": is_started,
+		"controls_enabled": controls_enabled,
 		"player_position": player.global_position,
 		"player_on_floor": player.is_on_floor(),
 		"player_platform_velocity": player.get_platform_velocity(),
@@ -161,7 +175,7 @@ func debug_snapshot() -> Dictionary:
 	}
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_started:
+	if not is_started or not controls_enabled:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var motion: InputEventMouseMotion = event
@@ -183,12 +197,12 @@ func _physics_process(delta: float) -> void:
 		_update_guard(delta)
 		_update_cart(delta)
 		_update_projectiles(delta)
-		if Input.is_action_just_pressed("gb_throw"):
+		if controls_enabled and Input.is_action_just_pressed("gb_throw"):
 			_charging = true
 			_charge = 0.0
 		if _charging:
 			_charge = minf(1.0, _charge + delta / 1.2)
-		if Input.is_action_just_released("gb_throw") and _charging:
+		if controls_enabled and Input.is_action_just_released("gb_throw") and _charging:
 			var heading: Vector3 = Vector3(-sin(_yaw) * cos(_pitch), -sin(_pitch) + 0.37, -cos(_yaw) * cos(_pitch)).normalized()
 			throw_projectile(heading, lerpf(7.0, 15.0, _charge))
 			_charging = false
@@ -196,16 +210,16 @@ func _physics_process(delta: float) -> void:
 	_update_camera(delta)
 
 func _update_player(delta: float) -> void:
-	var input: Vector2 = Input.get_vector("gb_left", "gb_right", "gb_forward", "gb_back")
+	var input: Vector2 = Input.get_vector("gb_left", "gb_right", "gb_forward", "gb_back") if controls_enabled else Vector2.ZERO
 	var basis_forward: Vector3 = Vector3(-sin(_yaw), 0.0, -cos(_yaw))
 	var basis_right: Vector3 = Vector3(cos(_yaw), 0.0, -sin(_yaw))
 	var desired: Vector3 = basis_right * input.x - basis_forward * input.y
-	var speed: float = 5.2 if Input.is_action_pressed("gb_sprint") else 3.2
+	var speed: float = 5.2 if controls_enabled and Input.is_action_pressed("gb_sprint") else 3.2
 	player.velocity.x = move_toward(player.velocity.x, desired.x * speed, delta * 17.0)
 	player.velocity.z = move_toward(player.velocity.z, desired.z * speed, delta * 17.0)
 	if player.is_on_floor():
 		player.velocity.y = -0.15
-		if Input.is_action_just_pressed("gb_jump"):
+		if controls_enabled and Input.is_action_just_pressed("gb_jump"):
 			player.velocity.y = 4.7
 	else:
 		player.velocity.y -= GRAVITY * delta
@@ -225,10 +239,7 @@ func _update_player(delta: float) -> void:
 	var planar_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
 	_walk_phase += planar_speed * delta * 2.9
 	var movement: float = minf(planar_speed / 2.7, 1.0)
-	for i: int in range(2):
-		var sign: float = 1.0 if i == 0 else -1.0
-		_player_legs[i].rotation.x = sin(_walk_phase) * 0.47 * movement * sign
-		_player_arms[i].rotation.x = -sin(_walk_phase) * 0.32 * movement * sign
+	_animate_figure(_player_visual, _player_arms, _player_elbows, _player_legs, _player_knees, _walk_phase, movement, _charging)
 	if player.global_position.y < -1.5:
 		player.position = START
 		player.velocity = Vector3.ZERO
@@ -386,8 +397,7 @@ func _update_guard(delta: float) -> void:
 	_guard_visual.rotation.y = atan2(-_guard_forward.x, -_guard_forward.z)
 	var walking: float = Vector2(guard.velocity.x, guard.velocity.z).length()
 	_guard_phase += walking * delta * 3.3
-	_guard_legs[0].rotation.x = sin(_guard_phase) * minf(walking, 1.0) * 0.4
-	_guard_legs[1].rotation.x = -_guard_legs[0].rotation.x
+	_animate_figure(_guard_visual, _guard_arms, _guard_elbows, _guard_legs, _guard_knees, _guard_phase, minf(walking, 1.0), false)
 	if guard.global_position.y < -1.0:
 		guard.position = PATROL_A
 		guard.velocity = Vector3.ZERO
@@ -454,6 +464,8 @@ func _build_player() -> void:
 	_player_visual = figure["root"]
 	_player_arms.assign(figure["arms"])
 	_player_legs.assign(figure["legs"])
+	_player_elbows.assign(figure["elbows"])
+	_player_knees.assign(figure["knees"])
 	camera = Camera3D.new()
 	camera.name = "PlayerCamera"
 	camera.fov = 63.0
@@ -475,13 +487,28 @@ func _build_guard() -> void:
 	add_child(guard)
 	var figure: Dictionary = _figure(guard, Color("405b66"), false)
 	_guard_visual = figure["root"]
+	_guard_arms.assign(figure["arms"])
 	_guard_legs.assign(figure["legs"])
+	_guard_elbows.assign(figure["elbows"])
+	_guard_knees.assign(figure["knees"])
 	var lamp: OmniLight3D = OmniLight3D.new()
 	lamp.position = Vector3(-0.3, 1.2, -0.3)
 	lamp.light_color = Color("ffd19a")
 	lamp.light_energy = 0.6
 	lamp.omni_range = 2.0
 	_guard_visual.add_child(lamp)
+	lamp.add_to_group("harbour_local_lights")
+	# Visible source moves with the figure and is included in scene reflections.
+	var lantern_metal: StandardMaterial3D = _material(Color("3b423e"), 0.4, 0.7)
+	var lantern_glow: StandardMaterial3D = _material(Color("e9bb75"), 0.26)
+	lantern_glow.emission_enabled = true
+	lantern_glow.emission = Color("d99745")
+	lantern_glow.emission_energy_multiplier = 1.1
+	_ellipsoid(_guard_visual, Vector3(0.055, 0.09, 0.055), Vector3(-0.3, 1.16, -0.3), lantern_glow)
+	_cylinder(_guard_visual, 0.065, 0.065, 0.025, Vector3(-0.3, 1.065, -0.3), lantern_metal)
+	_cylinder(_guard_visual, 0.028, 0.07, 0.055, Vector3(-0.3, 1.265, -0.3), lantern_metal)
+	for x: float in [-0.35, -0.25]:
+		_tube_between(_guard_visual, Vector3(x, 1.08, -0.3), Vector3(x, 1.25, -0.3), 0.006, lantern_metal)
 
 func _build_cart() -> void:
 	var body: ContactBody = ContactBody.new()
@@ -540,6 +567,26 @@ func _build_ferry() -> void:
 	var cream: StandardMaterial3D = _material(Color("c7bd98"), 0.52)
 	var metal: StandardMaterial3D = _material(Color("353b3c"), 0.38, 0.72)
 	_box(ferry, Vector3(3.15, 0.7, 5.65), Vector3(0.0, -0.13, 0.0), painted)
+	var buoy_material: StandardMaterial3D = _material(Color("cf7138"), 0.56)
+	var fender_material: StandardMaterial3D = _material(Color("252d2d"), 0.82)
+	# Opaque hull details remain visible to the reflection camera even when
+	# the player turns away from the ferry in the main view.
+	for side: float in [-1.0, 1.0]:
+		_box(ferry, Vector3(0.035, 0.065, 5.52), Vector3(side * 1.59, 0.08, 0.0), cream)
+		for z: float in [-1.9, 1.9]:
+			_capsule(ferry, 0.105, 0.55, Vector3(side * 1.63, -0.06, z), fender_material)
+		var buoy_mesh: TorusMesh = TorusMesh.new()
+		buoy_mesh.inner_radius = 0.112
+		buoy_mesh.outer_radius = 0.186
+		buoy_mesh.rings = 32
+		buoy_mesh.ring_segments = 12
+		var buoy: MeshInstance3D = _mesh(ferry, buoy_mesh, buoy_material, Vector3(side * 1.57, 0.91, 2.08))
+		buoy.rotation.z = PI / 2.0
+		var marker: StandardMaterial3D = _material(Color("cf4a38") if side < 0.0 else Color("3b9b84"), 0.23)
+		marker.emission_enabled = true
+		marker.emission = marker.albedo_color
+		marker.emission_energy_multiplier = 1.5
+		_ellipsoid(ferry, Vector3(0.045, 0.065, 0.045), Vector3(side * 1.38, 1.16, 2.65), marker)
 	for i: int in range(25):
 		_box(ferry, Vector3(3.15, 0.08, 0.215), Vector3(0.0, 0.38, -2.72 + i * 0.225), wood)
 	_box(ferry, Vector3(3.2, 0.08, 5.77), Vector3(0.0, 0.26, 0.0), metal)
@@ -549,8 +596,13 @@ func _build_ferry() -> void:
 	cabin_shape.size = Vector3(1.9, 1.65, 1.65)
 	_shape(ferry, cabin_shape, Vector3(0.0, 1.25, -1.75))
 	_box(ferry, Vector3(2.18, 0.16, 1.92), Vector3(0.0, 2.15, -1.75), painted)
+	_box(ferry, Vector3(2.2, 0.035, 1.94), Vector3(0.0, 2.075, -1.75), cream)
 	var glass: StandardMaterial3D = _material(Color("285664"), 0.08, 0.1)
 	_box(ferry, Vector3(1.42, 0.58, 0.035), Vector3(0.0, 1.56, -0.91), glass)
+	for x: float in [-0.72, 0.0, 0.72]:
+		_box(ferry, Vector3(0.045, 0.64, 0.05), Vector3(x, 1.56, -0.88), cream)
+	for y: float in [1.25, 1.87]:
+		_box(ferry, Vector3(1.49, 0.045, 0.05), Vector3(0.0, y, -0.88), cream)
 	for x: float in [-0.965, 0.965]:
 		_box(ferry, Vector3(0.035, 0.58, 1.1), Vector3(x, 1.56, -1.7), glass)
 	_cylinder(ferry, 0.2, 0.23, 1.0, Vector3(0.0, 2.7, -2.05), metal)
@@ -567,45 +619,176 @@ func _build_ferry() -> void:
 	lamp.omni_range = 4.2
 	lamp.shadow_enabled = true
 	ferry.add_child(lamp)
+	lamp.add_to_group("harbour_local_lights")
 
 func _figure(parent: Node3D, coat: Color, backpack: bool) -> Dictionary:
 	var root: Node3D = Node3D.new()
-	root.name = "ArticulatedFigure"
+	root.name = "RoundedArticulatedFigure"
 	parent.add_child(root)
-	var cloth: StandardMaterial3D = _material(coat, 0.84)
-	var dark: StandardMaterial3D = _material(Color("273237"), 0.92)
-	var skin: StandardMaterial3D = _material(Color("b88f6d"), 0.83)
-	var boots: StandardMaterial3D = _material(Color("282a27"), 0.6)
-	_box(root, Vector3(0.55, 0.65, 0.34), Vector3(0.0, 1.14, 0.0), cloth)
-	_box(root, Vector3(0.48, 0.2, 0.31), Vector3(0.0, 0.76, 0.0), dark)
-	var head: SphereMesh = SphereMesh.new()
-	head.radius = 0.19
-	head.height = 0.4
-	head.radial_segments = 20
-	head.rings = 14
-	_mesh(root, head, skin, Vector3(0.0, 1.69, -0.025))
-	_cylinder(root, 0.17, 0.21, 0.16, Vector3(0.0, 1.85, 0.0), dark)
-	_box(root, Vector3(0.33, 0.035, 0.14), Vector3(0.0, 1.81, -0.17), dark)
+	var cloth: StandardMaterial3D = _fabric_material(coat, 0.83)
+	var seams: StandardMaterial3D = _fabric_material(coat.darkened(0.24), 0.88)
+	var dark: StandardMaterial3D = _fabric_material(Color("28333a"), 0.93)
+	var skin: StandardMaterial3D = _material(Color("bc9270"), 0.83)
+	var leather: StandardMaterial3D = _material(Color("33302a"), 0.62)
+	var rubber: StandardMaterial3D = _material(Color("202623"), 0.91)
+	var brass: StandardMaterial3D = _material(Color("98764a"), 0.43, 0.65)
+	# Elliptical sections form a coat with shoulders, waist and a rounded hem.
+	# These are original procedural meshes; the collision capsule stays unchanged.
+	_capsule(root, 0.24, 0.65, Vector3(0.0, 1.17, 0.0), cloth, Vector3(1.0, 1.0, 0.73))
+	_ellipsoid(root, Vector3(0.28, 0.13, 0.18), Vector3(0.0, 1.37, 0.005), cloth)
+	var hem: MeshInstance3D = _cylinder(root, 0.224, 0.254, 0.18, Vector3(0.0, 0.93, 0.01), cloth)
+	hem.scale.z = 0.72
+	var hem_edge: MeshInstance3D = _cylinder(root, 0.25, 0.251, 0.025, Vector3(0.0, 0.845, 0.01), seams)
+	hem_edge.scale.z = 0.72
+	_ellipsoid(root, Vector3(0.215, 0.15, 0.15), Vector3(0.0, 0.85, 0.0), dark)
+	_cylinder(root, 0.073, 0.085, 0.13, Vector3(0.0, 1.49, -0.015), skin)
+	var collar: MeshInstance3D = _cylinder(root, 0.12, 0.145, 0.11, Vector3(0.0, 1.46, 0.015), seams)
+	collar.scale.z = 0.84
+	_capsule(root, 0.009, 0.48, Vector3(0.0, 1.17, -0.18), brass)
+	_ellipsoid(root, Vector3(0.018, 0.028, 0.012), Vector3(0.0, 1.39, -0.188), brass)
+	for side: float in [-1.0, 1.0]:
+		var pocket: MeshInstance3D = _capsule(root, 0.073, 0.17, Vector3(side * 0.14, 1.04, -0.163), seams, Vector3(1.0, 1.0, 0.3))
+		pocket.rotation.z = side * 0.12
+		_capsule(root, 0.006, 0.095, Vector3(side * 0.14, 1.09, -0.186), brass).rotation.z = PI / 2.0
+	# Small anatomical forms, restrained face detail and a soft working cap.
+	_ellipsoid(root, Vector3(0.147, 0.18, 0.139), Vector3(0.0, 1.64, -0.015), skin)
+	_ellipsoid(root, Vector3(0.105, 0.073, 0.105), Vector3(0.0, 1.54, -0.036), skin)
+	_ellipsoid(root, Vector3(0.027, 0.045, 0.04), Vector3(0.0, 1.635, -0.15), skin)
+	for side: float in [-1.0, 1.0]:
+		_ellipsoid(root, Vector3(0.025, 0.047, 0.025), Vector3(side * 0.145, 1.635, -0.005), skin)
+		_ellipsoid(root, Vector3(0.014, 0.009, 0.006), Vector3(side * 0.051, 1.678, -0.139), _material(Color("34332d"), 0.9))
+	_ellipsoid(root, Vector3(0.154, 0.12, 0.147), Vector3(0.0, 1.762, 0.0), dark)
+	var cap_band: MeshInstance3D = _cylinder(root, 0.157, 0.157, 0.045, Vector3(0.0, 1.726, 0.0), seams if not backpack else dark)
+	cap_band.scale.z = 0.96
+	if not backpack:
+		_ellipsoid(root, Vector3(0.165, 0.018, 0.12), Vector3(0.0, 1.725, -0.12), leather)
+		_ellipsoid(root, Vector3(0.027, 0.032, 0.009), Vector3(0.0, 1.77, -0.145), brass)
 	var arms: Array[Node3D] = []
 	var legs: Array[Node3D] = []
+	var elbows: Array[Node3D] = []
+	var knees: Array[Node3D] = []
 	for side: float in [-1.0, 1.0]:
 		var arm: Node3D = Node3D.new()
+		arm.name = "ShoulderLeft" if side < 0.0 else "ShoulderRight"
 		root.add_child(arm)
-		arm.position = Vector3(side * 0.34, 1.4, 0.0)
-		_box(arm, Vector3(0.17, 0.5, 0.19), Vector3(0.0, -0.24, 0.0), cloth)
-		_box(arm, Vector3(0.14, 0.18, 0.15), Vector3(0.0, -0.53, -0.01), skin)
+		arm.position = Vector3(side * 0.27, 1.38, 0.0)
+		arm.rotation.z = side * 0.075
+		_capsule(arm, 0.091, 0.33, Vector3(0.0, -0.14, 0.0), cloth)
+		var elbow: Node3D = Node3D.new()
+		elbow.name = "Elbow"
+		arm.add_child(elbow)
+		elbow.position = Vector3(0.0, -0.29, 0.0)
+		elbow.rotation.x = 0.15
+		_capsule(elbow, 0.076, 0.29, Vector3(0.0, -0.12, 0.0), cloth)
+		_cylinder(elbow, 0.07, 0.068, 0.045, Vector3(0.0, -0.24, 0.0), seams)
+		_ellipsoid(elbow, Vector3(0.058, 0.09, 0.046), Vector3(0.0, -0.305, -0.005), skin)
+		_ellipsoid(elbow, Vector3(0.027, 0.048, 0.029), Vector3(side * -0.045, -0.286, -0.027), skin)
 		arms.append(arm)
+		elbows.append(elbow)
 		var leg: Node3D = Node3D.new()
+		leg.name = "HipLeft" if side < 0.0 else "HipRight"
 		root.add_child(leg)
-		leg.position = Vector3(side * 0.15, 0.76, 0.0)
-		_box(leg, Vector3(0.21, 0.61, 0.24), Vector3(0.0, -0.29, 0.0), dark)
-		_box(leg, Vector3(0.23, 0.19, 0.38), Vector3(0.0, -0.65, -0.07), boots)
+		leg.position = Vector3(side * 0.125, 0.84, 0.0)
+		_capsule(leg, 0.112, 0.4, Vector3(0.0, -0.16, 0.0), dark, Vector3(1.0, 1.0, 1.04))
+		var knee: Node3D = Node3D.new()
+		knee.name = "Knee"
+		leg.add_child(knee)
+		knee.position = Vector3(0.0, -0.37, 0.0)
+		_capsule(knee, 0.089, 0.36, Vector3(0.0, -0.145, 0.0), dark)
+		var ankle: Node3D = Node3D.new()
+		knee.add_child(ankle)
+		ankle.position = Vector3(0.0, -0.33, 0.0)
+		_capsule(ankle, 0.086, 0.19, Vector3(0.0, 0.025, 0.0), leather)
+		_ellipsoid(ankle, Vector3(0.105, 0.086, 0.19), Vector3(0.0, -0.045, -0.055), leather)
+		_ellipsoid(ankle, Vector3(0.108, 0.027, 0.194), Vector3(0.0, -0.11, -0.055), rubber)
+		for lace_y: float in [-0.015, 0.025, 0.065]:
+			_tube_between(ankle, Vector3(-0.047, lace_y, -0.079), Vector3(0.047, lace_y - 0.013, -0.079), 0.0045, seams)
 		legs.append(leg)
+		knees.append(knee)
 	if backpack:
-		_box(root, Vector3(0.43, 0.48, 0.23), Vector3(0.0, 1.18, 0.27), _material(Color("67553d"), 0.9))
-		for x: float in [-0.16, 0.16]:
-			_box(root, Vector3(0.05, 0.56, 0.39), Vector3(x, 1.19, 0.1), _material(Color("403d2c"), 0.94))
-	return {"root": root, "arms": arms, "legs": legs}
+		var canvas_material: StandardMaterial3D = _fabric_material(Color("6a6247"), 0.89)
+		var strap_material: StandardMaterial3D = _material(Color("48412f"), 0.71)
+		_capsule(root, 0.215, 0.55, Vector3(0.0, 1.19, 0.255), canvas_material, Vector3(1.0, 1.0, 0.64))
+		_ellipsoid(root, Vector3(0.214, 0.12, 0.12), Vector3(0.0, 1.4, 0.29), canvas_material)
+		_capsule(root, 0.145, 0.3, Vector3(0.0, 1.11, 0.39), canvas_material, Vector3(1.0, 1.0, 0.33))
+		for x: float in [-0.145, 0.145]:
+			var points: Array[Vector3] = [Vector3(x, 1.01, -0.15), Vector3(x, 1.31, -0.175), Vector3(x, 1.47, -0.07), Vector3(x, 1.46, 0.13), Vector3(x, 1.29, 0.35), Vector3(x, 0.98, 0.33)]
+			for i: int in range(points.size() - 1):
+				_tube_between(root, points[i], points[i + 1], 0.022, strap_material)
+			_capsule(root, 0.018, 0.36, Vector3(x * 0.55, 1.22, 0.4), strap_material, Vector3(1.0, 1.0, 0.45))
+			_box(root, Vector3(0.043, 0.05, 0.013), Vector3(x * 0.55, 1.12, 0.415), brass)
+	return {"root": root, "arms": arms, "legs": legs, "elbows": elbows, "knees": knees}
+
+func _animate_figure(root: Node3D, arms: Array[Node3D], elbows: Array[Node3D], legs: Array[Node3D], knees: Array[Node3D], phase: float, movement: float, charging: bool) -> void:
+	# A small articulated gait, not motion capture or foot-locking IK.
+	# The rigid collision capsule continues to control the gameplay position.
+	root.position.y = (1.0 - cos(phase * 2.0)) * 0.009 * movement
+	root.rotation.x = -0.025 * movement
+	root.rotation.z = sin(phase) * 0.015 * movement
+	for i: int in range(2):
+		var offset: float = 0.0 if i == 0 else PI
+		var swing: float = sin(phase + offset)
+		legs[i].rotation.x = swing * 0.4 * movement
+		knees[i].rotation.x = -maxf(0.0, -swing) * 0.62 * movement
+		var arm_angle: float = -swing * 0.3 * movement + 0.045
+		var elbow_angle: float = 0.16 + maxf(0.0, swing) * 0.16 * movement
+		if charging and i == 1:
+			arm_angle = 1.2
+			elbow_angle = 0.9
+		arms[i].rotation.x = lerpf(arms[i].rotation.x, arm_angle, 0.22)
+		elbows[i].rotation.x = lerpf(elbows[i].rotation.x, elbow_angle, 0.22)
+
+func _fabric_material(color: Color, roughness: float) -> StandardMaterial3D:
+	var material: StandardMaterial3D = _material(color, roughness)
+	if _cloth_normal == null:
+		# Exact procedural tangent-space weave normals; no imported asset.
+		var size: int = 64
+		var data: PackedByteArray = PackedByteArray()
+		data.resize(size * size * 3)
+		for y: int in range(size):
+			for x: int in range(size):
+				var dx: float = cos(float(x) * TAU / 4.0) * 0.18
+				var dy: float = cos(float(y) * TAU / 4.0) * 0.15
+				var n: Vector3 = Vector3(-dx, -dy, 1.0).normalized()
+				var index: int = (y * size + x) * 3
+				data[index] = int((n.x * 0.5 + 0.5) * 255.0)
+				data[index + 1] = int((n.y * 0.5 + 0.5) * 255.0)
+				data[index + 2] = int((n.z * 0.5 + 0.5) * 255.0)
+		var image: Image = Image.create_from_data(size, size, false, Image.FORMAT_RGB8, data)
+		image.generate_mipmaps()
+		_cloth_normal = ImageTexture.create_from_image(image)
+	material.normal_enabled = true
+	material.normal_texture = _cloth_normal
+	material.normal_scale = 0.45
+	material.uv1_scale = Vector3(3.0, 3.0, 3.0)
+	return material
+
+func _capsule(parent: Node3D, radius: float, height: float, position: Vector3, material: Material, scale_value: Vector3 = Vector3.ONE) -> MeshInstance3D:
+	var mesh: CapsuleMesh = CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = maxf(height, radius * 2.0)
+	mesh.radial_segments = 24
+	mesh.rings = 8
+	var instance: MeshInstance3D = _mesh(parent, mesh, material, position)
+	instance.scale = scale_value
+	return instance
+
+func _ellipsoid(parent: Node3D, radius: Vector3, position: Vector3, material: Material) -> MeshInstance3D:
+	var mesh: SphereMesh = SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	mesh.radial_segments = 24
+	mesh.rings = 12
+	var instance: MeshInstance3D = _mesh(parent, mesh, material, position)
+	instance.scale = radius
+	return instance
+
+func _tube_between(parent: Node3D, from: Vector3, to: Vector3, radius: float, material: Material) -> MeshInstance3D:
+	var direction: Vector3 = to - from
+	var mesh: MeshInstance3D = _cylinder(parent, radius, radius, direction.length(), (from + to) * 0.5, material)
+	if direction.length_squared() > 0.00001:
+		mesh.quaternion = Quaternion(Vector3.UP, direction.normalized())
+	return mesh
 
 func _register_input() -> void:
 	_action("gb_forward", [KEY_W, KEY_UP])

@@ -53,6 +53,31 @@ func run() -> void:
 	await frames(15)
 	check(sim.player.position.z < start_z - 1.0, "movement uses continuous character physics")
 
+	# A measurement camera must disable input without freezing the world.
+	sim.reset_simulation()
+	sim.set_controls_enabled(false)
+	sim.player.position.y = 3.2
+	sim.elapsed = 4.0
+	await frames(2)
+	var camera_run_start: Vector3 = sim.player.position
+	var camera_run_ferry_x: float = sim.ferry.position.x
+	Input.action_press("gb_forward")
+	Input.action_press("gb_sprint")
+	Input.action_press("gb_jump")
+	Input.action_press("gb_throw")
+	await frames(45)
+	Input.action_release("gb_forward")
+	Input.action_release("gb_sprint")
+	Input.action_release("gb_jump")
+	Input.action_release("gb_throw")
+	await frames(15)
+	check(Vector2(sim.player.position.x - camera_run_start.x, sim.player.position.z - camera_run_start.z).length() < 0.03 and int(sim.debug_snapshot()["projectile_count"]) == 0, "disabled controls ignore movement and manual throws")
+	check(sim.player.is_on_floor() and absf(sim.ferry.position.x - camera_run_ferry_x) > 0.1, "measurement mode retains gravity and moving ferry")
+	sim.reset_simulation()
+	check(not sim.controls_enabled, "reset preserves the explicit control lock")
+	sim.set_controls_enabled(true)
+	await frames(3)
+
 	# Actual projectile motion and actual impact, not a delayed hit at a chosen point.
 	sim.player.position = Vector3(0.0, 1.51, 8.0)
 	sim.player.velocity = Vector3.ZERO
