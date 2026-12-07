@@ -16,10 +16,15 @@
   const audio = $('audio');
   if (!audio) return;
 
-  let saved;
-  try { saved = localStorage.getItem('ttk.music.lang'); } catch (_) {}
+  // Remember an explicitly chosen interface language only for this tab.
+  // Older persistent language preferences are no longer read or migrated.
+  const languagePreference = 'ttk.music.lang';
   const params = new URLSearchParams(location.search);
   const requested = params.get('lang');
+  let saved;
+  if (!Object.hasOwn(i18n, requested)) {
+    try { saved = sessionStorage.getItem(languagePreference); } catch (_) {}
+  }
   const language = Object.hasOwn(i18n, requested) ? requested : Object.hasOwn(i18n, saved) ? saved : 'de';
   // A reloaded browsing shell may retain /music/ as its host path. Its fresh
   // player needs the same quiet default as a fresh homepage shell. A regular
@@ -76,6 +81,7 @@
     for (const id of ['brand', 'homeLink']) {
       if ($(id)) $(id).href = '/?lang=' + lang;
     }
+    if ($('privacyLink')) $('privacyLink').href = '/datenschutz.html#musik' + (lang === 'de' ? '' : '-' + lang);
     $('activeTitle').textContent = tracks[current].title;
     $('activeLanguage').textContent = tracks[current][lang];
     trackButtons.forEach((button, index) => {
@@ -88,7 +94,6 @@
     $('next').disabled = current === tracks.length - 1;
     $('autoNext').checked = autoNext;
     $('status').textContent = statusKey ? i18n[lang][statusKey] : '';
-    try { localStorage.setItem('ttk.music.lang', lang); } catch (_) {}
   }
 
   $('prev').addEventListener('click', () => controller.previous());
@@ -97,6 +102,7 @@
   languageLinks.forEach(link => link.addEventListener('click', event => {
     event.preventDefault();
     controller.setLanguage(link.dataset.lang);
+    try { sessionStorage.setItem(languagePreference, controller.lang); } catch (_) {}
     try {
       const url = new URL(location.href);
       url.searchParams.set('lang', controller.lang);

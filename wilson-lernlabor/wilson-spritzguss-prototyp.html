@@ -2970,6 +2970,7 @@ window.WILSON_CONTENT = {
     labNote:['Ein virtueller Lernraum. Vereinfacht dargestellt, ohne reale Maschineneinstellungen.','A virtual learning space. Simplified model, without real machine settings.','虚拟学习空间。模型经过简化，不包含真实机器参数。'],
     restart:['Neu starten','Restart','重新开始'],footer:['Lernen durch Entdecken','Learning through discovery','在探索中学习'],
     about:['Über diese Mission','About this mission','关于本任务'],
+    notStarted:['Noch kein Lernstand gespeichert','No progress saved yet','尚未保存学习进度'],
     saved:['Lernstand auf diesem Gerät gespeichert','Progress saved on this device','进度已保存在此设备'],
     unsaved:['Lernstand nur für diese Sitzung','Progress for this session only','进度仅保留在本次会话'],
     explore:['Erkunden','Explore','探索'],material:['Materialweg','Material path','材料路径'],cycle:['Zyklus','Cycle','循环'],words:['Fachwörter','Vocabulary','术语'],finish:['Abschluss','Finish','完成'],
@@ -2979,6 +2980,7 @@ window.WILSON_CONTENT = {
     intro2:['Setze den Spritzgießzyklus zusammen.','Put the moulding cycle in order.','排列注塑循环的步骤。'],
     intro3:['Lerne Fachwörter in drei Sprachen.','Learn technical words in three languages.','学习三种语言的专业词汇。'],
     start:['Mission starten','Start mission','开始任务'],localNote:['Ohne Anmeldung · Dein Fortschritt bleibt auf diesem Gerät.','No mission account needed · Progress stays on this device.','无需任务账号 · 学习进度保存在此设备。'],
+    startStorage:['Ab Missionsstart wird dein Lernstand in diesem Browser gespeichert. Keine Anmeldung nötig.','Starting the mission saves your progress in this browser. No account needed.','开始任务后，学习进度将保存在当前浏览器中，无需账号。'],
     exploreTitle:['Lerne deine Maschine kennen.','Meet your machine.','认识你的机器。'],
     exploreLead:['Lies, was das Bauteil macht. Mit „Weiter“ merkst du den Begriff und siehst das nächste Bauteil.','Read what the component does. Select “Continue” to remember the word and see the next component.','了解部件的作用后，点击「继续」，记住术语并查看下一个部件。'],
     suggested:['Als Nächstes entdecken','Explore next','下一个部件'],
@@ -3089,10 +3091,17 @@ window.WILSON_CONTENT = {
   }
   function save(){
     updateActivity();
+    // Looking around, choosing a language or opening a reference section does
+    // not request a persistent mission. The start action leaves the intro;
+    // previously started missions keep their existing resume behaviour.
+    if(state.phase==='intro'){renderSaveStatus();return;}
     state.routeSolved=state.phase==='route' && routeSolved;
     state.wrongChoice=state.phase==='check' && quizFeedback && !quizFeedback.correct?quizFeedback.choice:null;
     try{localStorage.setItem(M.STORAGE_KEY,JSON.stringify(state));storageOK=true;}catch(_){storageOK=false;}
-    $('save-status').textContent=t(storageOK?'saved':'unsaved');
+    renderSaveStatus();
+  }
+  function renderSaveStatus(){
+    $('save-status').textContent=t(!storageOK?'unsaved':state.phase==='intro'?'notStarted':'saved');
   }
   function toast(message){clearTimeout(toastTimeout);$('toast').textContent=message;$('toast').hidden=false;toastTimeout=setTimeout(function(){$('toast').hidden=true;},5200);}
   function feedback(kind,message){return '<div class="feedback '+kind+'" role="status">'+message+'</div>';}
@@ -3369,7 +3378,7 @@ window.WILSON_CONTENT = {
     $('nozzle-inspector').hidden=inCycle()||conceal||selected!=='nozzle';
     $('nozzle-view-note').textContent=tr('Die Spritzeinheit ist zur Ansicht zurückgezogen. Im dargestellten Zyklus liegt die Düsenspitze an der Angussbuchse an.','The injection unit is retracted for inspection. During the cycle shown here, the nozzle tip stays seated against the sprue bush.','为便于观察，注射单元已后退。在本循环中，喷嘴头贴合模具浇口套。');
     $('nozzle-detail').textContent=tr('Ausgebaute Düse im Detail','Inspect the nozzle off the machine','查看拆下的喷嘴');
-    $('save-status').textContent=t(storageOK?'saved':'unsaved');
+    renderSaveStatus();
   }
   function renderSceneLabel(){
     var x=term(visiblePart());
@@ -3381,7 +3390,7 @@ window.WILSON_CONTENT = {
     return guideButton('start',t('start'))+panelStart(t('yourMission'),t('readyTitle'),t('intro'),'01 / 01')+
       studioThumbnail('machine')+
       '<div class="intro-points">'+[1,2,3].map(function(i){return '<div class="intro-point"><span class="point-icon">'+i+'</span><span>'+t('intro'+i)+'</span></div>';}).join('')+'</div>'+
-      '<p class="note-small">'+t('ownPace')+'</p>'+panelEnd(t('localNote'));
+      '<p class="note-small">'+t('ownPace')+'</p>'+panelEnd(t('startStorage'));
   }
   function renderExplore(){
     var x=term(state.selected);
@@ -3670,6 +3679,9 @@ window.WILSON_CONTENT = {
     else if(action==='restart-confirm'){
       clearMoldInspection();writeSectionHash(null);cycleReview=false;reviewDone=false;
       var lang=state.language;updateActivity();state=M.initial();state.language=lang;routeSolved=false;routeFeedback=null;sequenceFeedback=null;quizFeedback=null;setCyclePlaying(false);cycleTime=0;cycleStageIndex=-1;
+      // An explicit reset removes the old progress. Passive intro renders must
+      // not recreate an empty record or bring the previous mission back.
+      try{localStorage.removeItem(M.STORAGE_KEY);storageOK=true;}catch(_){storageOK=false;}
       closeDialog();if(scene){scene.setStage('idle',0);scene.select('machine');scene.resetView();} $('cycle-overlay').hidden=true;render();
     }
     else if(action==='dialog-close')closeDialog();
@@ -3728,9 +3740,9 @@ window.WILSON_CONTENT = {
         tr('Die Schutztür des Werkzeugbereichs bleibt im gezeigten Automatikbetrieb geschlossen. An einer realen Maschine richten sich die Schutzfunktionen nach Ausführung, Betriebsart und Betriebsanleitung.',
            'The mould-area safety gate stays closed in the automatic operation shown. On a real machine, protective functions depend on its design, operating mode and operating instructions.',
            '在演示的自动模式中，模具区域的安全门保持关闭。实际机器的防护功能取决于其设计、运行模式和使用说明书。')+'</p><p>'+
-        tr('Dein Fortschritt wird in diesem Browser gespeichert. Die Mission führt einen eigenen Lernstand für die Spritzgussaufgaben.',
-           'Your progress is saved in this browser. The mission tracks its own injection moulding exercises.',
-           '学习进度保存在当前浏览器中。此任务单独记录注塑练习的进度。')+'</p><h3>'+tr('Fachliche Quellen','Technical sources','专业资料')+'</h3><ul class="source-list">'+
+        tr('Ab Missionsstart wird dein Lernstand in diesem Browser gespeichert. Das reine Öffnen der Einführung legt keinen neuen Lernstand an. Die Mission führt einen eigenen Lernstand für die Spritzgussaufgaben.',
+           'Starting the mission saves your progress in this browser. Opening the introduction alone creates no new saved progress. The mission tracks its own injection moulding exercises.',
+           '开始任务后，学习进度将保存在当前浏览器中。仅打开任务介绍不会创建新的已保存进度。此任务单独记录注塑练习的进度。')+'</p><h3>'+tr('Fachliche Quellen','Technical sources','专业资料')+'</h3><ul class="source-list">'+
         C.sources.map(function(x){return '<li><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.title)+'</a></li>';}).join('')+
         '</ul><p><a href="wilson-spritzguss-prototyp.html" download="Wilsons-Lernlabor.html">'+t('offline')+'</a></p>';
     }
