@@ -1,0 +1,32 @@
+[
+  {
+    "file": "music/audio/restlicht-nachglut.mp3",
+    "bytes": 5331525,
+    "sha256": "330832da6b86b8941219e08cf9821b7987baf9ec4bc28906af7a0827568754ef"
+  },
+  {
+    "file": "music/audio/restlicht-ultima-luz.mp3",
+    "bytes": 5331529,
+    "sha256": "75d184a29da22e34573672232c737ae87f3cbcc6b4b3f99f276c054e59c5d34f"
+  },
+  {
+    "file": "music/audio/restlicht-yuhui.mp3",
+    "bytes": 5331529,
+    "sha256": "f81787153f54180e1182e9eee1bc9d29602680f29d6441842b6b770d40ea8809"
+  },
+  {
+    "file": "music/audio/restlicht-derniere-lueur.mp3",
+    "bytes": 5331537,
+    "sha256": "94f58db542f7c54f0ab59e61960fbbf4feb1ab0857c2ab357572642d23c5fc88"
+  },
+  {
+    "file": "music/audio/restlicht-posledniy-svet.mp3",
+    "bytes": 5331537,
+    "sha256": "20e74d0eb0638fb897fd6f1143122eb4b109cd9191eacf51ddeca55f6498480c"
+  },
+  {
+    "file": "music/audio/restlicht-one-light-extended-mix.mp3",
+    "bytes": 13517524,
+    "sha256": "812d9bcbb1381c9ba99d4c314d3a43f623f3e0ea83a2e775b30020721733bd8f"
+  }
+]
