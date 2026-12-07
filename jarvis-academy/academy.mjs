@@ -30,7 +30,7 @@ function paintParts(){
 }
 function select(id){
  if(!Object.hasOwn(words,id))return;
- if(mode==='vocabulary'&&!quizDone)return;
+ if(mode==='vocabulary')return;
  selected=id;model?.select(id);paintParts();
  if(mode==='diagnosis'&&!solved&&id===cases[index].target&&!inspected){inspected=true;paintTask();status('Bauteil untersucht. Wähle den nächsten sinnvollen Schritt.|Component inspected. Choose the next sensible action.|已检查部件。请选择合理的下一步。')}
 }

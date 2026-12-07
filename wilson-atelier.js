@@ -1,6 +1,7 @@
 (() => {
   const copy = {
     de: {
+      jarvisTitle: 'Hardware in 3D lernen.', jarvisIntro: 'Erkunde einen PC, löse Diagnosefälle und übe deutsche Artikel, Singular und Plural. Englisch und Mandarin helfen dir.', jarvisWords: 'Hardware-Vokabeln üben', jarvisLaunch: '3D-Training starten',
       home: 'Wilsons Lernecke', kicker: 'Wilsons Lernlabor · Spritzguss', title: 'Vom Granulat zum Formteil.',
       intro: 'Dreh die Spritzgießmaschine, folge dem Material durch einen Zyklus und lerne die Bauteile auf Deutsch, Englisch und Mandarin kennen.',
       launch: '3D-Lernlabor starten', meta: 'Mission 01 · 5–10 Minuten',
@@ -11,6 +12,7 @@
       cupAlt: 'Ein kleines Trinkgefäß mit einem Henkel.', language: 'Sprache der Oberfläche'
     },
     en: {
+      jarvisTitle: 'Learn hardware in 3D.', jarvisIntro: 'Explore a PC, solve diagnostic cases and practise German articles, singular and plural. English and Mandarin give you hints.', jarvisWords: 'Practise hardware vocabulary', jarvisLaunch: 'Start 3D training',
       home: 'Wilson’s learning corner', kicker: 'Wilson’s learning lab · Injection moulding', title: 'From granules to moulded part.',
       intro: 'Rotate the injection moulding machine, follow the material through a cycle and learn the names of the parts in German, English and Mandarin.',
       launch: 'Start the 3D lab', meta: 'Mission 01 · 5–10 minutes',
@@ -21,6 +23,7 @@
       cupAlt: 'A small drinking vessel with one handle.', language: 'Interface language'
     },
     zh: {
+      jarvisTitle: '在 3D 中学习电脑硬件', jarvisIntro: '探索电脑内部，解决诊断案例，并练习德语冠词、单数和复数。英语和中文提供提示。', jarvisWords: '练习硬件词汇', jarvisLaunch: '开始 3D 实训',
       home: 'Wilson 学习角', kicker: 'Wilson 学习实验室 · 注塑成型', title: '从塑料颗粒到注塑件',
       intro: '转动三维注塑机，跟随材料走完一个成型周期，用德语、英语和中文认识沿途的部件。',
       launch: '进入三维实验室', meta: '任务一 · 5–10 分钟',
@@ -43,6 +46,13 @@
     const destination = new URL(lab.getAttribute('href'), document.baseURI);
     destination.searchParams.set('lang', language);
     lab.href = destination.href;
+    for (const id of ['jarvis-vocab','jarvis-training']) {
+      const link = document.getElementById(id);
+      if (!link) continue;
+      const url = new URL(link.getAttribute('href'), document.baseURI);
+      url.searchParams.set('lang', language);
+      link.href = url.href;
+    }
     document.getElementById('machine-illustration').alt = words.machineAlt;
     document.getElementById('preview-illustration').alt = words.cupAlt;
     choice.setAttribute('aria-label', words.language);

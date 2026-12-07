@@ -10,10 +10,12 @@
   <title>TheTwoKings | Wilsons Lernlabor &amp; Samis Dino-Insel</title>
   <link rel="icon" href="crown.svg">
   <link rel="stylesheet" href="wilson-entry.css">
+  <link rel="stylesheet" href="jarvis-promo.css">
+  <script defer src="jarvis-promo.js"></script>
   <link rel="stylesheet" href="spiele-start.css?v=wehr53-download">
   <link rel="stylesheet" href="spiele-start-preview.css">
   <script src="spiele-texte.js?v=wehr53-download" defer></script>
-  <script src="homepage-preview.js?v=restlicht-05" defer></script>
+  <script src="homepage-preview.js?v=jarvis-v2" defer></script>
   <link rel="stylesheet" href="/music/overlay.css?v=restlicht-05">
   <script src="/music/catalog.js?v=restlicht-05" defer></script>
   <script src="/music/playback.js?v=restlicht-05" defer></script>
@@ -74,6 +76,7 @@
           <div class="intro-actions">
             <a class="lab-launch" href="wilson-lernlabor/" data-link-language="" data-copy="labLaunch">Lernlabor starten</a>
             <a class="lab-residence" href="wilson-lernlabor/materialzeit.html" data-link-language="project" data-copy="labResidence">Verweilzeit simulieren</a>
+            <a class="island-jump" href="#jarvis-academy-spotlight" data-copy="jarvisExplore">JARVIS 3D-Training</a>
             <a class="island-jump" href="#dino-insel" data-copy="islandJump">Zur Dino-Insel</a>
           </div>
         </div>
@@ -83,6 +86,19 @@
             alt="Horizontale Spritzgießmaschine mit Schließeinheit links und Spritzeinheit mit Einfülltrichter rechts.">
           <figcaption data-copy="machineCaption">Horizontale Spritzgießmaschine</figcaption>
         </figure>
+      </section>
+      <section id="jarvis-academy-spotlight" class="jarvis-promo" aria-labelledby="jarvis-promo-title">
+        <div class="jarvis-promo-copy"><p class="jarvis-kicker">JARVIS / HARDWARE ACADEMY</p>
+        <h2 id="jarvis-promo-title" data-copy="jarvisTitle">Verstehe deinen PC.</h2>
+        <p data-copy="jarvisIntro">Dreh ein interaktives 3D-PC-Modell, untersuche die Hardware und löse Diagnosefälle. Trainiere danach Fachbegriffe auf Deutsch, Englisch und Mandarin.</p>
+        <p class="jarvis-meta" data-copy="jarvisMeta">Entwicklungsprototyp · 3 Diagnosefälle · 13 Fachbegriffe</p>
+        <div class="jarvis-actions"><a class="jarvis-launch" href="jarvis-academy/" data-link-language="project" data-copy="jarvisLaunch">3D-Training starten</a>
+        <a href="jarvis-academy/?mode=vocabulary" data-link-language="project" data-copy="jarvisWords">Hardware-Vokabeln üben</a>
+        <a href="werkstatt.html" data-link-language="project" data-copy="pcOpen">PC-Check starten</a></div></div>
+        <div class="jarvis-promo-stage">
+          <div class="jarvis-studio-mark" aria-hidden="true"><span>ATX / 3D</span><strong>DIAGNOSE<span>+</span><br>EXPLORE</strong><small>DE · EN · 中文</small></div>
+          <details class="jarvis-preview"><summary data-copy="jarvisPreview">Interaktive 3D-Vorschau laden</summary><div data-jarvis-preview></div></details>
+        </div>
       </section>
       <section class="island-spotlight" id="dino-insel" aria-labelledby="island-title">
         <div class="island-photo">
@@ -132,6 +148,7 @@
               <a class="project-link" href="wilson.html" data-link-language="home-only" data-copy="learn">Bildtrainer öffnen</a>
               <a class="archive-entry" href="wilson-progress.html#activity-title" data-link-language="project" data-copy="chartHome">Mein Lernverlauf</a>
               <a class="archive-entry" href="wilson-lernlabor/" data-link-language="" data-copy="mouldingLab">Spritzguss im 3D-Lernlabor entdecken</a>
+              <a class="archive-entry" href="jarvis-academy/?mode=vocabulary" data-link-language="project" data-copy="jarvisWords">Hardware-Vokabeln üben</a>
             </div>
             <a class="trace-entry feedback-jump" href="#mitgestalten" data-idea-context="lernen" data-feedback-word="jump">Idee ans Team schicken</a>
           </div>
@@ -196,6 +213,7 @@
               <p data-copy="pcData">Der Preisradar zeigt historische Preise aus Deutschland und den USA sowie einen quellenbasierten Marktausblick.</p>
 
               <ul class="more-links" role="list">
+                <li><a href="jarvis-academy/" data-link-language="project" data-copy="jarvisLaunch">3D-Training starten</a></li>
                 <li><a href="werkstatt.html" data-link-language="project" data-copy="pcOpen">PC-Check starten</a></li>
                 <li><a href="werkstatt.html#hardware" data-link-language="project" data-copy="scanImport">Windows-Scan &amp; lokaler Import</a></li>
                 <li><a href="klassische-startseite.html#pc" data-link-language data-copy="pcPlanner">Komponenten und Angebote vergleichen</a></li>

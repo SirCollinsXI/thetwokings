@@ -2,6 +2,13 @@
 
 const copy = {
   ...(typeof homepageGamesCopy === 'undefined' ? {} : homepageGamesCopy),
+  jarvisExplore: ['JARVIS 3D-Training','JARVIS 3D training','JARVIS 3D 实训'],
+  jarvisTitle: ['Verstehe deinen PC.','Understand your PC.','了解你的电脑。'],
+  jarvisIntro: ['Dreh ein interaktives 3D-PC-Modell, untersuche die Hardware und löse Diagnosefälle. Trainiere danach Fachbegriffe auf Deutsch, Englisch und Mandarin.','Rotate an interactive 3D PC, inspect hardware and solve diagnostic cases. Then practise technical vocabulary in German, English and Mandarin.','旋转互动 3D 电脑模型，检查硬件并解决诊断案例，然后用德语、英语和中文练习专业词汇。'],
+  jarvisMeta: ['Entwicklungsprototyp · 3 Diagnosefälle · 13 Fachbegriffe','Development prototype · 3 diagnostic cases · 13 technical terms','开发原型 · 3 个诊断案例 · 13 个专业词汇'],
+  jarvisLaunch: ['3D-Training starten','Start 3D training','开始 3D 实训'],
+  jarvisWords: ['Hardware-Vokabeln üben','Practise hardware vocabulary','练习硬件词汇'],
+  jarvisPreview: ['Interaktive 3D-Vorschau laden','Load interactive 3D preview','加载互动 3D 预览'],
   chartHome: ["Mein Lernverlauf", "My learning activity", "我的学习记录"],
   labResidence: ["Verweilzeit simulieren", "Simulate residence time", "模拟物料停留时间"],
   artGallery: ["Sam, Piet und Klaus · Artworks ansehen", "Sam, Piet and Klaus · View artworks", "Sam、Piet 和克劳斯 · 欣赏原画"],

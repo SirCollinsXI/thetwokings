@@ -45,7 +45,7 @@ export function createWorkbench(canvas,onSelect){
  box(frame,0,23,-10.65,45,44.5,.7,m.steel,.15);
  for(const x of [-21.9,21.9])for(const z of [-10.2,10.2])box(frame,x,23,z,1.15,44,1.15,m.edge,.1);
  for(const y of [2,44.4])box(frame,0,y,10.25,44,1.2,1.15,m.edge,.1);
- box(frame,-.4,10.4,0,43.6,.24,20.2,m.steel,.05);box(frame,9.5,23,-9.6,20.7,25,.45,m.steel,.08);
+ box(frame,-.4,10.4,0,43.6,.24,20.2,m.steel,.05);box(frame,-8.6,26.65,-9.15,25.4,31.8,.25,m.steel,.05);box(frame,9.5,23,-9.6,20.7,25,.45,m.steel,.08);
  // Rear frame leaves openings for the I/O plate, expansion brackets and exhaust fan.
  for(const z of [-10,9.7])box(frame,-22,24,z,.7,42,1.1,m.steel,.08);
  box(frame,-22,10.2,0,.6,.85,19,m.edge,.08);box(frame,-22,44.5,0,.6,1.3,19,m.edge,.08);
@@ -65,7 +65,7 @@ export function createWorkbench(canvas,onSelect){
  const board=group('board',chassis),b=C.board;
  box(board,b.x,b.y,b.z,b.w,b.h,b.d,m.board,.035);
  const studs=[];for(const x of [-20,-8.6,3])for(const y of [12.4,26.8,41.4])studs.push([x,y,-8.15]);
- many(board,new T.CylinderGeometry(.25,.25,.13,12),m.al,studs,[Math.PI/2,0,0]);
+ many(board,new T.CylinderGeometry(.25,.25,.13,12),m.al,studs,[Math.PI/2,0,0]);many(board,new T.CylinderGeometry(.18,.18,.62,12),m.copper,studs.map(([x,y])=>[x,y,-8.83]),[Math.PI/2,0,0]);
  const smd=[],traces=[];for(let i=0;i<32;i++)smd.push([-19.3+(i%8)*.46,13.6+Math.floor(i/8)*.48,-8.18]);
  for(let i=0;i<38;i++)traces.push([-19.6+i*.43,15.2+(i%5)*.24,-8.22]);
  many(board,new T.BoxGeometry(.21,.3,.18),m.chip,smd);
@@ -118,23 +118,23 @@ export function createWorkbench(canvas,onSelect){
  for(let i=0;i<4;i++)for(let j=0;j<2;j++)box(gpu,3.15+i*.43,21.9+j*.63,3.78,.26,.26,.1,m.edge);
  plate(gpu,-8,19.5,3.19,14,1.7,'JARVIS / GPU');
  const psu=group('psu',chassis),p=C.psu;box(psu,p.x,p.y,p.z,p.w,p.h,p.d,m.dark,.2);
- box(psu,-20.56,5,0,.14,7.7,14.4,m.edge,.1);
- box(psu,-20.67,6,-3.5,.12,3,4,m.black,.15);box(psu,-20.7,5.6,-3.5,.10,1.8,2.8,m.edge,.1);
- box(psu,-20.67,5.6,2.6,.12,1.8,1.7,m.black,.07);
- for(let i=0;i<9;i++)box(psu,-12.5,1.0,-5.5+i*1.3,11,.08,.42,m.edge,.035);
- for(let i=0;i<3;i++)box(psu,-4.43,4.1+i*1.6,1,.12,.95,6.6,m.edge,.04);
+ box(psu,-21.96,5,0,.14,7.7,14.4,m.edge,.1);
+ box(psu,-22.07,6,-3.5,.12,3,4,m.black,.15);box(psu,-22.1,5.6,-3.5,.10,1.8,2.8,m.edge,.1);
+ box(psu,-22.07,5.6,2.6,.12,1.8,1.7,m.black,.07);
+ for(let i=0;i<9;i++)box(psu,-13.9,1.0,-5.5+i*1.3,11,.08,.42,m.edge,.035);
+ for(let i=0;i<3;i++)box(psu,-5.83,4.1+i*1.6,1,.12,.95,6.6,m.edge,.04);
  plate(psu,p.x,5,7.58,10,2.5,'ATX / PSU');
  const storage=group('storage',chassis);box(storage,-9,25.8,-7.98,8,2.2,.3,m.board,.04);
  box(storage,-9.4,25.8,-7.73,6.7,1.9,.2,m.edge,.07);cylinder(storage,-12.7,25.8,-7.56,.23,.12,m.al,'z',16);plate(storage,-9.1,25.8,-7.61,4,.9,'M.2 NVMe');
  const fans=group('fans',chassis);
- for(const y of [15.8,28.3,40.8])fan(fans,20.7,y,0,5.2,'x',1.25);
+ for(const y of [15.8,27.8,39.8])fan(fans,20.7,y,0,5.2,'x',1.25);
  fan(fans,-20.65,37.8,0,5.2,'x',1.25);
  const arrows=new T.Group();fans.add(arrows);
  const frontArrows=[];for(const y of [16,28,40]){const a=new T.ArrowHelper(new T.Vector3(-1,0,0),new T.Vector3(18,y,0),5,0x55d7df,1.4,.8);arrows.add(a);frontArrows.push(a)}
  const rearArrow=new T.ArrowHelper(new T.Vector3(-1,0,0),new T.Vector3(-17,37.8,0),5,0x55d7df,1.4,.8);arrows.add(rearArrow);arrows.visible=false;
  const power=group('power',chassis);
- for(let i=0;i<6;i++)line(power,[[-4.3,6,1+i*.24],[7,6,4+i*.12],[10,10.8,5],[11,19,4.7],[5.3,23.1,3.8+i*.10],[3.8,22.2,3.76+i*.06]],.12,i===0?m.signal:m.wire);
- for(let i=0;i<4;i++)line(power,[[-4.3,6,-2-i*.19],[8,6,-7],[12,11,-7.5],[6,33,-7.35],[3.55,33,-7.05+i*.13]],.13,m.wire);
+ for(let i=0;i<6;i++)line(power,[[-5.7,6,1+i*.24],[7,6,4+i*.12],[10,10.8,5],[11,19,4.7],[5.3,23.1,3.8+i*.10],[3.8,22.2,3.76+i*.06]],.12,i===0?m.signal:m.wire);
+ for(let i=0;i<4;i++)line(power,[[-5.7,6,-2-i*.19],[8,6,-7],[12,11,-7.5],[6,33,-7.35],[3.55,33,-7.05+i*.13]],.13,m.wire);
  const monitor=group('monitor',scene),mo=C.monitor;
  box(monitor,mo.x,mo.y,mo.z,mo.w,mo.h,mo.d,m.dark,.35);
  box(monitor,mo.x,mo.y-13.8,mo.z-1.6,12,8,2.4,m.steel,.3);
