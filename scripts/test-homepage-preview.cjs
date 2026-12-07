@@ -471,6 +471,7 @@ async function checkReleasePage(page, lang, source) {
       const response = await player.goto(url.href,{waitUntil:'domcontentloaded'});
       assert.equal(response.status(),200);
       assert.equal(await player.locator('html').getAttribute('lang'),lang==='zh'?'zh-Hans':lang);
+      await player.locator('.track').nth(5).waitFor({ state: 'visible', timeout: 15000 });
       assert.equal(await player.locator('.track').count(),6);
       assert.equal(await player.locator('#activeTitle').innerText(),'Restlicht (Nachglut)');
       assert.equal(new URL(await player.locator('#homeLink').getAttribute('href'),player.url()).searchParams.get('lang'),lang);
