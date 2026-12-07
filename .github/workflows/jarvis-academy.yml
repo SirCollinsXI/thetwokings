@@ -1,0 +1,52 @@
+name: JARVIS Academy V2
+on:
+  pull_request:
+    paths:
+      - 'jarvis-academy/**'
+      - 'jarvis-promo.*'
+      - 'index.html'
+      - 'homepage-preview.js'
+      - 'wilson.html'
+      - 'wilson-atelier.js'
+      - 'werkstatt.html'
+      - 'hardware-i18n.js'
+      - 'scripts/test-jarvis-academy*'
+      - '.github/workflows/jarvis-academy.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reference dimensions, vocabulary and module syntax
+        run: |
+          node --test scripts/test-jarvis-academy.mjs
+          node --check jarvis-academy/academy.mjs
+          node --check jarvis-academy/workbench.mjs
+          node --check jarvis-academy/preview.mjs
+          node scripts/test-wilson-cta.cjs
+      - name: Install pinned Chromium and WebKit
+        run: |
+          npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/jarvis-test" playwright@1.56.1
+          "$RUNNER_TEMP/jarvis-test/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Browser simulation and screenshots
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/jarvis-test/node_modules"
+          export JARVIS_SCREENSHOTS="$RUNNER_TEMP/jarvis-screenshots"
+          python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/jarvis-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 --fail --silent --output /dev/null http://127.0.0.1:8765/jarvis-academy/
+          node scripts/test-jarvis-academy-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jarvis-academy-browser-views
+          path: ${{ runner.temp }}/jarvis-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
