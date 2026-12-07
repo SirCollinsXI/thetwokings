@@ -447,6 +447,8 @@
     $('nozzle-inspector').hidden=inCycle()||conceal||selected!=='nozzle';
     $('nozzle-view-note').textContent=tr('Die Spritzeinheit ist zur Ansicht zurückgezogen. Im dargestellten Zyklus liegt die Düsenspitze an der Angussbuchse an.','The injection unit is retracted for inspection. During the cycle shown here, the nozzle tip stays seated against the sprue bush.','为便于观察，注射单元已后退。在本循环中，喷嘴头贴合模具浇口套。');
     $('nozzle-detail').textContent=tr('Ausgebaute Düse im Detail','Inspect the nozzle off the machine','查看拆下的喷嘴');
+    $('nozzle-en37').textContent=tr('EN 37 · Interaktives Düsenlabor','EN 37 · Interactive nozzle lab','EN 37 · 交互式喷嘴实验室');
+    $('nozzle-en37').href='/wilson-lernlabor/en37-labor.html?from=lab&lang='+state.language;
     $('save-status').textContent=t(storageOK?'saved':'unsaved');
   }
   function renderSceneLabel(){
