@@ -37,6 +37,7 @@ body.ttk-with-music > :not(#ttk-music-shell) { display: none !important; }
 #ttk-music-toggle > span:first-of-type { min-width: 0; }
 #ttk-music-title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 650; font-size: 14px; }
 #ttk-music-language { display: block; font-size: 12px; color: var(--ttk-muted); }
+#ttk-music-mini-status { display: block; font-size: 11px; color: #ffd99c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ttk-music-chevron { color: var(--ttk-gold); margin-left: 5px; font-size: 23px; line-height: 1; }
 .ttk-expanded .ttk-music-chevron { transform: rotate(180deg); }
 .ttk-music-buttons { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }

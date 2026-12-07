@@ -18,9 +18,19 @@
 
   let saved;
   try { saved = localStorage.getItem('ttk.music.lang'); } catch (_) {}
-  const requested = new URLSearchParams(location.search).get('lang');
+  const params = new URLSearchParams(location.search);
+  const requested = params.get('lang');
   const language = Object.hasOwn(i18n, requested) ? requested : Object.hasOwn(i18n, saved) ? saved : 'de';
-  const controller = window.TTKMusicPlayback.create(audio, {lang: language, autoNext: $('autoNext').checked});
+  // A reloaded browsing shell may retain /music/ as its host path. Its fresh
+  // player needs the same quiet default as a fresh homepage shell. A regular
+  // standalone visit remains manual; adopting an already playing node below
+  // never passes through this initialization again.
+  const restoreShell = params.get('music') === '1';
+  const controller = window.TTKMusicPlayback.create(audio, {
+    lang: language, autoNext: $('autoNext').checked,
+    initialTrack: restoreShell ? tracks.findIndex(track => track.backgroundFile) : 0,
+    backgroundMix: restoreShell
+  });
   window.TTKMusicPlayer = controller;
   const translatedElements = Array.from(document.querySelectorAll('[data-i18n]'));
   const languageLinks = Array.from(document.querySelectorAll('[data-lang]'));

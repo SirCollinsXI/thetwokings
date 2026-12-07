@@ -149,6 +149,11 @@ async function testGame(browser, origin, lang, touch) {
     isMobile: touch, hasTouch: touch, locale: lang === 'zh' ? 'zh-CN' : lang,
   });
   try {
+    // Test the visitor's music-off navigation; continuous playback has its own
+    // default-on coverage in test-music-overlay.cjs.
+    await ctx.addInitScript(() => {
+      try { sessionStorage.setItem('ttk.music.autostart', 'off'); } catch (_) {}
+    });
     const page = await ctx.newPage();
     page.setDefaultTimeout(8000);
     const response = await page.goto(origin + '/?lang=' + lang + '#spiele', { waitUntil: 'domcontentloaded' });

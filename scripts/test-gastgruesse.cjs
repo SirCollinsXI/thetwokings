@@ -40,6 +40,9 @@ async function startProfile(browser, origin, approvals, viewport, nativeCards = 
   let reads = 0;
   const submissions = [];
   await context.addInitScript(() => {
+    // Exercise content with music stopped for this tab; the active shell is
+    // covered separately in test-music-overlay.cjs.
+    try { sessionStorage.setItem('ttk.music.autostart', 'off'); } catch (_) {}
     window.testGuestMail = [];
     window.testGuestCopy = [];
     window.testGuestGeo = 0;

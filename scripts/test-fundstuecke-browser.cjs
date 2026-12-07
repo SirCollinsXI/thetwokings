@@ -3,6 +3,11 @@ const assert = require('node:assert/strict');
 module.exports = async function testDiscoveries(browser, origin) {
   const {seedFeed} = await import('../fundstuecke-katalog.mjs');
   const context = await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
+  // Content checks use the visitor's music-off state; see test-music-overlay.cjs
+  // for default-on playback and navigation through the content frame.
+  await context.addInitScript(() => {
+    try { sessionStorage.setItem('ttk.music.autostart', 'off'); } catch (_) {}
+  });
   const writes = [];
   let unavailable = false;
   await context.route('**/api/fundstuecke*', async route => {
