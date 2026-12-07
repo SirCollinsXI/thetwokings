@@ -464,7 +464,6 @@ async function blockedAutoplay(browser, language, width) {
   const launch = policy => chromium.launch({
     executablePath: process.env.CHROME || undefined,
     headless: true,
-    ignoreDefaultArgs: ['--autoplay-policy=no-user-gesture-required'],
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=' + policy],
   });
   const allowed = await launch('no-user-gesture-required');
