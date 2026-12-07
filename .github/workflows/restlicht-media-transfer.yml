@@ -1,0 +1,33 @@
+name: Restlicht one-shot media assembly
+on:
+  push:
+    branches:
+      - music/restlicht-v03-transfer
+permissions:
+  contents: write
+jobs:
+  assemble:
+    if: github.repository == 'SirCollinsXI/thetwokings' && github.ref == 'refs/heads/music/restlicht-v03-transfer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify and assemble approved preview assets
+        env:
+          EXPECTED: dbec78257d6c67651a62fdebe9791b512c990983
+          TARGET: music/restlicht-v03-preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin "refs/heads/$TARGET"
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          export DEST="$RUNNER_TEMP/restlicht-preview"
+          git worktree add --detach "$DEST" "$EXPECTED"
+          python3 media-transfer/assemble.py
+          git -C "$DEST" add -- music/audio music/cover.jpg docs/restlicht-v03-preview.md
+          git -C "$DEST" diff --cached --check
+          git -C "$DEST" diff --cached --stat
+          git -C "$DEST" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Add verified Restlicht V0.3 preview audio and cover"
+          git -C "$DEST" push origin "HEAD:refs/heads/$TARGET"

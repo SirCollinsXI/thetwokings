@@ -1,0 +1,80 @@
+[
+  {
+    "file": "restlicht-nachglut.mp3",
+    "bytes": 5331525,
+    "sha256": "330832da6b86b8941219e08cf9821b7987baf9ec4bc28906af7a0827568754ef",
+    "git": "3dceaaabeeed811aa80e487211b23d1435c7afc7",
+    "parts": [
+      "1bf3f931c7c633c2e9ff81f46b1e51505d46c465",
+      "111254a6bbdada1a92db8987aef9534b75cd110c",
+      "f62abea5bdf28c765a40b9bafff625da63a7253c",
+      "e873ee30d86d3ad7a2aaf7a7b9718a8e65e1a0b6"
+    ]
+  },
+  {
+    "file": "restlicht-ultima-luz.mp3",
+    "bytes": 5331529,
+    "sha256": "75d184a29da22e34573672232c737ae87f3cbcc6b4b3f99f276c054e59c5d34f",
+    "git": "d10221d473c79c4701f3eed9bf2d5d750c5b6dec",
+    "parts": [
+      "b4e106cb0957ca832de5e8b2208c446841611734",
+      "eb7af4fc7f66ff3c55a863324d87fd0d6f9f0f88",
+      "6b87067d6c1e62c82378b2918be0d8acd287fbbb",
+      "4621b1052910322798a78176a64bb90f972507b4"
+    ]
+  },
+  {
+    "file": "restlicht-yuhui.mp3",
+    "bytes": 5331529,
+    "sha256": "f81787153f54180e1182e9eee1bc9d29602680f29d6441842b6b770d40ea8809",
+    "git": "a6f77a4f9d58f956a66599a9f4b8083c2bd06d36",
+    "parts": [
+      "9b3962cbefe0ef5b268f2b55c1b03a8eaf19e187",
+      "5aeea071407c6e90b3967bbceea544d8a6a9824e",
+      "10c816a7f3634b89f2f49f1a075294b37ff8768a",
+      "4c7c550947d80e1bc58ee313c9e5b9227c64abf6"
+    ]
+  },
+  {
+    "file": "restlicht-derniere-lueur.mp3",
+    "bytes": 5331537,
+    "sha256": "94f58db542f7c54f0ab59e61960fbbf4feb1ab0857c2ab357572642d23c5fc88",
+    "git": "c967f2257281472fcd61bfe725c2db21593f0deb",
+    "parts": [
+      "9842d078002281cee9045c82ae730517f3e06727",
+      "f97a9374e219125ca440b0a53c34b35d1ebda994",
+      "25fc56c7db4d966809a874a85b73e244978edb6c",
+      "6410b4c4862387638babce70b54660ddaab30604"
+    ]
+  },
+  {
+    "file": "restlicht-posledniy-svet.mp3",
+    "bytes": 5331537,
+    "sha256": "20e74d0eb0638fb897fd6f1143122eb4b109cd9191eacf51ddeca55f6498480c",
+    "git": "ee77fbcc5aa8a02bec2397736c21815de486ced3",
+    "parts": [
+      "9ea3c1c14fe7d2130cab1d8163fc431758dafa00",
+      "57278defd107764756e5cca3ced08b31e061e589",
+      "b4ce2ec15337a01c0a5b95108deee0222e47c53a",
+      "3a98eaff2a166332840566d2552733a7492cf8ca"
+    ]
+  },
+  {
+    "file": "restlicht-one-light-extended-mix.mp3",
+    "bytes": 13517524,
+    "sha256": "812d9bcbb1381c9ba99d4c314d3a43f623f3e0ea83a2e775b30020721733bd8f",
+    "git": "307979e4679361b1022f00e658c5139589658ad2",
+    "parts": [
+      "933abc5f29316e06fc58f359b273d6947f22f6e7",
+      "d20b7a5abb12c03b8a83446e66ea66b9da64cfe8",
+      "e1e9c792368cae3cede6be045f6a0ea6b875902b",
+      "991300a8f7c6494935478488df4d15bf7819e117",
+      "534af97e60ac4d8466d9deadf10a84abffe97d96",
+      "fdade8110a0e9722f24203cb245cb341c3f3c883",
+      "08f785d5c5a61b97eda517a4ba2a434c6f114ce4",
+      "99aaf903a50275a35e4dae91680ec0c1065a2a47",
+      "e0eeb168265a0d4131af066bb6e8477109f0e185",
+      "b0776f11b7854ab64f835f16f04f24c7affd86d2"
+    ]
+  }
+]
