@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123d42">
+  <title>Der Dosenkai · TheTwoKings</title>
+  <link rel="stylesheet" href="/inselpfad.css">
+  <link rel="stylesheet" href="/hafenstation.css">
+  <script defer src="/seekarte-progress.js"></script>
+  <link rel="stylesheet" href="/bestenliste.css">
+  <script defer src="/hafenstation.js"></script>
+  <script defer src="/dosenkai.js"></script>
+  <script defer src="/bestenliste.js"></script>
+</head>
+<body><main class="game-shell">
+  <header class="topbar"><a class="home-link" data-sea-return="dock" href="/seekarte#station-dock"><span aria-hidden="true">←</span> <span data-word="back">Zur Seekarte</span></a>
+    <nav class="language-picker" data-alabel="language" aria-label="Sprache"><button data-lang="de" lang="de" aria-label="Deutsch">DE</button><button data-lang="en" lang="en" aria-label="English">EN</button><button data-lang="zh" lang="zh-Hans" aria-label="简体中文">简中</button></nav>
+  </header>
+  <section class="briefing"><p class="eyebrow" data-word="series">Windwerft</p><h1 data-word="title">Der Dosenkai</h1><p data-word="brief"></p></section>
+  <div class="play-layout">
+ <section class="board-shell"><div class="chart-tools"><dl class="readouts dock-readouts"><div><dt data-word="cans"></dt><dd id="cans">0 / 6</dd></div><div><dt data-word="throws"></dt><dd id="throws">0</dd></div></dl></div>
+ <canvas id="fair" width="900" height="570" tabindex="0" data-alabel="scene" aria-describedby="how"></canvas><p class="signal" id="signal" role="status"></p><p class="map-hint" id="how" data-word="how"></p></section>
+ <section class="console"><div class="mission"><p class="eyebrow" data-word="order"></p><h2 id="objective"></h2><p id="hint"></p></div>
+ <p id="personal-best" hidden></p>
+ <div class="controls"><label for="aim" data-word="aim"></label><input id="aim" type="range" min="0" max="100" step="1" value="50"><button id="throw" data-word="toss"></button><button id="change-order" type="button" hidden></button><button id="reset" data-word="restart"></button><a href="/ballonfaehre" data-word="ferry">Ballonfähre</a><a id="round-return" data-sea-return="dock" href="/seekarte#station-dock" data-word="back" hidden></a></div></section></div>
+  <section class="score-box"><button type="button" class="public-board" id="public-board" data-ranking="dosenkai">Bestenliste</button><details id="score-panel"><summary data-word="records">Bestenliste auf diesem Gerät</summary><p id="score-empty" data-word="noScores"></p><ol id="scores"></ol></details></section>
+  <footer class="game-legal"><a href="/?section=wuestenbogen&amp;station=dock&amp;rule=1#teamfeedback" data-word="feedback">Rückmeldung</a> · <a href="/impressum.html" data-word="legal">Impressum</a> · <a href="/datenschutz.html" data-word="privacy">Datenschutz</a></footer>
+  <noscript>Zum Spielen bitte JavaScript aktivieren. · Enable JavaScript to play. · 请启用 JavaScript。</noscript>
+</main></body></html>

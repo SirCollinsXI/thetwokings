@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153a35">
+  <meta name="description" content="Verfolge einen schwarzen Materialmarker durch Trockner, Plastifizierzylinder und Heißkanal. Berechne Verweilzeiten und übe die Fachsprache der Qualitätsprüfung.">
+  <title>Materialzeit · Wilsons Lernlabor</title>
+  <link rel="icon" href="/crown.svg">
+  <link rel="stylesheet" href="materialzeit.css">
+  <script defer src="materialzeit.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-text="skip">Zum Inhalt</a>
+  <header><a id="lab-back" href="./?lang=de" data-text="back">← Wilsons Lernlabor</a><nav aria-label="Sprache / Language / 语言"><button type="button" lang="de" data-language="de" aria-pressed="true">DE</button><button type="button" lang="en" data-language="en" aria-pressed="false">EN</button><button type="button" lang="zh" data-language="zh" aria-pressed="false">中文</button></nav></header>
+  <main id="main">
+    <div class="intro"><p class="kicker" data-text="kicker">Spritzguss · Materialweg</p><h1 data-text="title">Wie lange bleibt das Material?</h1><p data-text="intro">Gib ein schwarzes Markerkorn in den Trockner. Verfolge es bis zum Anschnitt und vergleiche die Zeitskalen.</p></div>
+    <div class="workshop">
+      <section class="cutaway" aria-labelledby="stage-title">
+        <div class="route" id="stations" role="group" aria-labelledby="stage-title"><button type="button" data-station="0" aria-pressed="true"></button><button type="button" data-station="1" aria-pressed="false"></button><button type="button" data-station="2" aria-pressed="false"></button></div>
+        <div class="drawing"><svg viewBox="0 0 620 266" id="cut" role="img" aria-labelledby="svg-title"><title id="svg-title"></title><defs><pattern id="grid" width="21" height="21" patternUnits="userSpaceOnUse"><path d="M21 0H0V21" fill="none" stroke="#90bdb5" stroke-width=".6" opacity=".23"/></pattern><linearGradient id="metal" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#adc4bd"/><stop offset=".34" stop-color="#57766e"/><stop offset=".60" stop-color="#9eb2a9"/><stop offset="1" stop-color="#4c685f"/></linearGradient></defs><rect width="620" height="266" fill="url(#grid)"/><g id="scene"></g><g id="marker"><ellipse class="marker-halo" rx="8" ry="8"/><ellipse id="ink" rx="6" ry="6"/><path id="tracer-tail" d="M8 0h8m3 0h2" fill="none" stroke="#10221f" stroke-linecap="round" stroke-width="3" visibility="hidden"/></g></svg></div>
+        <div class="scene-copy"><div><p class="kicker" id="station-no"></p><h2 id="stage-title"></h2></div><strong id="stage-clock"></strong></div>
+        <p id="stage-desc"></p>
+        <div class="transport"><button type="button" id="play" class="primary"></button><button type="button" id="step"></button><button type="button" id="reset"></button></div>
+        <label class="scrub" for="seek"><span data-text="position">Position in dieser Station</span><output id="percentage" for="seek">0 %</output></label><input id="seek" type="range" min="0" max="100" step="1" value="0">
+        <p class="quiet" data-text="compressed"></p>
+      </section>
+      <section class="settings" aria-labelledby="setup-title"><p class="kicker" data-text="model"></p><h2 id="setup-title" data-text="setup"></h2><p data-text="steady"></p><label for="entry" data-text="entry"></label><select id="entry"><option value="0" data-text="dryerTop"></option><option value="1" data-text="feed"></option></select><div id="inputs"></div><button id="defaults" type="button" data-text="defaults"></button></section>
+    </div>
+    <section class="results" aria-labelledby="result-title"><div class="numbers"><div><p class="kicker" data-text="flow"></p><strong id="flow"></strong></div><div><p class="kicker" data-text="total"></p><strong id="total"></strong></div></div><h2 id="result-title" data-text="balance"></h2><div class="table-wrap"><table><thead><tr><th scope="col" data-text="station"></th><th scope="col" data-text="hours"></th><th scope="col" data-text="minutes"></th><th scope="col" data-text="cycles"></th></tr></thead><tbody id="balance"></tbody></table></div><p id="formula"></p><p id="shot-delay"></p><p data-text="limits"></p></section>
+    <section class="quality" id="ausschuss" aria-labelledby="qa-title"><p class="kicker" data-text="quality"></p><h2 id="qa-title" data-text="qaTitle"></h2><p data-text="qaIntro"></p><div class="qa-grid"><div><h3 data-text="cases"></h3><div id="case-number" class="quiet"></div><p id="case-prompt"></p><div id="answers" class="answer-list"></div><p role="status" id="verdict"></p><button id="next-case" type="button" hidden></button></div><div><h3 data-text="vocab"></h3><label for="pair" data-text="direction"></label><select id="pair"></select><p class="term" id="prompt-term"></p><div class="answer-list" id="terms"></div><p role="status" id="term-verdict"></p><button id="next-term" type="button" hidden></button></div></div><p class="quiet" data-text="terminology"></p></section>
+    <section class="sources" aria-labelledby="src-title"><h2 id="src-title" data-text="sources"></h2><p data-text="sourceIntro"></p><ul id="refs"></ul></section>
+    <noscript>Für das interaktive Modell bitte JavaScript einschalten. · Please enable JavaScript. · 请启用 JavaScript。</noscript>
+  </main>
+</body></html>

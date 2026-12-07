@@ -9,6 +9,11 @@ module.exports = async function testShareCard(browser, preview, path = '/homepag
     url.searchParams.set('test-extra', 'omit-from-link');
     let writes = 0;
     for (const context of [senderContext, readerContext]) {
+      // These card checks use a visitor who stopped music for the tab.
+      // The default-on shell is exercised by test-music-overlay.cjs.
+      await context.addInitScript(() => {
+        try { sessionStorage.setItem('ttk.music.autostart', 'off'); } catch (_) {}
+      });
       await context.route('**/api/spuren', route => {
         if (route.request().method() !== 'GET') writes++;
         return route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"unavailable"}' });
@@ -21,6 +26,7 @@ module.exports = async function testShareCard(browser, preview, path = '/homepag
       } });
     });
     await sender.goto(url.href, { waitUntil: 'domcontentloaded' });
+    if (!(await sender.locator('#grusskarte summary').isVisible())) await sender.locator('#community-archiv > summary').click();
     await sender.locator('#grusskarte summary').focus();
     await sender.keyboard.press('Enter');
     await sender.locator('#card-mark').selectOption('star');

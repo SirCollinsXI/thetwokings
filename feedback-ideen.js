@@ -6,17 +6,28 @@
     jump: ["Idee ans Team schicken", "Send an idea to the team", "向团队提建议"],
     title: ["Mitgestalten", "Help shape the site", "一起改进网站"],
     intro: ["Was können wir hier verbessern? Schreib dem Team eine Idee.", "What could work better here? Tell the team your idea.", "你觉得哪里还可以改进？把你的想法告诉我们。"],
-    editor: ["E-Mail vorbereiten", "Prepare an email", "准备邮件"],
+    editor: ["Idee schreiben", "Write an idea", "写下建议"],
     recipient: ["An", "To", "收件人"],
     category: ["Bereich", "Section", "版块"],
     startseite: ["Startseite", "Homepage", "首页"],
     spiele: ["Spiele", "Games", "游戏"],
+    piratenjagd: ["Piratenjagd", "Pirate Hunt", "海盗狩猎"],
+    wuestenbogen: ["Wüstenbogen", "Desert Bow", "沙漠射箭"],
+    inselpfad: ["Dino-Kurier · Die Gezeitenpost", "Dino Courier · The Tide Post", "恐龙信使 · 潮汐邮局"],
+    "das-wehr": ["Das Wehr · Dino-Insel", "The Weir · Dino Island", "大坝 · 恐龙岛"],
     comics: ["Comics", "Comics", "漫画"],
     lernen: ["Lernen", "Learning", "学习"],
     werkstatt: ["PC-Werkstatt", "PC workshop", "电脑工坊"],
     note: ["Dein Vorschlag (bis zu 600 Zeichen)", "Your suggestion (up to 600 characters)", "你的建议（最多 600 个字符）"],
     permission: ["Das Team darf meinen Vorschlag nach Prüfung hier ohne meinen Namen veröffentlichen.", "After review, the team may publish my suggestion here without my name.", "经审核后，团队可以在这里公开我的建议，不署我的名字。"],
-    explain: ["Erst wenn du die E-Mail abschickst, erhält das Team deinen Vorschlag und deine Absenderadresse. Ohne den Haken bleibt dein Vorschlag beim Team.", "The team receives your suggestion and email address when you send the email. Leave the box unchecked to keep your suggestion within the team.", "你发送邮件后，团队才会收到建议和你的邮箱地址。不勾选上面的方框，建议就只供团队阅读。"],
+    explain: ["Deine Idee geht direkt ans Team und bleibt ohne Freigabe privat. Bitte lass Namen, Kontaktdaten und Betriebsgeheimnisse weg.", "Your idea goes straight to the team. It stays private unless you allow publication. Leave out names, contact details and trade secrets.", "建议会直接发送给团队。未经你允许，不会公开。请勿填写姓名、联系方式或商业秘密。"],
+    alternative: ["Per E-Mail senden", "Send by email", "通过邮件发送"],
+    send: ["Idee online senden", "Send idea online", "在线提交建议"],
+    sending: ["Deine Idee wird gesendet …", "Sending your idea …", "正在发送建议……"],
+    received: ["Deine Idee ist beim Team und bleibt privat. Vorgangsnummer", "The team received your private idea. Reference", "团队已收到你的私人建议。编号"],
+    receivedReview: ["Deine Idee ist beim Team. Du hast die Veröffentlichung nach Prüfung erlaubt. Vorgangsnummer", "The team received your idea. You allowed publication after review. Reference", "团队已收到你的建议。你已允许团队审核后公开。编号"],
+    quota: ["Gerade gehen viele Ideen ein. Bitte versuche es später erneut. Dein Text bleibt im Formular.", "Many ideas have come in. Try again later. Your text stays in the form.", "收到的建议较多，请稍后再试。文字会保留在表单中。"],
+    unavailable: ["Es gibt noch keine Sendebestätigung. Versuche es erneut oder nutze die E-Mail-Option. Dein Text bleibt im Formular.", "Delivery has not been confirmed. Try again or use the email option. Your text stays in the form.", "尚未确认送达。请重试或使用邮件选项。文字会保留在表单中。"],
     compose: ["Im E-Mail-Programm öffnen", "Open in email app", "在邮件应用中打开"],
     copy: ["Für Webmail kopieren", "Copy for webmail", "复制到网页邮箱"],
     manual: ["E-Mail-Text zum Kopieren", "Email text to copy", "可复制的邮件内容"],
@@ -46,10 +57,48 @@
   const manualText = byId('feedback-manual');
   const published = byId('feedback-published');
   const recipient = byId('feedback-recipient').textContent.trim();
+  const games = ['piratenjagd', 'wuestenbogen', 'inselpfad', 'das-wehr'];
+  const firstGeneralSection = category.querySelector('option[value="spiele"]').nextElementSibling;
+  for (const game of games) {
+    const option = new Option(words[game][0], game);
+    option.dataset.feedbackWord = game;
+    category.insertBefore(option, firstGeneralSection);
+  }
   const categories = new Set([...category.options].map(option => option.value));
   const languages = ['de', 'en', 'zh'];
+  const feedbackParams = new URLSearchParams(location.search);
+  const stationContexts = {
+    "wuestenbogen/ballonfaehre/": ['Ballonfähre', 'Balloon Ferry', '气球渡船'],
+    "wuestenbogen/hinter-der-mauer/": ['Hinter der Mauer', 'Beyond the Wall', '高墙之后'],
+    'piratenjagd/deck-frei/': ['Deck frei!', 'Clear the deck!', '清空甲板！'],
+    'wuestenbogen/dock/': ['Dosenkai', 'Tin Can Quay', '码头打罐头'],
+    'inselpfad/reef/land': ['Außenriff · Landweg', 'Outer Reef · Land route', '外海礁群 · 陆路'],
+    'inselpfad/reef/bridge': ['Außenriff · Schwimmbrücke', 'Outer Reef · Floating bridge', '外海礁群 · 浮桥']
+  };
+  const stationKey = ['section', 'station', 'route'].map(key => feedbackParams.get(key) || '').join('/');
+  const station = feedbackParams.get('rule') === '1' && Object.hasOwn(stationContexts, stationKey)
+    ? stationContexts[stationKey] : null;
+  const originalLimit = note.maxLength;
+  const stationLine = document.createElement('p');
+  if (station) note.before(stationLine);
+  function stationPrefix() {
+    return station && category.value === feedbackParams.get('section') && location.hash === '#teamfeedback'
+      ? '[' + station[0] + ' · v1]\n' : '';
+  }
+  function showStation() {
+    if (!station) return;
+    const prefix = stationPrefix();
+    stationLine.hidden = !prefix;
+    stationLine.textContent = station[Math.max(0, languages.indexOf(language()))] + ' · v1';
+    note.maxLength = originalLimit - prefix.length;
+    const label = form.querySelector('label[for="feedback-note"]');
+    label.textContent = word('note').replace(String(originalLimit), String(note.maxLength));
+  }
   let chosenCategory = false;
   let statusKey = '';
+  let receipt = '';
+  let pending = null;
+  let sending = false;
 
   function language() {
     return document.documentElement.lang.split('-')[0];
@@ -62,10 +111,11 @@
 
   function tell(key) {
     statusKey = key;
-    status.textContent = key ? word(key) : '';
+    status.textContent = key ? word(key) + (receipt && key.startsWith('received') ? ' · ' + receipt : '') : '';
   }
 
   function clearDraftCopy() {
+    receipt = '';
     manualBox.hidden = true;
     manualText.value = '';
     note.setCustomValidity('');
@@ -78,9 +128,6 @@
 
   function openFromLink() {
     if (location.hash === '#mitgestalten') editor.open = true;
-    if (location.hash === '#spuren' || location.hash === '#mitgestalten') {
-      useCategory(new URLSearchParams(location.search).get('section'));
-    }
   }
 
   function renderApproved() {
@@ -117,9 +164,10 @@
     else clearDraftCopy();
     if (note.validity.customError) note.setCustomValidity(word('invalid'));
     renderApproved();
+    showStation();
   }
 
-  function makeDraft() {
+  function suggestionText() {
     const suggestion = note.value.trim();
     if (!suggestion || note.value.length > note.maxLength) {
       note.setCustomValidity(word('invalid'));
@@ -127,6 +175,12 @@
       note.reportValidity();
       return null;
     }
+    return stationPrefix() + suggestion;
+  }
+
+  function makeDraft() {
+    const suggestion = suggestionText();
+    if (!suggestion) return null;
     const section = word(category.value);
     const subject = word('subject') + ' · ' + section;
     const body = [word('category') + ': ' + section, '', suggestion, '',
@@ -135,8 +189,49 @@
   }
 
   form.noValidate = true;
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (sending) return;
+    const suggestion = suggestionText();
+    if (!suggestion) return;
+    const section = category.value;
+    const allowPublication = location.hash !== '#teamfeedback' && permission.checked;
+    sending = true;
+    clearDraftCopy();
+    const controls = [...form.querySelectorAll('button, select, input, #feedback-note')];
+    controls.forEach(control => { control.disabled = true; });
+    tell('sending');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      if (!pending || pending.suggestion !== suggestion || pending.section !== section || pending.allowPublication !== allowPublication) {
+        pending = { requestId: crypto.randomUUID(), suggestion, section, allowPublication, language: language() };
+      }
+      const response = await fetch('/api/ideen', {
+        method: 'POST', credentials: 'omit', signal: controller.signal,
+        headers: {'Content-Type': 'application/json'}, body: JSON.stringify(pending)
+      });
+      if (response.status === 429) { tell('quota'); return; }
+      if (response.status === 409) pending = null;
+      if (response.status !== 202) throw new Error('Unconfirmed');
+      const result = await response.json();
+      if (result.status !== 'received' || result.receipt !== pending.requestId) throw new Error('Unconfirmed');
+      receipt = result.receipt;
+      pending = null;
+      note.value = '';
+      permission.checked = false;
+      chosenCategory = false;
+      tell(allowPublication ? 'receivedReview' : 'received');
+    } catch {
+      tell('unavailable');
+    } finally {
+      clearTimeout(timeout);
+      controls.forEach(control => { control.disabled = false; });
+      sending = false;
+    }
+  });
+
+  byId('feedback-compose').addEventListener('click', () => {
     const draft = makeDraft();
     if (!draft) return;
     const link = document.createElement('a');
@@ -172,17 +267,20 @@
     if (event.target === category) chosenCategory = true;
     clearDraftCopy();
   });
-  category.addEventListener('change', () => { chosenCategory = true; });
-  for (const link of document.querySelectorAll('[data-trace-context]')) {
-    link.addEventListener('click', () => useCategory(link.dataset.traceContext));
-  }
+  category.addEventListener('change', () => { chosenCategory = true; showStation(); });
   byId('trace-context').addEventListener('change', event => useCategory(event.target.value));
   for (const link of document.querySelectorAll('.feedback-jump')) {
-    link.addEventListener('click', () => { editor.open = true; });
+    link.addEventListener('click', () => {
+      editor.open = true;
+      if (link.dataset.ideaContext) useCategory(link.dataset.ideaContext);
+    });
   }
   window.addEventListener('hashchange', openFromLink);
   new MutationObserver(translate).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   translate();
   editor.hidden = false;
+  useCategory(feedbackParams.get('section'));
+  showStation();
+  window.addEventListener('hashchange', showStation);
   openFromLink();
 })();

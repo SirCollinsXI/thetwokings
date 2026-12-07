@@ -1,6 +1,8 @@
 'use strict';
 (() => {
   const interfaceText = [
+    ["Verantwortlich für diese Veröffentlichung:","Responsible for this publication:","本作品发布负责人："],
+    ["Offizielle Minecraft-Nutzungsrichtlinien","Official Minecraft Usage Guidelines","Minecraft 官方使用准则"],
     ["Über die Entstehung der Monster-Saga","About the making of the Monster Saga","关于《怪物传奇》的创作过程"],
     ["Sams Fantasie, gemeinsam zum Leben erweckt","Bringing Sam’s imagination to life together","共同让 Sam 的想象变为现实"],
     ["Die Geschichten und Gestaltungsideen der Monster-Saga entstanden in Sams gesprochenen Gesprächen mit einer KI. Aus seinen Einfällen entwickelten sich die Abenteuer, Figuren und Bilder dieses Bandes. Sein Vater unterstützte die Ausarbeitung und übernahm den Feinschliff.","The stories and design ideas for the Monster Saga emerged from Sam’s spoken conversations with an AI. His ideas became the adventures, characters and illustrations in this volume. His father helped develop them and provided the finishing touches.","《怪物传奇》的故事和设计创意源于 Sam 与人工智能的语音对话。他的奇思妙想逐渐发展成这一卷中的冒险故事、角色和插画。他的父亲协助完善内容并进行了最后的润色。"],

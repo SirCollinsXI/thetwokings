@@ -1,0 +1,13 @@
+.water { position:relative; height:clamp(235px,36vw,380px); overflow:hidden; background:linear-gradient(#618f9f,#f4cca5 68%,#357f86 69%,#124c59); border-radius:12px; }
+.ferry { position:absolute; inset:12% 9% 12%; animation:swell 3.8s ease-in-out infinite alternate; transform-origin:center bottom; }
+.balloons { display:flex; justify-content:space-around; align-items:start; height:78%; }
+.balloons button { position:relative; border:2px solid #fff4d8; background:#953e42; color:white; border-radius:50% 50% 45% 45%; font-size:clamp(24px,6vw,52px); width:clamp(52px,13vw,100px); height:72%; cursor:pointer; padding:0; }
+.balloons button:nth-child(2) {background:#66508c;top:8%} .balloons button:nth-child(3){background:#286d69;top:4%}
+.balloons button::after { content:'';position:absolute;left:50%;top:100%;height:65%;border-left:2px solid #503c30; }
+.balloons button:disabled { visibility:hidden; }
+.balloons button:focus-visible {outline:4px solid white;outline-offset:3px}
+.hull { height:27%;background:repeating-linear-gradient(#76452d 0 11px,#a36c48 12px 15px);border-top:6px solid #f0c477;clip-path:polygon(0 0,100% 0,89% 100%,12% 100%); }
+.ferry-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+.ferry-actions :is(button,a) { display:inline-grid; min-height:44px; place-items:center; padding:8px 14px; border:1px solid #728e80; border-radius:6px; background:#fffdf2; color:#204541; font-weight:700; }
+@keyframes swell {from{transform:translateX(-4%) rotate(-3deg)}to{transform:translateX(4%) rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){.ferry{animation:none}}

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Phils PC-Werkstatt für Upgrades und Preisvergleiche.">
-  <title>Phils PC-Werkstatt | TheTwoKings</title>
+  <meta name="description" content="JARVIS PC-Werkstatt für Upgrades und Preisvergleiche.">
+  <title>JARVIS PC-Werkstatt | TheTwoKings</title>
   <link rel="icon" href="crown.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="werkstatt.css">
 </head>
 <body data-page-i18n="workshop">
@@ -12,12 +12,62 @@
   <header><a class="brand" href="index.html"><img src="crown.svg" width="34" height="34" alt="">THE TWO KINGS</a><nav aria-label="Hauptnavigation"><a href="index.html">← Startseite</a><a href="preisradar.html">Preisradar</a></nav><div class="language-picker" role="group" aria-label="Sprache"><button type="button" data-set-language="de" lang="de" aria-pressed="true">DE</button><button type="button" data-set-language="en" lang="en" aria-pressed="false">EN</button><button type="button" data-set-language="zh" lang="zh-CN" aria-pressed="false">简体中文</button></div></header>
   <main class="workshop" id="workshop-main" tabindex="-1">
     <section class="workshop-hero" aria-labelledby="workshop-name">
-      <p class="eyebrow">Prototyp</p>
-      <h1 id="workshop-name">Phils PC-Werkstatt</h1>
-      <p>Dein PC. Dein Budget. Deine Möglichkeiten.</p>
+      <div class="workshop-introduction">
+        <h1 id="workshop-name">JARVIS PC-Werkstatt</h1>
+        <p class="workshop-lead">Lohnt sich ein Upgrade für deinen PC? Gib dein Ziel, deine Hardware und dein Budget an. Der Erstcheck zeigt dir, was du als Nächstes prüfen kannst.</p>
+        <a class="button lime advisor-start" href="#system">PC-Check starten</a>
+      </div>
       <nav class="workshop-tools" aria-label="Werkzeuge">
-        <a href="#system">Persönliche Beratung starten</a><a href="#upgrade">Engpass prüfen</a><a href="#preise">Angebote vergleichen</a><a href="#kosten">Kosten berechnen</a>
+        <a href="jarvis-labor.html">3D-Lehrwerkstatt öffnen</a>
+        <a href="#hardware">Hardware automatisch auslesen</a>
+        <a href="#upgrade">Engpass prüfen</a>
+        <a href="preisradar.html">Preisradar</a>
+        <a href="#preise">Eigene Angebote vergleichen</a>
+        <a href="#kosten">Kosten berechnen</a>
       </nav>
+    </section>
+    <section id="hardware" class="scan-panel" aria-labelledby="scan-heading">
+      <div class="scan-about">
+        <h2 id="scan-heading">Deine Hardware automatisch auslesen</h2>
+        <p>Der Windows-Scan erstellt eine Datei mit Modellen und Kapazitäten. Der Import ergänzt die freien Hardwarefelder im Erstcheck auf diesem Gerät.</p>
+        <p class="scan-note">Das PowerShell-Skript ist unsigniert. Prüfe den Quelltext vor dem Start. Auf einem Firmen-PC gelten die Vorgaben deiner IT.</p>
+        <div class="scan-actions"><a class="button lime" href="pc-scan.ps1" download="pc-scan.ps1">Windows-Scan herunterladen</a><a href="https://github.com/SirCollinsXI/thetwokings/blob/main/pc-scan.ps1">Quelltext ansehen</a></div>
+        <details class="scan-guide"><summary>So erstellst du den Bericht unter Windows</summary>
+          <ol>
+            <li>Öffne den Downloadordner im Explorer. Öffne pc-scan.ps1 zum Prüfen mit dem Editor.</li>
+            <li>Öffne Windows PowerShell im Downloadordner und starte den Scan als normaler Benutzer. <code>.&#92;pc-scan.ps1</code></li>
+            <li>PowerShell zeigt den Speicherort an. Öffne die neue Datei jarvis-pc-….json bei Bedarf im Editor und wähle sie hier aus.</li>
+          </ol>
+          <p>Der Scan erfasst CPU, Grafik, RAM, Mainboard und Laufwerke. Netzteil und Gehäuse kannst du selbst ergänzen.</p>
+        </details>
+        <details class="scan-guide" id="powershell-hilfe"><summary>PowerShell meldet „Die Ausführung von Skripts ist deaktiviert“</summary>
+          <p>Auf deinem privaten Windows-PC kannst du die geprüfte Datei im Downloadordner einzeln freigeben. Öffne dort Windows PowerShell als normaler Benutzer und führe diese zwei Zeilen nacheinander aus.</p>
+          <pre><code>Unblock-File -LiteralPath .\pc-scan.ps1
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\pc-scan.ps1</code></pre>
+          <p>Der erste Befehl entfernt die Internetmarkierung dieser Datei. Der zweite startet den Scan in einem eigenen PowerShell-Prozess. Die Ausführungsrichtlinie dieses Prozesses endet mit dem Scan.</p>
+          <p>Wähle die erstellte jarvis-pc-….json unter „Bericht lokal importieren“. Auf einem verwalteten PC oder bei einer weiteren Sperre kannst du unten den DxDiag-Weg nutzen.</p>
+          <p class="scan-source"><a href="https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies?view=powershell-5.1">Microsoft zur Ausführungsrichtlinie</a> · <a href="https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/unblock-file?view=powershell-5.1">Microsoft zur Dateifreigabe</a></p>
+        </details>
+        <details class="scan-guide"><summary>Alternative mit dem Windows-Diagnoseprogramm</summary>
+          <p>Schon in PowerShell? Dieser Befehl legt den XML-Bericht im aktuellen Ordner ab.</p>
+          <code>dxdiag.exe /x "$PWD\jarvis-dxdiag.xml"</code>
+          <p>Öffne „Ausführen“ mit Windows + R und gib diesen Befehl ein. Warte, bis Windows die Datei erstellt hat.</p>
+          <code>dxdiag /x "%TEMP%&#92;jarvis-dxdiag.xml"</code>
+          <p>Gib im Dateiauswahldialog denselben Speicherort ein.</p>
+          <code>%TEMP%&#92;jarvis-dxdiag.xml</code>
+          <p>Der DxDiag-Bericht kann Computernamen, Gerätekennungen und Dateipfade enthalten. Behalte ihn auf deinem Gerät. Die Werkstatt übernimmt daraus nur CPU, Grafik und RAM-Kapazität.</p>
+        </details>
+      </div>
+      <div class="scan-import">
+        <h3>Bericht lokal importieren</h3>
+        <p>Wähle einen JARVIS- oder älteren TheTwoKings-Bericht (JSON, bis 1 MB) oder einen DxDiag-Bericht (XML, bis 4 MB). Die Datei wird nur in diesem Browserfenster gelesen.</p>
+        <label for="system-file">Hardwarebericht auswählen</label>
+        <input id="system-file" type="file" accept=".json,.xml,application/json,application/xml,text/xml" disabled>
+        <noscript><p>Für den lokalen Import muss JavaScript aktiviert sein.</p></noscript>
+        <p id="import-status" role="status">Noch kein Hardwarebericht importiert.</p>
+        <div id="system-profile" class="profile"></div>
+        <div class="scan-actions"><a href="#advisor-heading">Zum Erstcheck</a><button type="button" class="small-button" id="clear-system" hidden>Importwerte entfernen</button></div>
+      </div>
     </section>
     <section id="system" class="work-section" aria-labelledby="advisor-heading">
       <div class="section-heading"><div><p class="eyebrow">01 / DEINE AUSGANGSLAGE</p><h2 id="advisor-heading">Was möchtest du mit deinem PC erreichen?</h2></div><p>Keine Installation. Keine Administratorrechte. Keine Änderung der Windows-Sicherheitseinstellungen.</p></div>
@@ -63,11 +113,58 @@
               <h4>Vor einer Kaufentscheidung prüfen</h4><ul id="advisor-missing"></ul>
               <p class="small">Regelbasierte Orientierung, keine bestätigte Kompatibilität, keine FPS-Prognose und keine konkreten Kaufpreise.</p>
               <a class="button outline" href="preisradar.html">Marktpreise ansehen ↗</a>
+              <details id="jarvis-compare" class="advisor-help">
+                <summary>Lohnt sich dieses Upgrade?</summary>
+                <p id="compare-hardware" dir="auto" hidden></p>
+                <form id="compare-form" autocomplete="off">
+                  <label>Welches Upgrade vergleichst du?<input name="candidate" maxlength="160" pattern=".*\S.*" required></label>
+                  <div class="advisor-fields">
+                    <label>Kaufpreis mit Versand (€)<input name="price" type="number" min="0" max="1000000" step="0.01" required></label>
+                    <label>Erlös für alte Teile (€)<input name="sale" type="number" min="0" max="1000000" step="0.01" value="0"></label>
+                  </div>
+                  <details class="compare-option">
+                    <summary>Stromkosten einrechnen</summary>
+                    <p>Vergleiche die Leistungsaufnahme des ganzen PCs bei derselben Aufgabe. Die Rechnung umfasst die angegebenen Nutzungsstunden.</p>
+                    <fieldset disabled class="advisor-fields">
+                      <legend>Verbrauch und Nutzungszeit</legend>
+                      <label>Aktueller PC (W)<input name="currentWatts" type="number" min="0" max="10000" step="any" required></label>
+                      <label>PC mit Upgrade (W)<input name="upgradeWatts" type="number" min="0" max="10000" step="any" required></label>
+                      <label>Nutzungsstunden pro Jahr<input name="hours" type="number" min="0" max="8760" step="any" required></label>
+                      <label>Strompreis (€/kWh)<input name="tariff" type="number" min="0" max="10" step="any" required></label>
+                      <label>Vergleichszeitraum (Jahre)<input name="years" type="number" min="1" max="30" value="3" required></label>
+                    </fieldset>
+                  </details>
+                  <details class="compare-option">
+                    <summary>Bildraten vergleichen</summary>
+                    <p>Nutze Messwerte aus derselben Spielszene bei gleicher Auflösung und Grafikeinstellung.</p>
+                    <fieldset disabled class="advisor-fields">
+                      <legend>Messwerte und Ziel</legend>
+                      <label>Aktueller PC (FPS)<input name="currentFps" type="number" min="0" max="10000" step="any" required></label>
+                      <label>PC mit Upgrade (FPS)<input name="upgradeFps" type="number" min="0" max="10000" step="any" required></label>
+                      <label>Gewünschte Bildrate (FPS)<input name="goalFps" type="number" min="1" max="10000" step="any" required></label>
+                    </fieldset>
+                  </details>
+                  <button type="submit" class="button lime">Mit meinem PC vergleichen</button>
+                </form>
+                <section id="compare-result" hidden aria-labelledby="compare-candidate">
+                  <h4 id="compare-candidate" tabindex="-1" dir="auto"></h4>
+                  <dl>
+                    <dt>Zusätzlicher Kaufpreis beim Behalten</dt><dd id="compare-keep"></dd>
+                    <dt>Upgrade nach Verkauf der alten Teile</dt><dd id="compare-net"></dd>
+                    <dt data-compare-energy>Stromdifferenz im Vergleichszeitraum</dt><dd data-compare-energy id="compare-power"></dd>
+                    <dt data-compare-energy>Gesamtdifferenz zum Behalten</dt><dd data-compare-energy id="compare-total"></dd>
+                    <dt data-compare-budget>Budget aus deinem Erstcheck</dt><dd data-compare-budget id="compare-budget"></dd>
+                    <dt data-compare-fps>FPS-Ziel mit dem aktuellen PC</dt><dd data-compare-fps id="compare-current-fps"></dd>
+                    <dt data-compare-fps>FPS-Ziel mit dem Upgrade</dt><dd data-compare-fps id="compare-upgrade-fps"></dd>
+                  </dl>
+                  <button type="button" class="small-button" id="compare-csv">Vergleich als CSV herunterladen</button>
+                </section>
+              </details>
               <details class="advisor-help"><summary>Beratungsdaten ansehen oder kopieren</summary><p>Nur die hier eingegebenen Angaben. Du entscheidest selbst, ob du sie anderweitig verwendest.</p><textarea id="advisor-export" rows="8" readonly aria-label="Beratungsdaten"></textarea><button type="button" class="small-button" id="advisor-copy">Beratungsdaten kopieren</button><p class="small" role="status" id="advisor-copy-status"></p></details>
             </div>
             <div class="advisor-api"><strong>KI-Beratung in Vorbereitung</strong><p>Der Erstcheck funktioniert ohne KI. Eine externe Analyse wird erst nach gesonderter Freigabe und ausdrücklicher Zustimmung angeboten.</p></div>
           </article>
-          <details class="work-card advisor-legacy"><summary>Vorhandenen TheTwoKings-JSON-Bericht importieren (optional)</summary><p>Nur für einen bereits vorhandenen Bericht. Kein neuer Download erforderlich. Unveränderte Importwerte können die manuellen Felder ergänzen.</p><label class="file-label">Hardwarebericht importieren<input type="file" id="system-file" accept=".json,application/json"></label><p id="import-status" role="status">Noch kein Hardwarebericht importiert.</p><div id="system-profile" class="profile"><p>Für den Check brauchst du keinen Hardwarebericht.</p></div><button class="small-button" id="clear-system" disabled>Profil aus dieser Ansicht entfernen</button></details>
+
         </div>
       </div>
     </section>

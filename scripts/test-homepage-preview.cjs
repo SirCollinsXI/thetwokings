@@ -6,8 +6,9 @@ const { join } = require('node:path');
 const { readFileSync } = require('node:fs');
 const { setTimeout: delay } = require('node:timers/promises');
 const mode = process.argv[2] || 'preview';
-assert.ok(['preview', 'before', 'published'].includes(mode), 'Unknown test mode');
-const preview = new URL(mode === 'preview' ? process.env.PREVIEW_URL : 'https://thetwokings.de/');
+assert.ok(['preview', 'before', 'published', 'local-games'].includes(mode), 'Unknown test mode');
+const preview = new URL(['preview','local-games'].includes(mode) ? process.env.PREVIEW_URL : 'https://thetwokings.de/');
+if (mode === 'local-games') assert.equal(preview.hostname, '127.0.0.1');
 if (mode === 'preview') assert.match(preview.origin, /^https:\/\/[0-9a-f]+\.wuesten-bogen-app\.pages\.dev$/);
 const rootHTML = readFileSync(join(__dirname, '../index.html'), 'utf8');
 const release = rootHTML.match(/<meta name="ttk-release" content="([^"]+)"/)?.[1];
@@ -17,6 +18,16 @@ const games = [
   ['en', 'Play Desert Archery', 'Play Pirate Hunt'],
   ['zh', '玩沙漠射箭', '玩海盗冒险'],
 ];
+
+// Content/layout checks use the real visitor state after closing music for this
+// tab. Default-on playback and framed navigation run in test-music-overlay.cjs.
+async function newContentPage(browser, options) {
+  const page = await browser.newPage(options);
+  await page.addInitScript(() => {
+    try { sessionStorage.setItem('ttk.music.autostart', 'off'); } catch (_) {}
+  });
+  return page;
+}
 
 async function openStudy(page, query) {
   const url = new URL('/erstklick', preview);
@@ -40,17 +51,23 @@ async function reportLines(page) {
 
 async function testStudy(browser) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const chart = '#spiele a[href*="seekarte"]';
+  const launch = id => '[data-free-game="' + id + '"]';
   const paths = [
-    ['A', 'en', ['#dino-probe summary', '[data-trial-net="3"]'], 'Goal reached · Yes'],
-    ['A', 'de', ['#navigation a[href="#spiele"]', '#wuestenbogen-play'], 'Ziel erreicht · Ja'],
-    ['A', 'zh', ['a[data-game="inselpfad"]'], '是否达成目标 · 是'],
-    ['A', 'zh', ['#piratenjagd-play'], '是否达成目标 · 是'],
-    ['A', 'en', ['.earlier-games', '#card-bogen'], 'Goal reached · Yes'],
-    ['B', 'en', ['#comics .archive-entry', 'a[href*="monster-saga"].button'], 'Goal reached · Yes'],
+    ['A', 'en', [chart, '#dino-probe summary', '[data-trial-net="3"]'], 'Goal reached · Yes'],
+    ['A', 'en', ['#dino-insel .island-play'], 'Goal reached · Yes'],
+    ['A', 'de', ['#navigation a[href="#spiele"]', chart, launch('wuestenbogen')], 'Ziel erreicht · Ja'],
+    ['A', 'zh', [chart, launch('inselpfad')], '是否达成目标 · 是'],
+    ['A', 'zh', [chart, launch('piratenjagd')], '是否达成目标 · 是'],
+    ['A', 'de', [chart, launch('trex')], 'Ziel erreicht · Ja'],
+    ['A', 'en', [chart, launch('klassischer-game-hub'), '#card-bogen'], 'Goal reached · Yes'],
+    ['A', 'de', [chart, launch('dosenkai')], 'Ziel erreicht · Ja'],
+    ['A', 'en', [chart, launch('aussenriff')], 'Goal reached · Yes'],
+    ['B', 'en', ['#comics [data-copy="comicArchive"]', 'a[href*="monster-saga"].button'], 'Goal reached · Yes'],
     ['B', 'zh', ['#comics .project-link'], '是否达成目标 · 是'],
     ['C', 'en', ['#projekte a[data-link-language="home-only"]'], 'Goal reached · Yes'],
     ['D', 'de', ['#werkstatt [data-copy="pcOpen"]'], 'Ziel erreicht · Ja'],
-    ['D', 'en', ['#piratenjagd-play'], 'Goal reached · No'],
+    ['D', 'en', [chart, launch('piratenjagd')], 'Goal reached · No'],
   ];
   for (const [task, lang, selectors, outcome] of paths) {
     await openStudy(page, { runde: '2', aufgabe: task, lang });
@@ -60,6 +77,17 @@ async function testStudy(browser) {
     assert.equal(lines[0], 'TheTwoKings · T2 · ' + task + ' · ' + lang.toUpperCase());
     assert.ok(lines.includes(outcome), lines.join('\n'));
   }
+
+  await openStudy(page, { runde: '2', aufgabe: 'A', lang: 'en' });
+  await startStudy(page);
+  await page.frameLocator('#site').locator(chart).click();
+  await page.frameLocator('#site').locator('#freispiel').waitFor();
+  const chartFrame = page.frames().find(frame => /^\/seekarte(?:\.html)?$/.test(new URL(frame.url()).pathname));
+  await chartFrame.waitForLoadState('load');
+  await page.locator('#stop').click();
+  const onlyChart = await reportLines(page);
+  assert(onlyChart.includes('Goal reached · Undetermined'), onlyChart.join('\n'));
+  assert(onlyChart.some(line => line.includes('Sea chart')), onlyChart.join('\n'));
 
   // A randomly assigned task must survive an intro language change. Stopping does not mark a wrong goal.
   await openStudy(page, { runde: '2', lang: 'de' });
@@ -82,7 +110,7 @@ async function testStudy(browser) {
   assert.equal(legacy[0], 'TheTwoKings · T1 · DE');
   assert.ok(legacy.some(line => /^Geöffnet · Wilson/.test(line)), legacy.join('\n'));
   await page.close();
-  console.log('Verified all four first-click tasks, both current games, a classic, wrong goal, stop, language change and legacy study.');
+  console.log('Verified the first-click paths through the sea chart, classic hub, playable trials, direct games, chart-only stop and legacy learning study.');
 }
 
 const wilsonLabels = {
@@ -122,6 +150,8 @@ async function testPublicWall(page) {
   const state = await response.json();
   assert([200, 503].includes(response.status()));
   await page.locator('.wall-invite').click();
+  await page.locator('#fuer-den-naechsten').waitFor();
+  await page.locator('#community-archiv > summary').click();
   const wall = page.locator('#grusswand');
   await wall.locator('[data-wall-refresh]').waitFor();
   const active = response.status() === 200;
@@ -156,7 +186,18 @@ async function testWorkshop(page, lang) {
   const advisory=JSON.parse(await page.locator('#advisor-export').inputValue());
   assert.equal(advisory.cpu,'Intel Core i9-12900KF');
   assert.equal(advisory.goal,'gaming');
-  assert.equal(await page.locator('a[href="pc-scan.ps1"]').count(),0);
+  const scanDownload = page.locator('a[href="pc-scan.ps1"][download]');
+  assert(await scanDownload.isVisible(), 'Hardware scan download must be visible');
+  const scanFile = await page.request.get(new URL('pc-scan.ps1', url).href);
+  assert.equal(scanFile.status(), 200);
+  assert.match(await scanFile.text(), /Win32_Processor/);
+  await page.locator('#jarvis-compare summary').first().click();
+  const comparison = page.locator('#compare-form');
+  await comparison.locator('[name="candidate"]').fill('Example card');
+  await comparison.locator('[name="price"]').fill('450');
+  await comparison.locator('[name="sale"]').fill('80');
+  await comparison.locator('button[type="submit"]').click();
+  assert.match(await page.locator('#compare-net').innerText(), /370/);
   await page.locator('#advisor-gpu').fill('Edited GPU');
   assert(await page.locator('#advisor-result').isHidden());
   await page.locator('#advisor-form [type="reset"]').click();
@@ -183,17 +224,21 @@ async function testWorkshop(page, lang) {
 }
 
 async function testTraces(page) {
-  await page.locator('[data-trace-context="lernen"]').click();
+  if (!(await page.locator('#spuren > summary').isVisible())) await page.locator('#community-archiv > summary').click();
+  await page.locator('#spuren > summary').click();
+  await page.locator('#trace-context').selectOption('lernen');
   assert.equal(await page.locator('#trace-context').inputValue(), 'lernen');
   const localNote = 'Homepage preview browser test';
   await page.locator('#trace-note').fill(localNote);
   await page.locator('#trace-form [type="submit"]').click();
   await page.locator('#trace-list').getByText(localNote, { exact: true }).waitFor();
-  await page.locator('[data-trace-context="spiele"]').click();
+  await page.locator('#trace-context').selectOption('spiele');
   assert.equal(await page.locator('#trace-context').inputValue(), 'spiele');
   assert.equal(await page.locator('#trace-list').getByText(localNote, { exact: true }).count(), 0);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('[data-trace-context="lernen"]').click();
+  if (!(await page.locator('#spuren > summary').isVisible())) await page.locator('#community-archiv > summary').click();
+  if (!(await page.locator('#trace-note').isVisible())) await page.locator('#spuren > summary').click();
+  await page.locator('#trace-context').selectOption('lernen');
   await page.locator('#trace-list').getByText(localNote, { exact: true }).waitFor();
 }
 
@@ -220,7 +265,36 @@ async function testCounter(page) {
   assert(await panel.isHidden(), 'A stale number must disappear when measurements are invalid');
 }
 
-async function testTrials(page, lang) {
+async function testCollection(page, lang) {
+  const homepage = page.url();
+  await page.locator('#spiele a[href*="seekarte"]').click();
+  // The catalogue is static HTML. Its pins are inserted after all links and labels have been localized.
+  await page.locator('#pin-post').waitFor({ state: 'attached' });
+  assert.equal((await page.locator('html').getAttribute('lang')).split('-')[0], lang);
+  assert.equal(await page.locator('button[data-lang="' + lang + '"]').getAttribute('aria-pressed'), 'true');
+  const expected = {
+    inselpfad: 'inselpfad', piratenjagd: 'piratenjagd', wuestenbogen: 'wuestenbogen',
+    dosenkai: 'dosenkai', aussenriff: 'aussenriff', 'aussenriff-bruecke': 'aussenriff',
+    trex: 'trex', bogen: 'bogen', 'klassischer-game-hub': 'klassischer-game-hub', bojen: 'das-wehr/'
+  };
+  for (const [id, file] of Object.entries(expected)) {
+    const link = page.locator('#freispiel a[data-free-game="' + id + '"]');
+    assert.equal(await link.count(), 1, id);
+    assert(await link.isVisible(), 'Available before any expedition win: ' + id);
+    const url = new URL(await link.getAttribute('href'), page.url());
+    assert.equal(url.origin, preview.origin);
+    assert.equal(url.pathname.replace(/\.html$/, ''), '/' + file);
+    assert.equal(url.searchParams.get('lang'), lang, 'Freispiel link ' + id + ' on ' + page.url());
+    assert.equal(url.searchParams.has('expedition'), false);
+  }
+  assert.equal(new URL(await page.locator('[data-free-game="aussenriff-bruecke"]').getAttribute('href'), page.url()).searchParams.get('route'), 'bridge');
+  for (const [pin, port] of [['bow','hafen-bogen'], ['dock','hafen-dosenkai'], ['pirate','hafen-piraten'], ['post','hafen-post'], ['reef','freispiel-riff'], ['island','hafen-insel']]) {
+    const link = page.locator('#pin-' + pin);
+    assert.equal(await link.getAttribute('href'), '#' + port);
+    await link.click();
+    assert.equal(new URL(page.url()).hash, '#' + port);
+    assert(await page.locator('#' + port).isVisible());
+  }
   await page.locator('#bogen-probe summary').click();
   const aim = page.locator('#trial-aim');
   await aim.focus();
@@ -232,6 +306,17 @@ async function testTrials(page, lang) {
   await page.locator('[data-trial-net="3"]').click();
   const dino = { de: 'Gefangen auf Feld 3', en: 'Caught in lane 3', zh: '第 3 格' };
   assert((await page.locator('#dino-result').innerText()).includes(dino[lang]));
+  if (lang === 'de' && new URL(homepage).pathname === '/') {
+    // These bookmarks predate the chart. The redirect alias must still lead to a playable page.
+    for (const [path, marker] of [['/bogen', '#gameCanvas'], ['/trex', '#netType'], ['/wuestenbogen', '#gameCanvas'],
+      ['/piratenjagd', '#game'], ['/inselpfad', '#board'], ['/dino', '#game'],
+      ['/klassischer-game-hub', '#card-bogen'], ['/das-wehr/', '#buoy-board']]) {
+      const response = await page.goto(new URL(path, preview).href, { waitUntil: 'domcontentloaded' });
+      assert.equal(response.status(), 200, path);
+      await page.locator(marker).waitFor({ state: 'attached' });
+    }
+  }
+  await page.goto(homepage, {waitUntil:'domcontentloaded'});
 }
 
 async function screenshotHomepage(page, lang) {
@@ -250,7 +335,8 @@ async function checkHomepageArt(page, lang, source) {
   const original = page.viewportSize();
   const widths = new Set([original.width, 390, 1440]);
   if (source === 'homepage' && lang === 'de') widths.add(320);
-  const hero = page.locator('img.intro-art');
+  const hero = page.locator('.intro img.intro-art');
+  const island = page.locator('#dino-insel .island-photo img');
   const comic = page.locator('#comics .comic-scene img[alt]');
   const scene = page.locator('#comics .comic-scene');
   const description = await comic.getAttribute('alt');
@@ -264,7 +350,8 @@ async function checkHomepageArt(page, lang, source) {
   for (const width of widths) {
     await page.setViewportSize({ width, height: original.height });
     for (const [image, expected] of [
-      [hero, /^\/assets\/zwei-kronen-(640|1200)\.webp$/],
+      [hero, /^\/wilson-lernlabor\/assets\/machine-studio\.webp$/],
+      [island, /^\/assets\/dino-insel-v53-spielwelt\.webp$/],
       [comic, /^\/assets\/sam-piet-planke-(540|900)\.webp$/],
     ]) {
       await image.scrollIntoViewIfNeeded();
@@ -282,26 +369,56 @@ async function checkHomepageArt(page, lang, source) {
     assert.ok(picture.x <= frame.x + 3 && picture.y <= frame.y + 3
       && picture.x + picture.width >= frame.x + frame.width - 3
       && picture.y + picture.height >= frame.y + frame.height - 3, 'Comic image should fill its frame at ' + width + 'px');
+    const [labArea, islandArea] = await Promise.all(['.intro','#dino-insel'].map(selector=>page.locator(selector).boundingBox()));
+    assert.ok(islandArea.y >= labArea.y + labArea.height - 1, 'The playable island follows the lab at ' + width + 'px');
+    for (const selector of ['.intro .lab-launch', '#dino-insel .island-play']) {
+      const button = await page.locator(selector).boundingBox();
+      assert.ok(button && button.width > 0 && button.height >= 44 &&
+        button.x >= -1 && button.x + button.width <= width + 1, 'Primary action usable at ' + width + 'px: ' + selector);
+    }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Horizontal overflow at ' + width);
   }
   await page.setViewportSize(original);
-  console.log('Verified visible crowns and full-frame comic with localized description at ' + [...widths].join('/') + 'px (' + lang + ')');
+  console.log('Verified lab machine, playable island and full-frame comic with localized description at ' + [...widths].join('/') + 'px (' + lang + ')');
+}
+
+async function checkAppearance(page, lang) {
+  const name = { de: 'Farbschema', en: 'Colour scheme', zh: '外观模式' }[lang];
+  const picker = page.getByRole('combobox', { name, exact: true });
+  const expectScheme = scheme => page.waitForFunction(
+    expected => getComputedStyle(document.documentElement).colorScheme === expected, scheme);
+  assert.equal(await picker.inputValue(), 'system');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expectScheme('dark');
+  await picker.selectOption('light');
+  await expectScheme('light');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  assert.equal(await picker.inputValue(), 'light');
+  await expectScheme('light');
+  await picker.selectOption('dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expectScheme('dark');
+  await picker.selectOption('system');
+  await expectScheme('light');
+  assert.equal(await page.evaluate(() => localStorage.getItem('ttk-home-theme')), null);
+  await page.emulateMedia({ colorScheme: null });
 }
 
 async function checkReleasePage(page, lang, source) {
+  await checkAppearance(page, lang);
   assert.equal(await page.locator('meta[name="ttk-release"]').getAttribute('content'), release);
   const robots = await page.locator('meta[name="robots"]').getAttribute('content');
   assert.equal(robots.split(/[,\s]+/).includes('noindex'), source === 'homepage-preview');
   assert.equal(await page.locator('html').getAttribute('lang'), lang === 'zh' ? 'zh-CN' : lang);
   const names = {
-    de: ['Sams Comic-Werkstatt', 'Phils PC-Werkstatt', 'Prototyp'],
-    en: ['Sam’s Comic Workshop', 'Phil’s PC Workshop', 'Prototype'],
-    zh: ['Sam 的漫画工坊', 'Phil 的电脑工坊', '原型'],
+    de: ['Sams Comic-Werkstatt', 'JARVIS PC-Werkstatt', 'Prototyp'],
+    en: ['Sam’s Comic Workshop', 'JARVIS PC Workshop', 'Prototype'],
+    zh: ['Sam 的漫画工坊', 'JARVIS 电脑工坊', '原型'],
   };
   for (const [selector, label] of [['#comics-title', 0], ['#pc-title', 1], ['#werkstatt [data-copy="prototype"]', 2]]) {
     assert.equal((await page.locator(selector).first().innerText()).trim(), names[lang][label]);
   }
-  for (const [selector, path] of [['#comics .archive-entry', '/comics'], ['#comics .project-link', '/comic'], ['#werkstatt [data-copy="pcOpen"]', '/werkstatt']]) {
+  for (const [selector, path] of [['#comics [data-copy="comicArchive"]', '/comics'], ['#comics [data-copy="artGallery"]', '/comic-artworks'], ['#comics .project-link', '/comic'], ['#werkstatt [data-copy="pcOpen"]', '/werkstatt']]) {
     const link = new URL(await page.locator(selector).getAttribute('href'), page.url());
     assert.equal(link.origin, preview.origin);
     assert.equal(link.pathname.replace(/\.html$/, ''), path);
@@ -321,10 +438,99 @@ async function checkReleasePage(page, lang, source) {
       assert((await info.text()).includes('id="' + hash.slice(1) + '"'), link.href);
     }
   }
+  const namesOfFeatures = {
+    de:['Wilsons Lernlabor','Lernlabor starten','Samis Dino-Insel','Insel spielen',/Spritzgießmaschine/i],
+    en:['Wilson’s Learning Lab','Launch the lab','Sami’s Dino Island','Play Dino Island',/injection moulding machine/i],
+    zh:['Wilson 的学习实验室','进入学习实验室','Sami 的恐龙岛','开始游戏',/注塑机/u],
+  };
+  const [labTitle, labAction, islandTitle, islandAction, machineDescription] = namesOfFeatures[lang];
+  assert.equal(await page.locator('main > .intro + #dino-insel + .section-layout').count(),1,
+    'The lab leads into the playable Dino Island, followed by the project directory');
+  assert.equal((await page.locator('.intro .mission-kicker').textContent()).trim(), labTitle);
+  assert.equal(await page.locator('#dino-insel h2').innerText(), islandTitle);
+  assert.match(await page.locator('.intro img.intro-art').getAttribute('alt'), machineDescription);
+  const primaryLinks = [
+    ['.intro .lab-launch', labAction, '/wilson-lernlabor/'],
+    ['#dino-insel .island-play', islandAction, '/das-wehr/'],
+  ];
+  for (const [selector,label,path] of primaryLinks) {
+    const link=page.locator(selector);
+    assert.equal(await link.count(),1,selector);
+    assert.equal(await link.innerText(),label);
+    const target=new URL(await link.getAttribute('href'), page.url());
+    assert.equal(target.origin,preview.origin);
+    assert.equal(target.pathname,path);
+    assert.equal(target.searchParams.get('lang'),lang);
+  }
+  assert.equal(await page.locator('.intro .island-jump').getAttribute('href'),'#dino-insel');
+  assert.equal(await page.locator('#dino-insel .film-jump').getAttribute('href'),'#wehr');
+  if (source === 'homepage') {
+    const music = page.locator('#musik');
+    const launch = music.locator('.music-launch');
+    assert.equal(await launch.innerText(), {de:'Jetzt anhören',en:'Listen now',zh:'立即收听'}[lang]);
+    for (const selector of ['#navigation [data-copy="musicNav"]','#musik .music-launch','#musik .music-cover-link','footer [data-copy="musicNav"]']) {
+      const url = new URL(await page.locator(selector).getAttribute('href'), page.url());
+      assert.equal(url.origin, preview.origin);
+      assert.equal(url.pathname, '/music/');
+      assert.equal(url.searchParams.get('lang'), lang);
+    }
+    assert.ok(await music.locator('img').evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
+    const player = await page.context().browser().newPage({viewport:page.viewportSize()});
+    try {
+      const url = new URL(await launch.getAttribute('href'),page.url());
+      const response = await player.goto(url.href,{waitUntil:'domcontentloaded'});
+      assert.equal(response.status(),200);
+      assert.equal(await player.locator('html').getAttribute('lang'),lang==='zh'?'zh-Hans':lang);
+      await player.locator('.track').nth(5).waitFor({ state: 'visible', timeout: 15000 });
+      assert.equal(await player.locator('.track').count(),6);
+      assert.equal(await player.locator('#activeTitle').innerText(),'Restlicht (Nachglut)');
+      assert.equal(new URL(await player.locator('#homeLink').getAttribute('href'),player.url()).searchParams.get('lang'),lang);
+      if(lang==='de') {
+        const manifest=JSON.parse(readFileSync(join(__dirname,'../music/audio-manifest.json'),'utf8'));
+        for(let i=0;i<manifest.length;i++){
+          const track=player.locator('.track').nth(i);
+          await track.click();
+          const expected='/'+manifest[i].file;
+          await player.waitForFunction(path=>{const a=document.querySelector('audio');return new URL(a.currentSrc||location.href).pathname===path && !a.paused && a.currentTime>0.15 && Number.isFinite(a.duration)},expected,{timeout:20000});
+          const media=await player.locator('audio').evaluate(a=>({duration:a.duration,error:a.error?.code||null}));
+          assert.equal(media.error,null);
+          assert.ok(media.duration>(i===5?410:160)&&media.duration<(i===5?430:170));
+          const ranged=await player.request.get(new URL(expected,player.url()).href,{headers:{Range:'bytes=0-1023'},timeout:30000});
+          const headers=ranged.headers();
+          console.log('Restlicht media',i+1,media.duration,ranged.status(),headers['content-range']||'no content-range',headers['content-type']);
+          assert.match(headers['content-type']||'',/audio\/(mpeg|mp3)|application\/octet-stream/i);
+          if(ranged.status()===206) {
+            assert.equal(headers['content-range'],'bytes 0-1023/'+manifest[i].bytes);
+            assert.equal((await ranged.body()).length,1024);
+          } else {
+            assert.equal(ranged.status(),200);
+            assert.equal((await ranged.body()).length,manifest[i].bytes);
+          }
+          await ranged.dispose();
+          await player.waitForFunction(()=>{const a=document.querySelector('audio');return a.buffered.length>0&&a.buffered.end(a.buffered.length-1)>2},null,{timeout:30000});
+          const target=await player.locator('audio').evaluate(a=>{
+            const target=Math.min(10,a.buffered.end(a.buffered.length-1)-0.25);
+            a.currentTime=target;return target;
+          });
+          try {
+            await player.waitForFunction(t=>{const a=document.querySelector('audio');return !a.seeking&&!a.paused&&a.currentTime>=t-0.2},target,{timeout:30000});
+          } catch(e) {
+            console.log('Restlicht seek diagnostics',i+1,target,await player.locator('audio').evaluate(a=>({time:a.currentTime,paused:a.paused,seeking:a.seeking,ready:a.readyState,network:a.networkState,error:a.error?.code,buffered:Array.from({length:a.buffered.length},(_,n)=>[a.buffered.start(n),a.buffered.end(n)]),seekable:Array.from({length:a.seekable.length},(_,n)=>[a.seekable.start(n),a.seekable.end(n)])})));
+            throw e;
+          }
+          await player.locator('audio').evaluate(a=>a.pause());
+          assert.equal(await player.locator('audio').evaluate(a=>a.paused),true);
+          console.log('Restlicht playback/seek/pause OK',i+1,target);
+        }
+        console.log('Restlicht: six actual Chromium play/pause/seek checks passed.');
+      }
+      console.log('Restlicht homepage entry, cover, playlist and language:',lang);
+    } finally {await player.close();}
+  }
   const community = page.locator('#ai-community');
   const motto = {de:'Fairplay & Pioniergeist',en:'Fair Play & Pioneering Spirit',zh:'公平精神与开拓精神'};
   const titles = {de:'AI Lounge',en:'AI Lounge',zh:'AI 交流厅'};
-  assert.equal((await page.locator('.intro .mission-kicker').textContent()).trim(),motto[lang]);
+  assert.equal((await community.locator('.values-motto').textContent()).trim(),motto[lang]);
   assert.equal(await community.locator('.community-values li').count(),5);
   assert.equal(await community.locator('.community-room').count(),5);
   for (const id of ['ai-lounge','ai-think-tank','chillout-zone','ai-social-network','library-of-intelligence']) {
@@ -335,15 +541,15 @@ async function checkReleasePage(page, lang, source) {
   await community.locator('#chillout-zone .chill-prompt summary').click();
   assert(await community.locator('#chillout-zone .chill-prompt p').isVisible());
   assert.equal(await community.locator('form').count(),0,'Concept spaces must not accept user data');
-  assert.equal(await page.locator('.community-invite').getAttribute('href'),'#ai-community');
+  assert.equal(await page.locator('#navigation .community-invite').getAttribute('href'),'#ai-community');
   assert.equal(await community.locator('#ai-lounge > a').getAttribute('href'),'#grusswand');
   await checkHomepageArt(page, lang, source);
   assert.ok(await page.locator('#lernen img').first().evaluate(async img => {
     await img.decode();
     return img.naturalWidth > 0;
   }));
-  const [main, sidebar] = await Promise.all([page.locator('main').boundingBox(), page.locator('aside.rail').boundingBox()]);
-  assert(page.viewportSize().width >= 1088 ? sidebar.x >= main.x + main.width - 1 : sidebar.y >= main.y + main.height - 1,
+  const [catalogue, sidebar] = await Promise.all([page.locator('.section-layout .catalogue').boundingBox(), page.locator('aside.rail').boundingBox()]);
+  assert(page.viewportSize().width >= 1088 ? sidebar.x >= catalogue.x + catalogue.width - 1 : sidebar.y >= catalogue.y + catalogue.height - 1,
     'Guestbook must sit beside desktop content and below mobile content');
   const focus = page.locator('#lernen .project-link');
   await page.keyboard.press('Tab');
@@ -357,7 +563,7 @@ async function checkReleasePage(page, lang, source) {
 }
 
 async function checkFormerBookmarks(browser) {
-  const page = await browser.newPage();
+  const page = await newContentPage(browser);
   try {
     for (const [hash, section] of [['arbeiten', '#projekte'], ['pc', '#werkstatt'], ['wilson-card-name', '#lernen']]) {
       await page.goto(new URL('/?lang=zh#' + hash, preview).href);
@@ -374,23 +580,39 @@ async function checkFormerBookmarks(browser) {
   }
 }
 
+function decodeProtectedEmail(hex) {
+  assert.match(hex, /^(?:[0-9a-f]{2}){2,}$/i, 'Invalid Cloudflare email payload');
+  const bytes = Buffer.from(hex, 'hex');
+  const key = bytes[0];
+  const address = bytes.subarray(1).map(byte => byte ^ key).toString('utf8');
+  assert.match(address, /^[^@\s<>"\uFFFD]+@[^@\s<>"\uFFFD]+$/, 'Invalid protected email address');
+  return address;
+}
+
 function mainMarkup(html) {
   const main = html.match(/<main\b[^>]*>[\s\S]*?<\/main>/i)?.[0];
   assert.ok(main, 'Missing main element');
-  return main.replaceAll('\r\n', '\n');
+  // Cloudflare wraps plain address text and rewrites mailto targets in production.
+  // Decode only those transformations so the comparison still checks the recipient.
+  return main.replaceAll('\r\n', '\n')
+    .replace(/<a href="\/cdn-cgi\/l\/email-protection" class="__cf_email__" data-cfemail="([0-9a-f]+)">\[email&#160;protected\]<\/a>/gi,
+      (_, hex) => decodeProtectedEmail(hex))
+    .replace(/(<a\b[^>]*?\shref=")\/cdn-cgi\/l\/email-protection#([0-9a-f]+)"/gi,
+      (_, prefix, hex) => prefix + 'mailto:' + decodeProtectedEmail(hex) + '"');
 }
 
 function scriptSources(html) {
   return [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)].map(match => match[1])
-    .filter(src => ['homepage-preview.js', 'spiele-texte.js', 'guest-freigaben.js', 'guest-wall.js', 'public-wall.js'].includes(new URL(src, preview).pathname.slice(1)));
+    .filter(src => ['homepage-preview.js', 'homepage-theme.js', 'spiele-texte.js', 'guest-freigaben.js', 'guest-wall.js', 'public-wall.js'].includes(new URL(src, preview).pathname.slice(1)));
 }
 
 // Pages can briefly serve different homepage versions for each cached language URL.
 async function awaitRelease(browser) {
   const main = mainMarkup(rootHTML);
   const sources = scriptSources(rootHTML);
-  assert.deepEqual(sources.map(src => new URL(src, preview).pathname).sort(),
-    ['/guest-freigaben.js', '/guest-wall.js', '/homepage-preview.js', '/public-wall.js', '/spiele-texte.js']);
+  for (const required of ['/guest-freigaben.js', '/guest-wall.js', '/homepage-preview.js', '/homepage-theme.js', '/public-wall.js']) {
+    assert(sources.some(src => new URL(src, preview).pathname === required), required);
+  }
   const scripts = sources.map(src => {
     const url = new URL(src, preview);
     return { url, content: readFileSync(join(__dirname, '..', url.pathname.slice(1)), 'utf8').replaceAll('\r\n', '\n') };
@@ -432,27 +654,28 @@ async function awaitRelease(browser) {
 }
 
 async function testMissingGameTranslation(browser) {
-  const page = await browser.newPage();
+  const page = await newContentPage(browser);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   let intercepted = false;
   try {
-    await page.route(url => url.pathname === '/spiele-texte.js', async route => {
+    await page.route(url => url.pathname === '/homepage-preview.js', async route => {
       const response = await route.fetch();
-      const body = await response.text();
-      intercepted = true;
-      await route.fulfill({ response, body: body + '\ndelete homepageGamesCopy.tideName;\n' });
+      const original = await response.text();
+      const body = original.replace(/\bseaMapLaunch\s*:/, 'missingTranslationForTest:');
+      intercepted = body !== original;
+      await route.fulfill({ response, body });
     });
     await page.goto(new URL('/?lang=zh', preview).href, { waitUntil: 'domcontentloaded' });
-    assert.ok(intercepted, 'The test must exercise the incomplete game dictionary');
-    for (const [lang, bow] of [games[2], games[1], games[0]]) {
+    assert.ok(intercepted, 'Exercise a missing chart-link translation');
+    for (const [lang] of [games[2], games[1], games[0]]) {
       await page.locator('button[data-lang="' + lang + '"]').click();
       await checkWilson(page, lang, true, 'homepage');
       assert.equal(new URL(page.url()).searchParams.get('lang'), lang);
-      assert.equal(await page.locator('#wuestenbogen-play').innerText(), bow);
-      const game = new URL(await page.locator('[data-game="inselpfad"]').getAttribute('href'), page.url());
-      assert.equal(game.searchParams.get('lang'), lang);
-      assert.ok((await page.locator('#tide-name').innerText()).trim());
+      const chart = page.locator('#spiele a[href*="seekarte"]');
+      const target = new URL(await chart.getAttribute('href'), page.url());
+      assert.equal(target.searchParams.get('lang'), lang);
+      assert((await chart.innerText()).trim(), 'Fallback chart link must be readable');
     }
     assert.deepEqual(errors, [], 'A missing game translation must leave the rest of the homepage interactive');
   } finally {
@@ -463,8 +686,20 @@ async function testMissingGameTranslation(browser) {
 async function run() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME });
   try {
+    if (mode === 'local-games') {
+      await testStudy(browser);
+      await testMissingGameTranslation(browser);
+      const page = await newContentPage(browser, { viewport: {width:390, height:844} });
+      for (const [lang] of games) {
+        await page.goto(new URL('/?lang=' + lang, preview).href);
+        await testCollection(page, lang);
+      }
+      await page.close();
+      console.log('Game collection, both trials and old bookmarks verified on loopback.');
+      return;
+    }
     if (mode === 'before') {
-      const page = await browser.newPage();
+      const page = await newContentPage(browser);
       const response = await page.goto(new URL('/?lang=de', preview).href, { waitUntil: 'domcontentloaded' });
       assert.equal(response.status(), 200);
       assert.equal(new URL(page.url()).origin, preview.origin);
@@ -480,7 +715,7 @@ async function run() {
     if (mode === 'preview') routes.push(['/homepage-preview', 'homepage-preview'], ['/klassische-startseite', 'klassische-startseite']);
     for (const [path, source] of routes) {
       for (const [lang, bow, pirate] of games) {
-        const page = await browser.newPage({ viewport: { width: lang === 'en' ? 1440 : 390, height: 844 } });
+        const page = await newContentPage(browser, { viewport: { width: lang === 'en' ? 1440 : 390, height: 844 } });
         const url = new URL(path, preview);
         url.searchParams.set('lang', lang);
         const response = await page.goto(url.href, { waitUntil: 'domcontentloaded' });
@@ -491,23 +726,32 @@ async function run() {
         if (redesigned) await checkReleasePage(page, lang, source);
         if (source === 'homepage') await screenshotHomepage(page, lang);
         const section = page.locator('#spiele');
-        for (const [label, file] of [[bow, 'wuestenbogen'], [pirate, 'piratenjagd']]) {
-          const link = section.locator('.playable-games').getByRole('link', { name: label, exact: true });
-          await link.waitFor();
-          const target = new URL(await link.getAttribute('href'), page.url());
-          assert.equal(target.origin, preview.origin);
-          assert.match(target.pathname, new RegExp('/' + file + '(?:\\.html)?$'));
-          assert.equal(target.searchParams.get('from'), source);
-          assert.equal(target.searchParams.get('lang'), lang);
-          const img = link.locator('img');
-          await img.scrollIntoViewIfNeeded();
-          assert.equal(new URL(await img.getAttribute('src'), page.url()).pathname, '/game-assets/thumbs/' + file + '.webp');
-          assert.ok(await img.evaluate(async element => {
-            await element.decode();
-            return element.naturalWidth > 0 && element.naturalHeight > 0;
-          }));
+        if (redesigned) {
+          const entry = section.locator('a[href*="seekarte"]');
+          assert.equal(await entry.count(), 1);
+          assert(await entry.isVisible());
+          assert.equal(new URL(await entry.getAttribute('href'), page.url()).searchParams.get('lang'), lang);
+          assert.equal(await section.locator('a[href*="wuestenbogen"], a[href*="piratenjagd"], a[href*="inselpfad"], #bogen-probe, #dino-probe').count(), 0);
+          assert.equal(await page.locator('#wehr .home-chart, .home-chart #wehr').count(), 0, 'The 3D game has its own entry');
+        } else {
+          for (const [label, file] of [[bow, 'wuestenbogen'], [pirate, 'piratenjagd']]) {
+            const link = section.locator('.playable-games').getByRole('link', { name: label, exact: true });
+            await link.waitFor();
+            const target = new URL(await link.getAttribute('href'), page.url());
+            assert.equal(target.origin, preview.origin);
+            assert.match(target.pathname, new RegExp('/' + file + '(?:\\.html)?$'));
+            assert.equal(target.searchParams.get('from'), source);
+            assert.equal(target.searchParams.get('lang'), lang);
+            const img = link.locator('img');
+            await img.scrollIntoViewIfNeeded();
+            assert.equal(new URL(await img.getAttribute('src'), page.url()).pathname, '/game-assets/thumbs/' + file + '.webp');
+            assert.ok(await img.evaluate(async element => {
+              await element.decode();
+              return element.naturalWidth > 0 && element.naturalHeight > 0;
+            }));
+          }
         }
-        const island = section.locator('#wehr');
+        const island = page.locator('#wehr');
         const playIsland = island.getByRole('link', { name: { de: 'Jetzt spielen', en: 'Play now', zh: '开始游戏' }[lang], exact: true });
         const islandURL = new URL(await playIsland.getAttribute('href'), page.url());
         assert.equal(islandURL.origin, preview.origin);
@@ -537,7 +781,6 @@ async function run() {
             });
             assert.deepEqual(dimensions, [1280, 720], 'the trailer plays its 720p film on the homepage');
           }
-          await testTrials(page, lang);
           if (lang === 'de') {
             await testPublicWall(page);
             if (mode === 'preview') {
@@ -546,12 +789,14 @@ async function run() {
             }
           }
         }
+        if (redesigned) await testCollection(page, lang);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), url.href);
         console.log('HTTP 200; localized Wilson and games entries, prototype and layout verified:', url.href);
         if (mode === 'preview' && source === 'homepage') await testWorkshop(page, lang);
         await page.close();
       }
     }
+    await require('./test-fundstuecke-browser.cjs')(browser, preview);
     await require('./test-entwicklungsideen.cjs')(browser, preview);
     await require('./test-gastgruesse.cjs')(browser, preview);
     await checkFormerBookmarks(browser);

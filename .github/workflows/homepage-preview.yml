@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'music/**'
+      - 'scripts/test-music-overlay.cjs'
       - 'klassische-startseite.html'
       - 'assets/zwei-kronen-*.webp'
       - 'assets/sam-piet-planke-*.webp'
@@ -15,6 +17,31 @@ on:
       - 'feedback-ideen.*'
       - 'feedback-freigaben.js'
       - 'scripts/test-entwicklungsideen.cjs'
+      - 'functions/api/ideen.js'
+      - 'scripts/test-ideen-api.cjs'
+      - 'fundstueck*'
+      - 'functions/api/fundstuecke.js'
+      - 'functions/fundstuecke/**'
+      - 'functions/_lib/fundstuecke.mjs'
+      - 'scripts/test-fundstuecke*.cjs'
+      - 'scripts/test-fundstuecke.mjs'
+      - 'bestenliste.*'
+      - 'functions/api/bestenliste.js'
+      - 'scripts/test-bestenliste.mjs'
+      - 'scripts/test-bestenliste-browser.cjs'
+      - 'wilson-lernlabor/**'
+      - 'seekarte*'
+      - 'dosenkai*'
+      - 'aussenriff*'
+      - 'hafenstation*'
+      - 'bogen.html'
+      - 'trex.html'
+      - 'dino.html'
+      - 'klassischer-game-hub.html'
+      - 'wuestenbogen.html'
+      - 'piratenjagd.*'
+      - 'inselpfad.*'
+      - 'scripts/dino-v53/**'
       - 'guest-wall.*'
       - 'guest-freigaben.js'
       - 'scripts/test-gastgruesse.cjs'
@@ -27,6 +54,8 @@ on:
       - 'migrations/0002_public_trace_day.sql'
       - 'scripts/test-public-wall.cjs'
       - 'werkstatt.*'
+      - 'pc-scan.ps1'
+      - 'scripts/test-pc-scan.ps1'
       - 'preisdaten.json'
       - 'preisradar.html'
       - 'scripts/test-werkstatt.cjs'
@@ -43,6 +72,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'music/**'
+      - 'scripts/test-music-overlay.cjs'
       - 'klassische-startseite.html'
       - 'assets/zwei-kronen-*.webp'
       - 'assets/sam-piet-planke-*.webp'
@@ -55,6 +86,31 @@ on:
       - 'feedback-ideen.*'
       - 'feedback-freigaben.js'
       - 'scripts/test-entwicklungsideen.cjs'
+      - 'functions/api/ideen.js'
+      - 'scripts/test-ideen-api.cjs'
+      - 'fundstueck*'
+      - 'functions/api/fundstuecke.js'
+      - 'functions/fundstuecke/**'
+      - 'functions/_lib/fundstuecke.mjs'
+      - 'scripts/test-fundstuecke*.cjs'
+      - 'scripts/test-fundstuecke.mjs'
+      - 'bestenliste.*'
+      - 'functions/api/bestenliste.js'
+      - 'scripts/test-bestenliste.mjs'
+      - 'scripts/test-bestenliste-browser.cjs'
+      - 'wilson-lernlabor/**'
+      - 'seekarte*'
+      - 'dosenkai*'
+      - 'aussenriff*'
+      - 'hafenstation*'
+      - 'bogen.html'
+      - 'trex.html'
+      - 'dino.html'
+      - 'klassischer-game-hub.html'
+      - 'wuestenbogen.html'
+      - 'piratenjagd.*'
+      - 'inselpfad.*'
+      - 'scripts/dino-v53/**'
       - 'guest-wall.*'
       - 'guest-freigaben.js'
       - 'scripts/test-gastgruesse.cjs'
@@ -67,6 +123,8 @@ on:
       - 'migrations/0002_public_trace_day.sql'
       - 'scripts/test-public-wall.cjs'
       - 'werkstatt.*'
+      - 'pc-scan.ps1'
+      - 'scripts/test-pc-scan.ps1'
       - 'preisdaten.json'
       - 'preisradar.html'
       - 'scripts/test-werkstatt.cjs'
@@ -83,6 +141,14 @@ permissions:
   contents: read
   checks: read
 jobs:
+  windows-scan:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read and validate a local report with Windows PowerShell
+        shell: powershell
+        run: ./scripts/test-pc-scan.ps1
   hardware:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -92,6 +158,7 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/test-werkstatt.cjs
+      - run: node scripts/test-bestenliste.mjs
   preview:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -130,6 +197,7 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/homepage-test" playwright-core@1.56.1
           export NODE_PATH="$RUNNER_TEMP/homepage-test/node_modules" CHROME="$(command -v google-chrome)"
+          node scripts/test-music-overlay.cjs
           node scripts/test-homepage-preview.cjs before
           node scripts/test-homepage-preview.cjs
           node scripts/test-wehr-mobile.cjs
@@ -156,6 +224,10 @@ jobs:
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/wall-test" miniflare@3 playwright-core@1.56.1
           NODE_PATH="$RUNNER_TEMP/wall-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-public-wall.cjs
           NODE_PATH="$RUNNER_TEMP/wall-test/node_modules" node scripts/test-gastgruesse-api.cjs
+          NODE_PATH="$RUNNER_TEMP/wall-test/node_modules" node scripts/test-ideen-api.cjs
+          node scripts/test-fundstuecke.mjs
+          NODE_PATH="$RUNNER_TEMP/wall-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-fundstuecke-d1-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/wall-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-bestenliste-browser.cjs
 
   published:
     if: github.event_name == 'push'
@@ -175,7 +247,22 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/homepage-test" playwright-core@1.56.1
           NODE_PATH="$RUNNER_TEMP/homepage-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-homepage-preview.cjs published
+          BASE_URL="https://thetwokings.de/" NODE_PATH="$RUNNER_TEMP/homepage-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-music-overlay.cjs
           NODE_PATH="$RUNNER_TEMP/homepage-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-wehr-mobile.cjs
+      - name: Check that the production discovery inbox can reach its moderation database
+        run: |
+          for attempt in {1..18}; do
+            if curl --fail --silent --show-error --max-time 8 \
+                'https://thetwokings.de/api/fundstuecke?lang=de' --output "$RUNNER_TEMP/fundstuecke.json" \
+                --write-out '%{content_type}' | grep -iq '^application/json' &&
+                jq -e '.available == true and .language == "de" and any(.items[]; .kind == "team")' "$RUNNER_TEMP/fundstuecke.json" >/dev/null; then
+              echo 'Production discovery feed is serving JSON and its moderation database is available.'
+              exit 0
+            fi
+            sleep 5
+          done
+          echo 'Production discovery inbox failed its read-only readiness check.'
+          exit 1
       - name: Save published homepage, hero and comic screenshots
         if: always()
         uses: actions/upload-artifact@v4

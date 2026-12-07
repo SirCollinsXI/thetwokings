@@ -19,7 +19,7 @@
       edge: 'Hier endet die Karte. Dein Dino bleibt stehen.', far: 'Immer ein Feld pro Zug. Wähle ein direktes Nachbarfeld.',
       tideBlocked: 'Das Riff liegt unter Wasser. Warte einen Zug auf die Ebbe oder nimm den Höhenweg.',
       parcel: 'Brief abgeholt! Jetzt zum Leuchtturm.', empty: 'Der Leuchtturm wartet auf seinen Brief. Hol ihn zuerst im Posthaus.',
-      won: 'Zustellung geschafft', current: 'Hier steht dein Dino. Wähle ein Nachbarfeld oder warte auf die nächste Tide.'
+      secondMission: 'Nächster Auftrag · Zwei Briefe', won: 'Zustellung geschafft', current: 'Hier steht dein Dino. Wähle ein Nachbarfeld oder warte auf die nächste Tide.'
     },
     en: {
       home: 'Back to games', language: 'Language', series: 'Dino Courier', title: 'The Tide Post',
@@ -38,7 +38,7 @@
       edge: 'That is the edge of the map. Your dino stays put.', far: 'One square at a time. Choose a direct neighbour.',
       tideBlocked: 'This reef is submerged. Wait one turn for low tide or take the ridge.',
       parcel: 'Letter collected! Next stop, the lighthouse.', empty: 'The lighthouse is waiting for its letter. Pick it up at the post office first.',
-      won: 'Delivery complete', current: 'Your dino is here. Choose a neighbouring square or wait for the tide.'
+      secondMission: 'Next delivery · Two letters', won: 'Delivery complete', current: 'Your dino is here. Choose a neighbouring square or wait for the tide.'
     },
     zh: {
       home: '返回游戏区', language: '语言', series: '恐龙邮差', title: '潮汐邮局',
@@ -56,7 +56,7 @@
       edge: '已经到地图边缘了，小恐龙留在原地。', far: '每回合只能走一格，请选择上下左右相邻的格子。',
       tideBlocked: '礁石被海水淹没了。等一回合退潮，或者沿高地绕行。',
       parcel: '信已取到！下一站是灯塔。', empty: '灯塔正在等信，请先去邮局取信。',
-      won: '送信成功', current: '小恐龙就在这里。可以走到相邻格子，或等一回合让潮位变化。'
+      secondMission: '下一单 · 两封信', won: '送信成功', current: '小恐龙就在这里。可以走到相邻格子，或等一回合让潮位变化。'
     }
   };
 
@@ -136,14 +136,22 @@
       el.disabled = state.won;
     });
     byId('reset').textContent = t[state.won ? 'again' : 'reset'];
+    byId('second-mission').hidden = !state.won;
+    byId('second-mission').href = '/faehrpost/?mission=zwei-briefe&lang=' + lang;
+    byId('chart-return').hidden = !state.won;
     window.GezeitenBild.draw(board);
   }
   function move(action, focusBoard) {
+    if (state.won) return;
     const result = core.step(state, action);
     state = result.state;
     feedback = result.event;
     render();
-    if (state.won) byId('reset').focus({ preventScroll: true });
+    if (state.won) {
+      window.TTKSeaMap?.complete('post');
+      window.TTKLeaderboard?.finish('inselpfad', state.turn);
+      byId('reset').focus({ preventScroll: true });
+    }
     else if (focusBoard) board.querySelector('.current').focus({ preventScroll: true });
   }
   board.addEventListener('click', event => {

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102f3c">
+  <meta name="description" content="Die Fährpost: ein eigenständiges Dino-Kurier-Abenteuer auf der TheTwoKings-Seekarte. Zwei Missionen, eine pendelnde Fähre und drei Sprachen.">
+  <title>Die Fährpost · TheTwoKings</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="faehr.css">
+  <script defer src="../inselpfad-kern.js"></script>
+  <script defer src="faehr-kern.js"></script>
+  <script defer src="faehr-texte.js"></script>
+  <script defer src="faehr-szene.js"></script>
+  <script defer src="faehr-speicher.js"></script>
+  <script defer src="faehr-app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="m3 7 4 3 5-6 5 6 4-3-2 12H5Z"/><path d="M6 22h12"/></symbol>
+    <symbol id="i-boat" viewBox="0 0 24 24"><path d="m3 15 3 5h12l3-5-9-3Z"/><path d="M7 13V6h10v7M12 6V3M9 9h6M2 23q3-3 5 0 3-3 5 0 3-3 5 0 3-3 5 0"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 8-3 5-5 3 3-5Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 8a3 3 0 0 1 6 1c0 2-3 2-3 4m0 3v.2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0ZM7 5H3v4a4 4 0 0 0 4 4m10-8h4v4a4 4 0 0 1-4 4M12 15v6m-5 0h10"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 8q3-4 5 0 3-4 5 0 3-4 5 0 3-4 5 0M2 15q3-4 5 0 3-4 5 0 3-4 5 0 3-4 5 0"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 22V3q4-3 8 0t8 0v11q-4 3-8 0t-8 0"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/></symbol>
+  </defs></svg>
+
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark"><svg class="icon"><use href="#i-crown"/></svg></span><div><strong>TheTwoKings</strong><span data-copy="series">Dino-Kurier · Seekarte</span></div></div>
+    <div class="top-actions">
+      <div class="languages" role="group" data-label="language"><button type="button" data-lang="de" lang="de" aria-label="Deutsch" aria-pressed="true">DE</button><button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button><button type="button" data-lang="zh" lang="zh-Hans" aria-label="简体中文" aria-pressed="false">中文</button></div>
+      <button id="theme-button" class="icon-button" type="button"><svg class="icon"><use id="theme-icon" href="#i-moon"/></svg></button>
+      <button id="help-button" class="icon-button" type="button" data-label="instructions"><svg class="icon"><use href="#i-help"/></svg></button>
+    </div>
+  </header>
+
+  <main class="game-shell">
+    <section class="heading-row" aria-labelledby="page-title"><div><div class="eyebrow"><span class="small-rule"></span><span data-copy="prototype">Gezeitenpost</span></div><h1 id="page-title" data-copy="title">Die Fährpost</h1><p class="subtitle" data-copy="subtitle">Zwei Ufer. Eine Fähre. Deine Post.</p></div><nav class="mission-switch" data-label="mission"><button type="button" data-mission="faehrdienst" aria-pressed="true"><svg class="icon"><use href="#i-boat"/></svg><span data-copy="mission1">Erste Überfahrt</span><span class="mission-check" aria-hidden="true">✓</span></button><button type="button" data-mission="zwei-briefe" aria-pressed="false"><svg class="icon"><use href="#i-mail"/></svg><span data-copy="mission2">Zwei Briefe</span><span class="mission-check" aria-hidden="true">✓</span></button></nav></section>
+
+    <div class="game-layout">
+      <section id="play-region" class="play-region" data-label="map">
+        <div class="map-toolbar"><div class="map-title"><svg class="icon"><use href="#i-compass"/></svg><span data-copy="map">Die wandernde Fahrrinne</span></div><div class="turn-counter"><span data-copy="turns">Züge</span><strong id="turn">0</strong></div></div>
+        <div class="map-frame"><svg id="scene" class="scene" viewBox="0 0 900 500" aria-hidden="true" focusable="false"></svg><div id="board" class="board" role="group" aria-describedby="board-help" data-label="map"></div><span class="map-north" aria-hidden="true">N<span>✧</span></span><div class="map-caption" aria-hidden="true"><svg class="icon"><use href="#i-boat"/></svg><span data-copy="route">Fährdienst</span></div></div>
+        <div class="timetable"><div class="timetable-title"><svg class="icon"><use href="#i-boat"/></svg><div><strong data-copy="forecast">Der Fährfahrplan</strong><span id="ferry-state"></span></div></div><ol id="forecast" class="forecast" data-label="forecast"></ol><div class="tide-chip"><svg class="icon"><use href="#i-wave"/></svg><span><small data-copy="tide">Gezeiten</small><strong id="tide">Ebbe</strong></span></div></div>
+        <div class="below-map"><p id="signal" class="signal" role="status" aria-live="polite" aria-atomic="true"></p><div class="control-row"><div class="dpad" role="group" data-label="controls"><button type="button" data-dir="up" class="dir up" data-label="up"><span aria-hidden="true">⌃</span></button><button type="button" data-dir="left" class="dir left" data-label="left"><span aria-hidden="true">‹</span></button><span class="dpad-center" aria-hidden="true">✦</span><button type="button" data-dir="right" class="dir right" data-label="right"><span aria-hidden="true">›</span></button><button type="button" data-dir="down" class="dir down" data-label="down"><span aria-hidden="true">⌄</span></button></div><button id="wait" type="button" class="wait-button"><svg class="icon"><use href="#i-boat"/></svg><span id="wait-label" data-copy="wait">Warten</span><kbd aria-hidden="true">⎵</kbd></button><div class="control-hint" id="board-help"><span data-copy="keyboard">Pfeiltasten / WASD</span><span data-copy="waitKey">Leertaste: warten</span><span data-copy="tapHint">Tippe ein Nachbarfeld an.</span></div><button id="reset" class="reset-button" type="button" data-label="restart"><svg class="icon"><use href="#i-reset"/></svg><span data-copy="restart">Neu starten</span></button></div></div>
+      </section>
+
+      <aside class="mission-panel" data-label="objective">
+        <div id="active-mission"><div class="panel-kicker"><span data-copy="objective">Dein Auftrag</span><svg class="icon"><use href="#i-flag"/></svg></div><h2 id="objective">Hol die Post ab</h2><p id="objective-hint" class="objective-hint"></p><div class="delivery-list" id="delivery-list"></div><div class="bag-card"><span class="bag-icon"><svg class="icon"><use href="#i-mail"/></svg></span><div><small data-copy="bag">Deine Posttasche</small><strong id="bag-content">Noch kein Brief</strong><span id="bag-capacity"></span></div></div><div id="pickup" class="pickup" hidden></div><div id="aboard-note" class="aboard-note" hidden><svg class="icon"><use href="#i-boat"/></svg><span data-copy="onBoard">Du bist an Bord</span></div><div class="tip-card"><span class="tip-mark" aria-hidden="true">✦</span><p id="rule-tip" data-copy="ferryRule">Die Fähre fährt nach jedem gültigen Zug. An Bord fährst du mit.</p></div><button id="hint" class="text-button" type="button"><svg class="icon"><use href="#i-spark"/></svg><span data-copy="hintAction">Nächsten Zug zeigen</span></button><p id="hint-text" class="hint-text" role="status" hidden></p></div>
+        <section id="result" class="result" hidden aria-labelledby="result-title"><div class="result-stamp" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></div><h2 id="result-title" tabindex="-1" data-copy="resultTitle">Post ahoi!</h2><p id="result-description"></p><div class="result-number"><strong id="result-turns">12</strong><span data-copy="turns">Züge</span></div><p id="result-best" class="new-best"></p><p id="result-assistance" class="assistance"></p><button id="next-mission" type="button" class="primary-button" data-copy="nextMission">Zwei Briefe spielen</button><button id="again" type="button" class="secondary-button" data-copy="again">Noch einmal</button><a class="chart-link" id="result-chart" href="/seekarte?lang=de#hafen-post" data-copy="chart">Zur Seekarte</a></section>
+        <div class="panel-footer"><button id="scores-button" class="text-button" type="button"><svg class="icon"><use href="#i-trophy"/></svg><span data-copy="leaderboard">Bestenliste</span></button><button id="feedback-button" class="text-button" type="button" data-copy="feedback">Rückmeldung</button></div>
+      </aside>
+    </div>
+    <footer class="game-footer"><span id="mission-description"></span><a id="chart-link" href="/seekarte?lang=de#hafen-post"><svg class="icon"><use href="#i-compass"/></svg><span data-copy="chart">Zur Seekarte</span></a></footer>
+    <p id="storage-note" class="storage-note" role="status" hidden data-copy="storageUnavailable"></p>
+    <noscript><p class="noscript">Bitte aktiviere JavaScript, um die Fährpost zu spielen. / Please enable JavaScript. / 请启用 JavaScript。</p></noscript>
+  </main>
+
+  <dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-header"><h2 id="help-title" data-copy="helpTitle">Dein kleiner Fährführerschein</h2><button type="button" class="dialog-close" data-close data-label="close">×</button></div><p data-copy="helpText"></p><div class="help-controls"><kbd>W A S D</kbd><kbd>↑ ← ↓ →</kbd><span data-copy="waitKey"></span></div><p class="muted" data-copy="spaceHint"></p><button id="motion-button" type="button" class="secondary-button"></button><button id="theme-help-button" type="button" class="secondary-button"></button><div class="about-block"><h3 data-copy="about">Über diesen Prototyp</h3><p data-copy="aboutText"></p><p><a href="https://github.com/SirCollinsXI/thetwokings/blob/7a412d189a044da8f0b45d25f0f29038fc0c4dd0/docs/spielesammlung-inselkarte.md" target="_blank" rel="noopener" data-copy="sourceConcept">Seekarten-Konzept</a> · <span id="version"></span></p></div></dialog>
+  <dialog id="scores-dialog" aria-labelledby="scores-title"><div class="dialog-header"><h2 id="scores-title" data-copy="ownBest">Eigene Bestwerte</h2><button type="button" class="dialog-close" data-close data-label="close">×</button></div><p data-copy="localBoardHint"></p><div id="scores-content"></div><p class="muted" id="scores-version"></p></dialog>
+  <dialog id="feedback-dialog" aria-labelledby="feedback-title"><div class="dialog-header"><h2 id="feedback-title" data-copy="feedbackTitle">Wie lief deine Überfahrt?</h2><button type="button" class="dialog-close" data-close data-label="close">×</button></div><p><a id="send-feedback" data-copy="teamFeedback" href="/?lang=de&amp;section=inselpfad#mitgestalten">Idee ans Team senden</a></p><p data-copy="feedbackHint"></p><p id="feedback-context" class="feedback-context"></p><label for="feedback-note" data-copy="feedbackLabel">Deine Notiz</label><textarea id="feedback-note" rows="5" maxlength="4000"></textarea><button id="copy-feedback" type="button" class="primary-button" data-copy="copy">Text kopieren</button><p id="copy-status" role="status"></p><textarea id="feedback-copy-fallback" rows="6" readonly hidden data-label="copy"></textarea></dialog>
+  <dialog id="reset-dialog" aria-labelledby="reset-title"><div class="dialog-header"><h2 id="reset-title" data-copy="resetTitle">Diese Fahrt neu starten?</h2></div><p data-copy="resetText"></p><div class="dialog-actions"><button id="cancel-reset" class="secondary-button" type="button" data-copy="cancel">Weiterfahren</button><button id="confirm-reset" class="primary-button" type="button" data-copy="confirmReset">Fahrt neu starten</button></div></dialog>
+</body>
+</html>

@@ -10,3 +10,71 @@
 .quiet { border: 1px solid #71877a; background: transparent; color: #185a47; }
 .continue-links { margin-top: .7rem; display: flex; flex-wrap: wrap; gap: .35rem 1rem; }
 .continue-links a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 650; }
+
+.activity-scope { margin: 0 0 .8rem; color: var(--lesson-secondary); }
+.activity-ranges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: .15rem;
+  padding: .2rem;
+  border-radius: .65rem;
+  background: #e8eee8;
+}
+.activity-ranges button {
+  min-height: 44px;
+  margin: 0;
+  padding: .45rem .8rem;
+  background: transparent;
+  color: var(--lesson-ink);
+  font-weight: 600;
+}
+.activity-ranges button[aria-pressed="true"] { color: white; background: var(--lesson-action); }
+.activity-ranges button:hover { text-decoration: underline; text-underline-offset: .15em; }
+#activity-period { margin: 1.15rem 0 .18rem; color: var(--lesson-secondary); font-size: .9rem; }
+#activity-summary { margin: 0; font-size: clamp(1.05rem, 3vw, 1.35rem); font-weight: 650; }
+#activity-empty { margin: .5rem 0 0; color: var(--lesson-secondary); }
+#activity-chart:not([hidden]) {
+  display: flex;
+  gap: clamp(1px, .7%, .3rem);
+  height: 8.75rem;
+  margin-top: 1rem;
+  padding-inline: .5rem;
+  background: linear-gradient(to top, transparent calc(1.55rem - 1px), #8aa698 calc(1.55rem - 1px), #8aa698 1.55rem, transparent 1.55rem);
+}
+.activity-column {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 1.55rem;
+  justify-items: center;
+}
+.activity-bar {
+  align-self: end;
+  width: min(100%, 2.8rem);
+  height: var(--bar-height, 0%);
+  border-radius: .22rem .22rem 0 0;
+  background: #32735e;
+}
+.activity-tick {
+  color: var(--lesson-secondary);
+  font-size: .82rem;
+  line-height: 1.55rem;
+  white-space: nowrap;
+}
+.activity-column:first-child .activity-tick { justify-self: start; }
+.activity-column:last-child .activity-tick { justify-self: end; }
+#activity-details { margin-top: .6rem; }
+#activity-details summary { width: fit-content; min-height: 44px; line-height: 44px; cursor: pointer; color: var(--lesson-action); font-weight: 650; }
+#activity-details table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#activity-details :is(th, td) { padding: .35rem .25rem; text-align: start; border-bottom: 1px solid #d5dfd6; }
+#activity-details tr > :last-child { text-align: end; }
+@media (max-width: 24rem) {
+  .activity-ranges { display: flex; }
+  .activity-ranges button { flex: 1 1 auto; padding-inline: .4rem; }
+}
+@media (forced-colors: active) {
+  .activity-bar { background-color: CanvasText; forced-color-adjust: none; }
+  .activity-ranges button[aria-pressed="true"] { outline: 2px solid ButtonText; outline-offset: -3px; }
+}

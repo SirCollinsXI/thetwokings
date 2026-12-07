@@ -7,21 +7,61 @@
 <title>Wilson · 我的学习进度 · TheTwoKings</title>
 <link rel="icon" href="crown.svg">
 <link rel="stylesheet" href="wilson-backup.css?v=1">
-<link rel="stylesheet" href="wilson-progress.css?v=1">
+<link rel="stylesheet" href="wilson-progress.css?v=2">
 <script defer src="wilson-storage.js?v=1"></script>
 <script defer src="wilson-lexicon.js?v=20261127p08b10"></script>
 <script defer src="wilson-image-candidates.js?v=20261127p08b10"></script>
 <script defer src="wilson-vocabulary.js?v=20261126r1"></script>
 <script defer src="wilson-profile.js?v=1"></script>
-<script defer src="wilson-progress.js?v=1"></script>
+<script defer src="wilson-lernlabor/mission.js"></script>
+<script defer src="wilson-progress.js?v=3"></script>
+<link rel="stylesheet" href="wilson-atelier.css?v=20261204">
 </head>
-<body>
+<body class="wilson-account">
 <main>
   <nav aria-label="Wilson">
     <a id="corner-link" href="wilson.html" data-copy="back">← 学习角</a>
     <a id="backup-link" href="wilson-backup.html" data-copy="backup">备份学习进度</a>
   </nav>
   <h1 data-copy="title">我的学习进度</h1>
+  <section aria-labelledby="picture-title">
+    <h2 id="picture-title" data-copy="picture">看图输入练习</h2>
+    <dl class="metrics">
+      <div><dt data-copy="cards">已练习的不同图片卡</dt><dd id="stat-cards">—</dd></div>
+      <div><dt data-copy="attempts">已完成的练习</dt><dd id="stat-attempts">—</dd></div>
+      <div><dt data-copy="first">首次正确率</dt><dd id="stat-first">—</dd></div>
+      <div><dt data-copy="due">待复习</dt><dd id="stat-due">—</dd></div>
+    </dl>
+  </section>
+  <section aria-labelledby="lab-title">
+    <h2 id="lab-title" data-copy="labTitle">注塑学习实验室</h2>
+    <dl class="metrics">
+      <div><dt data-copy="labPhase">当前环节</dt><dd id="lab-phase">—</dd></div>
+      <div><dt data-copy="labParts">已探索的部件</dt><dd id="lab-parts">—</dd></div>
+      <div><dt data-copy="labTerms">已完成的术语题</dt><dd id="lab-terms">—</dd></div>
+    </dl>
+    <a id="lab-open" href="wilson-lernlabor/" data-copy="labOpen">进入注塑任务</a>
+  </section>
+  <section class="activity" aria-labelledby="activity-title">
+    <h2 id="activity-title" data-copy="activityTitle">学习记录</h2>
+    <p class="activity-scope" data-copy="activityScope">轻松学习和进阶学习中记录的练习。</p>
+    <div class="activity-ranges" role="group" aria-labelledby="activity-title">
+      <button type="button" data-activity-range="week" data-copy="activityWeek" aria-pressed="true">近七天</button>
+      <button type="button" data-activity-range="month" data-copy="activityMonth" aria-pressed="false">本月</button>
+      <button type="button" data-activity-range="year" data-copy="activityYear" aria-pressed="false">今年</button>
+    </div>
+    <p id="activity-period"></p>
+    <p id="activity-summary" role="status" aria-atomic="true"></p>
+    <p id="activity-empty" hidden></p>
+    <div id="activity-chart" aria-hidden="true" hidden></div>
+    <details id="activity-details" hidden>
+      <summary data-copy="activityValues">查看详细数据</summary>
+      <table aria-labelledby="activity-title activity-period">
+        <thead><tr><th scope="col" data-copy="activityBucket">时段</th><th scope="col" data-copy="activityExercises">练习次数</th></tr></thead>
+        <tbody id="activity-table-body"></tbody>
+      </table>
+    </details>
+  </section>
   <section aria-labelledby="profile-title">
     <h2 id="profile-title" data-copy="profile">此设备上的学习档案</h2>
     <p id="learner" hidden><span id="learner-avatar" aria-hidden="true"></span> <strong id="learner-name"></strong></p>
@@ -42,15 +82,6 @@
       <a id="continue-training" href="wilson-input.html">继续练习</a>
       <a id="choose-training" href="wilson.html" data-copy="choose">选择学习方式</a>
     </div>
-  </section>
-  <section aria-labelledby="picture-title">
-    <h2 id="picture-title" data-copy="picture">看图输入练习</h2>
-    <dl class="metrics">
-      <div><dt data-copy="cards">已练习的不同图片卡</dt><dd id="stat-cards">—</dd></div>
-      <div><dt data-copy="attempts">已完成的练习</dt><dd id="stat-attempts">—</dd></div>
-      <div><dt data-copy="first">首次正确率</dt><dd id="stat-first">—</dd></div>
-      <div><dt data-copy="due">待复习</dt><dd id="stat-due">—</dd></div>
-    </dl>
   </section>
   <section aria-labelledby="other-title">
     <h2 id="other-title" data-copy="other">其他学习方式</h2>

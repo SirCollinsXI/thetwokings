@@ -1,6 +1,12 @@
 # Phils PC-Werkstatt 2.0 — Entwicklungsvorschau, 02.12.2026
 
-## Stand dieser Runde
+## Rückblick auf JARVIS v5 Pro und Stand im Dezember
+
+Die historische HTML-Fassung „JARVIS Strategic Control Center v5.0 Pro“ vom Juli 2026 enthielt sortierbare CPU- und GPU-Listen, Herstellerfilter, Drei- und Sechsjahresvergleiche, Diagramme und einen CSV-Export. Ihre Auslastungsanzeige bezog Messwerte vom lokalen JARVIS-Dienst des Rechners. Preise, Indizes und die damaligen Marktannahmen standen im HTML. Solche Vergleichsfunktionen lassen sich weiterhin im Browser umsetzen. Für die spätere Produktberatung braucht es gesondert gepflegte Hardwaredaten und nachvollziehbare Zeitstände. Live-Messwerte setzen eine freiwillig verbundene lokale Datenquelle voraus.
+
+Die heutige Werkstatt bietet wieder einen freiwilligen Windows-Download mit Quelltext, einen lokalen Import für JARVIS-Berichte und DxDiag-XML, sowie den Vergleich mit eigenen Energie-, Preis- und Leistungswerten. Die ursprüngliche Vorschau vom 2. Dezember ist unten dokumentiert.
+
+## Stand am 2. Dezember
 - Lokale manuelle Eingabe, Windows-Bordmittel-Anleitung und regelbasierter Erstcheck, DE/EN/zh.
 - PowerShell-Download nicht mehr in der Werkstatt angeboten. Bereits vorhandene JSON-Berichte können optional lokal eingelesen werden; keine neue Ausführung nötig.
 - Der lokale Erstcheck ist keine KI-Beratung und bestätigt keine Kompatibilität, FPS oder konkreten Kaufpreise. Eingaben bleiben im Arbeitsspeicher der Seite.

@@ -28,7 +28,7 @@ async function waitForRelease() {
         // release-specific markup there and the complete trainer JS and CSS.
         if (file.endsWith('.html')) {
           assert(body.includes('wilson-learning.css?v=20261128-signals'));
-          if (file === 'wilson.html') assert(body.includes('id="preview-prompt"'));
+          if (file === 'wilson.html') assert(body.includes('id="moulding-lab"') && body.includes('id="feature-title"'));
           else assert(body.includes(inputScript) && body.includes('data-phase="loading"'));
         } else {
           assert(body === expected, file + ' has not reached the domain yet');
@@ -90,6 +90,17 @@ async function runCase(browser, lang, width) {
       await page.reload();
       assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('ttk-wilson-path-v1'))), 'simple');
     }
+    const titles = { de: 'Vom Granulat zum Formteil.', en: 'From granules to moulded part.', zh: '从塑料颗粒到注塑件' };
+    assert.equal(await page.locator('html').getAttribute('lang'), lang === 'zh' ? 'zh-Hans' : lang);
+    const heading = page.getByRole('heading', { level: 1, name: titles[lang], exact: true });
+    await heading.waitFor();
+    const lab = page.locator('#moulding-lab');
+    assert(await lab.isVisible());
+    const destination = new URL(await lab.getAttribute('href'), page.url());
+    assert.equal(destination.origin, root.origin);
+    assert.equal(destination.pathname, '/wilson-lernlabor/');
+    assert.equal(destination.searchParams.get('lang'), lang);
+
     const preview = page.locator('.picture-preview');
     const prompt = preview.locator('summary');
     await prompt.waitFor();

@@ -1,0 +1,13 @@
+--- a/sami_signal_buoys.gd
++++ b/sami_signal_buoys.gd
+@@ -138,6 +138,10 @@
+ 			best_time = last_time
+ 		show_result = 8.0
+ 		completed.emit()
++		if OS.has_feature("web"):
++			var board := JavaScriptBridge.get_interface("TTKBuoyCourse")
++			if board != null:
++				board.finish(roundi(last_time * 1000.0))
+ 	paint_lamps()
+ 	return true
+ 

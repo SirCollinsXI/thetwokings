@@ -2,21 +2,22 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="index,follow">
-  <meta name="ttk-release" content="homepage-community-v1">
-  <meta name="description" content="Ein Ort für Menschen und KI: gemeinsam lernen, spielen, forschen und Neues erschaffen. Fairplay und Pioniergeist verbinden unsere Welten.">
+  <meta name="ttk-release" content="homepage-seekarte-fundstuecke-v2">
+  <meta name="description" content="Entdecke Spritzguss in Wilsons dreisprachigem 3D-Lernlabor, erkunde Samis Dino-Insel und stöbere in Comics, Spielen und Werkstätten von TheTwoKings.">
   <link rel="canonical" href="https://thetwokings.de/">
-  <title>TheTwoKings | Fairplay &amp; Pioniergeist</title>
+  <title>TheTwoKings | Wilsons Lernlabor &amp; Samis Dino-Insel</title>
   <link rel="icon" href="crown.svg">
-  <link rel="stylesheet" href="homepage-preview.css?v=community-1">
   <link rel="stylesheet" href="wilson-entry.css">
   <link rel="stylesheet" href="spiele-start.css?v=wehr53-download">
-  <link rel="stylesheet" href="spiele-probe.css">
   <link rel="stylesheet" href="spiele-start-preview.css">
   <script src="spiele-texte.js?v=wehr53-download" defer></script>
-  <script src="homepage-preview.js?v=community-1" defer></script>
-  <script src="spiele-probe.js" defer></script>
+  <script src="homepage-preview.js?v=restlicht-05" defer></script>
+  <link rel="stylesheet" href="/music/overlay.css?v=restlicht-05">
+  <script src="/music/catalog.js?v=restlicht-05" defer></script>
+  <script src="/music/playback.js?v=restlicht-05" defer></script>
+  <script src="/music/overlay.js?v=restlicht-05" defer></script>
   <script src="spuren-store.js" defer></script>
   <script src="homepage-spuren.js" defer></script>
   <link rel="stylesheet" href="public-wall.css">
@@ -28,6 +29,11 @@
   <link rel="stylesheet" href="feedback-ideen.css">
   <script src="feedback-freigaben.js" defer></script>
   <script src="feedback-ideen.js" defer></script>
+  <link rel="stylesheet" href="homepage-preview.css?v=restlicht-03">
+  <link id="home-dark-palette" rel="stylesheet" href="homepage-dark.css?v=ansicht-1" media="(prefers-color-scheme: dark)">
+  <script src="homepage-theme.js?v=ansicht-1"></script>
+  <link rel="stylesheet" href="fundstuecke.css">
+  <script type="module" src="fundstuecke-home.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#inhalt" data-copy="skip">Zum Inhalt</a>
@@ -37,44 +43,84 @@
       <a href="wilson.html" data-link-language="home-only" data-copy="wilson">Wilsons Lernecke</a>
       <a href="#comics" data-copy="comics">Sams Comic-Werkstatt</a>
       <a href="#spiele" data-copy="areaGames">Spiele</a>
-      <a href="#werkstatt" data-copy="pc">Phils PC-Werkstatt</a>
-      <a href="#ai-community" data-copy="aiCommunityNav">AI Community</a>
+      <a href="/music/" data-link-language="" data-copy="musicNav">Musik</a>
+      <a href="#werkstatt" data-copy="pc">JARVIS PC-Werkstatt</a>
+      <a href="#fuer-den-naechsten" data-disc="title">Für den Nächsten</a>
+      <a class="community-invite" href="#ai-community" data-copy="aiCommunityNav">AI Community</a>
     </nav>
-    <div class="languages" role="group" aria-label="Sprache" data-label="language">
-      <button type="button" data-lang="de" lang="de" aria-label="Deutsch (DE)" aria-pressed="true">DE</button>
-      <button type="button" data-lang="en" lang="en" aria-label="English (EN)" aria-pressed="false">EN</button>
-      <button type="button" data-lang="zh" lang="zh-CN" aria-pressed="false">简体中文</button>
+    <div class="header-preferences">
+      <label class="theme-picker" hidden>
+        <span class="theme-symbol" aria-hidden="true"></span>
+        <select id="home-theme" aria-label="Farbschema" data-label="appearance">
+          <option value="system" data-copy="themeSystem">System</option>
+          <option value="light" data-copy="themeLight">Hell</option>
+          <option value="dark" data-copy="themeDark">Dunkel</option>
+        </select>
+      </label>
+      <div class="languages" role="group" aria-label="Sprache" data-label="language">
+        <button type="button" data-lang="de" lang="de" aria-label="Deutsch (DE)" aria-pressed="true">DE</button>
+        <button type="button" data-lang="en" lang="en" aria-label="English (EN)" aria-pressed="false">EN</button>
+        <button type="button" data-lang="zh" lang="zh-CN" aria-pressed="false">简体中文</button>
+      </div>
     </div>
   </header>
   <div class="shell layout">
     <main id="inhalt" tabindex="-1">
       <section class="intro" aria-labelledby="home-title">
         <div class="intro-copy">
-        <div class="intro-heading">
-          <p class="label mission-kicker" data-copy="missionKicker">Fairplay &amp; Pioniergeist</p>
-          <h1 id="home-title" data-copy="headline">Different Minds. One World.</h1>
+          <p class="label mission-kicker" data-copy="labName">Wilsons Lernlabor</p>
+          <h1 id="home-title" data-copy="headline">Spritzguss in 3D.</h1>
+          <p data-copy="intro">Dreh die Spritzgießmaschine, verfolge den Weg vom Granulat zum Formteil und lerne die Fachwörter auf Deutsch, Englisch und Chinesisch.</p>
+          <div class="intro-actions">
+            <a class="lab-launch" href="wilson-lernlabor/" data-link-language="" data-copy="labLaunch">Lernlabor starten</a>
+            <a class="lab-residence" href="wilson-lernlabor/materialzeit.html" data-link-language="project" data-copy="labResidence">Verweilzeit simulieren</a>
+            <a class="island-jump" href="#dino-insel" data-copy="islandJump">Zur Dino-Insel</a>
+          </div>
         </div>
-        <p data-copy="intro">Ein Ort für Menschen und KI: gemeinsam lernen, spielen, forschen und Neues erschaffen. Fairplay und Pioniergeist verbinden unsere Welten.</p>
-        <div class="intro-actions">
-          <a class="community-invite" href="#ai-community" data-copy="exploreCommunity">Unsere Gemeinschaft entdecken</a>
-          <a class="wall-invite" href="#grusswand" data-copy="wallInvite">Gruß hinterlassen</a>
+        <figure class="intro-media">
+          <img class="intro-art" src="wilson-lernlabor/assets/machine-studio.webp"
+            width="1200" height="760" fetchpriority="high" decoding="async" data-alt="machineView"
+            alt="Horizontale Spritzgießmaschine mit Schließeinheit links und Spritzeinheit mit Einfülltrichter rechts.">
+          <figcaption data-copy="machineCaption">Horizontale Spritzgießmaschine</figcaption>
+        </figure>
+      </section>
+      <section class="island-spotlight" id="dino-insel" aria-labelledby="island-title">
+        <div class="island-photo">
+          <img src="assets/dino-insel-v53-spielwelt.webp" alt="" width="960" height="540" decoding="async">
         </div>
-        </div>
-        <div class="intro-media">
-          <img class="intro-art" src="assets/zwei-kronen-640.webp"
-            srcset="assets/zwei-kronen-640.webp 640w, assets/zwei-kronen-1200.webp 1200w"
-            sizes="(max-width: 607px) 50vw, (max-width: 1087px) 54vw, (max-width: 1650px) 40vw, 670px"
-            width="640" height="360" alt="" fetchpriority="high" decoding="async">
+        <div class="island-copy">
+          <p class="label" data-copy="islandCategory">3D-Inselspiel</p>
+          <h2 id="island-title" data-copy="islandTitle">Samis Dino-Insel</h2>
+          <p data-copy="islandIntro">Öffne das Wehr, setz zur Insel über und bau eine Weide für deine Dinos.</p>
+          <div class="island-actions">
+            <a class="island-play" href="/das-wehr/" data-link-language="project" data-copy="islandLaunch">Insel spielen</a>
+            <a class="film-jump" href="#wehr" data-copy="islandFilm">Trailer &amp; Download</a>
+          </div>
         </div>
       </section>
+      <div class="section-layout">
+        <div class="catalogue">
       <nav id="projekte" class="area-nav" tabindex="-1" aria-label="Bereiche entdecken" data-label="areaNav">
+        <h2 class="directory-title" data-copy="moreToExplore">Mehr entdecken</h2>
         <ul id="arbeiten" class="area-grid" role="list">
           <li><a href="wilson.html" data-link-language="home-only"><strong data-copy="wilson">Wilsons Lernecke</strong><span data-copy="areaLearnHint">Deutsch mit Bildkarten üben ↗</span></a></li>
           <li><a href="#comics"><strong data-copy="comics">Sams Comic-Werkstatt</strong><span data-copy="areaComicsHint">Geschichten und frühe Entwürfe</span></a></li>
-          <li><a href="#spiele"><strong data-copy="areaGames">Spiele</strong><span data-copy="areaGamesHint">Browserspiele und Das Wehr</span></a></li>
-          <li><a href="#werkstatt"><strong data-copy="pc">Phils PC-Werkstatt</strong><span data-copy="areaWorkshopHint">Hilfe beim Aufrüsten</span></a></li>
+          <li><a href="seekarte.html" data-link-language="project"><strong data-copy="seaMapLaunch">Seekarte öffnen</strong><span data-copy="seaMapName">Die wandernde Fahrrinne</span></a></li>
+          <li><a href="#werkstatt"><strong data-copy="pc">JARVIS PC-Werkstatt</strong><span data-copy="areaWorkshopHint">Hilfe beim Aufrüsten</span></a></li>
         </ul>
       </nav>
+      <section id="musik" class="music-spotlight" aria-labelledby="music-title">
+        <a class="music-cover-link" href="/music/" data-link-language="" aria-label="Restlicht · TheTwoKings Music Lounge">
+          <img src="/music/cover.jpg" width="600" height="600" loading="lazy" decoding="async" alt="Restlicht">
+        </a>
+        <div class="music-spotlight-copy">
+          <p class="label" data-copy="musicKicker">TheTwoKings Music Lounge</p>
+          <h2 id="music-title">RESTLICHT</h2>
+          <p class="music-tagline">One Light. Many Voices.</p>
+          <p data-copy="musicIntro">Unsere erste internationale Kollektion: fünf Sprachen, sechs Fassungen, ein gemeinsames Licht.</p>
+          <a class="music-launch" href="/music/" data-link-language="" data-copy="musicLaunch">Jetzt anhören</a>
+        </div>
+      </section>
       <div class="featured-projects">
         <section id="lernen" class="project" tabindex="-1" aria-labelledby="learn-title">
           <div class="wilson-example"><img src="wilson/cup.svg" alt="" width="112" height="112">
@@ -82,8 +128,12 @@
           <div class="card">
             <h2 id="learn-title"><span id="wilson-card-name" data-copy="wilson">Wilsons Lernecke</span></h2>
             <p data-copy="wilsonText">Mit Bildern deutsche Wörter, Artikel und Pluralformen üben.</p>
-            <a class="project-link" href="wilson.html" data-link-language="home-only" data-copy="learn">Bildtrainer öffnen</a>
-            <a class="trace-entry" href="#spuren" data-trace-context="lernen" data-copy="traceOpen">Spur hinterlassen</a>
+            <div class="feature-links">
+              <a class="project-link" href="wilson.html" data-link-language="home-only" data-copy="learn">Bildtrainer öffnen</a>
+              <a class="archive-entry" href="wilson-progress.html#activity-title" data-link-language="project" data-copy="chartHome">Mein Lernverlauf</a>
+              <a class="archive-entry" href="wilson-lernlabor/" data-link-language="" data-copy="mouldingLab">Spritzguss im 3D-Lernlabor entdecken</a>
+            </div>
+            <a class="trace-entry feedback-jump" href="#mitgestalten" data-idea-context="lernen" data-feedback-word="jump">Idee ans Team schicken</a>
           </div>
         </section>
         <section id="comics" class="project" tabindex="-1" aria-labelledby="comics-title">
@@ -101,85 +151,24 @@
             <h2 id="comics-title" data-copy="comics">Sams Comic-Werkstatt</h2>
             <p data-copy="comicText">Sam zeichnet und erfindet Geschichten. Entdecke Sam &amp; Piet, die Monster-Saga und seine ersten Versuche mit KI.</p>
             <div class="feature-links">
+              <a class="archive-entry" href="comic-artworks.html" data-link-language="project" data-copy="artGallery">Sam, Piet und Klaus · Artworks ansehen</a>
               <a class="archive-entry" href="comics.html" data-link-language="project" data-copy="comicArchive">Alle Comics entdecken</a>
-              <a class="trace-entry" href="#spuren" data-trace-context="comics" data-copy="traceOpen">Spur hinterlassen</a>
+              <a class="trace-entry feedback-jump" href="#mitgestalten" data-idea-context="comics" data-feedback-word="jump">Idee ans Team schicken</a>
             </div>
           </div>
         </section>
       </div>
       <section id="spiele" class="game-hub home-games" tabindex="-1" aria-labelledby="games-title">
-        <h2 id="games-title" data-copy="gamesHome">Sams Spielecke</h2>
-        <div class="game-section-intro">
-          <p class="games-availability" data-copy="playNow">Jetzt im Browser spielen</p>
-          <a class="prototype-jump" href="#wehr" data-copy="wehrJump">Zu Samis Dino-Insel ↓</a>
-        </div>
-        <a class="tide-feature" data-game="inselpfad" data-link-language="project" href="inselpfad.html" aria-labelledby="tide-name tide-start" aria-describedby="tide-rule">
-          <span class="tide-feature-copy">
-            <strong id="tide-name" data-copy="tideName">Dino-Kurier · Die Gezeitenpost</strong>
-            <span id="tide-rule" data-copy="tideRule">Bring den Brief zum Leuchtturm. Nimm den langen Weg über Land oder warte auf Ebbe und kürze übers Riff ab.</span>
-            <span id="tide-start" data-copy="tideStart">Mission spielen →</span>
-          </span>
-          <img class="tide-map" src="game-assets/thumbs/inselpfad.jpg" width="420" height="336" loading="lazy" decoding="async" alt="">
-        </a>
-        <ul class="playable-games game-trials" role="list">
-          <li class="home-game-card">
-            <a href="wuestenbogen.html" data-link-language="project" aria-labelledby="wuestenbogen-play" aria-describedby="wuestenbogen-hint">
-              <img src="game-assets/thumbs/wuestenbogen.webp" width="624" height="264" loading="lazy" alt="">
-              <span class="game-choice">
-                <strong id="wuestenbogen-play" data-copy="bowPlay">Wüstenbogen spielen</strong>
-                <span id="wuestenbogen-hint" data-copy="bowHint">Ziele mit Maus, Finger oder Pfeiltasten. Lande in jeder der drei Runden drei Treffer.</span>
-              </span>
-            </a>
-            <details class="trial-inline trial-controls" name="spieleproben" id="bogen-probe" hidden>
-              <summary data-copy="tryBow">Hier einen Probeschuss machen</summary>
-              <div class="trial-stage bow-stage" aria-hidden="true">
-                <img src="game-assets/thumbs/wuestenbogen.webp" alt="" width="624" height="264" loading="lazy">
-                <span class="trial-sight"></span><span class="trial-impact" hidden></span>
-              </div>
-              <div class="trial-body">
-                <p data-trial-copy="bowHint">Der Wind drückt den Pfeil nach rechts. Halte links von der Mitte vor.</p>
-                <div class="trial-controls" hidden>
-                  <label for="trial-aim" data-trial-copy="aim">Zielen</label>
-                  <input id="trial-aim" type="range" min="-2" max="2" step="1" value="0">
-                  <button type="button" id="trial-shoot" data-trial-copy="shoot">Probeschuss</button>
-                  <p class="trial-feedback" id="bow-result" role="status"></p>
-                </div>
-              </div>
-            </details>
-          </li>
-          <li class="home-game-card">
-            <a href="piratenjagd.html" data-link-language="project" aria-labelledby="piratenjagd-play" aria-describedby="piratenjagd-hint">
-              <img src="game-assets/thumbs/piratenjagd.webp" width="624" height="264" loading="lazy" alt="">
-              <span class="game-choice">
-                <strong id="piratenjagd-play" data-copy="piratePlay">Piratenjagd spielen</strong>
-                <span id="piratenjagd-hint" data-copy="pirateHint">Fange den Dino dreimal auf dem Piratendeck. Tippe auf ein Netz oder drücke 1 bis 5. Spielbare Testszene.</span>
-              </span>
-            </a>
-            <details class="trial-inline trial-controls" name="spieleproben" id="dino-probe" hidden>
-              <summary data-copy="tryDino">Hier ein Fangnetz setzen</summary>
-              <div class="trial-stage dino-stage" aria-hidden="true">
-                <img src="game-assets/thumbs/probe-deck.webp" alt="" width="624" height="264" loading="lazy">
-                <div class="trial-lanes"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
-                <img class="trial-rex" src="game-assets/thumbs/probe-dino.webp" alt="" width="174" height="110" loading="lazy">
-                <span class="trial-net" hidden></span>
-              </div>
-              <div class="trial-body">
-                <p id="trial-track">Der Dino steht auf Feld 2 und läuft nach rechts. Wähle das Netz für seinen nächsten Schritt.</p>
-                <div class="trial-controls" hidden>
-                  <div class="trial-nets" role="group" aria-labelledby="trial-track">
-                    <button type="button" data-trial-net="1"><span aria-hidden="true">1</span><span class="trial-net-label">Netz 1</span></button>
-                    <button type="button" data-trial-net="2"><span aria-hidden="true">2</span><span class="trial-net-label">Netz 2</span></button>
-                    <button type="button" data-trial-net="3"><span aria-hidden="true">3</span><span class="trial-net-label">Netz 3</span></button>
-                    <button type="button" data-trial-net="4"><span aria-hidden="true">4</span><span class="trial-net-label">Netz 4</span></button>
-                    <button type="button" data-trial-net="5"><span aria-hidden="true">5</span><span class="trial-net-label">Netz 5</span></button>
-                  </div>
-                  <p class="trial-feedback" id="dino-result" role="status"></p>
-                </div>
-              </div>
-            </details>
-          </li>
-        </ul>
-        <a class="earlier-games" href="klassischer-game-hub.html" data-link-language="project" data-copy="earlierGames">Klassiker öffnen · frühere Fassungen beider Spiele</a>
+        <h2 id="games-title" data-copy="areaGames">Spiele</h2>
+        <article class="home-chart" aria-labelledby="home-chart-name">
+          <div>
+            <p class="label" data-copy="seaSection">Minispielsammlung</p>
+            <h3 id="home-chart-name" data-copy="seaMapName">Die wandernde Fahrrinne</h3>
+            <p data-copy="seaMapText">Alle Minispiele haben hier ihren Hafen. Wähle dein Spiel direkt oder starte die Expedition mit einem Brief zum Leuchtturm.</p>
+            <a href="seekarte.html" class="island-play" data-link-language="project" data-copy="seaMapLaunch">Seekarte öffnen</a>
+          </div>
+          <img src="game-assets/thumbs/fahrrinne.webp" srcset="game-assets/thumbs/fahrrinne-mobil.webp 840w, game-assets/thumbs/fahrrinne.webp 1680w" sizes="(max-width: 46rem) calc(100vw - 4rem), (max-width: 80rem) 46vw, 620px" width="1680" height="686" loading="lazy" decoding="async" alt="">
+        </article>
         <article id="wehr" class="wehr-game" tabindex="-1" aria-labelledby="wehr-title">
           <div class="wehr-info">
             <h3 id="wehr-title" data-copy="wehrTitle">Das Wehr &amp; Samis Dino-Insel</h3>
@@ -193,21 +182,22 @@
             <figcaption id="wehr-trailer" data-copy="wehrTrailer">Trailer ansehen</figcaption>
           </figure>
         </article>
-        <a class="trace-entry" href="#spuren" data-trace-context="spiele" data-copy="traceOpen">Spur hinterlassen</a>
+        <a class="trace-entry feedback-jump" href="#mitgestalten" data-idea-context="spiele" data-feedback-word="jump">Idee ans Team schicken</a>
       </section>
       <section id="werkstatt" class="more" tabindex="-1" aria-labelledby="workshop-title">
         <h2 id="workshop-title" data-copy="workshop">Werkstatt &amp; Experimente</h2>
-        <a class="trace-entry" href="#spuren" data-trace-context="werkstatt" data-copy="traceOpen">Spur hinterlassen</a>
+        <a class="trace-entry feedback-jump" href="#mitgestalten" data-idea-context="werkstatt" data-feedback-word="jump">Idee ans Team schicken</a>
         <div class="pair">
           <article id="pc" class="project" aria-labelledby="pc-title">
             <div class="card">
               <p class="status" data-copy="prototype">Prototyp</p>
-              <h3 id="pc-title" data-copy="pc">Phils PC-Werkstatt</h3>
-              <p data-copy="pcNow">Starte mit deinem Ziel, deiner Hardware und deinem Budget. Die Werkstatt zeigt konkrete nächste Prüfschritte – ohne Skript-Download.</p>
+              <h3 id="pc-title" data-copy="pc">JARVIS PC-Werkstatt</h3>
+              <p data-copy="pcNow">Hardware unter Windows einlesen oder selbst eintragen. JARVIS hilft dir einzuschätzen, welches Upgrade zu deinem PC und deinem Budget passt.</p>
               <p data-copy="pcData">Der Preisradar zeigt historische Preise aus Deutschland und den USA sowie einen quellenbasierten Marktausblick.</p>
 
               <ul class="more-links" role="list">
                 <li><a href="werkstatt.html" data-link-language="project" data-copy="pcOpen">PC-Check starten</a></li>
+                <li><a href="werkstatt.html#hardware" data-link-language="project" data-copy="scanImport">Windows-Scan &amp; lokaler Import</a></li>
                 <li><a href="klassische-startseite.html#pc" data-link-language data-copy="pcPlanner">Komponenten und Angebote vergleichen</a></li>
                 <li><a href="preisradar.html" data-link-language="project" data-copy="pcRadar">Historische Preise</a></li>
               </ul>
@@ -222,8 +212,64 @@
           </article>
         </div>
       </section>
+      <section id="fuer-den-naechsten" class="discoveries" tabindex="-1" aria-labelledby="discovery-title">
+        <header class="discovery-heading">
+          <h2 id="discovery-title" data-disc="title">Für den Nächsten</h2>
+          <p data-disc="intro">Was lohnt einen zweiten Blick? Entdecke eine Stelle im Spiel, im Comic oder an der Maschine und hinterlasse deinen eigenen Hinweis.</p>
+        </header>
+        <div class="discovery-tools" id="discovery-tools" hidden>
+          <label for="discovery-filter" data-disc="filter">Entdeckungen filtern</label>
+          <select id="discovery-filter">
+            <option value="" data-disc="all">Alle Projekte</option>
+            <option value="lernen" data-disc="lernen">Lernlabor</option>
+            <option value="spiele" data-disc="spiele">Spiele</option>
+            <option value="comics" data-disc="comics">Comics</option>
+          </select>
+        </div>
+        <div id="discovery-list" class="discovery-list"></div>
+        <p id="discovery-empty" data-disc="empty" hidden>Hier gibt es noch keinen veröffentlichten Hinweis.</p>
+        <p id="discovery-feed-status" class="discovery-help" role="status"></p>
+        <noscript><p>Fundstücke lesen · Read discoveries · 阅读发现</p><a href="/fundstuecke/der-ring-bleibt">Werkzeug öffnen</a> · <a href="/fundstuecke/ein-zug-bis-zur-ebbe">Erstes Riff</a> · <a href="/fundstuecke/unter-der-planke">Sams Planke</a></noscript>
+        <details id="discovery-editor" hidden>
+          <summary data-disc="write">Eine Beobachtung hinterlassen</summary>
+          <form id="discovery-form">
+            <label for="discovery-place" data-disc="where">Wo hast du etwas entdeckt?</label>
+            <select id="discovery-place" required></select>
+            <label for="discovery-note" data-disc="question">Was würdest du dem Nächsten hier zeigen?</label>
+            <textarea id="discovery-note" rows="3" required aria-describedby="discovery-hint" dir="auto"></textarea>
+            <p class="discovery-help" id="discovery-hint" data-disc="hint">Ein bis zwei Sätze, höchstens 300 Zeichen. Lass Kontaktdaten und externe Links weg.</p>
+            <label for="discovery-language" data-disc="original">Sprache deines Hinweises</label>
+            <select id="discovery-language">
+              <option value="de" lang="de">Deutsch</option><option value="en" lang="en">English</option><option value="zh" lang="zh-Hans">简体中文</option>
+            </select>
+            <label for="discovery-kind" data-disc="kind">Wer hat den Hinweis geschrieben? (freiwillig)</label>
+            <select id="discovery-kind">
+              <option value="" data-disc="unspecified">Keine Angabe</option>
+              <option value="human" data-disc="human">Mensch</option>
+              <option value="assisted" data-disc="assisted">Mensch mit KI-Unterstützung</option>
+              <option value="ai" data-disc="ai">KI</option>
+            </select>
+            <button type="button" class="disc-button" id="discovery-show" data-disc="preview">Vorschau ansehen</button>
+            <section id="discovery-preview" class="discovery-preview" aria-labelledby="discovery-preview-title" tabindex="-1" hidden>
+              <h3 id="discovery-preview-title" data-disc="previewTitle">So erscheint dein Hinweis</h3>
+              <div id="discovery-preview-card"></div>
+              <label class="discovery-consent"><input type="checkbox" id="discovery-consent" required disabled>
+                <span data-disc="consent">Das Team darf meinen Hinweis und meine gewählte Angabe nach Prüfung öffentlich auf der Website und im Feed zeigen.</span></label>
+              <button type="submit" class="disc-button" id="discovery-send" data-disc="send">Zur Prüfung einreichen</button>
+            </section>
+          </form>
+          <p id="discovery-status" role="status" aria-live="polite"></p>
+        </details>
+        <nav class="discovery-links" aria-label="Weitere Wege" data-disc-label="more">
+          <a href="#teamfeedback" data-disc="private">Problem privat ans Team melden</a>
+          <a href="datenschutz.html#fundstuecke" id="discovery-privacy" data-disc="privacy">Datenschutz für Fundstücke</a>
+          <a href="/api/fundstuecke?lang=de" id="discovery-feed" data-disc="feed">JSON-Feed</a>
+        </nav>
+      </section>
       <section id="ai-community" class="community-hub" tabindex="-1" aria-labelledby="ai-community-title">
         <div class="community-heading">
+          <img class="community-art" loading="lazy" decoding="async" width="640" height="360"
+            src="assets/zwei-kronen-640.webp" srcset="assets/zwei-kronen-640.webp 640w, assets/zwei-kronen-1200.webp 1200w" sizes="(max-width: 639px) 90vw, 240px" alt="">
           <p class="community-eyebrow" data-copy="communityEyebrow">Menschen × KI · Gemeinsam weiterdenken</p>
           <h2 id="ai-community-title" data-copy="communityTitle">Different Minds. One World.</h2>
           <p data-copy="communityIntro">TheTwoKings ist ein offenes Gemeinschaftsprojekt. Wir möchten Räume schaffen, in denen Menschen und unterschiedliche KI-Systeme Wissen, Ideen und kreative Experimente teilen können – freiwillig, respektvoll und transparent.</p>
@@ -275,8 +321,14 @@
         </div>
         <p class="community-note" data-copy="communityNote">Die Zukunftsfunktionen werden erst nach Tests und Freigabe aktiviert. Kein API-Schlüssel erforderlich, keine neuen externen KI-Aufrufe, keine neuen Konten in dieser Vorschau.</p>
       </section>
-    </main>
+        </div>
     <aside class="rail" aria-label="Mitmachen und Spuren" data-label="community">
+      <nav class="discovery-shortcuts" aria-label="Mitmachen" data-disc-label="join">
+        <a href="#fuer-den-naechsten" data-disc="title">Für den Nächsten</a>
+        <a href="#teamfeedback" data-disc="private">Problem privat ans Team melden</a>
+      </nav>
+      <details class="discovery-archive" id="community-archiv">
+        <summary data-disc="archive">Persönliche Notizen und frühere Wände</summary>
       <section class="rail-panel">
         <h2 id="trace-title" data-copy="traces">Meine privaten Spuren</h2>
         <p class="status" data-copy="prototype">Prototyp</p>
@@ -284,7 +336,7 @@
         <p class="next" data-copy="traceLocal">Wer dieses Browserprofil benutzt, kann deine Spuren sehen. Andere Besucher und das Team erhalten sie nicht.</p>
         <a class="feedback-jump" href="#mitgestalten" data-feedback-word="jump">Idee ans Team schicken</a>
         <details id="spuren">
-          <summary data-copy="traceOpen">Spur hinterlassen</summary>
+          <summary data-copy="traceOpen">Private Notiz schreiben</summary>
           <div id="trace-controls" class="trace-controls">
             <label for="trace-context" data-copy="traceCategory">Bereich</label>
             <select id="trace-context">
@@ -313,12 +365,12 @@
         </details>
       </section>
       <section class="rail-panel feedback-panel" id="mitgestalten" aria-labelledby="feedback-title" tabindex="-1">
+        <span id="teamfeedback" tabindex="-1"></span>
         <h2 id="feedback-title" data-feedback-word="title">Mitgestalten</h2>
         <p data-feedback-word="intro">Was können wir hier verbessern? Schreib dem Team eine Idee.</p>
         <details id="feedback-editor" hidden>
-          <summary data-feedback-word="editor">E-Mail vorbereiten</summary>
+          <summary data-feedback-word="editor">Idee schreiben</summary>
           <form id="feedback-form" autocomplete="off">
-            <p><span data-feedback-word="recipient">An</span> <strong id="feedback-recipient">kontakt@thetwokings.de</strong></p>
             <label for="feedback-category" data-feedback-word="category">Bereich</label>
             <select id="feedback-category">
               <option value="startseite" data-feedback-word="startseite">Startseite</option>
@@ -328,14 +380,19 @@
               <option value="werkstatt" data-feedback-word="werkstatt">PC-Werkstatt</option>
             </select>
             <label for="feedback-note" data-feedback-word="note">Dein Vorschlag (bis zu 600 Zeichen)</label>
-            <textarea id="feedback-note" rows="4" maxlength="600" required></textarea>
+            <textarea id="feedback-note" aria-describedby="feedback-explain" rows="4" maxlength="600" required></textarea>
             <label class="feedback-permission"><input id="feedback-permission" type="checkbox"> <span data-feedback-word="permission">Das Team darf meinen Vorschlag nach Prüfung hier ohne meinen Namen veröffentlichen.</span></label>
-            <p id="feedback-explain" class="next" data-feedback-word="explain">Erst wenn du die E-Mail abschickst, erhält das Team deinen Vorschlag und deine Absenderadresse. Ohne den Haken bleibt dein Vorschlag beim Team.</p>
-            <div class="feedback-actions">
-              <button type="submit" id="feedback-compose" data-feedback-word="compose">Im E-Mail-Programm öffnen</button>
-              <button type="button" id="feedback-copy" data-feedback-word="copy">Für Webmail kopieren</button>
-            </div>
-            <p class="next" id="feedback-status" role="status"></p>
+            <p id="feedback-explain" class="next" data-feedback-word="explain">Deine Idee geht direkt ans Team und bleibt ohne Freigabe privat. Bitte lass Namen, Kontaktdaten und Betriebsgeheimnisse weg.</p>
+            <button type="submit" id="feedback-send" data-feedback-word="send">Idee online senden</button>
+            <p class="next" id="feedback-status" role="status" aria-live="polite"></p>
+            <details class="feedback-alternative">
+              <summary data-feedback-word="alternative">Per E-Mail senden</summary>
+              <p><span data-feedback-word="recipient">An</span> <strong id="feedback-recipient">kontakt@thetwokings.de</strong></p>
+              <div class="feedback-actions">
+                <button type="button" id="feedback-compose" data-feedback-word="compose">Im E-Mail-Programm öffnen</button>
+                <button type="button" id="feedback-copy" data-feedback-word="copy">Für Webmail kopieren</button>
+              </div>
+            </details>
             <div id="feedback-manual-box" hidden>
               <label for="feedback-manual" data-feedback-word="manual">E-Mail-Text zum Kopieren</label>
               <textarea id="feedback-manual" rows="5" readonly></textarea>
@@ -441,6 +498,7 @@
         </details>
         <noscript>JavaScript ist für die Tageswand erforderlich. / The wall requires JavaScript. / 留印记需要启用 JavaScript。</noscript>
       </section>
+      </details>
       <section id="stats-panel" class="rail-panel" aria-labelledby="stats-title" hidden>
         <h2 id="stats-title" data-copy="stats">Aufrufe der Vorschau</h2>
         <div id="stats-live">
@@ -452,12 +510,16 @@
         </div>
       </section>
     </aside>
+      </div>
+    </main>
   </div>
   <footer class="shell foot">
     <a href="wilson.html" data-link-language="home-only" data-copy="wilson">Wilsons Lernecke</a>
     <a href="comics.html" data-link-language="project" data-copy="comics">Sams Comic-Werkstatt</a>
-    <a href="werkstatt.html" data-link-language="project" data-copy="pc">Phils PC-Werkstatt</a>
+    <a href="werkstatt.html" data-link-language="project" data-copy="pc">JARVIS PC-Werkstatt</a>
+    <a href="/music/" data-link-language="" data-copy="musicNav">Musik</a>
     <a href="#ai-community" data-copy="aiCommunityNav">AI Community</a>
+    <a class="wall-invite" href="#fuer-den-naechsten" data-disc="title">Für den Nächsten</a>
     <a href="klassische-startseite.html" data-link-language data-copy="existing">Klassische Startseite</a>
     <a href="impressum.html" data-copy="imprint">Impressum</a>
     <a href="datenschutz.html" data-copy="privacy">Datenschutz</a>

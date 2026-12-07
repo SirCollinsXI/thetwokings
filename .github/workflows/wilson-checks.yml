@@ -5,6 +5,7 @@ on:
       - 'wilson*'
       - 'scripts/*wilson*'
       - 'wilson/**'
+      - 'wilson-lernlabor/**'
       - 'wilson.html'
       - 'index.html'
       - 'i18n-home.js'
@@ -23,6 +24,7 @@ on:
     paths:
       - 'wilson*'
       - 'wilson/**'
+      - 'wilson-lernlabor/**'
       - 'scripts/*wilson*'
       - '.github/workflows/wilson-checks.yml'
   workflow_dispatch:
@@ -47,8 +49,10 @@ jobs:
         run: node scripts/test-wilson-input.cjs
       - name: Verify shared vocabulary, exclusions and credits
         run: node scripts/test-wilson-vocabulary.cjs
-      - name: Test CTA cache fallbacks and multilingual labels
+      - name: Test lab and picture-trainer entry in all languages
         run: node scripts/test-wilson-cta.cjs
+      - name: Test residence time and quality-inspection lesson
+        run: CHROME_BIN="$(command -v google-chrome || command -v chromium)" node scripts/test-wilson-materialzeit.cjs
       - name: Smoke-test mobile browser rendering
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/wilson-server.log 2>&1 &
@@ -66,9 +70,9 @@ jobs:
           CHROME="$(command -v google-chrome || command -v chromium)"
           for lang in de en zh; do
             case "$lang" in
-              de) label='Wilsons Deutsch-Lernecke'; home_label='Wilsons Lernecke' ;;
-              en) label='Wilson’s German Learning Corner'; home_label='Wilson’s Learning Corner' ;;
-              zh) label='Wilson 的德语学习角'; home_label='Wilson 的学习角' ;;
+              de) home_label='Wilsons Lernecke' ;;
+              en) home_label='Wilson’s Learning Corner' ;;
+              zh) home_label='Wilson 的学习角' ;;
             esac
             DOM="$("$CHROME" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --window-size=390,844 --virtual-time-budget=4000 --dump-dom "http://127.0.0.1:8765/index.html?lang=$lang" 2>/dev/null)"
             grep -Fq "$home_label" <<< "$DOM" || { echo "Missing homepage navigation: $lang"; exit 1; }
@@ -90,13 +94,10 @@ jobs:
                     || url.searchParams.get("from") !== "homepage") throw new Error("Invalid Wilson link: " + url);
               }
             ' <<< "$DOM"
-            LESSON="$("$CHROME" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --window-size=390,844 --virtual-time-budget=3000 --dump-dom "http://127.0.0.1:8765/wilson.html?lang=$lang" 2>/dev/null)"
-            grep -Fq "data-t=\"cornerTitle\">$label</h1>" <<< "$LESSON" || { echo "Wilson entry did not retain $lang"; exit 1; }
-            grep -Fq "href=\"wilson-input.html?lang=$lang\"" <<< "$LESSON" || { echo "Trainer language link missing: $lang"; exit 1; }
           done
           WILSON="$("$CHROME" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --window-size=390,844 --virtual-time-budget=4000 --dump-dom 'http://127.0.0.1:8765/wilson.html' 2>/dev/null)"
           grep -Fq '章鱼哥的德语单复数挑战' <<< "$WILSON" || { echo 'Chinese Challenge title not displayed'; exit 1; }
-          grep -Fq '看图输入：冠词＋单数、复数' <<< "$WILSON" || { echo 'Chinese challenge explanation missing'; exit 1; }
+          grep -Fq '看图输入德语名词的冠词、单数和复数。' <<< "$WILSON" || { echo 'Chinese challenge explanation missing'; exit 1; }
           grep -Fq 'href="wilson-input.html?lang=zh"' <<< "$WILSON" || { echo 'Challenge link missing'; exit 1; }
           "$CHROME" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --window-size=390,844 --virtual-time-budget=2500 --screenshot="$RUNNER_TEMP/wilson-chinese-entry.png" 'http://127.0.0.1:8765/wilson.html' >/dev/null 2>&1
           test -s "$RUNNER_TEMP/wilson-chinese-entry.png"
