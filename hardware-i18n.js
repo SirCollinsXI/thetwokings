@@ -625,9 +625,9 @@ entries.push(...[
   "指数：各序列以2023年1月为100。美元刻度显示实际月度中位数。样本产品可能变化。当前12月尚无完整月度数据。"
  ],
  [
-  "Die Stanford-Langzeitdaten reichen in unserem Archiv bis September 2026. Die neue Datenreihe wird nicht mit den Stanford-Mindestpreisen verrechnet; der DDR5-Rohdatensatz von Stanford konnte noch nicht aktualisiert werden.",
-  "Our Stanford historical archive ends in September 2026. The new series is not combined with Stanford minimum prices; Stanford's DDR5 raw data could not yet be updated.",
-  "我们的 Stanford 历史档案截至2026年9月。新序列不与 Stanford 最低价混合；暂未能更新 Stanford 的 DDR5 原始数据。"
+  "Die Stanford-Langzeitdaten reichen in unserem Archiv bis September 2026. Die wieder abrufbare CSV enthält DDR5-Monatsminima von August 2024 bis November 2026, keine fünfjährige DDR5-Reihe. Vor einer Übernahme sind Daten und Weiterverwendungsrechte zu prüfen. Stanford-Mindestpreise in USD/GB bleiben von den MemRadar-Medianen getrennt.",
+  "Our Stanford historical archive ends in September 2026. The accessible CSV contains DDR5 monthly minima from August 2024 to November 2026, not a five-year DDR5 series. Data and reuse permissions must be checked before import. Stanford minimum prices in USD/GB remain separate from MemRadar medians.",
+  "我们的 Stanford 历史档案截至2026年9月。已恢复可获取的 CSV 包含2024年8月至2026年11月的 DDR5 月度最低价，并非五年 DDR5 序列。导入前需核实数据及再使用权限。Stanford 的美元/GB 最低价与 MemRadar 中位数保持分开。"
  ],
  [
   "Stand 02.12.2026: deutsche Stichproben bis 15.11.2026, MemRadar-US-Monatsmediane bis November 2026, Stanford-US-Archiv bis September 2026. Keine automatische Aktualisierung.",
@@ -686,6 +686,16 @@ entries.push(...[
  ]
 ]);
 entries.push(
+ ["TrendForce · 07.12.2026 · Enterprise-SSDs:","TrendForce · 7 Dec 2026 · Enterprise SSDs:","TrendForce · 2026年12月7日 · 企业级 SSD："],
+ ["Marktausblick · Stand 07.12.2026","Market outlook · as of 7 Dec 2026","市场展望 · 截至2026年12月7日"],
+ ["DDR4 und DDR5: Der Wechsel von älteren Fertigungslinien begrenzt das DDR4-Angebot. Bei DDR5 konkurrieren PC-Module mit Server-DRAM um Fertigungskapazität. TrendForce meldete am 01.12. für Q3 2026 einen Anstieg des DRAM-Branchenumsatzes um 24,5 % gegenüber Q2; zusätzliche Serverbestellungen trieben die Nachfrage. Für Q4 erwartet TrendForce bei konventionellem DRAM einen Vertragspreisanstieg von 10–15 %, nicht bei jedem RAM-Kit. Im Basisszenario bleibt DRAM 2027 knapp, die Preissteigerungen lassen nach; eine Stabilisierung in H2 2027 und Rückgänge 2028 sind möglich.","DDR4 and DDR5: The transition away from older production lines constrains DDR4 supply. PC DDR5 competes with server DRAM for manufacturing capacity. On 1 Dec, TrendForce reported a 24.5% increase in Q3 2026 DRAM industry revenue versus Q2, driven by additional server orders. Its Q4 forecast is a 10–15% rise in conventional DRAM contract prices, not in every RAM kit. In the base case, DRAM remains tight in 2027 but price increases slow; stabilization in H2 2027 and declines in 2028 are possible.","DDR4 与 DDR5：旧产线转型限制 DDR4 供应，PC DDR5 与服务器 DRAM 竞争制造产能。TrendForce 于12月1日公布，2026年第三季度 DRAM 产业营收环比增长24.5%，服务器追加订单推动需求。预计第四季度一般型 DRAM 合约价环比上涨10–15%，并非每款内存套装的涨幅。基础情境下，2027年 DRAM 供应仍偏紧但涨幅收敛，下半年可能趋稳，2028年可能回落。"],
+ ["NAND / SSD: Am 02.12. meldete TrendForce für die fünf größten börsennotierten NAND-Anbieter zusammen 25,2 % mehr Umsatz in Q3 2026 als in Q2. KI-Inferenz stützt insbesondere Enterprise-SSDs mit TLC und QLC. Der Ausblick vom 03.12. erwartet dennoch 2027 eine Entspannung durch steigende Bit-Produktion und schwache Verbraucherbestellungen; NAND-Vertragspreise könnten sinken. Das ist keine Garantie für günstigere NVMe-Ladenpreise zu einem bestimmten Termin.","NAND / SSD: On 2 Dec, TrendForce reported combined Q3 2026 revenue growth of 25.2% versus Q2 for the five largest publicly listed NAND suppliers. AI inference supports enterprise TLC and QLC SSD demand in particular. Its 3 Dec outlook nevertheless expects supply to ease in 2027 as bit output grows and consumer orders weaken; NAND contract prices could fall. This does not guarantee cheaper retail NVMe drives by a specific date.","NAND / SSD：TrendForce 于12月2日公布，2026年第三季度全球前五大上市 NAND 厂商合计营收环比增长25.2%。AI 推理尤其支撑企业级 TLC 与 QLC SSD 需求。12月3日展望仍预计2027年位元产量增长、消费订单疲弱，供应趋松，NAND 合约价可能下跌，但不保证某个日期的 NVMe 零售价下降。"],
+ ["Enterprise-SSDs: Laut TrendForce vom 07.12.2026 stieg der Umsatz der fünf größten Anbieter im Q3 2026 um 48,2 % gegenüber Q2; die Vertragspreise dieses Segments stiegen um knapp 20 %. Zusätzliche KI-Bestellungen aus Nordamerika stützten die Nachfrage. Für Q4 erwartet TrendForce wegen regional schwächerer Nachfrage und GPU-Engpässen langsameres Umsatzwachstum. Das sind keine Verbraucher-NVMe-Preise.","Enterprise SSDs: In its 7 Dec 2026 report, TrendForce put the five largest suppliers’ Q3 2026 revenue growth at 48.2% versus Q2 and this segment’s contract-price increase at nearly 20%. Additional North American AI orders supported demand. It expects slower Q4 revenue growth as regional demand weakens and GPU supplies remain constrained. These are not consumer NVMe retail prices.","企业级 SSD：TrendForce 于2026年12月7日公布，2026年第三季度前五大品牌合计营收较第二季度增长48.2%，该细分市场合约价环比上涨近20%。北美新增 AI 订单支撑需求。预计第四季度受部分地区需求减弱与 GPU 供应不足影响，营收增幅将放缓。这些并非消费级 NVMe SSD 零售价。"],
+ ["HBM: Der Bericht vom 02.12.2026 erwartet weiterhin hohe Nachfrage und knappe HBM4-Versorgung im Jahr 2027. HBM ist kein öffentlich gehandelter PC-Speicher; Analystenschätzungen sind keine Endkundenpreise.","HBM: The 2 Dec 2026 report expects strong demand and tight HBM4 supply in 2027. HBM is not publicly traded PC memory; analyst estimates are not consumer prices.","HBM：2026年12月2日报告预计2027年需求仍强劲，HBM4 供应偏紧。HBM 并非公开交易的 PC 内存，分析机构估值并非消费零售价。"],
+ ["KI-Nachfrage und GPUs: Am 04.12. senkte TrendForce die Prognose für das weltweite AI-Server-Auslieferungswachstum 2027 von 36 % auf rund 30 %; für 2028 erwartet es rund 10 %. Exportbeschränkungen, Investitionsrisiken und fehlende Komponenten können den Ausbau bremsen. Für GPU-Beschleuniger erwartet TrendForce 2027 rund 30 % mehr Auslieferungen. Daraus lässt sich kein konkreter Gaming-GPU-Preis ableiten.","AI demand and GPUs: On 4 Dec, TrendForce lowered its 2027 global AI server shipment growth forecast from 36% to about 30%; it expects about 10% in 2028. Export restrictions, investment risks and component shortages could slow expansion. For GPU accelerators, TrendForce expects roughly 30% shipment growth in 2027. This does not predict specific gaming GPU prices.","AI 需求与 GPU：12月4日，TrendForce 将2027年全球 AI 服务器出货增长预测由36%下调至约30%，预计2028年约为10%。出口限制、投资风险及组件短缺可能拖慢建设。预计2027年 GPU 加速器出货量增长约30%，不能据此推导具体游戏显卡价格。"],
+ ["Marktprüfung 07.12.2026: Die 446 historischen Datensätze bleiben unverändert. Deutsche Stichproben bis 15.11.2026, US-Monatsmediane bis November 2026, Stanford-Archiv bis September 2026. Die Stanford-CSV ist wieder abrufbar; neue Daten und ihre Weiterverwendungsrechte werden vor einer Übernahme geprüft. Dezember ist noch nicht abgeschlossen. Keine Prüfung der Erreichbarkeit aus Festlandchina.","Market review 7 Dec 2026: The 446 historical records remain unchanged. German samples through 15 Nov 2026, US monthly medians through November 2026, Stanford archive through September 2026. The Stanford CSV is accessible again; new data and their reuse permissions will be checked before import. December is incomplete. Accessibility from mainland China has not been tested.","2026年12月7日市场核查：446条历史记录保持不变。德国采样截至11月15日，美国月度中位数截至11月，Stanford 档案截至9月。Stanford CSV 已恢复可获取；导入前将核实新增数据及其再使用权限。12月尚未结束。未测试中国大陆访问情况。"]
+);
+entries.push(
  ["Lohnt sich dieses Upgrade?", "Is this upgrade worth it?", "这项升级值得吗？"],
  ["Welches Upgrade vergleichst du?", "Which upgrade are you considering?", "你想比较哪项升级？"],
  ["Kaufpreis mit Versand (€)", "Purchase price including delivery (€)", "含运费的购入价（€）"],
@@ -714,6 +724,12 @@ entries.push(
  ["FPS-Ziel mit dem Upgrade", "Frame rate target with the upgrade", "升级后是否达到目标帧率"],
  ["Ziel erreicht", "Target met", "已达标"],
  ["Unter dem Ziel", "Below target", "未达标"]
+);
+entries.push(
+ ['DDR5 und aktuelle Grafikkarten','DDR5 and current graphics cards','DDR5 与当前显卡'],
+ ['RAM und SSD Fünfjahresvergleich','RAM and SSD five-year comparison','内存与 SSD 五年比较'],
+ ['DDR4-RAM','DDR4 RAM','DDR4 内存'],
+ ['NVMe-SSD','NVMe SSD','NVMe 固态硬盘']
 );
 const dictionary=new Map(entries.map(([de,en,zh])=>[de,{de,en,zh}]));
 const original=new WeakMap(),last=new WeakMap(),attrs=new WeakMap();
@@ -747,6 +763,44 @@ const prefixes=[
  [' Preispunkte importiert; identische Duplikate werden ausgelassen.',' price points imported; identical duplicates skipped.',' 个价格点已导入；相同的重复记录会被跳过。'],
  ['Werte fixiert. Erneut ins Diagramm klicken oder Esc zum Lösen.','Values pinned. Click again or press Esc to unpin.','已固定数值，再次点击或按Esc解除固定。'],
 ];
+// Price-radar labels combine dictionary entries with observation dates and values.
+// Translate those display fragments without changing the source data or numbers.
+const radarMonths=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const radarShortMonths=['Jan.','Feb.','März','Apr.','Mai','Juni','Juli','Aug.','Sept.','Okt.','Nov.','Dez.'];
+function radarDate(s,lang){
+ const locale=lang==='zh'?'zh-CN':'en-GB';
+ const monthly=/^(\S+) (\d{4})$/.exec(s),short=/^(\S+) (\d{2})$/.exec(s);
+ if(monthly&&radarMonths.includes(monthly[1]))return new Intl.DateTimeFormat(locale,{month:'long',year:'numeric',timeZone:'UTC'}).format(Date.UTC(+monthly[2],radarMonths.indexOf(monthly[1]),1));
+ if(short&&radarShortMonths.includes(short[1])){
+  const m=radarShortMonths.indexOf(short[1]);
+  return lang==='zh'?`${short[2]}年${m+1}月`:`${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m]} ${short[2]}`;
+ }
+ const dates=s.split('–');
+ if(dates.length<=2&&dates.every(d=>/^\d{2}\.\d{2}\.\d{4}$/.test(d)))return dates.map(d=>{
+  const [day,month,year]=d.split('.').map(Number);
+  return new Intl.DateTimeFormat(locale,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(Date.UTC(year,month-1,day));
+ }).join('–');
+ return null;
+}
+function radarComposite(s,lang){
+ const t=value=>dictionary.get(value)?.[lang]??value;
+ if(s.startsWith('Maßstab '))return t('Maßstab')+' '+t(s.slice(8));
+ for(const [separator,suffix]of [['. ','Interaktives Liniendiagramm; Pfeiltasten wählen veröffentlichte Messpunkte.'],['; ','Messpunkte und Quellen per Mouseover, Klick oder Pfeiltasten.']]){
+  if(s.endsWith(separator+suffix))return t(s.slice(0,-separator.length-suffix.length))+separator+t(suffix);
+ }
+ const last=s.lastIndexOf(' · ');
+ if(last>=0){const date=radarDate(s.slice(last+3),lang);if(date)return t(s.slice(0,last))+' · '+date;}
+ const first=s.indexOf(' · '),date=radarDate(first<0?s:s.slice(0,first),lang);
+ if(!date)return null;
+ if(first<0)return date;
+ // Status rows have labels containing " · ", followed by ": " and a price.
+ const parts=s.slice(first+3).split(' · '),rows=[];let label=[];
+ for(const part of parts){
+  label.push(part);
+  if(part.includes(': ')){const row=label.join(' · '),at=row.indexOf(': ');rows.push(t(row.slice(0,at))+row.slice(at));label=[];}
+ }
+ return date+' · '+(rows.length&&!label.length?rows.join(' · '):s.slice(first+3));
+}
 function dynamic(s,lang){
  if(lang==='de')return null;
  const invalidPriceRow=/^Ungültiger Preispunkt in Zeile (\d+)$/.exec(s);
@@ -767,7 +821,7 @@ function dynamic(s,lang){
  if(s.startsWith('Der jüngste Preis liegt ')&&s.includes(' % über deinem beobachteten Tief.'))return s.replace('Der jüngste Preis liegt ',lang==='en'?'The latest price is ':'最新价格比最低记录高').replace(' % über deinem beobachteten Tief. Prüfe Alternativen und bewerte die Kosten des Wartens gegenüber dem Upgrade-Nutzen.',lang==='en'?'% above your observed low. Compare alternatives and the cost of waiting.':'%。请比较替代品以及等待与升级的成本。');
  if(/ über \d+ Jahre · /.test(s)&&s.includes('davon Strom'))return s.replace(' über ',lang==='en'?' over ':'；共 ').replace(' Jahre · ',lang==='en'?' years · ':' 年 · ').replace(' pro Jahr · davon Strom ',lang==='en'?' per year · electricity ':' 每年 · 电费 ').replace(' pro Jahr.',lang==='en'?' per year.':' 每年。');
  if(s.startsWith('Nicht mitgerechnet: '))return s.replace('Nicht mitgerechnet: ',lang==='en'?'Not counted: ':'未计入：');
- let output=s,change=false;
+ let output=radarComposite(s,lang)??s,change=output!==s;
  for(const [de,en,zh]of prefixes){if(output.includes(de)){output=output.replaceAll(de,lang==='en'?en:zh);change=true;}}
  return change?output:null;
 }
