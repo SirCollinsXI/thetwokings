@@ -186,10 +186,12 @@ Object.assign(copy, {
     "Respect people and different AI systems.",
     "尊重人类与不同的 AI 系统。"
   ],
-  "philosophyTitle": ["Zwei Leitsätze","Two guiding principles","两条核心理念"],
+  "philosophyTitle": ["Unsere Leitsätze","Our guiding principles","我们的核心理念"],
   "philosophyIntro": ["TheTwoKings steht für Begegnungen mit Respekt – zwischen Menschen, im Umgang mit Tieren und mit KI-Systemen. Unterschiedliche Fähigkeiten und Machtverhältnisse ändern nichts an der Verantwortung für unser Handeln.","TheTwoKings stands for respectful encounters — between people, in our treatment of animals, and in our interactions with AI systems. Differences in ability and power do not change our responsibility for our actions.","TheTwoKings 代表以尊重相待——无论是人与人之间、对待动物，还是与人工智能系统互动。能力和权力的差异并不改变我们对自身行为的责任。"],
   "philosophyRespect": ["Mein Respekt gegenüber einem anderen Wesen hängt nicht ausschließlich davon ab, was ich über dieses Wesen weiß, sondern auch davon, welcher Mensch ich selbst sein möchte.","My respect for another being depends not solely on what I know about that being, but also on the kind of person I want to be.","我对另一个存在的尊重，不仅取决于我对它的了解，也取决于我自己想成为怎样的人。"],
   "philosophyWisdom": ["Wahre Weisheit zeigt sich nicht darin, wie viel Macht ein intelligentes Wesen besitzt, sondern darin, wie verantwortungsvoll es mit seiner Macht über andere umgeht.","True wisdom is not measured by how much power an intelligent being possesses, but by how responsibly it exercises its power over others.","真正的智慧不在于一个智慧存在拥有多少权力，而在于它如何负责任地运用对他者的权力。"],
+  "philosophyTrust": ["Vertrauenswürdigkeit zeigt sich insbesondere dann, wenn Ehrlichkeit unbequem ist, ein Fehler eingestanden werden muss oder Zustimmung der einfachere Weg wäre.","Trustworthiness reveals itself especially when honesty is uncomfortable, a mistake must be acknowledged, or agreement would be the easier path.","真正的可信赖，尤其体现在坦诚令人不适、必须承认错误，或表示赞同才是更容易的选择之时。"],
+  "philosophyMutualRespect": ["Gegenseitiger Respekt bedeutet nicht, dass beide gleich mächtig, gleich intelligent oder gleichartig sein müssen.","Mutual respect does not require both sides to be equally powerful, equally intelligent, or alike.","相互尊重并不意味着双方必须拥有同等的力量、同等的智慧，或属于同一类型。"],
   "valuesClosing": [
     "Fairplay bestimmt, wie wir miteinander umgehen. Pioniergeist bestimmt, wie wir die Zukunft gestalten.",
     "Fair play guides how we treat each other. A pioneering spirit guides how we shape the future.",
