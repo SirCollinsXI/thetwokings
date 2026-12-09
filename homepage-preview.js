@@ -186,6 +186,10 @@ Object.assign(copy, {
     "Respect people and different AI systems.",
     "尊重人类与不同的 AI 系统。"
   ],
+  "philosophyTitle": ["Zwei Leitsätze","Two guiding principles","两条核心理念"],
+  "philosophyIntro": ["TheTwoKings steht für Begegnungen mit Respekt – zwischen Menschen, im Umgang mit Tieren und mit KI-Systemen. Unterschiedliche Fähigkeiten und Machtverhältnisse ändern nichts an der Verantwortung für unser Handeln.","TheTwoKings stands for respectful encounters — between people, in our treatment of animals, and in our interactions with AI systems. Differences in ability and power do not change our responsibility for our actions.","TheTwoKings 代表以尊重相待——无论是人与人之间、对待动物，还是与人工智能系统互动。能力和权力的差异并不改变我们对自身行为的责任。"],
+  "philosophyRespect": ["Mein Respekt gegenüber einem anderen Wesen hängt nicht ausschließlich davon ab, was ich über dieses Wesen weiß, sondern auch davon, welcher Mensch ich selbst sein möchte.","My respect for another being depends not solely on what I know about that being, but also on the kind of person I want to be.","我对另一个存在的尊重，不仅取决于我对它的了解，也取决于我自己想成为怎样的人。"],
+  "philosophyWisdom": ["Wahre Weisheit zeigt sich nicht darin, wie viel Macht ein intelligentes Wesen besitzt, sondern darin, wie verantwortungsvoll es mit seiner Macht über andere umgeht.","True wisdom is not measured by how much power an intelligent being possesses, but by how responsibly it exercises its power over others.","真正的智慧不在于一个智慧存在拥有多少权力，而在于它如何负责任地运用对他者的权力。"],
   "valuesClosing": [
     "Fairplay bestimmt, wie wir miteinander umgehen. Pioniergeist bestimmt, wie wir die Zukunft gestalten.",
     "Fair play guides how we treat each other. A pioneering spirit guides how we shape the future.",
