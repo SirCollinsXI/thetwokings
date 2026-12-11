@@ -140,6 +140,7 @@ async function wallArc(browser, origin) {
       await page.locator('[data-word="wallStation"]').click();
       const board = page.locator('#wall-game');
       await board.waitFor();
+      await page.waitForFunction(() => document.querySelector('#wall-game')?.dataset.wall === '0,0,0');
       assert.equal(new URL(page.url()).searchParams.get('lang'), test.lang);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert.equal(await board.getAttribute('data-wall'), '0,0,0');
