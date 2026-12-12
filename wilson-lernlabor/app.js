@@ -144,7 +144,8 @@
   var soundIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5ZM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/></svg>';
   var shieldIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4 8 9 8 9s8-5 8-9V6ZM8 12l3 3 5-6"/></svg>';
   function speakButton(id,lang){return '<button type="button" class="audio-button" data-speak="'+id+'" data-voice="'+lang+'" aria-label="'+esc(t('listen')+' '+lang.toUpperCase())+'" title="'+esc(t('listen')+' '+lang.toUpperCase())+'">'+soundIcon+'</button>';}
-  try {var stored=localStorage.getItem(M.STORAGE_KEY);if(stored)state=M.restore(stored);} catch(_){storageOK=false;}
+  var store=globalThis.WilsonStorage||localStorage;
+  try {var stored=store.getItem(M.STORAGE_KEY);if(stored)state=M.restore(stored);} catch(_){storageOK=false;}
   function languageFromUrl(){
     if(!window.location?.search)return null;
     var lang=new URLSearchParams(window.location.search).get('lang');
@@ -167,7 +168,7 @@
     updateActivity();
     state.routeSolved=state.phase==='route' && routeSolved;
     state.wrongChoice=state.phase==='check' && quizFeedback && !quizFeedback.correct?quizFeedback.choice:null;
-    try{localStorage.setItem(M.STORAGE_KEY,JSON.stringify(state));storageOK=true;}catch(_){storageOK=false;}
+    try{store.setItem(M.STORAGE_KEY,JSON.stringify(state));storageOK=true;}catch(_){storageOK=false;}
     $('save-status').textContent=t(storageOK?'saved':'unsaved');
   }
   function toast(message){clearTimeout(toastTimeout);$('toast').textContent=message;$('toast').hidden=false;toastTimeout=setTimeout(function(){$('toast').hidden=true;},5200);}

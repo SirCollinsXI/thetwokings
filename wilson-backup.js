@@ -12,6 +12,12 @@
   const safeId = key => id.test(key) && !['__proto__', 'constructor', 'prototype'].includes(key);
   const map = (value, valid) => object(value) && Object.entries(value).every(([key, entry]) => valid(key, entry));
   const numbers = (value, fields, check = number) => object(value) && fields.every(field => check(value[field]));
+  const counts = (value, length, max = 999) => Array.isArray(value) && value.length === length
+    && value.every(entry => count(entry) && entry <= max);
+  const labIds = (value, allowed, max) => Array.isArray(value) && value.length <= max
+    && value.every(entry => allowed.includes(entry));
+  const validNickname = value => typeof value === 'string' && value.trim() === value
+    && value.length > 0 && value.length <= 32 && !/[\p{Cc}\p{Bidi_Control}]/u.test(value);
   const validators = {
     course: value => object(value) && value.version === 1 && lang(value.ui) && lang(value.target)
       && map(value.records, (key, record) => /^[\w-]{1,80}:(de|en|zh)(:(translate|hearing|recall|typing|articles|plural|singular|pronouns|mixed))?$/.test(key)
@@ -28,7 +34,31 @@
       && map(value.items, (key, entry) => safeId(key) && numbers(entry, ['seen', 'streak'], count) && numbers(entry, ['due', 'last'])),
     pictureLanguage: lang,
     kids: value => object(value) && value.version === 1 && count(value.rounds),
-    path: value => ['', 'simple', 'pro', 'kids'].includes(value)
+    path: value => ['', 'simple', 'pro', 'kids'].includes(value),
+    lab: value => object(value) && value.version === 1 && MissionModel.PHASES.includes(value.phase)
+      && lang(value.language) && typeof value.selected === 'string' && safeId(value.selected)
+      && labIds(value.explored, MissionModel.REQUIRED, MissionModel.REQUIRED.length)
+      && count(value.routeIndex) && value.routeIndex <= 4
+      && [true, false, null].includes(value.routeSolved) && counts(value.routeAttempts, 4)
+      && labIds(value.sequence, MissionModel.CYCLE, MissionModel.CYCLE.length)
+      && value.sequence.every((entry, index) => entry === MissionModel.CYCLE[index])
+      && count(value.sequenceErrors) && value.sequenceErrors <= 999
+      && typeof value.safetyReady === 'boolean' && typeof value.cycleDone === 'boolean'
+      && count(value.wordIndex) && value.wordIndex <= 3 && typeof value.wordDraft === 'string' && value.wordDraft.length <= 100
+      && counts(value.wordAttempts, 3, 2)
+      && labIds(value.wordResults, ['first', 'retry', 'revealed'], 3)
+      && Array.isArray(value.wordDetails) && value.wordDetails.length <= 3
+      && value.wordDetails.every(entry => typeof entry === 'string' && entry.length <= 100)
+      && count(value.checkIndex) && value.checkIndex <= 2
+      && (value.wrongChoice === null || (count(value.wrongChoice) && value.wrongChoice < 3))
+      && counts(value.checkAttempts, 2) && Array.isArray(value.checkResults) && value.checkResults.length <= 2
+      && value.checkResults.every(entry => typeof entry === 'boolean')
+      && number(value.elapsedMs) && value.elapsedMs <= 86400000
+      && labIds(value.review, ['machine', 'granules', 'part'], 3)
+      && (value.view === null || (object(value.view) && Number.isInteger(value.view.chapter) && Number.isInteger(value.view.step)))
+      && (value.completedAt === null || (typeof value.completedAt === 'string' && value.completedAt.length <= 80)),
+    profile: value => object(value) && value.version === 1 && /^[0-9a-f-]{36}$/.test(value.id)
+      && validNickname(value.nickname) && ['octopus', 'crown', 'owl', 'panda', 'fox'].includes(value.avatar)
   };
 
   function check(parts) {
@@ -47,7 +77,7 @@
 
   const copy = {
     de: {
-      title: 'Lernstand sichern', intro: 'Sichere Fortschritt, Einstellungen und Lernnotizen aus diesem Browser in einer Datei.',
+      title: 'Lernstand sichern', intro: 'Sichere Wortschatz, Spritzgussmission, Profil, Einstellungen und Lernnotizen aus diesem Browser in einer Datei.',
       current: 'Aktueller Lernstand', download: 'Vollständige Sicherung herunterladen', restore: 'Lernstand wiederherstellen',
       read: 'Wähle eine JSON-Sicherung und prüfe den Inhalt vor dem Wiederherstellen.', file: 'Sicherungsdatei', preview: 'Vorschau der Sicherung',
       applyNote: 'Die enthaltenen Bereiche werden übernommen. Fehlende Bereiche bleiben erhalten. Zum bisherigen Stand kannst du hier zurückwechseln.',
@@ -56,11 +86,11 @@
       invalid: 'Diese Datei ist beschädigt oder verwendet ein unbekanntes Sicherungsformat.', failed: 'Der Browser konnte den Vorgang nicht ausführen. Lade die Seite neu und versuche es noch einmal.',
       saved: 'Sicherung heruntergeladen.', applied: 'Lernstand wiederhergestellt. Öffne jetzt deine nächste Übung.', switched: 'Vorheriger Lernstand geöffnet.',
       course: 'Simple und Pro', learning: 'Lernplan und Notizen', pictures: 'Bild-Eingabetrainer', kids: 'Kindermodus',
-      pictureLanguage: 'Sprache im Eingabetrainer', path: 'Gewählter Lernmodus',
-      records: 'Lerneinträge', days: 'Lerntage', notes: 'Notizen', attempts: 'abgeschlossene Aufgaben', first: 'richtige Erstversuche', rounds: 'Runden'
+      pictureLanguage: 'Sprache im Eingabetrainer', path: 'Gewählter Lernmodus', lab: 'Spritzguss-Lernlabor', profile: 'Persönliches Lernprofil',
+      records: 'Lerneinträge', days: 'Lerntage', notes: 'Notizen', attempts: 'abgeschlossene Aufgaben', first: 'richtige Erstversuche', rounds: 'Runden', parts: 'erkundete Bauteile', terms: 'bearbeitete Fachwörter'
     },
     en: {
-      title: 'Back up learning progress', intro: 'Save this browser’s progress, settings and learning notes in one file.',
+      title: 'Back up learning progress', intro: 'Save vocabulary, injection-moulding mission, profile, settings and learning notes from this browser in one file.',
       current: 'Current progress', download: 'Download full backup', restore: 'Restore learning progress',
       read: 'Choose a JSON backup and review its contents before restoring.', file: 'Backup file', preview: 'Backup preview',
       applyNote: 'The sections in this file will be restored. Other sections are kept. You can switch back to your previous progress here.',
@@ -69,11 +99,11 @@
       invalid: 'This file is damaged or has an unknown backup format.', failed: 'The browser could not complete the operation. Reload the page and try again.',
       saved: 'Backup downloaded.', applied: 'Progress restored. Open your next exercise.', switched: 'Previous progress opened.',
       course: 'Simple and Pro', learning: 'Learning plan and notes', pictures: 'Picture typing trainer', kids: 'Kids’ mode',
-      pictureLanguage: 'Typing trainer language', path: 'Selected learning mode',
-      records: 'learning records', days: 'learning days', notes: 'notes', attempts: 'completed exercises', first: 'correct on first try', rounds: 'rounds'
+      pictureLanguage: 'Typing trainer language', path: 'Selected learning mode', lab: 'Injection-moulding learning lab', profile: 'Personal learning profile',
+      records: 'learning records', days: 'learning days', notes: 'notes', attempts: 'completed exercises', first: 'correct on first try', rounds: 'rounds', parts: 'explored parts', terms: 'completed terminology tasks'
     },
     zh: {
-      title: '学习进度备份', intro: '把此浏览器中的学习进度、设置和笔记保存到一个文件。',
+      title: '学习进度备份', intro: '把此浏览器中的词汇、注塑任务、档案、设置和学习笔记保存到一个文件。',
       current: '当前进度', download: '下载完整备份', restore: '恢复学习进度',
       read: '选择 JSON 备份文件。先查看内容，再决定是否恢复。', file: '备份文件', preview: '备份预览',
       applyNote: '此文件包含的项目将成为当前进度。文件中没有的项目会保留。你可以在此切换回上一个学习进度。',
@@ -82,8 +112,8 @@
       invalid: '文件已损坏或使用了未知的备份格式。', failed: '浏览器无法完成此操作。请重新加载页面再试。',
       saved: '备份已下载。', applied: '学习进度已恢复。现在可以继续练习。', switched: '已打开上一个学习进度。',
       course: '轻松学习和进阶学习', learning: '学习计划和笔记', pictures: '看图练习', kids: '儿童模式',
-      pictureLanguage: '看图练习的界面语言', path: '已选学习方式',
-      records: '条学习记录', days: '个学习日', notes: '条笔记', attempts: '道已完成的题', first: '道首次答对的题', rounds: '轮'
+      pictureLanguage: '看图练习的界面语言', path: '已选学习方式', lab: '注塑学习实验室', profile: '个人学习档案',
+      records: '条学习记录', days: '个学习日', notes: '条笔记', attempts: '道已完成的题', first: '道首次答对的题', rounds: '轮', parts: '个已探索部件', terms: '个已完成术语任务'
     }
   };
   const requested = new URLSearchParams(location.search).get('lang');
@@ -113,7 +143,9 @@
       course: value => [metric(Object.keys(value.records).length, 'records'), metric(Object.keys(value.days).length, 'days')],
       learning: value => [metric(Object.keys(value.notes).length, 'notes')],
       pictures: value => [metric(value.tested, 'attempts'), metric(value.firstCorrect, 'first')],
-      kids: value => [metric(value.rounds, 'rounds')]
+      kids: value => [metric(value.rounds, 'rounds')],
+      lab: value => [metric(value.explored.length, 'parts'), metric(value.wordResults.length, 'terms')],
+      profile: value => [value.nickname]
     };
     list.replaceChildren();
     for (const [section, value] of Object.entries(parts)) {

@@ -12,7 +12,9 @@ const keys = {
   pictures: 'ttk-wilson-picture-input-v1',
   pictureLanguage: 'ttk-wilson-picture-input-v1-lang',
   kids: 'ttk-wilson-child-v1',
-  path: 'ttk-wilson-path-v1'
+  path: 'ttk-wilson-path-v1',
+  lab: 'ttk-wilson-im-mission-v1',
+  profile: 'ttk-wilson-profile-v1'
 };
 const fixture = {
   course: { version: 1, ui: 'de', target: 'de',
@@ -22,8 +24,15 @@ const fixture = {
     evidence: { 'cup:de': { seen: 1, recalled: 2, delayed: 1, last: 1_800_000_000_000 } },
     sessions: [{ day: '2026-11-27', answers: 3 }], missions: { 'breakfast:de': 1_800_000_000_000 } },
   pictures: { version: 1, tested: 6, firstCorrect: 4, items: { cup: { seen: 6, streak: 1, due: 2_000_000_000_000, last: 1_800_000_000_000 } } },
-  pictureLanguage: 'zh', kids: { version: 1, rounds: 7 }, path: 'kids'
+  pictureLanguage: 'zh', kids: { version: 1, rounds: 7 }, path: 'kids',
+  lab: { version: 1, phase: 'explore', language: 'de', selected: 'hopper', explored: ['hopper'],
+    routeIndex: 0, routeSolved: false, routeAttempts: [0, 0, 0, 0], sequence: [], sequenceErrors: 0,
+    safetyReady: false, cycleDone: false, wordIndex: 0, wordDraft: '', wordAttempts: [0, 0, 0],
+    wordResults: [], wordDetails: [], checkIndex: 0, wrongChoice: null, checkAttempts: [0, 0],
+    checkResults: [], elapsedMs: 12000, review: [], view: null, completedAt: null },
+  profile: { version: 1, id: '11111111-1111-4111-8111-111111111111', nickname: 'Wilson', avatar: 'octopus' }
 };
+const legacyFixture = Object.fromEntries(Object.entries(fixture).filter(([key]) => !['lab', 'profile'].includes(key)));
 const labels = { de: 'Lernstand sichern', en: 'Back up learning progress', zh: '学习进度备份' };
 
 async function run(browser, lang, width) {
@@ -87,6 +96,14 @@ async function run(browser, lang, width) {
       assert.equal(await corner.evaluate(() => WilsonStorage.getItem('ttk-wilson-path-v1')), '"kids"');
       await corner.locator('.parent-notes summary').click();
       assert.match(await corner.locator('.parent-notes').innerText(), /7/);
+      const progress = await fresh.newPage();
+      await progress.goto(href('/wilson-progress', lang));
+      await progress.waitForFunction(() => document.querySelector('#learner-name').textContent === 'Wilson');
+      assert.equal(await progress.locator('#lab-parts').innerText(), '1 / 6');
+      assert.equal(await progress.locator('#lab-terms').innerText(), '0 / 3');
+      const lab = await fresh.newPage();
+      await lab.goto(new URL('/wilson-lernlabor/?lang=de', origin).href);
+      assert.equal(await lab.evaluate(() => JSON.parse(WilsonStorage.getItem(MissionModel.STORAGE_KEY)).selected), 'hopper');
 
       const newer = { ...fixture.pictures, tested: 8, firstCorrect: 5 };
       await choose(JSON.stringify(newer));
@@ -107,7 +124,23 @@ async function run(browser, lang, width) {
       await target.waitForFunction(() => Object.hasOwn(WilsonStorage.snapshot().course.days, '2026-11-27'));
       assert.deepEqual(await read(), { ...fixture, pictures: newer });
     } finally { await fresh.close(); }
-    console.log('Wilson backup: complete restore, cancel, malformed file, both legacy formats and rollback', lang, width, origin.origin);
+
+    const oldBrowser = await browser.newContext({ viewport: { width, height: 860 } });
+    try {
+      const target = await oldBrowser.newPage();
+      await target.goto(href('/wilson-backup', lang));
+      const choose = blob => target.locator('#backup-file').setInputFiles({ name: 'old.json', mimeType: 'application/json', buffer: Buffer.from(blob) });
+      await choose(JSON.stringify({ format: 'thetwokings-wilson', version: 1, parts: legacyFixture }));
+      await target.locator('#apply').click();
+      await target.waitForFunction(() => WilsonStorage.snapshot().pictures?.tested === 6);
+      assert.deepEqual(await target.evaluate(() => WilsonStorage.snapshot()), legacyFixture);
+      const progress = await oldBrowser.newPage();
+      await progress.goto(href('/wilson-progress', lang));
+      assert.equal(await progress.locator('#learner').isHidden(), true);
+      assert.equal(await progress.locator('#lab-parts').innerText(), '0 / 6');
+      assert.equal(await progress.locator('#lab-terms').innerText(), '0 / 3');
+    } finally { await oldBrowser.close(); }
+    console.log('Wilson backup: current and old backup, profile, lab, cancel, malformed file, partial restore and rollback', lang, width, origin.origin);
   } finally { await context.close(); }
 }
 
