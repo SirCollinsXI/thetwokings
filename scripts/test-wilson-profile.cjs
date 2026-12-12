@@ -99,7 +99,7 @@ async function run(browser, lang, width) {
     assert.equal(await page.locator('#learner-avatar').textContent(), '🐙');
     const saved = await stored();
     assert.match(saved.id, /^[0-9a-f-]{36}$/);
-    assert.deepEqual(await progress(), original, 'Taking over progress must not rewrite statistics');
+    assert.deepEqual(await progress(), { ...original, profile: saved }, 'Taking over progress must preserve statistics and add only the profile');
     await page.reload();
     assert.equal(await page.locator('#learner-name').textContent(), customName);
 
