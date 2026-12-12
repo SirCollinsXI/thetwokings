@@ -184,6 +184,79 @@ async function wallArc(browser, origin) {
   console.log('Hinter der Mauer: damage/breach/reset, high arc, old saves, touch/keyboard, DE/EN/zh, score and chart return passed.');
 }
 
+async function ballistaGate(browser, origin) {
+  const cases = [
+    { lang: 'de', width: 320, touch: true },
+    { lang: 'en', width: 1100, touch: false },
+    { lang: 'zh', width: 390, touch: true },
+  ];
+  for (const test of cases) {
+    const ctx = await browser.newContext({
+      viewport: { width: test.width, height: 844 }, isMobile: test.touch, hasTouch: test.touch,
+      reducedMotion: 'reduce',
+    });
+    try {
+      await ctx.addInitScript(() => {
+        localStorage.setItem('ttk-seekarte-v1.dock', '1');
+        localStorage.setItem('ttk-harbour-v1-ballonfaehre', '[4]');
+        localStorage.setItem('ttk-harbour-v1-hinter-mauer', '[1]');
+      });
+      const page = await ctx.newPage();
+      await page.goto(origin + '/hinter-der-mauer?lang=' + test.lang);
+      await page.locator('[data-word="ballistaStation"]').click();
+      const board = page.locator('#ballista-game');
+      await board.waitFor();
+      await page.waitForFunction(() => document.querySelector('#ballista-game')?.dataset.target === 'left');
+      assert.equal(new URL(page.url()).searchParams.get('lang'), test.lang);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.equal(await board.getAttribute('data-stage'), '0');
+      assert.match(await page.locator('.game-legal a').first().getAttribute('href'), /station=tor-der-balliste/);
+
+      async function slider(id, value) {
+        await page.locator('#' + id).evaluate((element, next) => {
+          element.valueAsNumber = next;
+          element.dispatchEvent(new Event('input', { bubbles: true }));
+        }, value);
+      }
+      await slider('angle', 25); await slider('power', 45);
+      await page.locator('#fire').click();
+      assert.equal(await board.getAttribute('data-stage'), '0');
+      assert.equal(await page.locator('#signal').getAttribute('data-event'), 'miss');
+
+      await slider('angle', 40); await slider('power', 85);
+      if (test.touch) await page.locator('#fire').tap();
+      else { await board.focus(); await page.keyboard.press('Space'); }
+      assert.equal(await board.getAttribute('data-stage'), '1');
+      assert.equal(await board.getAttribute('data-target'), 'right');
+
+      await slider('angle', 40); await slider('power', 95); await page.locator('#fire').click();
+      assert.equal(await board.getAttribute('data-stage'), '2');
+      assert.equal(await board.getAttribute('data-target'), 'middle');
+
+      await slider('angle', 45); await slider('power', 85); await page.locator('#fire').click();
+      assert.equal(await board.getAttribute('data-status'), 'won');
+      assert.equal(await board.getAttribute('data-stage'), '3');
+      assert.match(await page.locator('#personal-best').innerText(), /4/);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ttk-harbour-v1-tor-balliste'))), [4]);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ttk-harbour-v1-ballonfaehre'))), [4]);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ttk-harbour-v1-hinter-mauer'))), [1]);
+      assert.equal(await page.evaluate(() => localStorage.getItem('ttk-seekarte-v1.dock')), '1');
+      await page.locator('[data-ranking="tor-balliste"]').click();
+      assert.match(await page.locator('.ranking-score').innerText(), /4/);
+      await page.locator('.ranking-close').click();
+      await page.reload();
+      assert.match(await page.locator('#personal-best').innerText(), /4/);
+      await page.locator('.home-link').click();
+      assert.equal(new URL(page.url()).hash, '#hafen-dosenkai');
+      await page.locator('[data-free-game="tor-der-balliste"]').click();
+      assert.equal(new URL(page.url()).searchParams.get('lang'), test.lang);
+    } finally {
+      await ctx.close();
+    }
+  }
+  console.log('Tor der Balliste: three alternating rings, old saves, touch/keyboard, DE/EN/zh, score, feedback and chart return passed.');
+}
+
 module.exports = async function testSeaRoutes(browser, origin) {
   const crossings = {
     bridge: ['right', 'wait', 'up', 'up', 'right', 'right', 'right', 'up'],
@@ -229,3 +302,4 @@ module.exports = async function testSeaRoutes(browser, origin) {
 
 module.exports.balloonFerry = balloonFerry;
 module.exports.wallArc = wallArc;
+module.exports.ballistaGate = ballistaGate;

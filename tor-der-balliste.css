@@ -1,0 +1,11 @@
+#ballista-game { display:block; width:100%; height:auto; border-radius:6px; touch-action:manipulation; background:#8ebfc1; }
+.ballista-readouts { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.ballista-controls label { display:flex; justify-content:space-between; gap:1rem; align-items:baseline; }
+.ballista-controls output { font-variant-numeric:tabular-nums; color:#315d57; }
+.ballista-controls input[type="range"] { accent-color:#166353; }
+#fire { color:#fff8df; background:#204e48; }
+#fire:disabled { background:#637774; color:#fff; }
+#ballista-game:focus-visible { outline:4px solid #f6d681; outline-offset:3px; }
+@media (max-width:520px) { .ballista-readouts { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (min-width:760px) { .ballista-controls { grid-template-columns:minmax(0,1fr); } }
+@media (prefers-reduced-motion:reduce) { #ballista-game { scroll-behavior:auto; } }
