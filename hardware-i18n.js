@@ -3,6 +3,8 @@
 (()=>{'use strict';
 const entries=[
  ["3D-Lehrwerkstatt öffnen","Open the 3D workshop","打开 3D 实训工坊"],
+ ["JARVIS 3D-Training starten","Start JARVIS 3D training","开始 JARVIS 3D 实训"],
+ ["Hardware-Vokabeln üben","Practise hardware vocabulary","练习硬件词汇"],
  ["Hardware automatisch auslesen", "Detect my hardware", "自动读取硬件"],
  ["Deine Hardware automatisch auslesen", "Detect your PC hardware", "自动读取电脑硬件"],
  ["Der Windows-Scan erstellt eine Datei mit Modellen und Kapazitäten. Der Import ergänzt die freien Hardwarefelder im Erstcheck auf diesem Gerät.", "The Windows scan creates a file with model names and capacities. Import it to fill in the available hardware fields on this device.", "Windows 扫描会生成一份包含型号和容量的文件。在本机导入后，即可补全初步评估中的硬件信息。"],
@@ -873,6 +875,10 @@ function apply(){
    const target=new URL(raw,location.href);
    target.searchParams.set('lang',language);
    a.setAttribute('href',target.pathname.split('/').pop()+target.search+target.hash);
+  }
+  for(const a of document.querySelectorAll('a[data-jarvis-academy]')){
+   const target=new URL(a.getAttribute('href'),location.href);target.searchParams.set('lang',language);
+   a.setAttribute('href',target.pathname+target.search+target.hash);
   }
  }finally{busy=false;}
 }
