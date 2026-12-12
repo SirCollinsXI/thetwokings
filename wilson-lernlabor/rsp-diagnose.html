@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Wilson · RSP, Passung und Verschleiß</title>
+  <link rel="stylesheet" href="rsp-diagnose.css?v=0.4.0">
+</head>
+<body>
+<main>
+  <header>
+    <div><p class="eyebrow">WILSONS LERNLABOR · V0.4</p><h1 data-t="title">RSP, Passung und Verschleiß</h1><p class="intro" data-t="intro">Erkenne die Bauteile. Miss beide Passungspartner. Verfolge den äußeren Leckweg trotz geschlossenem Dichtsitz.</p><span class="badge" data-t="teaching">LEHRMODELL · fiktive Messwerte</span></div>
+    <div class="language"><label for="lang" data-t="language">Sprache</label><select id="lang"><option value="de">Deutsch</option><option value="en">English</option><option value="zh">中文</option></select></div>
+  </header>
+  <nav class="page-nav" aria-label="Lernabschnitte"><a id="backToFunction" href="rsp-labor.html?lang=de" data-t="back">← Zur Funktion von Kugel und Ring</a><a href="#parts" data-t="navParts">1 · Bauteile</a><a href="#measure" data-t="navMeasure">2 · Messen</a><a href="#pressure" data-t="navPressure">3 · Druck und Polster</a></nav>
+
+  <section id="parts" class="panel">
+    <div class="section-heading"><p class="eyebrow" data-t="stepOne">01 · BAUTEILE VERSTEHEN</p><h2 data-t="partsTitle">Drei Bauteile, zwei Dichtwege</h2><p data-t="partsIntro">Die klassische dreiteilige Ring-RSP besteht aus Schneckenspitze, Sperrring und Druckring/Dichtring. Der Sperrring ist nicht der Druckring.</p></div>
+    <div class="parts-grid">
+      <div>
+        <p class="small" data-t="closedCut">Eigener Prinzipschnitt in Schließstellung</p>
+        <svg id="partsDrawing" viewBox="0 0 640 290" role="img" aria-labelledby="partsTitleSvg partsDescSvg"></svg>
+        <div class="part-buttons" role="group" aria-label="Bauteil auswählen" id="partButtons">
+          <button type="button" data-component="tip" aria-pressed="true"><b>1</b><span data-t="tip">Schneckenspitze</span></button>
+          <button type="button" data-component="ring" aria-pressed="false"><b>2</b><span data-t="ring">Sperrring</span></button>
+          <button type="button" data-component="seat" aria-pressed="false"><b>3</b><span data-t="seat">Druckring / Dichtring</span></button>
+        </div>
+        <div id="componentExplanation" class="explanation" aria-live="polite"></div>
+      </div>
+      <div class="front-panel">
+        <h3 data-t="frontTitle">Blick auf die Schneckenspitze</h3>
+        <svg id="wingDrawing" viewBox="0 0 330 270" role="img" aria-labelledby="wingTitleSvg wingDescSvg"></svg>
+        <div class="variant-controls"><label for="wingCount" data-t="wings">Flügelzahl</label><select id="wingCount"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select></div>
+        <label class="check-label"><input id="carbide" type="checkbox"><span data-t="carbide">Hartmetalleinsatz zeigen</span></label>
+        <p class="small" data-t="variantNote">Schematische Varianten, keine Rangfolge: Flügelzahl und Verschleißschutz müssen zur konkreten Ausführung passen. Ein Hartmetalleinsatz verkleinert keinen verschlissenen Zylinderspalt.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="measure" class="panel">
+    <div class="section-heading"><p class="eyebrow" data-t="stepTwo">02 · BEIDE PARTNER MESSEN</p><h2 data-t="measureTitle">Ein neuer Sperrring macht den Zylinder nicht neu</h2><p data-t="measureIntro">Prüfe den Zylinder in der Arbeitszone der RSP und den Außendurchmesser des Sperrrings. Lokale Aufweitungen können einen äußeren Rückstromweg offenlassen.</p></div>
+    <div class="scenario-buttons" role="group" aria-label="Fiktiver Verschleißfall" id="scenarioButtons">
+      <button type="button" data-scenario="healthy" data-t="caseHealthy" aria-pressed="true">Referenzfall</button>
+      <button type="button" data-scenario="ringWear" data-t="caseRing" aria-pressed="false">Sperrring verschlissen</button>
+      <button type="button" data-scenario="barrelWear" data-t="caseBarrel" aria-pressed="false">Zylinder aufgeweitet</button>
+      <button type="button" data-scenario="bothWear" data-t="caseBoth" aria-pressed="false">Beide verschlissen</button>
+    </div>
+    <p id="scenarioNote" class="explanation"></p>
+    <div class="measure-grid">
+      <div>
+        <h3 data-t="protocol">Fiktives Messprotokoll · mm</h3><p class="small" data-t="protocolNote">A und B stehen für zwei dokumentierte Messrichtungen an einer fiktiven 40-mm-Lehrbaugröße. Die sechs Lehrwerte ersetzen weder eine vollständige Bohrungsprüfung noch eine Rundheitsmessung.</p>
+        <table class="measurement-table"><thead><tr><th data-t="station" scope="col">Querschnitt</th><th data-t="axisA" scope="col">Richtung A</th><th data-t="axisB" scope="col">Richtung B</th></tr></thead><tbody>
+          <tr><th scope="row" data-t="frontStation">Vorne</th><td><input id="bore0" type="number" min="39.5" max="40.8" step="0.01" value="40.00" aria-label="Vorne, Richtung A, Millimeter"></td><td><input id="bore1" type="number" min="39.5" max="40.8" step="0.01" value="40.00" aria-label="Vorne, Richtung B, Millimeter"></td></tr>
+          <tr><th scope="row" data-t="middleStation">Mitte</th><td><input id="bore2" type="number" min="39.5" max="40.8" step="0.01" value="40.00" aria-label="Mitte, Richtung A, Millimeter"></td><td><input id="bore3" type="number" min="39.5" max="40.8" step="0.01" value="40.00" aria-label="Mitte, Richtung B, Millimeter"></td></tr>
+          <tr><th scope="row" data-t="rearStation">Hinten</th><td><input id="bore4" type="number" min="39.5" max="40.8" step="0.01" value="40.00" aria-label="Hinten, Richtung A, Millimeter"></td><td><input id="bore5" type="number" min="39.5" max="40.8" step="0.01" value="40.00" aria-label="Hinten, Richtung B, Millimeter"></td></tr>
+        </tbody></table>
+        <div class="field numeric-field"><label for="ringDiameter" data-t="ringDiameter">Gemessener Sperrring-Außen-Ø</label><div><input id="ringDiameter" type="number" min="39.2" max="40.0" step="0.01" value="39.94"><span>mm</span></div></div>
+        <div class="field"><label for="measurementPosition" data-t="measurementPosition">Messstelle für den Modellspalt</label><select id="measurementPosition"><option value="0">Vorne · A</option><option value="1">Vorne · B</option><option value="2" selected>Mitte · A</option><option value="3">Mitte · B</option><option value="4">Hinten · A</option><option value="5">Hinten · B</option></select></div>
+        <button id="replaceRing" class="emphasis" type="button" data-t="replaceRing">Im Modell: nur Sperrring erneuern</button><p class="small" data-t="replaceNote">Setzt nur den Ring-Ø auf den fiktiven Neuwert 39,94 mm. Alle Zylindermesswerte bleiben erhalten.</p><p id="replacementFeedback" class="small" role="status" aria-live="polite"></p>
+      </div>
+      <div>
+        <h3 data-t="micrometerTitle">Innenmikrometer in der RSP-Zone</h3><svg id="micrometerDrawing" viewBox="0 0 540 330" role="img" aria-labelledby="meterTitleSvg meterDescSvg"></svg>
+        <p class="small" data-t="micrometerNote">Der dargestellte Messweg reicht von Wand zu Wand. Messstelle, Richtung und Temperatur dokumentieren; Messmittel und Bewertung nach Herstellerverfahren wählen.</p>
+        <dl class="metrics"><div><dt data-t="boreRange">Gemessener Ø-Bereich</dt><dd id="boreRange">—</dd></div><div><dt data-t="axisDifference">Größte Differenz A–B</dt><dd id="axisDifference">—</dd></div><div><dt data-t="diametralGap">Diametrales Spiel D − d</dt><dd id="diametralGap">—</dd></div><div><dt data-t="radialGap">Radialer Modellspalt h</dt><dd id="radialGap">—</dd></div></dl>
+      </div>
+    </div>
+    <div class="method-note"><h3 data-t="measurementMethod">Messung als Befund, nicht als Schnellurteil</h3><p data-t="measurementMethodText">Gereinigte, zugängliche Bauteile mit geeignetem, kalibriertem Innenmessmittel bei dokumentiertem und vergleichbarem Temperaturzustand prüfen. Mehrere axiale Querschnitte und Umfangsrichtungen erfassen; Ausspülungen können lokal sein. Ringdurchmesser, Flächen und Schließhub gehören ebenfalls zur Prüfung. Herstellergrenzen verwenden. Aus Kaltmesswerten folgt kein Betriebsspiel: Wärmeausdehnung wird hier nicht berechnet.</p></div>
+    <p id="inputError" class="input-error" role="alert" hidden></p>
+  </section>
+
+  <section id="pressure" class="panel">
+    <div class="section-heading"><p class="eyebrow" data-t="stepThree">03 · DEN LECKWEG VERFOLGEN</p><h2 data-t="pressureTitle">Geschlossener Sitz – trotzdem Rückstrom</h2><p data-t="pressureIntro">Ein äußerer Spalt zwischen Sperrring und Zylinder verbindet den Schneckenvorraum mit den Schneckengängen. Ein dichter Sitz allein schließt diesen Weg nicht.</p></div>
+    <div class="leak-grid"><div><svg id="leakDrawing" viewBox="0 0 640 310" role="img" aria-labelledby="leakTitleSvg leakDescSvg"></svg><p class="small" data-t="leakCaption">Gold: geschlossener Dichtsitz · Rot: äußerer Rückstromweg · Spalt zur Sichtbarkeit vergrößert, keine Herstellergeometrie.</p></div><div><div id="modelStatus" class="status" role="status" aria-live="polite"></div><dl class="metrics"><div><dt data-t="selectedBore">Gewählter Zylinder-Ø</dt><dd id="selectedBore">—</dd></div><div><dt data-t="modelLeak">Lehrmodell: Leckstrom bei Soll</dt><dd id="modelLeak">—</dd></div><div><dt data-t="relativeLeak">Gleicher Druck / gleiche Viskosität</dt><dd id="relativeLeak">—</dd></div></dl><p class="small" data-t="uniformGap">Für die Rechnung wird der gewählte lokale Spalt als gleichförmiger Ringspalt angenommen. Lokale Ausspülung, Ovalität und tatsächliche Leckrate lassen sich daraus nicht direkt berechnen.</p></div></div>
+    <div class="controls">
+      <div class="field"><label for="viscosity" data-t="viscosity">Angenommene Schmelzeviskosität</label><select id="viscosity"><option value="600" data-t="viscHigh">Höher · 600 Pa·s</option><option value="300" selected data-t="viscMiddle">Mittel · 300 Pa·s</option><option value="100" data-t="viscLow">Niedriger · 100 Pa·s</option></select></div>
+      <div class="field"><label for="pressureTarget"><span data-t="pressureTarget">Soll Δp · Vorraum − Schneckenseite</span><output id="pressureTargetValue" for="pressureTarget"></output></label><input id="pressureTarget" type="range" min="100" max="800" step="25" value="400"></div>
+      <div class="field"><label for="capacity"><span data-t="capacity">Maximale Nachspeisung im Modell</span><output id="capacityValue" for="capacity"></output></label><input id="capacity" type="range" min="0.5" max="6" step="0.5" value="3"></div>
+      <div class="field"><label for="cushion"><span data-t="cushion">Anfängliche Modellreserve</span><output id="cushionValue" for="cushion"></output></label><input id="cushion" type="range" min="1" max="10" step="0.5" value="5"></div>
+      <div class="field"><label for="duration"><span data-t="duration">Betrachtete Nachdruckzeit</span><output id="durationValue" for="duration"></output></label><input id="duration" type="range" min="1" max="6" step="0.5" value="3"></div>
+    </div>
+    <p class="small" data-t="viscosityNote">Die Viskositäten sind freie Lehrwerte, keine Zuordnung zu einem konkreten Rohmaterial. Reale Kunststoffschmelzen sind temperatur- und schergeschwindigkeitsabhängig.</p>
+    <div class="timeline"><div class="field"><label for="time"><span data-t="time">Zeit im Modell</span><output id="timeValue" for="time"></output></label><input id="time" type="range" min="0" max="3" step="0.01" value="0"></div><button id="play" type="button" data-t="play">Verlauf abspielen</button><button id="reset" type="button" data-t="reset">Lehrwerte zurücksetzen</button></div>
+    <div class="readout-grid"><div><span data-t="actualPressure">Modell Δp zur Schneckenseite</span><strong id="actualPressure">—</strong></div><div><span data-t="remainingCushion">Verbleibende Modellreserve</span><strong id="remainingCushion">—</strong></div><div><span data-t="extraTravel">Zusätzlicher Vorlauf durch Leckage</span><strong id="extraTravel">—</strong></div><div><span data-t="currentLeak">Momentaner Modell-Rückstrom</span><strong id="currentLeak">—</strong></div></div>
+    <div class="chart-grid"><div><h3 data-t="pressureChart">Vorraumdruck relativ zur Schneckenseite · bar</h3><svg id="pressureChart" viewBox="0 0 600 220" role="img" aria-labelledby="pressureChartTitle pressureChartDesc"></svg><p class="chart-key"><span class="solid-key" data-t="actualKey">Ist im Modell</span><span class="dashed-key" data-t="targetKey">Soll im Modell</span></p></div><div><h3 data-t="cushionChart">Massepolsterreserve · mm</h3><svg id="cushionChart" viewBox="0 0 600 220" role="img" aria-labelledby="cushionChartTitle cushionChartDesc"></svg><p class="small" data-t="cushionChartNote">Nur der zusätzliche Vorlauf zur Leckagekompensation wird betrachtet. Reguläres Nachspeisen der Kavität ist hier ausgeklammert.</p></div></div>
+    <div class="cavity-note"><h3 data-t="cavityTitle">Vorraumdruck ist nicht Kavitätsdruck</h3><p data-t="cavityText">Die Regelung kann einen Leckverlust zunächst durch zusätzlichen Schneckenvorlauf ausgleichen. Erst bei begrenzter Nachspeisung oder aufgebrauchter Reserve fällt hier der Vorraumdruck ab. Der Kavitätsdruck hängt zusätzlich von Düse, Anguss, Werkzeug, Fließwiderständen und Erstarrung ab und wird in diesem Modell nicht berechnet.</p><p data-t="variationText">Konstante Leckage verursacht hier einen systematischen Reserveverlust. Schwankungen von Schuss zu Schuss setzen veränderliche Bedingungen voraus, etwa Viskosität, Schließverhalten oder Prozessführung. Massepolsterschwankungen allein beweisen deshalb keine verschlissene RSP.</p></div>
+  </section>
+
+  <section class="panel"><h2 data-t="quizTitle">Diagnosefrage</h2><p data-t="quizQuestion">Ein neuer Sperrring sitzt auf einem intakten Druckring. Trotzdem besteht ein großer Spalt zum Zylinder. Was ist der nächste fachliche Schritt?</p><div class="answers"><button type="button" data-answer="wrongRing" aria-pressed="false" data-t="wrongRing">Noch einen neuen Sperrring einsetzen – der Zylinder ist unwichtig.</button><button type="button" data-answer="correct" aria-pressed="false" data-t="right">Beide Passungspartner messen und die Befunde nach Herstellergrenzen bewerten.</button><button type="button" data-answer="wrongCarbide" aria-pressed="false" data-t="wrongCarbide">Hartmetall auswählen – damit verschwindet jeder Spalt.</button></div><p id="quizFeedback" class="feedback" role="status" aria-live="polite"></p></section>
+
+  <section class="panel"><h2 data-t="limitsTitle">Modellannahmen und Quellen</h2><p data-t="formulaText">h = (D − d) / 2. Der Leckstrom wird über einen dünnen, gleichförmigen Ringspalt abgeschätzt: Q ∝ h³ · Δp / η. Das ist ein vereinfachtes Newtonsches Strömungsmodell, keine Kalibrierung für eine Maschine.</p><p id="fixedAssumptions" class="small"></p><p data-t="limitsText">Die Rechnung isoliert den äußeren Leckweg bei ideal geschlossenem Sitz. Reale Geometrie, Scherabhängigkeit, Temperaturverteilung, Kavitätsfüllung, Regelungsdetails und weitere Fehlerursachen fehlen. Keine universelle Toleranz, Verschleißgrenze oder Einstellempfehlung wird daraus abgeleitet.</p><ul class="sources"><li><a href="https://www.arburg.com/media/daten/publications/today/ARBURG_today18_2001_524441_de.pdf#page=19" target="_blank" rel="noopener noreferrer" data-t="sourceArburg">ARBURG today 18/2001 · RSP, Verschleiß und Hartmetall</a></li><li><a href="https://inmex.de/wp-db6de-content/uploads/2025/06/Verschleissarme-Rueckstromsperre-1.pdf#page=1" target="_blank" rel="noopener noreferrer" data-t="sourceInmex">INMEX · Bauteile und Hartmetall an Kontaktflächen</a></li><li><a href="https://reiloyusa.com/assets/template/Medien/Dateien/reiloy-usa-11th-screw-barrel-hdbk-0819.pdf#page=37" target="_blank" rel="noopener noreferrer" data-t="sourceReiloy">Reiloy · Schrauben-/Zylinderhandbuch und Messung</a></li><li><a href="https://www.engelglobal.com/de/de/blog/tipps-zur-prozessoptimierung-beim-spritzgiessen" target="_blank" rel="noopener noreferrer" data-t="sourceEngel">ENGEL · Prozessoptimierung und Massepolster</a></li></ul><p class="eyebrow" data-t="original">Eigene schematische Darstellungen · keine vertraulichen Unterlagen</p></section>
+</main>
+<script src="rsp-diagnose-model.js?v=0.4.0"></script><script src="rsp-diagnose.js?v=0.4.0"></script>
+</body>
+</html>
