@@ -209,7 +209,7 @@
   function paintLab() {
     const model = window.MissionModel;
     try {
-      const raw = localStorage.getItem(model.STORAGE_KEY);
+      const raw = WilsonStorage.getItem(model.STORAGE_KEY);
       const data = raw === null ? null : JSON.parse(raw);
       if (raw !== null && data?.version !== 1) throw new Error('Invalid lab progress');
       const lab = model.restore(data);
@@ -293,9 +293,9 @@
   refresh();
   window.addEventListener('pageshow', refresh);
   window.addEventListener('storage', event => {
-    if (event.key === window.MissionModel?.STORAGE_KEY) { paintLab(); return; }
-    if (event.key === null) paintLab();
-    if (event.key === profile.key || event.key === null) { readProfile(); paintProfile(); }
-    if (event.key === null || (event.key.startsWith('ttk-wilson-') && event.key !== profile.key)) paintStats();
+    const matches = key => event.key === null || WilsonStorage.matches(event.key, key);
+    if (matches(window.MissionModel?.STORAGE_KEY)) { paintLab(); if (event.key !== null) return; }
+    if (matches(profile.key)) { readProfile(); paintProfile(); }
+    if (event.key === null || event.key.startsWith('ttk-wilson-')) paintStats();
   });
 })();
