@@ -43,6 +43,7 @@ async function waitForProduction(origin) {
     'seekarte.js', 'seekarte-progress.js',
     'ballonfaehre.html', 'ballonfaehre.css', 'ballonfaehre.js',
     'hinter-der-mauer.html', 'hinter-der-mauer.css', 'hinter-der-mauer.js',
+    'tor-der-balliste.html', 'tor-der-balliste.css', 'tor-der-balliste.js',
   ];
   const normalize = source => source.replace(/\r\n/g, '\n');
   const expected = new Map(await Promise.all(files.map(async file => [
@@ -223,6 +224,7 @@ async function main() {
     await testSeaRoutes(browser, localSite.origin);
     await testSeaRoutes.balloonFerry(browser, site.origin);
     await testSeaRoutes.wallArc(browser, site.origin);
+    await testSeaRoutes.ballistaGate(browser, site.origin);
     const direct = await browser.newPage();
     const response = await direct.goto(site.origin + '/inselpfad', { waitUntil: 'domcontentloaded' });
     assert.equal(response.status(), 200);

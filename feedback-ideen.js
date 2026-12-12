@@ -70,6 +70,7 @@
   const stationContexts = {
     "wuestenbogen/ballonfaehre/": ['Ballonfähre', 'Balloon Ferry', '气球渡船'],
     "wuestenbogen/hinter-der-mauer/": ['Hinter der Mauer', 'Beyond the Wall', '高墙之后'],
+    "wuestenbogen/tor-der-balliste/": ['Tor der Balliste', 'Ballista Gate', '弩炮之门'],
     'piratenjagd/deck-frei/': ['Deck frei!', 'Clear the deck!', '清空甲板！'],
     'wuestenbogen/dock/': ['Dosenkai', 'Tin Can Quay', '码头打罐头'],
     'inselpfad/reef/land': ['Außenriff · Landweg', 'Outer Reef · Land route', '外海礁群 · 陆路'],

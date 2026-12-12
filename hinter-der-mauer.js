@@ -3,6 +3,7 @@
   const station = window.HarbourStation;
   const words = {
     title: ['Hinter der Mauer', 'Beyond the Wall', '高墙之后'],
+    ballistaStation: ['Weiter: Tor der Balliste', 'Next: Ballista Gate', '下一站：弩炮之门'],
     series: ['Windwerft · Station 4', 'Wind Wharf · Station 4', '风帆船厂 · 第四站'],
     brief: ['Die Hafenglocke steht hinter einer alten Kulissenmauer. Spiele einen hohen Bogen über die Mauer – oder öffne mit Korkbolzen eine zweite Flugbahn.', 'The harbour bell stands behind an old scenery wall. Lob a cork bolt over it, or open a second flight path through the wall.', '港口钟藏在一堵旧布景墙后。让软木箭划出高弧越过墙面，或在墙上打开第二条弹道。'],
     shots: ['Schüsse', 'Shots', '射击次数'], wall: ['Mauer', 'Wall', '墙体'], intact: ['intakt', 'intact', '完好'], cracked: ['beschädigt', 'damaged', '已受损'], open: ['Durchbruch', 'breached', '已打开缺口'],
