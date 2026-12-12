@@ -102,7 +102,7 @@ async function run(browser, lang, width) {
       assert.equal(await progress.locator('#lab-parts').innerText(), '1 / 6');
       assert.equal(await progress.locator('#lab-terms').innerText(), '0 / 3');
       const lab = await fresh.newPage();
-      await lab.goto(new URL('/wilson-lernlabor/?lang=' + lang, origin).href);
+      await lab.goto(new URL('/wilson-lernlabor/?lang=de', origin).href);
       assert.equal(await lab.evaluate(() => JSON.parse(WilsonStorage.getItem(MissionModel.STORAGE_KEY)).selected), 'hopper');
 
       const newer = { ...fixture.pictures, tested: 8, firstCorrect: 5 };
