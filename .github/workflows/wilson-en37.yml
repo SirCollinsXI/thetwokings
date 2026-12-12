@@ -1,0 +1,33 @@
+name: Wilson EN37 isolated browser checks
+on:
+  pull_request:
+    paths:
+      - 'wilson-lernlabor/**'
+      - 'scripts/test-wilson-en37.cjs'
+      - '.github/workflows/wilson-en37.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependency in temporary directory
+        run: |
+          npm install --prefix "$RUNNER_TEMP/en37" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/en37/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Check full local repository preview (no deployment)
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/en37-server.log 2>&1 &
+          sleep 1
+          NODE_PATH="$RUNNER_TEMP/en37/node_modules" node scripts/test-wilson-en37.cjs

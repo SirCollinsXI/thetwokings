@@ -141,6 +141,9 @@
         escapeHtml(topic.text[lang]) + '</p><div class="part-reading-links">' + links + '</div></div>';
     }).join('');
 
-    return imageLink + '<details class="part-reading"><summary>' + escapeHtml(reading.title[lang]) + '</summary>' + topics + '</details>';
+    const en37Lab = id === 'nozzle' ? link('/wilson-lernlabor/en37-labor.html?from=lab&lang=' + lang,
+      translated('EN 37 · Interaktives Düsenlabor', 'EN 37 · Interactive nozzle lab', 'EN 37 · 交互式喷嘴实验室')[lang]) : '';
+
+    return imageLink + en37Lab + '<details class="part-reading"><summary>' + escapeHtml(reading.title[lang]) + '</summary>' + topics + '</details>';
   };
 })();
