@@ -14,18 +14,25 @@ async function checkActivity(page, trainer) {
   await trainer.evaluate(() => localStorage.removeItem('ttk-wilson-v1'));
   await page.locator('#activity-empty').waitFor({ state: 'visible' });
   assert(await page.locator('#activity-chart').isHidden());
+  assert(await page.locator('#activity-breakdown-empty').isVisible());
 
   const days = {
     '2025-12-31': 70, '2026-02-20': 1, '2026-03-25': 3, '2026-03-26': 2,
     '2026-03-29': 4, '2026-03-31': 7, '2026-04-01': 5, '2026-04-02': 60
   };
-  const course = JSON.stringify({ version: 1, records: {}, days });
+  const events = [
+    { at: 1, day: '2026-03-31', word: 'cup', category: 'food', source: 'en', target: 'de', mode: 'translate', result: 'correct', ms: 1200 },
+    { at: 2, day: '2026-03-31', word: 'bread', category: 'food', source: 'en', target: 'de', mode: 'typing', result: 'wrong', ms: 2200 },
+    { at: 3, day: '2026-04-01', word: 'bus', category: 'travel', source: 'zh', target: 'de', mode: 'hearing', result: 'correct', ms: 1800 },
+    { at: 4, day: '2026-02-20', word: 'house', category: 'home', source: 'de', target: 'en', mode: 'recall', result: 'correct', ms: 900 }
+  ];
+  const course = JSON.stringify({ version: 1, records: {}, days, events });
   await trainer.evaluate(value => localStorage.setItem('ttk-wilson-v1', value), course);
   await page.locator('#activity-chart').waitFor({ state: 'visible' });
-  for (const [range, values, activeDays] of [
-    ['week', [2, 0, 0, 4, 0, 7, 5], 4],
-    ['month', [5], 1],
-    ['year', [0, 1, 16, 5], 6]
+  for (const [range, values, activeDays, breakdown] of [
+    ['week', [2, 0, 0, 4, 0, 7, 5], 4, [2, 1]],
+    ['month', [5], 1, [1]],
+    ['year', [0, 1, 16, 5], 6, [2, 1, 1]]
   ]) {
     const button = page.locator('[data-activity-range="' + range + '"]');
     await button.focus();
@@ -36,6 +43,8 @@ async function checkActivity(page, trainer) {
     assert.deepEqual((await cells.allTextContents()).map(Number), values);
     const totals = (await page.locator('#activity-summary').innerText()).match(/\d+/g).map(Number);
     assert.deepEqual(totals, [values.reduce((sum, value) => sum + value, 0), activeDays]);
+    assert.deepEqual(await page.locator('#category-breakdown progress').evaluateAll(nodes => nodes.map(node => node.value)), breakdown);
+    assert.deepEqual(await page.locator('#direction-breakdown progress').evaluateAll(nodes => nodes.map(node => node.value)), breakdown);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   }
   assert.equal(await page.evaluate(() => localStorage.getItem('ttk-wilson-v1')), course);
@@ -121,6 +130,19 @@ async function run(browser, lang, width) {
     assert.deepEqual(await progress(), original);
     await continueLink.waitFor({ state: 'hidden' });
     assert.ok(await page.locator('#continue-training').isVisible(), 'Guest must be able to continue practising');
+    await corner.locator('#target').selectOption('de');
+    await corner.locator('#source').selectOption('zh');
+    await corner.locator('#category').selectOption('food');
+    await corner.locator('#mode').selectOption('translate');
+    await corner.locator('#start').click();
+    await corner.locator('[data-choice]').first().click();
+    const [learningEvent] = await corner.evaluate(() => JSON.parse(localStorage.getItem('ttk-wilson-v1')).events);
+    assert.equal(learningEvent.source, 'zh');
+    assert.equal(learningEvent.target, 'de');
+    assert.equal(learningEvent.category, 'food');
+    assert.equal(learningEvent.mode, 'translate');
+    assert(['correct', 'wrong'].includes(learningEvent.result));
+    assert(Number.isFinite(learningEvent.ms) && learningEvent.ms >= 0);
     await checkActivity(page, corner);
     console.log('Wilson profile and calendar activity: guest, adoption, stable nickname/avatar, existing statistics and removal', lang, width, origin.origin);
   } finally { await context.close(); }

@@ -23,6 +23,12 @@
       activityValues: 'Werte als Tabelle', activityBucket: 'Zeitraum', activityExercises: 'Aufgaben',
       activityEmpty: 'Für diesen Zeitraum sind noch keine Aufgaben gespeichert.',
       activityError: 'Die Tageswerte lassen sich gerade nicht lesen.',
+      breakdownTitle: 'Wobei du geübt hast', categoryTitle: 'Nach Kategorie', directionTitle: 'Nach Sprachrichtung',
+      breakdownScope: 'Detaillierte Werte werden seit dem 13. Dezember 2026 aus einzelnen Antworten gebildet. Frühere Tageswerte bleiben oben im Verlauf erhalten.',
+      breakdownEmpty: 'Für diesen Zeitraum sind noch keine einzelnen Antworten gespeichert.',
+      breakdownMetric: (total, accuracy) => total + (total === '1' ? ' Aufgabe' : ' Aufgaben') + ' · ' + accuracy + ' selbstständig richtig',
+      categories: { family: 'Familie', food: 'Essen & Trinken', home: 'Zuhause', travel: 'Unterwegs', health: 'Gesundheit', work: 'Arbeit', clothes: 'Kleidung', help: 'Hilfe', numbers: 'Zahlen', phrases: 'Sätze', nature: 'Tiere & Natur', grammar: 'Grammatik' },
+      languages: { de: 'Deutsch', en: 'Englisch', zh: 'Mandarin' },
       activitySummary: (total, days) => total + (total === '1' ? ' Aufgabe' : ' Aufgaben') + ' · ' + days + (days === '1' ? ' Lerntag' : ' Lerntage'),
       avatars: { octopus: 'Oktopus', crown: 'Krone', owl: 'Eule', panda: 'Panda', fox: 'Fuchs' }
     },
@@ -46,6 +52,12 @@
       activityValues: 'View data table', activityBucket: 'Period', activityExercises: 'Exercises',
       activityEmpty: 'There are no recorded exercises in this period yet.',
       activityError: 'Your daily practice data could not be read.',
+      breakdownTitle: 'What you practised', categoryTitle: 'By category', directionTitle: 'By language direction',
+      breakdownScope: 'Detailed values are built from individual answers recorded since 13 December 2026. Earlier daily totals remain in the history above.',
+      breakdownEmpty: 'There are no individual answers recorded for this period yet.',
+      breakdownMetric: (total, accuracy) => total + (total === '1' ? ' exercise' : ' exercises') + ' · ' + accuracy + ' independently correct',
+      categories: { family: 'Family', food: 'Food & drink', home: 'At home', travel: 'Travel', health: 'Health', work: 'Work', clothes: 'Clothes', help: 'Help', numbers: 'Numbers', phrases: 'Phrases', nature: 'Animals & nature', grammar: 'Grammar' },
+      languages: { de: 'German', en: 'English', zh: 'Mandarin' },
       activitySummary: (total, days) => total + (total === '1' ? ' exercise' : ' exercises') + ' · ' + days + (days === '1' ? ' practice day' : ' practice days'),
       avatars: { octopus: 'Octopus', crown: 'Crown', owl: 'Owl', panda: 'Panda', fox: 'Fox' }
     },
@@ -68,6 +80,12 @@
       activityWeek: '近7天', activityMonth: '本月', activityYear: '今年',
       activityValues: '查看数据表', activityBucket: '时段', activityExercises: '练习题数',
       activityEmpty: '这段时间还没有练习记录。', activityError: '暂时无法读取每日练习记录。',
+      breakdownTitle: '练习内容', categoryTitle: '按类别', directionTitle: '按语言方向',
+      breakdownScope: '从2026年12月13日起，详细数据按每次答题记录。以前的每日总数仍保留在上方学习记录中。',
+      breakdownEmpty: '这段时间还没有单次答题记录。',
+      breakdownMetric: (total, accuracy) => '练习 ' + total + ' 题 · 独立答对 ' + accuracy,
+      categories: { family: '家庭', food: '饮食', home: '居家', travel: '出行', health: '健康', work: '工作', clothes: '服装', help: '求助', numbers: '数字', phrases: '句子', nature: '动物与自然', grammar: '语法' },
+      languages: { de: '德语', en: '英语', zh: '中文' },
       activitySummary: (total, days) => '练习 ' + total + ' 题 · 学习 ' + days + ' 天',
       avatars: { octopus: '章鱼', crown: '王冠', owl: '猫头鹰', panda: '熊猫', fox: '狐狸' }
     }
@@ -134,7 +152,58 @@
       });
   }
 
-  function paintActivity(days) {
+  function validEvents(events) {
+    if (events === undefined) return [];
+    const modes = ['translate', 'picture', 'hearing', 'recall', 'typing', 'articles', 'plural', 'singular', 'pronouns', 'mixed'];
+    const results = ['correct', 'wrong', 'skipped', 'assisted'];
+    return Array.isArray(events) && events.length <= 5000 && events.every(event => event
+      && Number.isFinite(event.at) && event.at >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(event.day)
+      && typeof event.word === 'string' && typeof event.category === 'string'
+      && ['de', 'en', 'zh'].includes(event.source) && ['de', 'en', 'zh'].includes(event.target)
+      && event.source !== event.target && modes.includes(event.mode) && results.includes(event.result)
+      && Number.isFinite(event.ms) && event.ms >= 0 && event.ms <= 86400000) ? events : null;
+  }
+
+  function paintBreakdown(list, entries, label) {
+    list.replaceChildren();
+    const highest = Math.max(...entries.map(entry => entry.total));
+    for (const entry of entries) {
+      const row = document.createElement('div');
+      row.className = 'breakdown-row';
+      const head = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = label(entry.key);
+      const metric = document.createElement('span');
+      metric.textContent = text.breakdownMetric(integer.format(entry.total), percent.format(entry.correct / entry.total));
+      head.append(strong, metric);
+      const bar = document.createElement('progress');
+      bar.max = highest;
+      bar.value = entry.total;
+      bar.setAttribute('aria-label', strong.textContent + ' · ' + metric.textContent);
+      row.append(head, bar);
+      list.append(row);
+    }
+  }
+
+  function paintBreakdowns(events, start, end) {
+    const startKey = activityDayKey(start), endKey = activityDayKey(end);
+    const filtered = events.filter(event => event.day >= startKey && event.day <= endKey);
+    $('activity-breakdown-empty').hidden = filtered.length > 0;
+    $('activity-breakdowns').hidden = filtered.length === 0;
+    if (!filtered.length) return;
+    const aggregate = key => [...filtered.reduce((map, event) => {
+      const value = key(event), entry = map.get(value) || { key: value, total: 0, correct: 0 };
+      entry.total++; entry.correct += event.result === 'correct' ? 1 : 0;
+      return map.set(value, entry);
+    }, new Map()).values()].sort((a, b) => b.total - a.total || a.key.localeCompare(b.key));
+    paintBreakdown($('category-breakdown'), aggregate(event => event.category), key => text.categories[key] || key);
+    paintBreakdown($('direction-breakdown'), aggregate(event => event.source + '-' + event.target), key => {
+      const [source, target] = key.split('-');
+      return text.languages[source] + ' → ' + text.languages[target];
+    });
+  }
+
+  function paintActivity(days, events) {
     const end = new Date();
     end.setHours(12, 0, 0, 0);
     const start = new Date(end);
@@ -171,6 +240,11 @@
     $('activity-details').hidden = !showData;
     chart.replaceChildren();
     table.replaceChildren();
+    if (events) paintBreakdowns(events, start, end);
+    else {
+      $('activity-breakdowns').hidden = true;
+      $('activity-breakdown-empty').hidden = false;
+    }
     if (!showData) return;
 
     const highest = Math.max(...buckets.map(bucket => bucket.value));
@@ -239,12 +313,14 @@
         ? percent.format(correct / tested) : '—';
       const courseDays = state.course === undefined ? {} : state.course?.days;
       const days = validDailyCounts(courseDays) ? courseDays : null;
+      const events = validEvents(state.course?.events);
+      if (events === null) throw new Error('Invalid learning events');
       put('days', days ? Object.values(days).filter(value => value > 0).length : null);
-      paintActivity(days);
+      paintActivity(days, events);
       put('kids', state.kids?.rounds ?? 0);
       $('stats-status').textContent = words ? '' : text.unreadable;
     } catch {
-      paintActivity(null);
+      paintActivity(null, null);
       for (const value of document.querySelectorAll('.metrics dd[id^="stat-"]')) value.textContent = '—';
       $('stats-status').textContent = text.unreadable;
     }
