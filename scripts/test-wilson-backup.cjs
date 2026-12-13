@@ -19,7 +19,9 @@ const keys = {
 const fixture = {
   course: { version: 1, ui: 'de', target: 'de',
     records: { 'cup:de': { attempts: 3, correct: 2, streak: 1, due: 2_000_000_000_000 } },
-    days: { '2026-11-27': 3 } },
+    days: { '2026-11-27': 3 },
+    events: [{ at: 1_800_000_000_000, day: '2026-11-27', word: 'cup', category: 'food',
+      source: 'zh', target: 'de', mode: 'translate', result: 'correct', ms: 4200 }] },
   learning: { version: 2, goal: 4, notes: { cup: 'Üben: die Tasse 茶杯' },
     evidence: { 'cup:de': { seen: 1, recalled: 2, delayed: 1, last: 1_800_000_000_000 } },
     sessions: [{ day: '2026-11-27', answers: 3 }], missions: { 'breakfast:de': 1_800_000_000_000 } },
@@ -32,7 +34,9 @@ const fixture = {
     checkResults: [], elapsedMs: 12000, review: [], view: null, completedAt: null },
   profile: { version: 1, id: '11111111-1111-4111-8111-111111111111', nickname: 'Wilson', avatar: 'octopus' }
 };
-const legacyFixture = Object.fromEntries(Object.entries(fixture).filter(([key]) => !['lab', 'profile'].includes(key)));
+const legacyCourse = { ...fixture.course };
+delete legacyCourse.events;
+const legacyFixture = { ...Object.fromEntries(Object.entries(fixture).filter(([key]) => !['lab', 'profile', 'course'].includes(key))), course: legacyCourse };
 const labels = { de: 'Lernstand sichern', en: 'Back up learning progress', zh: '学习进度备份' };
 
 async function run(browser, lang, width) {

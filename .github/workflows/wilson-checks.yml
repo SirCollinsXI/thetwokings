@@ -107,6 +107,11 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/wilson-browser/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-wilson-learning-cues.cjs
           NODE_PATH="$RUNNER_TEMP/wilson-browser/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-wilson-backup.cjs
           NODE_PATH="$RUNNER_TEMP/wilson-browser/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-wilson-profile.cjs
+      - name: Recheck the current public backup in fresh browser profiles
+        if: github.event_name == 'pull_request'
+        env:
+          WILSON_ORIGIN: https://thetwokings.de
+        run: NODE_PATH="$RUNNER_TEMP/wilson-browser/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-wilson-backup.cjs
       - name: Find the Cloudflare deployment for this PR commit
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         id: pages

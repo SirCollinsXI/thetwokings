@@ -7,14 +7,14 @@
 <title>Wilson · 我的学习进度 · TheTwoKings</title>
 <link rel="icon" href="crown.svg">
 <link rel="stylesheet" href="wilson-backup.css?v=1">
-<link rel="stylesheet" href="wilson-progress.css?v=2">
+<link rel="stylesheet" href="wilson-progress.css?v=3">
 <script defer src="wilson-storage.js?v=2"></script>
 <script defer src="wilson-lexicon.js?v=20261127p08b10"></script>
 <script defer src="wilson-image-candidates.js?v=20261127p08b10"></script>
 <script defer src="wilson-vocabulary.js?v=20261126r1"></script>
 <script defer src="wilson-profile.js?v=2"></script>
 <script defer src="wilson-lernlabor/mission.js"></script>
-<script defer src="wilson-progress.js?v=4"></script>
+<script defer src="wilson-progress.js?v=5"></script>
 <link rel="stylesheet" href="wilson-atelier.css?v=20261204">
 </head>
 <body class="wilson-account">
@@ -61,6 +61,21 @@
         <tbody id="activity-table-body"></tbody>
       </table>
     </details>
+    <div class="breakdown-head">
+      <h3 data-copy="breakdownTitle">练习内容</h3>
+      <p data-copy="breakdownScope">从本次更新开始，详细数据按每次答题记录。</p>
+    </div>
+    <p id="activity-breakdown-empty" data-copy="breakdownEmpty">这段时间还没有单次答题记录。</p>
+    <div id="activity-breakdowns" class="breakdown-grid" hidden>
+      <section aria-labelledby="category-title">
+        <h4 id="category-title" data-copy="categoryTitle">按类别</h4>
+        <div id="category-breakdown" class="breakdown-list"></div>
+      </section>
+      <section aria-labelledby="direction-title">
+        <h4 id="direction-title" data-copy="directionTitle">按语言方向</h4>
+        <div id="direction-breakdown" class="breakdown-list"></div>
+      </section>
+    </div>
   </section>
   <section aria-labelledby="profile-title">
     <h2 id="profile-title" data-copy="profile">此设备上的学习档案</h2>

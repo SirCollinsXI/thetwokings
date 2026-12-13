@@ -18,11 +18,18 @@
     && value.every(entry => allowed.includes(entry));
   const validNickname = value => typeof value === 'string' && value.trim() === value
     && value.length > 0 && value.length <= 32 && !/[\p{Cc}\p{Bidi_Control}]/u.test(value);
+  const courseEvent = value => object(value) && number(value.at) && day.test(value.day)
+    && safeId(value.word) && safeId(value.category) && lang(value.source) && lang(value.target)
+    && value.source !== value.target
+    && ['translate', 'picture', 'hearing', 'recall', 'typing', 'articles', 'plural', 'singular', 'pronouns', 'mixed'].includes(value.mode)
+    && ['correct', 'wrong', 'skipped', 'assisted'].includes(value.result)
+    && number(value.ms) && value.ms <= 86400000;
   const validators = {
     course: value => object(value) && value.version === 1 && lang(value.ui) && lang(value.target)
       && map(value.records, (key, record) => /^[\w-]{1,80}:(de|en|zh)(:(translate|hearing|recall|typing|articles|plural|singular|pronouns|mixed))?$/.test(key)
         && numbers(record, ['attempts', 'correct', 'streak', 'due']) && record.correct <= record.attempts)
-      && map(value.days, (key, total) => day.test(key) && number(total)),
+      && map(value.days, (key, total) => day.test(key) && number(total))
+      && (value.events === undefined || (Array.isArray(value.events) && value.events.length <= 5000 && value.events.every(courseEvent))),
     learning: value => object(value) && value.version === 2 && count(value.goal) && value.goal >= 1 && value.goal <= 7
       && map(value.notes, (key, note) => safeId(key) && typeof note === 'string' && note.length <= 600)
       && map(value.evidence, (key, entry) => /^[\w-]{1,80}:(de|en|zh)$/.test(key) && numbers(entry, ['seen', 'recalled', 'delayed', 'last']))
