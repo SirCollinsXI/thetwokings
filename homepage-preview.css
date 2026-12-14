@@ -195,6 +195,12 @@ main, .project, .rail { min-width: 0; }
 .community-values ul { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .55rem; }
 .community-values li { position: relative; padding-inline-start: 1.15rem; overflow-wrap: anywhere; }
 .community-values li::before { content: "◆"; position: absolute; inset-inline-start: 0; top: .22em; font-size: .65rem; color: #89733d; }
+/* TheTwoKings: two guiding principles, readable in both colour schemes. */
+.ttk-philosophy { margin-block: 1.15rem; display: grid; gap: .75rem; min-width: 0; }
+.ttk-philosophy h4 { color: var(--text); font-size: 1.05rem; letter-spacing: 0; }
+.ttk-philosophy-intro { color: var(--muted); font-size: .94rem; max-width: 68ch; }
+.ttk-philosophy blockquote { margin: 0; padding: .85rem 1rem; border-inline-start: .2rem solid var(--accent); background: var(--panel); color: var(--text); border-radius: .25rem; overflow-wrap: anywhere; }
+.ttk-philosophy blockquote p { font-family: Georgia, "Songti SC", SimSun, serif; font-size: clamp(1.05rem, 2vw, 1.35rem); line-height: 1.45; }
 .values-closing { border-top: 1px solid #c4c6ad; padding-top: .8rem; font-size: .94rem; color: #4c584a; }
 .spaces-intro { margin-block: .7rem 1rem; }
 .community-rooms { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
