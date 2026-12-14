@@ -12,6 +12,7 @@ const copy = {
   seaSection: ["Minispielsammlung", "Minigame collection", "小游戏合集"],
   skip: ['Zum Inhalt', 'Skip to content', '跳转到正文'],
   nav: ['Hauptnavigation', 'Main navigation', '主导航'],
+  labNav: ['3D-Lernlabor', '3D Learning Lab', '3D 学习实验室'],
   language: ['Sprache', 'Language', '语言'],
   comics: ['Sams Comic-Werkstatt', 'Sam’s Comic Workshop', 'Sam 的漫画工坊'],
   wilson: ['Wilsons Lernecke', 'Wilson’s Learning Corner', 'Wilson 的学习角'],
@@ -51,6 +52,12 @@ const copy = {
   learn: ['Bildtrainer öffnen', 'Open picture trainer', '打开看图练习'],
   workshop: ['Werkstatt & Experimente', 'Workshop & experiments', '工作室与实验'],
   pc: ['JARVIS PC-Werkstatt', 'JARVIS PC Workshop', 'JARVIS 电脑工坊'],
+  pcTraining: ['3D-PC-Mission starten', 'Start the 3D PC mission', '开始 3D 电脑任务'],
+  pcTrainingText: [
+    'Wechsle im 3D-Modell eine Grafikkarte und finde heraus, warum der Bildschirm schwarz bleibt.',
+    'Replace a graphics card in the 3D model and find out why the screen stays black.',
+    '在 3D 模型中更换显卡，找出屏幕仍然黑屏的原因。'
+  ],
   pcNow: [
     'Beschreibe, wo dein PC stockt. Der Check zeigt dir, was du als Nächstes prüfen kannst.',
     'Tell us where your PC slows down and see what to check next.',
