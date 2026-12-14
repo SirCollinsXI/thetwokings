@@ -248,7 +248,10 @@
     const visible=!inCycle()&&!wordTest()&&(state.view || ['intro','explore','route','sequence','complete'].includes(state.phase))&&
       (selected==='mold'||selected==='ejector');
     $('mold-inspector').hidden=!visible;
-    if(visible&&!moldView)moldView=selected==='ejector'?'ejector':'nozzle';
+    if(visible&&!moldView){
+      moldView=selected==='ejector'?'ejector':'nozzle';
+      if(scene){scene.setCutaway(cutaway);scene.inspectMold?.(moldView,reducedMotion);}
+    }
     const closed=visible&&moldView==='closed';
     $('cutaway-button').disabled=closed;
     $('cutaway-button').setAttribute('aria-pressed',String(closed||cutaway));
