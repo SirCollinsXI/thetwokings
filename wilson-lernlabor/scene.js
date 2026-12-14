@@ -843,6 +843,11 @@
       let partPosition=chuteExit;
       if(stage==='idle'||stage==='done'){
         add('mouldedRing','greenLight',partPosition,[1,1,1],'part',{rz:PI/2,ry:-chuteAngle});
+      }else if(stage==='inspect-open'||stage==='inspect-pins'){
+        // Technical inspection pose: one real part remains on the moving/core
+        // half. The fixed-side recess is cavity steel, never a duplicate part.
+        partPosition=[moving+(stage==='inspect-pins'?pinStroke:0),2.68,0];
+        add('mouldedRing','greenLight',partPosition,[1,1,1],'part');
       }else if(!sectional&&(stage==='open'||stage==='eject')){
         const releaseAt=.30,landAt=.65;
         const fall=stage==='eject'?clamp((ejection-releaseAt)/(landAt-releaseAt),0,1):0;
