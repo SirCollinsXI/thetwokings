@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var C = window.WILSON_CONTENT, M = window.MissionModel;
-  var version = '0.1.10';
+  var version = '0.1.13';
   var state = M.initial(), storageOK = true, scene = null, cutaway = true, highlightMode = 'original';
   var routeSolved = false, routeFeedback = null, sequenceFeedback = null, quizFeedback = null;
   var cyclePlaying = false, cycleTime = 0, cycleStageIndex = -1, cycleFrame = 0, cycleTimestamp = 0;
@@ -37,6 +37,7 @@
     highlightOriginal:['Original','Original','原样'],
     highlightOutline:['Outline','Outline','描边'],
     highlightGlow:['Glow','Glow','发光'],
+    highlightHelp:['Original zeigt die Lern- und Materialfarben. Outline und Glow ergänzen nur die Hervorhebung.','Original shows the learning and material colours. Outline and Glow only add emphasis.','原样模式显示教学色和材质色；描边与发光仅增加强调效果。'],
     noWebgl:['Dein Browser stellt gerade kein WebGL bereit. Über die Bauteilliste kannst du alle Aufgaben weiter bearbeiten.','Your browser cannot provide WebGL right now. You can still complete every task using the component list.','当前浏览器无法提供 WebGL。你仍可通过部件列表完成所有任务。'],
     gesture:['Ziehen zum Drehen · Scrollen zum Zoomen','Drag to rotate · Scroll to zoom','拖动旋转 · 滚动缩放'],
     touchGesture:['Ziehen zum Drehen · Zwei Finger zum Zoomen','Drag to rotate · Pinch to zoom','单指旋转 · 双指缩放'],
@@ -220,11 +221,37 @@
       ['Virtueller Schnitt · Der Kern greift in die Vertiefung. Dazwischen liegt der ringförmige Formhohlraum.', 'Virtual cutaway · The core fits into the recess, forming an annular cavity between them.', '虚拟剖切 · 型芯进入凹腔，两者之间形成环形型腔。']
     ]
   };
+  const moldFacts = {
+    nozzle: [
+      ['steel','Feste Werkzeughälfte auf der Düsenseite','Fixed mould half on the nozzle side','喷嘴侧的定模'],
+      ['empty','Vertiefung und Angusszugang – kein zweites Formteil','Recess and sprue inlet – not a second part','凹腔和主流道入口——不是第二个制件'],
+      ['part','Das grüne Formteil sitzt gegenüber auf der beweglichen Seite','The green part remains opposite on the moving side','绿色制件留在对面的动模侧']
+    ],
+    ejector: [
+      ['steel','Bewegliche Werkzeughälfte mit Kern','Moving mould half with core','带型芯的动模'],
+      ['bore','Vier Durchbrüche für die Auswerferstifte','Four openings for the ejector pins','四个顶针孔'],
+      ['part','Genau ein grünes Formteil auf der Auswerferseite','Exactly one green part on the ejector side','顶出侧只有一个绿色制件']
+    ],
+    pins: [
+      ['bore','Vier Stifte fahren durch die Durchbrüche','Four pins extend through the openings','四根顶针穿过顶针孔'],
+      ['part','Das Formteil wird vom Kern abgehoben','The part is lifted off the core','制件被从型芯上顶离'],
+      ['steel','Die Auswerferplatte bewegt alle vier Stifte','The ejector plate moves all four pins','顶针板带动四根顶针']
+    ],
+    closed: [
+      ['steel','Kern und Vertiefung greifen ineinander','Core and recess engage','型芯进入凹腔'],
+      ['empty','Der ringförmige Zwischenraum ist die Kavität','The annular space between them is the cavity','两者之间的环形空间是型腔'],
+      ['part','Erst nach dem Einspritzen entsteht dort das Formteil','The part is created there only after injection','注射后才在此形成制件']
+    ]
+  };
   function renderMoldInspector(){
     const selected=visiblePart();
     const visible=!inCycle()&&!wordTest()&&(state.view || ['intro','explore','route','sequence','complete'].includes(state.phase))&&
       (selected==='mold'||selected==='ejector');
     $('mold-inspector').hidden=!visible;
+    if(visible&&!moldView){
+      moldView=selected==='ejector'?'ejector':'nozzle';
+      if(scene){scene.setCutaway(cutaway);scene.inspectMold?.(moldView,true);}
+    }
     const closed=visible&&moldView==='closed';
     $('cutaway-button').disabled=closed;
     $('cutaway-button').setAttribute('aria-pressed',String(closed||cutaway));
@@ -237,6 +264,9 @@
     });
     $('mold-view-note').textContent=moldView?tr(...moldViews[moldView][1]):
       tr('Wähle eine Werkzeugseite oder fahre die Auswerferstifte zur Ansicht aus.','Choose a mould half or extend the ejector pins for inspection.','选择一侧模具，或伸出顶针以查看。');
+    $('mold-view-facts').innerHTML=visible&&moldView?moldFacts[moldView].map(function(fact){
+      return '<li><span class="mold-fact-swatch '+fact[0]+'" aria-hidden="true"></span><span>'+esc(tr(fact[1],fact[2],fact[3]))+'</span></li>';
+    }).join(''):'';
   }
   function clearMoldInspection(){
     if(!moldView)return;
@@ -841,7 +871,7 @@
       moldView=el.dataset.moldView;
       if(scene){
         scene.setCutaway(moldView==='closed'||cutaway);
-        scene.inspectMold?.(moldView,reducedMotion);
+        scene.inspectMold?.(moldView,true);
       }
       renderMoldInspector();
       const bounds=$('scene-frame').getBoundingClientRect();
@@ -903,6 +933,7 @@
     });
     scene.select(state.selected);scene.setCutaway(cutaway);
     scene.setHighlight?.(highlightMode);
+    if(moldView)scene.inspectMold?.(moldView,true);
     if(state.cycleDone)scene.setStage('done',1);
     if(state.selected==='nozzle'&&!['words','cycle'].includes(state.phase))focusComponent('nozzle');
   }catch(e){console.warn('Wilson 3D: '+e.message);$('highlight-control').hidden=true;$('scene-fallback').hidden=false;$('scene-frame').classList.add('no-webgl');}
