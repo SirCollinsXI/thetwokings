@@ -250,7 +250,7 @@
     $('mold-inspector').hidden=!visible;
     if(visible&&!moldView){
       moldView=selected==='ejector'?'ejector':'nozzle';
-      if(scene){scene.setCutaway(cutaway);scene.inspectMold?.(moldView,reducedMotion);}
+      if(scene){scene.setCutaway(cutaway);scene.inspectMold?.(moldView,true);}
     }
     const closed=visible&&moldView==='closed';
     $('cutaway-button').disabled=closed;
@@ -871,7 +871,7 @@
       moldView=el.dataset.moldView;
       if(scene){
         scene.setCutaway(moldView==='closed'||cutaway);
-        scene.inspectMold?.(moldView,reducedMotion);
+        scene.inspectMold?.(moldView,true);
       }
       renderMoldInspector();
       const bounds=$('scene-frame').getBoundingClientRect();
@@ -933,7 +933,7 @@
     });
     scene.select(state.selected);scene.setCutaway(cutaway);
     scene.setHighlight?.(highlightMode);
-    if(moldView)scene.inspectMold?.(moldView,reducedMotion);
+    if(moldView)scene.inspectMold?.(moldView,true);
     if(state.cycleDone)scene.setStage('done',1);
     if(state.selected==='nozzle'&&!['words','cycle'].includes(state.phase))focusComponent('nozzle');
   }catch(e){console.warn('Wilson 3D: '+e.message);$('highlight-control').hidden=true;$('scene-fallback').hidden=false;$('scene-frame').classList.add('no-webgl');}

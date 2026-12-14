@@ -573,7 +573,7 @@
       this.setStage(view==='closed'?'close':view==='pins'?'inspect-pins':'inspect-open',view==='closed'?1:0);
       this._frameCamera(view==='nozzle'?[.18,2.68,0]:
         view==='closed'?[0,2.68,0]:[-1.60,2.68,0],
-        3.65,view==='nozzle'?-.78:view==='closed'?0:.76,view==='closed'?.10:.24,immediate);
+        5.3,view==='nozzle'?-.78:view==='closed'?0:.76,view==='closed'?.10:.24,immediate);
     }
     _frameCamera(target,distance,theta,phi,immediate) {
       const yawDelta=Math.atan2(Math.sin(theta-this.theta),Math.cos(theta-this.theta));
