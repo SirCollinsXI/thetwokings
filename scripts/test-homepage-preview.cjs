@@ -467,7 +467,11 @@ async function checkReleasePage(page, lang, source) {
   if (source === 'homepage') {
     const music = page.locator('#musik');
     const launch = music.locator('.music-launch');
-    assert.equal(await launch.innerText(), {de:'Jetzt anhören',en:'Listen now',zh:'立即收听'}[lang]);
+    assert.equal(await launch.innerText(), {de:'Single anhören',en:'Listen to the single',zh:'收听单曲'}[lang]);
+    const archiveLink = new URL(await music.locator('.music-archive').getAttribute('href'), page.url());
+    assert.equal(archiveLink.pathname, '/music/');
+    assert.equal(archiveLink.searchParams.get('lang'), lang);
+    assert.equal(archiveLink.searchParams.get('collection'), 'archive');
     for (const selector of ['#navigation [data-copy="musicNav"]','#musik .music-launch','#musik .music-cover-link','footer [data-copy="musicNav"]']) {
       const url = new URL(await page.locator(selector).getAttribute('href'), page.url());
       assert.equal(url.origin, preview.origin);
@@ -481,20 +485,26 @@ async function checkReleasePage(page, lang, source) {
       const response = await player.goto(url.href,{waitUntil:'domcontentloaded'});
       assert.equal(response.status(),200);
       assert.equal(await player.locator('html').getAttribute('lang'),lang==='zh'?'zh-Hans':lang);
-      await player.locator('.track').nth(5).waitFor({ state: 'visible', timeout: 15000 });
-      assert.equal(await player.locator('.track').count(),6);
-      assert.equal(await player.locator('#activeTitle').innerText(),'Restlicht (Nachglut)');
+      await player.locator('.track').nth(2).waitFor({ state: 'visible', timeout: 15000 });
+      assert.equal(await player.locator('.track').count(),9);
+      assert.equal(await player.locator('.track:visible').count(),3);
+      await player.locator('#archive').click();
+      assert.equal(await player.locator('.track:visible').count(),6);
+      await player.locator('#single').click();
+      assert.equal(await player.locator('#activeTitle').innerText(),'Radio Edit');
       assert.equal(new URL(await player.locator('#homeLink').getAttribute('href'),player.url()).searchParams.get('lang'),lang);
       if(lang==='de') {
         const manifest=JSON.parse(readFileSync(join(__dirname,'../music/audio-manifest.json'),'utf8'));
+        assert.equal(manifest.length,9);
         for(let i=0;i<manifest.length;i++){
+          if(i===3) await player.locator('#archive').click();
           const track=player.locator('.track').nth(i);
           await track.click();
           const expected='/'+manifest[i].file;
           await player.waitForFunction(path=>{const a=document.querySelector('audio');return new URL(a.currentSrc||location.href).pathname===path && !a.paused && a.currentTime>0.15 && Number.isFinite(a.duration)},expected,{timeout:20000});
           const media=await player.locator('audio').evaluate(a=>({duration:a.duration,error:a.error?.code||null}));
           assert.equal(media.error,null);
-          assert.ok(media.duration>(i===5?410:160)&&media.duration<(i===5?430:170));
+          assert.ok(Math.abs(media.duration - [195,420,195,164.45,164.45,164.45,164.45,164.45,420][i]) < 0.25);
           const ranged=await player.request.get(new URL(expected,player.url()).href,{headers:{Range:'bytes=0-1023'},timeout:30000});
           const headers=ranged.headers();
           console.log('Restlicht media',i+1,media.duration,ranged.status(),headers['content-range']||'no content-range',headers['content-type']);
@@ -522,7 +532,7 @@ async function checkReleasePage(page, lang, source) {
           assert.equal(await player.locator('audio').evaluate(a=>a.paused),true);
           console.log('Restlicht playback/seek/pause OK',i+1,target);
         }
-        console.log('Restlicht: six actual Chromium play/pause/seek checks passed.');
+        console.log('Restlicht: nine actual Chromium play/pause/seek checks passed.');
       }
       console.log('Restlicht homepage entry, cover, playlist and language:',lang);
     } finally {await player.close();}

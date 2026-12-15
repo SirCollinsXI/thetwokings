@@ -61,7 +61,7 @@
         session.metadata = new MediaMetadata({
           title: tracks[current].title,
           artist: 'TheTwoKings',
-          album: 'Restlicht',
+          album: tracks[current].archive ? 'Restlicht · International Collection' : 'Restlicht',
           artwork: [{src: new URL('/music/cover.jpg', location.href).href, type: 'image/jpeg'}]
         });
       } catch (_) { /* Native controls still work without metadata. */ }
@@ -112,7 +112,8 @@
       statusKey = '';
       hasPlayed = false;
       audio.pause();
-      audio.src = '/music/audio/' + (backgroundMix && tracks[current].backgroundFile || tracks[current].file);
+      const source = backgroundMix && tracks[current].backgroundFile || tracks[current].file;
+      audio.src = '/music/audio/' + source;
       audio.load();
       updateMetadata();
       updateSession();
@@ -120,12 +121,17 @@
       if (start) return play();
     }
 
+    function adjacent(offset) {
+      const other = tracks[current + offset];
+      return Boolean(other && Boolean(other.archive) === Boolean(tracks[current].archive));
+    }
+
     function previous() {
-      if (current > 0) return choose(current - 1, !audio.paused);
+      if (adjacent(-1)) return choose(current - 1, !audio.paused);
     }
 
     function next() {
-      if (current < tracks.length - 1) return choose(current + 1, !audio.paused);
+      if (adjacent(1)) return choose(current + 1, !audio.paused);
     }
 
     function setLanguage(value) {
@@ -192,6 +198,9 @@
 
     const controller = {
       get current() { return current; },
+      get canNext() { return adjacent(1); },
+      get canPrevious() { return adjacent(-1); },
+      seek,
       get lang() { return language; },
       get statusKey() { return statusKey; },
       get autoNext() { return automatic; },
@@ -226,7 +235,7 @@
       statusKey = 'ended';
       updateSession();
       notify();
-      if (automatic && current < tracks.length - 1) choose(current + 1, true);
+      if (automatic && adjacent(1)) choose(current + 1, true);
     });
     for (const type of ['play', 'loadstart', 'emptied', 'loadedmetadata', 'durationchange',
       'timeupdate', 'seeking', 'seeked', 'ratechange', 'volumechange', 'waiting']) {
