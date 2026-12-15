@@ -38,6 +38,8 @@ const context = {
 context.globalThis = context;
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../wilson-lernlabor/scene.js'), 'utf8'), context, { filename: 'scene.js' });
 
+const { screwFrame } = require('../wilson-lernlabor/cycle-learning.js');
+
 const scene = new context.window.WilsonScene(canvas);
 assert.equal(scene.healthy, true);
 
@@ -72,6 +74,33 @@ assert.equal(pins.bores.length, 4);
 assert.equal(pins.ejectorPins.length, 8, 'two visible pin segments at each of four positions');
 assert.equal(closed.stage, 'close');
 assert.equal(closed.parts.length, 0, 'cavity is empty before injection');
+function screwPose(stage, progress) {
+  scene.setCutaway(true);
+  scene.setStage(stage, progress);
+  const objects = scene._scene();
+  const screw = objects.find(object => object.id === 'screw' && object.mesh === 'screw');
+  const melt = objects.find(object => object.id === 'barrel' && object.mesh === 'cylinder' && object.color);
+  return {x:screw.p[0], rotation:screw.rx || 0, charge:melt?.s[0] || 0};
+}
+const metered = screwPose('inject', 0);
+const filled = screwPose('inject', 1);
+const packed = screwPose('hold', 1);
+const recoveryHalf = screwPose('cool', .5);
+const dosed = screwPose('cool', 1);
+assert(metered.x > filled.x && filled.x > packed.x, 'screw moves axially towards the nozzle during injection and holding pressure');
+assert(recoveryHalf.x > packed.x && dosed.x > recoveryHalf.x, 'screw moves back during metering');
+assert.equal(recoveryHalf.rotation, Math.PI * 6, 'half of metering shows three screw turns');
+assert.equal(dosed.rotation, Math.PI * 12, 'metering shows six screw turns');
+assert(packed.charge > 0, 'melt cushion remains in front of the packed screw');
+
+const modelPacked=screwFrame('hold',1), modelDosed=screwFrame('cool',1);
+assert.equal(modelPacked.position,0);
+assert(modelPacked.charge>0);
+assert.equal(modelDosed.position,1);
+assert.equal(modelDosed.turns,6);
+assert.equal(screwFrame('inject',.5).rotating,false);
+assert.equal(screwFrame('cool',.5).rotating,true);
+
 scene.destroy();
 
-console.log('Open mould contains one part on the moving half, one cavity, four bores and four extending pins.');
+console.log('Open mould geometry and visible screw injection, cushion, rotating recovery and metered position passed.');

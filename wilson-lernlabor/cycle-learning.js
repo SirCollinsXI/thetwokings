@@ -16,7 +16,10 @@
       overlap:'Innenring · Dosieren während der Restkühlzeit', practice:'Fachwörter zum Zyklus üben', phase:'Prozessphase', direction:'Lernrichtung',
       ask:'Übersetze den Begriff', deAnswer:'Deine Antwort mit Artikel', answer:'Deine Antwort', check:'Prüfen', reveal:'Lösung zeigen',
       next:'Nächste Phase üben', retry:'Versuch es noch einmal.', article:'Tipp: Achte auf den Artikel.', empty:'Gib zuerst ein Wort ein.',
-      yes:'Richtig!', key:'Lösung', langs:{de:'Deutsch',en:'Englisch',zh:'Chinesisch'}
+      yes:'Richtig!', key:'Lösung', motion:'Schneckenbewegung', nozzle:'Düse', drive:'Antrieb', stroke:'Axialhub', rotation:'Drehung', melt:'Schmelzevorlage',
+      stationary:'Schnecke steht', forward:'Einspritzen · vor zur Düse, ohne Drehung', pack:'Nachdruck · kleiner Resthub, ohne Drehung', recovery:'Dosieren · rotierend zurück gegen Staudruck',
+      atMetered:'Dosierposition', towardNozzle:'Vorwärts zur Düse', fineForward:'Resthub zur Düse', towardDrive:'Zurück zum Antrieb', on:'aktiv', off:'aus', cushion:'Das orange Schmelzepolster vor der Schnecke bleibt sichtbar.',
+      langs:{de:'Deutsch',en:'Englisch',zh:'Chinesisch'}
     },
     en:{
       chart:'Cycle diagram', live:'Current phase', end:'Cycle complete', of:'of', model:'Model time', total:'Cycle time',
@@ -24,7 +27,10 @@
       overlap:'Inner ring · screw recovery during remaining cooling time', practice:'Practise cycle vocabulary', phase:'Process phase', direction:'Language direction',
       ask:'Translate the term', deAnswer:'Your answer with the article', answer:'Your answer', check:'Check', reveal:'Show answer',
       next:'Practise the next phase', retry:'Try again.', article:'Hint: Check the article.', empty:'Enter a word first.',
-      yes:'Correct!', key:'Answer', langs:{de:'German',en:'English',zh:'Chinese'}
+      yes:'Correct!', key:'Answer', motion:'Screw movement', nozzle:'Nozzle', drive:'Drive', stroke:'Axial stroke', rotation:'Rotation', melt:'Melt charge',
+      stationary:'Screw stationary', forward:'Injection · forward to the nozzle, no rotation', pack:'Holding pressure · short final stroke, no rotation', recovery:'Metering · rotating back against back pressure',
+      atMetered:'Metering position', towardNozzle:'Forward to nozzle', fineForward:'Final stroke to nozzle', towardDrive:'Back towards drive', on:'active', off:'off', cushion:'The orange melt cushion remains visible in front of the screw.',
+      langs:{de:'German',en:'English',zh:'Chinese'}
     },
     zh:{
       chart:'注塑周期图', live:'当前阶段', end:'周期已完成', of:'/', model:'模拟时间', total:'周期时间',
@@ -32,7 +38,10 @@
       overlap:'内环 · 在剩余冷却时间内同步计量', practice:'练习各阶段的术语', phase:'工艺阶段', direction:'翻译方向',
       ask:'翻译这个术语', deAnswer:'请输入带冠词的德语答案', answer:'你的答案', check:'核对', reveal:'查看答案',
       next:'练习下一阶段', retry:'再试一次。', article:'提示：请检查冠词。', empty:'请先输入答案。',
-      yes:'答对了！', key:'参考答案', langs:{de:'德语',en:'英语',zh:'中文'}
+      yes:'答对了！', key:'参考答案', motion:'螺杆运动', nozzle:'喷嘴', drive:'驱动端', stroke:'轴向行程', rotation:'旋转', melt:'螺杆前端熔体',
+      stationary:'螺杆静止', forward:'注射 · 向喷嘴前进，不旋转', pack:'保压 · 小幅继续前进，不旋转', recovery:'计量 · 旋转并克服背压后退',
+      atMetered:'计量位置', towardNozzle:'向喷嘴前进', fineForward:'小幅向喷嘴前进', towardDrive:'向驱动端后退', on:'工作中', off:'停止', cushion:'螺杆前端始终保留可见的橙色熔体垫。',
+      langs:{de:'德语',en:'英语',zh:'中文'}
     }
   };
   const colors = ['#41786a','#c7803e','#846491','#417e92','#b9ac69','#627ca3'];
@@ -49,6 +58,26 @@
   }
   function seconds(ms, lang) {
     return (Math.round(ms / 100) / 10).toLocaleString(lang,{maximumFractionDigits:1}) + (lang === 'zh' ? ' 秒' : ' s');
+  }
+  const clamp01 = value => Math.max(0,Math.min(1,Number(value)||0));
+  const smooth = value => { const p=clamp01(value); return p*p*(3-2*p); };
+  function screwFrame(stage, progress) {
+    const p=clamp01(progress), eased=smooth(p);
+    const filled=(1.69-1.57)/(2.58-1.57), cushion=(1.57-1.48)/(2.58-1.48);
+    let position=1, charge=1, turns=0, state='stationary', stroke='atMetered';
+    if(stage==='inject'){
+      position=1+(filled-1)*eased;
+      charge=1+(((1.69-1.48)/(2.58-1.48))-1)*eased;
+      state='forward';stroke='towardNozzle';
+    }else if(stage==='hold'){
+      position=filled*(1-eased);
+      charge=((1.69-1.48)/(2.58-1.48))+ (cushion-(1.69-1.48)/(2.58-1.48))*eased;
+      state='pack';stroke='fineForward';
+    }else if(stage==='cool'){
+      position=p;charge=cushion+(1-cushion)*p;turns=6*p;
+      state='recovery';stroke='towardDrive';
+    }
+    return {stage,position,charge,turns,rotating:stage==='cool'&&p>0&&p<1,state,stroke};
   }
 
   function timeline(durations) {
@@ -79,6 +108,17 @@
           <ol class="cl-legend"></ol>
         </div>
         <div class="cl-status" aria-live="polite"></div>
+        <section class="cl-motion">
+          <div class="cl-motion-head"><strong data-cl="motion"></strong><span class="cl-motion-state"></span></div>
+          <div class="cl-machine" aria-hidden="true"><span class="cl-nozzle"></span><span class="cl-melt"></span><span class="cl-screw"><i class="cl-flights"></i></span></div>
+          <div class="cl-machine-labels"><span data-cl="nozzle"></span><span data-cl="drive"></span></div>
+          <div class="cl-motion-values">
+            <span><small data-cl="stroke"></small><strong class="cl-stroke"></strong></span>
+            <span><small data-cl="rotation"></small><strong class="cl-rotation"></strong></span>
+          </div>
+          <div class="cl-charge"><span data-cl="melt"></span><i aria-hidden="true"><b></b></i></div>
+          <p data-cl="cushion"></p>
+        </section>
         <p class="cl-overlap-label"><i aria-hidden="true"></i><span data-cl="overlap"></span></p>
         <p class="cl-caption" data-cl="note"></p>
       </div>
@@ -98,6 +138,8 @@
     const get = selector => host.querySelector(selector);
     const dial = get('.cl-dial'), legend = get('.cl-legend'), hand = get('.cl-hand');
     const readout = get('.cl-time'), totalText = get('.cl-of'), stageText = get('.cl-status');
+    const motionHost=get('.cl-motion'), motionState=get('.cl-motion-state'), screw=get('.cl-screw'), melt=get('.cl-melt');
+    const flights=get('.cl-flights'), strokeText=get('.cl-stroke'), rotationText=get('.cl-rotation'), charge=get('.cl-charge b');
     dial.style.background = 'conic-gradient('+segments.join(',')+')';
     if (metering >= 0) get('.cl-overlap').style.background = 'conic-gradient(#e9efeb 0% '+stops[metering]+'%, #215c68 '+stops[metering]+'% '+stops[metering+1]+'%, #e9efeb '+stops[metering+1]+'% 100%)';
     const details = get('details'), form = get('form'), answer = form.elements.answer;
@@ -209,8 +251,22 @@
         readout.textContent = seconds(at,lang);
         hand.style.transform = 'rotate('+(360*at/total)+'deg)';
       }
+      const phaseIndex=finished ? phases.length-1 : Math.max(0,current);
+      const phaseStart=durations.slice(0,phaseIndex).reduce((sum,value)=>sum+value,0);
+      const phaseProgress=finished ? 1 : clamp01((at-phaseStart)/durations[phaseIndex]);
+      const motion=screwFrame(finished?'eject':phases[phaseIndex].id,phaseProgress);
+      const t=labels[lang];
+      motionHost.dataset.phase=motion.stage;
+      motionState.textContent=t[motion.state];
+      strokeText.textContent=t[motion.stroke];
+      rotationText.textContent=t[motion.rotating?'on':'off'];
+      screw.style.left=(8+motion.position*78)+'%';
+      melt.style.width=(4+motion.position*78)+'%';
+      flights.style.backgroundPositionX=(motion.turns*18)+'px';
+      charge.style.width=(motion.charge*100)+'%';
+      motionHost.setAttribute('aria-label',t.motion+'. '+t[motion.state]+'. '+t.stroke+': '+t[motion.stroke]+'. '+t.rotation+': '+t[motion.rotating?'on':'off']+'.');
     }};
   }
-  if (typeof module === 'object' && module.exports) module.exports = {terms, accepts, timeline, frame};
-  else global.WilsonCycleLearning = {mount};
+  if (typeof module === 'object' && module.exports) module.exports = {terms, accepts, timeline, frame, screwFrame};
+  else global.WilsonCycleLearning = {mount, screwFrame};
 })(globalThis);
