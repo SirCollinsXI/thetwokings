@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Das Forum von TheTwoKings für Sprachen, PC-Hardware, Spritzguss, Musik, Games, Entwicklung, KI und alles dazwischen.">
+  <title>Forum · TheTwoKings</title>
+  <link rel="icon" href="/crown.svg?v=2">
+  <link rel="stylesheet" href="/homepage-preview.css?v=restlicht-06">
+  <link id="home-dark-palette" rel="stylesheet" href="/homepage-dark.css?v=ansicht-1" media="(prefers-color-scheme: dark)">
+  <script src="/homepage-theme.js?v=ansicht-1"></script>
+  <link rel="stylesheet" href="/kings.css?v=2">
+  <link rel="stylesheet" href="/forum/style.css?v=1">
+  <link rel="stylesheet" href="/music/overlay.css?v=restlicht-06">
+  <script src="/music/catalog.js?v=restlicht-06" defer></script>
+  <script src="/music/playback.js?v=restlicht-06" defer></script>
+  <script src="/music/overlay.js?v=restlicht-06" defer></script>
+  <script type="module" src="/forum/forum.mjs?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#content" data-i="skip">Zum Inhalt</a>
+  <header class="mast">
+    <div class="bar shell">
+      <a class="brand" data-home href="/"><img src="/two-kings.svg" alt="" width="56" height="30">TheTwoKings</a>
+      <nav data-label="nav" aria-label="Hauptnavigation">
+        <a data-home href="/" data-i="home">Startseite</a>
+        <a data-home href="/#welten" data-i="projects">Projekte</a>
+        <a data-home href="/forum/" data-i="forum" aria-current="page">Forum</a>
+        <a data-home href="/music/" data-i="music">Musik</a>
+      </nav>
+      <div class="header-preferences">
+        <label class="theme-picker" hidden>
+          <span class="theme-symbol" aria-hidden="true"></span>
+          <select id="home-theme" aria-label="Farbschema" data-label="theme">
+            <option value="system" data-i="system">System</option>
+            <option value="light" data-i="light">Hell</option>
+            <option value="dark" data-i="dark">Dunkel</option>
+          </select>
+        </label>
+        <div class="languages" role="group" aria-label="Sprache" data-label="lang">
+          <button type="button" data-lang="de" lang="de" aria-label="Deutsch" aria-pressed="true">DE</button>
+          <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+          <button type="button" data-lang="zh" lang="zh-CN" aria-label="简体中文" aria-pressed="false">中文</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main id="content" class="shell" tabindex="-1">
+    <div class="forum-head">
+      <div>
+        <h1 data-i="forum">Forum</h1>
+        <p data-i="intro">Stell eine Frage oder teile, was du ausprobiert hast.</p>
+      </div>
+      <button type="button" class="action create" id="new" disabled>
+        <svg class="symbol" aria-hidden="true"><use href="/assets/kings/icons.svg#add"/></svg>
+        <span data-i="new">Neues Thema</span>
+      </button>
+    </div>
+    <noscript>Bitte aktiviere JavaScript, um die Diskussionen zu lesen. / Enable JavaScript to read the forum. / 请启用 JavaScript 以查看讨论。</noscript>
+    <div class="board">
+      <div class="side">
+        <nav id="categories" aria-label="Bereiche" data-label="categories"></nav>
+        <p class="note" data-i="moderated">Du brauchst kein Konto. Wir lesen jeden Beitrag, bevor er erscheint.</p>
+        <div class="service">
+          <a data-legal href="/nutzungsregeln.html#forum" data-i="rules">Regeln</a>
+          <a data-legal href="/datenschutz.html#forum" data-i="privacy">Datenschutz</a>
+        </div>
+      </div>
+      <section id="discussions" aria-labelledby="heading">
+        <a id="back" hidden></a>
+        <div id="view-head"><h2 id="heading" tabindex="-1">Alle Themen</h2></div>
+        <div id="notice" role="status" hidden></div>
+        <div id="stream" aria-busy="true"></div>
+        <nav id="paging" aria-label="Seiten" data-label="pages"></nav>
+      </section>
+    </div>
+  </main>
+  <footer class="foot shell">
+    <a data-home href="/" data-i="home">Startseite</a>
+    <a href="/impressum.html" data-i="imprint">Impressum</a>
+    <a data-legal href="/datenschutz.html#forum" data-i="privacy">Datenschutz</a>
+    <a data-legal href="/nutzungsregeln.html#forum" data-i="rules">Regeln</a>
+    <a data-home href="/#teamfeedback" data-i="report">Beitrag melden</a>
+  </footer>
+  <dialog id="compose" aria-labelledby="compose-title">
+    <div class="dialog-inner">
+      <div class="topline">
+        <h2 id="compose-title"></h2>
+        <button id="close" type="button" data-label="close" aria-label="Schließen">×</button>
+      </div>
+      <form id="form" autocomplete="off" method="dialog">
+        <p class="note" data-i="hint">Keine echten Namen, Kontaktdaten, Links oder Firmengeheimnisse. Alle Beiträge werden vor der Veröffentlichung geprüft.</p>
+        <label id="category-wrap"><span data-i="category">Bereich</span>
+          <select id="category" required></select>
+        </label>
+        <label id="title-wrap"><span data-i="title">Titel</span>
+          <input id="title" type="text" required maxlength="100">
+        </label>
+        <label><span data-i="text">Dein Beitrag</span>
+          <textarea id="text" rows="5" required maxlength="1200"></textarea>
+          <small id="length">0 / 1200</small>
+        </label>
+        <div class="form-pair">
+          <label><span data-i="nick">Pseudonym (freiwillig)</span><input id="nick" type="text" maxlength="24"></label>
+          <label><span data-i="original">Sprache des Beitrags</span>
+            <select id="original"><option value="de">Deutsch</option><option value="en">English</option><option value="zh">中文</option></select>
+          </label>
+        </div>
+        <label class="consent"><input type="checkbox" required id="consent"><span data-i="consent">Ich willige ein, dass mein Beitrag und mein optionales Pseudonym zur Prüfung gespeichert und nach Freigabe öffentlich angezeigt werden. Ich kann die Einwilligung jederzeit widerrufen.</span></label>
+        <div class="service">
+          <a target="_blank" rel="noopener" data-legal href="/nutzungsregeln.html#forum" data-i="rules">Regeln</a>
+          <a target="_blank" rel="noopener" data-legal href="/datenschutz.html#forum" data-i="privacy">Datenschutz</a>
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <div class="compose-actions">
+          <button type="submit" class="action create" id="send" data-i="send">Zur Prüfung senden</button>
+          <button type="button" class="action" id="cancel" data-i="cancel">Abbrechen</button>
+        </div>
+      </form>
+      <div id="sent" hidden role="status">
+        <p data-i="received"></p>
+        <p class="note" data-i="reference"></p>
+        <code id="receipt"></code>
+        <button type="button" id="done" class="action create" data-i="done">Fertig</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

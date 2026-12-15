@@ -1,0 +1,287 @@
+import {boards, words} from './words.mjs?v=1';
+
+const $ = id => document.getElementById(id);
+const query = new URLSearchParams(location.search);
+const languages = ['de','en','zh'];
+const keys = Object.keys(boards);
+const area = keys.includes(query.get('category')) ? query.get('category') : 'all';
+const thread = area === 'all' ? '' : query.get('thread') || '';
+const page = /^[1-9]\d{0,5}$/.test(query.get('page')) ? Number(query.get('page')) : 1;
+let lang = preferredLanguage();
+let listing;
+let problem;
+let composingReply = false;
+let sending = false;
+let attempt;
+const label = values => values[languages.indexOf(lang)];
+const t = key => label(words[key]);
+const categoryName = key => key === 'all' ? t('all') : label(boards[key].name);
+const available = () => listing?.available === true && !!crypto.randomUUID;
+
+function preferredLanguage() {
+  let saved;
+  try { saved = sessionStorage.getItem('ttk-language'); } catch {}
+  for (const raw of [query.get('lang'), saved, navigator.language]) {
+    const short = raw?.split('-')[0];
+    if (languages.includes(short)) return short;
+  }
+  return 'de';
+}
+function node(tag, className = '', text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+function icon(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns,'svg');
+  const use = document.createElementNS(ns,'use');
+  use.setAttribute('href','/assets/kings/icons.svg#' + name);
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('class','symbol');
+  svg.append(use);
+  return svg;
+}
+function boardURL(category = 'all', id = '', num = 1) {
+  const url = new URL('/forum/', location.origin);
+  url.searchParams.set('lang',lang);
+  if (category !== 'all') url.searchParams.set('category',category);
+  if (id) url.searchParams.set('thread',id);
+  if (num > 1) url.searchParams.set('page',String(num));
+  return url.href;
+}
+function link(text, href, css) {
+  const el = node('a',css,text);
+  el.href = href;
+  return el;
+}
+function button(text, fn, css) {
+  const el = node('button',css,text);
+  el.type = 'button';
+  el.addEventListener('click',fn);
+  return el;
+}
+function translate() {
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+  for (const el of document.querySelectorAll('[data-i]')) el.textContent = t(el.dataset.i);
+  for (const el of document.querySelectorAll('[data-label]')) el.setAttribute('aria-label', t(el.dataset.label));
+  for (const el of document.querySelectorAll('[data-lang]')) el.setAttribute('aria-pressed',String(el.dataset.lang === lang));
+  for (const el of document.querySelectorAll('[data-home]')) {
+    const target = new URL(el.href);
+    target.searchParams.set('lang', lang);
+    el.href = target.href;
+  }
+  for (const el of document.querySelectorAll('[data-legal]')) el.hash = 'forum' + (lang === 'de' ? '' : '-' + lang);
+  $('categories').replaceChildren();
+  $('category').replaceChildren(new Option(t('choose'),''));
+  for (const key of ['all',...keys]) {
+    const el = link('',boardURL(key));
+    el.dataset.topic = key;
+    if (key === area) el.setAttribute('aria-current','page');
+    el.append(icon(key === 'all' ? 'grid' : key),node('span','',categoryName(key)));
+    $('categories').append(el);
+    if (key !== 'all') $('category').add(new Option(categoryName(key),key));
+  }
+  render();
+}
+for (const el of document.querySelectorAll('[data-lang]')) el.addEventListener('click', () => {
+  lang = el.dataset.lang;
+  const url = new URL(location.href);
+  url.searchParams.set('lang',lang);
+  history.replaceState(history.state,'',url);
+  try { sessionStorage.setItem('ttk-language',lang); } catch {}
+  translate();
+});
+
+function starter(key, part) {
+  const board = boards[key];
+  return {id:'ttk-' + key, category:key, title:label(board.title), text:label(board.text),
+    language:lang, editorial:true, replies:part?.replies, latest:part?.latest};
+}
+function byline(item) {
+  if (item.editorial) return t('team');
+  const stamp = new Intl.DateTimeFormat(lang,{day:'numeric', month:'short', year:'numeric'}).format(new Date(item.published));
+  return [item.nick ? t('by') + ' · ' + item.nick : t('guest'), stamp, item.language.toUpperCase()].join(' · ');
+}
+function row(item) {
+  const key = item.category || area;
+  const line = link('', boardURL(key,item.id),'thread-line');
+  line.dataset.topic = key;
+  const col = node('div','row-copy');
+  const title = node('h3','',item.title);
+  title.lang = item.language;
+  col.append(node('span','topic',categoryName(key)),title,node('span','by',byline(item)));
+  line.append(col);
+  if (Number.isInteger(item.replies)) {
+    const count = node('span','replies',String(item.replies));
+    count.prepend(icon('forum'));
+    count.append(node('span','sr-only',' ' + t(item.replies === 1 ? 'reply' : 'replies')));
+    line.append(count);
+  }
+  line.append(icon('arrow'));
+  return line;
+}
+function showOverview() {
+  const entries = (listing?.threads ?? []).slice();
+  if (page === 1) {
+    for (const key of area === 'all' ? keys : [area]) {
+      entries.push(starter(key,listing?.starters?.find(s => s.category === key) || listing?.starter));
+    }
+  }
+  entries.sort((a,b) => (b.latest || '').localeCompare(a.latest || ''));
+  $('stream').append(...entries.map(row));
+  if (!entries.length && listing) $('stream').append(link(t('all'),boardURL(area)));
+}
+async function copyURL(el,url) {
+  try {
+    await navigator.clipboard.writeText(url);
+    el.textContent = t('copied');
+    setTimeout(() => {el.textContent = t('link');},2400);
+  } catch {
+    const input = node('input','copy-url');
+    input.type = 'text';
+    input.value = url;
+    input.readOnly = true;
+    input.setAttribute('aria-label',t('link'));
+    el.replaceWith(input);
+    input.select();
+  }
+}
+function message(item, original = false) {
+  const card = node('article','message');
+  card.id = 'post-' + item.id;
+  const text = node('p','body-text',item.text);
+  text.lang = item.language;
+  const bar = node('div','message-footer');
+  const url = boardURL(area,thread,original ? 1 : page) + (original ? '' : '#' + card.id);
+  bar.append(button(t('link'), e => copyURL(e.currentTarget,url),'text-link'));
+  if (!item.editorial) bar.append(link(t('report'),'/?lang=' + lang + '#teamfeedback'));
+  card.append(node('div','by',byline(item)),text,bar);
+  return card;
+}
+function showThread() {
+  const item = thread === 'ttk-' + area ? starter(area,listing?.thread) : listing?.thread;
+  $('back').hidden = false;
+  $('back').href = boardURL(area);
+  $('back').textContent = '← ' + categoryName(area);
+  if (!item) return;
+  $('heading').textContent = item.title;
+  $('heading').lang = item.language;
+  $('stream').append(message(item,true));
+  if (!available()) return;
+  const replyBar = node('div','reply-header');
+  replyBar.append(node('h3','',t(item.replies === 1 ? 'reply' : 'replies') + ' (' + item.replies + ')'),
+    button(t('respond'),()=>compose(true),'action create'));
+  $('stream').append(replyBar);
+  if (!item.replies) $('stream').append(node('p','note',t('fresh')));
+  for (const reply of listing.replies) $('stream').append(message(reply));
+  if (location.hash.startsWith('#post-')) $(location.hash.slice(1))?.scrollIntoView();
+}
+function render() {
+  $('new').disabled = !available();
+  $('new').hidden = problem === 'preview';
+  $('heading').textContent = categoryName(area);
+  $('back').hidden = true;
+  $('notice').replaceChildren();
+  $('notice').hidden = !!listing;
+  $('stream').replaceChildren();
+  $('stream').setAttribute('aria-busy',String(!listing && !problem));
+  $('paging').replaceChildren();
+  if (!listing) {
+    $('notice').append(t(problem || 'loading'));
+    if (problem && problem !== 'preview') $('notice').append(button(t('retry'),load,'text-link'));
+  }
+  if (thread) showThread();
+  else showOverview();
+  document.title = $('heading').textContent + ' · ' + t('forum') + ' · TheTwoKings';
+  if (page > 1) $('paging').append(link('← ' + t('prev'), boardURL(area,thread,page-1)));
+  if (listing?.hasMore) $('paging').append(link(t('next') + ' →', boardURL(area,thread,page+1)));
+}
+async function request(path, options = {}) {
+  const stop = new AbortController();
+  const timer = setTimeout(()=>stop.abort(),15000);
+  try {
+    const response = await fetch(path,{...options, cache:'no-store',signal:stop.signal});
+    return {status:response.status, data:await response.json()};
+  } finally { clearTimeout(timer); }
+}
+async function load() {
+  problem = '';
+  render();
+  try {
+    const args = new URLSearchParams({category:area, page:String(page)});
+    if (thread) args.set('thread',thread);
+    const {status,data} = await request('/api/forum?' + args);
+    if (status === 200 && data.available) listing = data;
+    else if (data.preview === true) problem = 'preview';
+    else problem = [400,404].includes(status) ? 'missing' : 'unavailable';
+  } catch { problem = 'unavailable'; }
+  render();
+  if (query.get('new') === '1' && available()) {
+    const url = new URL(location.href);
+    url.searchParams.delete('new');
+    history.replaceState(history.state,'',url);
+    query.delete('new');
+    compose(false);
+  }
+}
+
+function compose(reply) {
+  if (!available()) return;
+  composingReply = reply;
+  $('form').reset();
+  $('compose-title').textContent = reply ? t('response') + ' · ' + $('heading').textContent : t('new');
+  $('category-wrap').hidden = $('title-wrap').hidden = reply;
+  $('category').disabled = $('title').disabled = reply;
+  $('category').value = area === 'all' ? '' : area;
+  $('original').value = lang;
+  $('sent').hidden = $('error').hidden = true;
+  $('form').hidden = false;
+  $('length').textContent = '0 / 1200';
+  $('compose').showModal();
+  $(reply ? 'text' : area === 'all' ? 'category' : 'title').focus();
+}
+function busy(value) {
+  sending = value;
+  for (const id of ['cancel','send','close','text','nick','original','consent']) $(id).disabled = value;
+  $('category').disabled = $('title').disabled = value || composingReply;
+  $('send').textContent = t(value ? 'sending' : 'send');
+}
+function showError(key) {
+  $('error').textContent = t(key);
+  $('error').hidden = false;
+}
+$('new').addEventListener('click',()=>compose(false));
+$('compose').addEventListener('cancel',e => { if (sending) e.preventDefault(); });
+for (const id of ['close','cancel','done']) $(id).addEventListener('click',()=>$('compose').close());
+$('text').addEventListener('input',()=>{ $('length').textContent = $('text').value.length + ' / 1200'; });
+$('form').addEventListener('submit',async e => {
+  e.preventDefault();
+  if (sending || !available() || !$('consent').checked) return;
+  const body = {category:$('category').value, thread:composingReply ? thread : '',
+    title:composingReply ? '' : $('title').value.trim(), text:$('text').value.trim(),
+    nick:$('nick').value.trim(), language:$('original').value, consent:true};
+  if (!body.text || (!composingReply && !body.title)) return showError('invalid');
+  // A retry after a lost response must not create another submission.
+  const signature = JSON.stringify(body);
+  if (attempt?.signature !== signature) attempt = {signature, requestId:crypto.randomUUID()};
+  busy(true);
+  $('error').hidden = true;
+  try {
+    const {status,data} = await request('/api/forum',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...body,requestId:attempt.requestId})});
+    if (status === 202 && data.status === 'pending' && data.receipt === attempt.requestId) {
+      $('receipt').textContent = data.receipt;
+      $('compose-title').textContent = t('pending');
+      $('form').reset();
+      $('form').hidden = true;
+      $('sent').hidden = false;
+      $('done').focus();
+      attempt = null;
+    } else showError(({400:'invalid',404:'missing',429:'quota',503:'unavailable'})[status] || 'failed');
+  } catch { showError('failed'); }
+  finally { busy(false); }
+});
+translate();
+load();

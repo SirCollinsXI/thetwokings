@@ -23,6 +23,8 @@ const games = [
 // tab. Default-on playback and framed navigation run in test-music-overlay.cjs.
 async function newContentPage(browser, options) {
   const page = await browser.newPage(options);
+  // Report the failing selector before the job's overall time budget expires.
+  page.setDefaultTimeout(30000);
   await page.addInitScript(() => {
     try { sessionStorage.setItem('ttk.music.autostart', 'off'); } catch (_) {}
   });
@@ -125,6 +127,8 @@ async function checkWilson(page, lang, redesigned, source, label = wilsonLabels[
     : ['header nav a[data-wilson-entry]', '#lernen[data-wilson-entry]', 'footer a[data-wilson-entry]'];
   for (const selector of selectors) {
     const entry = page.locator(selector);
+    const compact = selector.startsWith('#navigation ') && await page.locator('#navigation details.nav-more a[data-link-language="home-only"]').count();
+    if (compact) await page.locator('#navigation .nav-more summary').click();
     await entry.waitFor();
     const target = new URL(await entry.getAttribute('href'), page.url());
     assert.equal(target.origin, preview.origin);
@@ -136,6 +140,10 @@ async function checkWilson(page, lang, redesigned, source, label = wilsonLabels[
       assert.match(await page.locator('#lernen h2').innerText(), label);
     } else {
       assert.match(await entry.innerText(), label, selector);
+      if (compact) {
+        await page.keyboard.press('Escape');
+        await entry.waitFor({state:'hidden'});
+      }
     }
   }
   if (redesigned) {
@@ -410,6 +418,44 @@ async function checkReleasePage(page, lang, source) {
   const robots = await page.locator('meta[name="robots"]').getAttribute('content');
   assert.equal(robots.split(/[,\s]+/).includes('noindex'), source === 'homepage-preview');
   assert.equal(await page.locator('html').getAttribute('lang'), lang === 'zh' ? 'zh-CN' : lang);
+  const headline = {
+    de: ['Zwei Könige.', 'Viele Welten.'],
+    en: ['Two kings.', 'Many worlds.'],
+    zh: ['两位国王，', '万千世界。'],
+  };
+  assert.equal(await page.locator('h1').count(), 1);
+  const lines = page.locator('main h1 > [data-copy]');
+  assert.equal(await lines.count(), 2);
+  for (const [index, expected] of headline[lang].entries()) {
+    assert.ok(await lines.nth(index).isVisible());
+    assert.equal((await lines.nth(index).textContent()).trim(), expected);
+  }
+  const brand = page.locator('.brand img');
+  assert.ok(await brand.isVisible());
+  const logo = new URL(await brand.evaluate(async img => { await img.decode(); return img.currentSrc; }));
+  assert.equal(logo.origin, preview.origin);
+  assert.equal(logo.pathname, '/two-kings.svg');
+
+  const categories = new Set(['languages', 'pc', 'molding', 'music', 'games', 'dev', 'ai', 'lounge']);
+  const entry = page.locator('#navigation .forum-entry');
+  const topics = page.locator('#forum-topics a');
+  assert.equal(await entry.count(), 1);
+  assert.equal(await topics.count(), categories.size);
+  for (const link of [entry, ...await topics.all()]) {
+    assert.ok(await link.isVisible());
+    const url = new URL(await link.getAttribute('href'), page.url());
+    assert.equal(url.origin, preview.origin);
+    assert.equal(url.pathname, '/forum/');
+    assert.deepEqual(url.searchParams.getAll('lang'), [lang]);
+    const keys = url.searchParams.getAll('category');
+    if (link === entry) assert.equal(keys.length, 0);
+    else {
+      assert.equal(keys.length, 1);
+      assert.ok(categories.delete(keys[0]), 'Unknown or duplicate forum category: ' + keys[0]);
+    }
+  }
+  assert.equal(categories.size, 0, 'Every forum category has a link');
+  console.log('Double crown, headline and all eight forum links verified:', source, lang);
   const names = {
     de: ['Sams Comic-Werkstatt', 'JARVIS PC-Werkstatt', 'Prototyp'],
     en: ['Sam’s Comic Workshop', 'JARVIS PC Workshop', 'Prototype'],
@@ -478,8 +524,15 @@ async function checkReleasePage(page, lang, source) {
       assert.equal(url.pathname, '/music/');
       assert.equal(url.searchParams.get('lang'), lang);
     }
-    assert.ok(await music.locator('img').evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
+    // The new masthead and board directory push the lazy-loaded artwork below
+    // the initial loading distance on mobile. Reach it the same way a visitor does.
+    const cover = music.locator('img');
+    await cover.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => document.querySelector('#musik img')?.complete, null, {timeout: 15000});
+    assert.ok(await cover.evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+    console.log('Restlicht artwork decoded:', lang);
     const player = await page.context().browser().newPage({viewport:page.viewportSize()});
+    player.setDefaultTimeout(30000);
     try {
       const url = new URL(await launch.getAttribute('href'),page.url());
       const response = await player.goto(url.href,{waitUntil:'domcontentloaded'});

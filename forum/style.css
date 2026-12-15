@@ -1,0 +1,91 @@
+/* Forum uses the shared site header and light/dark palette. */
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+.forum-head { padding:clamp(2rem,4vw,3.8rem) 0 2rem; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:1.2rem }
+.forum-head p { margin-top:.75rem; color:var(--muted); font-size:clamp(1rem,1.3vw,1.2rem) }
+h1,h2 { font:700 clamp(2.4rem,5vw,4.35rem)/1 var(--type); letter-spacing:-.06em }
+h2 { font-size:clamp(1.65rem,2.4vw,2.3rem); line-height:1.16; letter-spacing:-.04em; overflow-wrap:anywhere; text-wrap:pretty }
+.board { display:grid; grid-template-columns:clamp(13.5rem,22%,17.5rem) minmax(0,1fr); align-items:start; gap:clamp(2rem,5vw,5.5rem); margin-block:2rem 5rem }
+#categories { display:grid; gap:.3rem; padding-bottom:1.5rem; border-bottom:1px solid var(--line) }
+#categories a { display:flex; gap:.86rem; align-items:center; padding:.7rem 1rem; text-decoration:none; font-size:1rem; font-weight:700; letter-spacing:-.022em; border-radius:.6rem; min-height:46px }
+#categories a:hover { background:var(--panel) }
+#categories a[aria-current] { color:#fff9ed; background:#1b2824 }
+#categories a[aria-current] .symbol { color:var(--gold) }
+#categories a[aria-current] { box-shadow:inset 0 0 0 1px #fff3 }
+#categories .symbol { width:1.45rem; height:1.45rem }
+.side .note { margin-block:1.25rem .75rem }
+.service,.message-footer,.compose-actions,.reply-header,.topline,#paging { display:flex; gap:.5rem 1rem; align-items:center; flex-wrap:wrap }
+.service a,.message-footer a,.text-link,#paging a,#back { font-size:.91rem; font-weight:700; color:var(--accent); text-underline-offset:.2rem }
+.text-link { background:none; border:none; font-family:inherit; text-decoration:underline; cursor:pointer; padding:0 }
+.action.create { background:light-dark(#183d33,var(--gold)); color:light-dark(white,#181610); flex:none }
+.action.create:enabled:hover { background:light-dark(#266751,#ffe0a6) }
+button:disabled { opacity:.62; cursor:default }
+#view-head { margin:0 0 1.15rem }
+#back { display:inline-flex; align-items:center; min-height:44px; margin:-.5rem 0 .45rem }
+#stream { border-top:1px solid var(--line) }
+.thread-line { display:flex; align-items:center; gap:clamp(.65rem,3vw,2.3rem); padding:1.18rem .2rem; border-bottom:1px solid var(--line); text-decoration:none }
+.row-copy { flex:1; min-width:0 }
+.topic { display:inline-block; font-size:.78rem; font-weight:700; color:var(--ink); letter-spacing:.02em }
+.row-copy h3 { font:700 clamp(1.12rem,1.64vw,1.43rem)/1.24 var(--type); letter-spacing:-.035em; margin:.23rem 0 .5rem; overflow-wrap:anywhere }
+.by,.note { display:block; font-size:.92rem; color:var(--muted); overflow-wrap:anywhere; line-height:1.54 }
+.by { font-size:.83rem }
+.replies { display:flex; align-items:center; gap:.45rem; color:var(--muted); font-size:.95rem; font-variant-numeric:tabular-nums }
+.thread-line > .symbol { color:var(--muted); width:1.15rem; height:1.15rem }
+.thread-line:hover h3 { text-decoration:underline; text-decoration-thickness:1px }
+#notice,#error { padding:.9rem 1rem; font-size:.94rem; background:var(--panel); border-left:3px solid #ca8729; margin:1rem 0; overflow-wrap:anywhere }
+#notice button { margin-left:.7rem }
+.message { padding-block:1.45rem; border-bottom:1px solid var(--line); scroll-margin-top:1rem }
+.message:target { padding-inline:1rem; background:var(--panel) }
+.body-text { margin:1rem 0; max-width:67ch; font-size:1.08rem; line-height:1.6; overflow-wrap:anywhere; white-space:pre-wrap }
+.message-footer .text-link,.message-footer a { font-size:.82rem }
+.copy-url { max-width:100%; min-width:0; flex:1 }
+.reply-header { margin:1.5rem 0 1rem; justify-content:space-between }
+.reply-header h3 { font-size:1.18rem }
+#paging { justify-content:space-between; margin-block:1.5rem }
+html:has(dialog[open]) { overflow:hidden }
+dialog { width:min(94vw,38rem); max-width:none; padding:0; max-height:90vh; max-height:92dvh; border:1px solid var(--line); border-radius:1.1rem; color:var(--text); background:var(--panel); box-shadow:0 1.5rem 5rem #0004; overscroll-behavior:contain }
+dialog::backdrop { background:#0b100eb5 }
+.dialog-inner { padding:clamp(1rem,3vw,1.8rem) }
+.topline { align-items:flex-start; flex-wrap:nowrap; margin-bottom:.8rem }
+.topline h2 { font-size:clamp(1.3rem,3vw,1.65rem); flex:1 }
+#close { border:0; background:none; color:inherit; cursor:pointer; width:44px; height:44px; margin:-.5rem; font-size:1.7rem }
+#form,#sent { display:grid; gap:1rem; margin-top:.75rem }
+#form label { display:grid; font-weight:700; font-size:.95rem; gap:.38rem }
+#form :is(input:not([type=checkbox]),textarea,select),.copy-url { font:400 1rem/1.45 var(--type); background:var(--page); border:1px solid color-mix(in srgb,var(--text) 45%,var(--line)); color:var(--text); border-radius:.55rem; padding:.65rem; width:100%; min-width:0 }
+#form textarea { resize:vertical; min-height:7rem }
+.form-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem }
+#form label.consent { display:flex; gap:.8rem; align-items:flex-start; font-size:.9rem; font-weight:400 }
+.consent input { margin:.1rem 0; width:1.3rem; height:1.3rem; accent-color:var(--accent); flex-shrink:0 }
+#length { text-align:right; color:var(--muted); font-weight:400 }
+#cancel { background:none; border:1px solid var(--line); color:inherit }
+#receipt { font:700 .95rem/1.6 monospace; overflow-wrap:anywhere; padding:.55rem; background:var(--page); user-select:all }
+#done { justify-self:start }
+@media(max-width:50rem) {
+  .mast .bar nav { justify-content:space-between; gap:.6rem }
+  .board { display:block; margin-block:1rem 3rem }
+  .side { margin-bottom:1.7rem }
+  #categories { display:flex; flex-wrap:wrap; gap:.4rem; padding-bottom:.95rem }
+  #categories a { gap:.42rem; min-height:42px; white-space:nowrap; font-size:.85rem; border:1px solid var(--line); padding:.48rem .7rem; border-radius:1.5rem }
+  #categories .symbol { width:1.1rem; height:1.1rem }
+  .side .note { margin:.8rem 0 .35rem; font-size:.85rem }
+  .forum-head { flex-wrap:wrap; gap:1rem; padding-block:1.25rem }
+  .forum-head div { display:contents }
+  .forum-head p { order:2; width:100%; margin:0; font-size:.95rem }
+  .thread-line { padding:.95rem 0 }
+  .thread-line > .symbol { display:none }
+  .thread-line .replies { font-size:.85rem; gap:.3rem }
+  .side .service a { font-size:.84rem }
+}
+@media(max-width:30rem) {
+  .form-pair { grid-template-columns:1fr }
+  .side:has(~ #discussions #back:not([hidden])) { display:none }
+  #form .action { width:100% }
+  #categories { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.35rem }
+  #categories a { gap:.36rem; padding:.4rem; font-size:clamp(.7rem,3vw,.84rem); border-radius:.6rem; white-space:normal; line-height:1.15 }
+  #categories .symbol { width:1rem; height:1rem }
+  .side .note { margin-block:.6rem 0 }
+  .side .service { display:none }
+  .side { margin-bottom:1.2rem }
+  .forum-head div { display:contents }
+  .forum-head p { font-size:.9rem }
+  .reply-header h3 { font-size:1rem }
+}

@@ -1,10 +1,13 @@
-# TheTwoKings – Wilsons Lernlabor, die Dino-Insel und weitere Projekte
+# TheTwoKings – Projekte und Forum
 
 Aktuelle Website: https://thetwokings.de
 
 Statische Website direkt aus dem Repository-Root. Kein Build-Schritt erforderlich. Die Veröffentlichung erfolgt über die bestehende Cloudflare-Pages-Anbindung des Branches main.
 
-- Startseite mit den beiden 3D-Projekten unter [thetwokings.de](https://thetwokings.de/)
+- [Startseite mit den beiden Kronen](https://thetwokings.de/) und [Restlicht](https://thetwokings.de/music/)
+- [Forum](https://thetwokings.de/forum/) und [Moderation in Cloudflare D1](docs/forum-moderation.md)
+- Forum prüfen mit `node scripts/test-forum-api.mjs` und `node scripts/test-forum-browser.cjs` (Node 22.13+, playwright-core, CHROME). Beide verwenden eine isolierte Testdatenbank.
+- Logo in `two-kings.svg`, quadratisches Symbol in `crown.svg`. DM Sans und Fraunces werden lokal ausgeliefert. Die Lizenztexte liegen unter `assets/kings/`.
 - [Wilsons 3D-Lernlabor](https://thetwokings.de/wilson-lernlabor/) und [Lernecke mit Bildtrainer](https://thetwokings.de/wilson)
 - [Das Wehr und Samis Dino-Insel](https://thetwokings.de/das-wehr/) mit Browserfassung, Trailer und Windows-Download
 - Comic-Leser: comic.html
