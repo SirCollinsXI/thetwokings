@@ -178,6 +178,7 @@ async function runCycleCase(browser, lang, width) {
 
   assert.equal(await page.locator('.mission-version').innerText(), 'V0.1.14');
   assert.equal(await page.locator('#cycle-learning').isVisible(), false);
+  await page.locator('#safety-checkbox').check();
   await page.locator('[data-action="start-cycle"]').click();
   assert.equal(await page.locator('#cycle-learning').isVisible(), true);
   assert.equal(await page.locator('.cl-motion').getAttribute('data-phase'), 'close');
@@ -244,3 +245,4 @@ async function main() {
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });
+
