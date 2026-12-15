@@ -6,6 +6,7 @@
     "/api/gastgruesse",
     "/api/ai-gateway",
     "/api/ideen",
+    "/api/forum",
     "/api/bestenliste",
     "/api/fundstuecke",
     "/fundstuecke/*"

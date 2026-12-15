@@ -1,0 +1,173 @@
+/* Shared masthead, typography and theme. Colours follow homepage-theme.js. */
+@font-face { font-family:"DM Sans"; font-weight:400; src:url(/assets/kings/DMSans_400Regular.woff) format("woff"); font-display:swap }
+@font-face { font-family:"DM Sans"; font-weight:700; src:url(/assets/kings/DMSans_700Bold.woff) format("woff"); font-display:swap }
+@font-face { font-family:Fraunces; font-weight:400; font-style:italic; src:url(/assets/kings/Fraunces_400Regular_Italic.woff) format("woff"); font-display:swap }
+:root {
+  --type:"DM Sans",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  --night:#0e100f; --gold:#f3c778; --pale:#f9f7f0;
+  --page:light-dark(#f7f6f1,#141615); --panel:light-dark(#fffefa,#1e211f);
+  --line:light-dark(#dbdcd4,#3a423e); --muted:light-dark(#555e58,#b9c3bc);
+  --text:light-dark(#171e1c,#f7f5eb); --accent:light-dark(#195e52,#93ded0);
+  font-family:var(--type);
+}
+body { background:var(--page); font-family:var(--type) }
+:where(section,article,nav)[id] { scroll-margin-block-start:1rem }
+.symbol { display:inline-block; flex:none; width:1.3em; height:1.3em; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle }
+.shell { width:min(88%,79rem) }
+body:has(.royal) { overflow-x:clip }
+a,button,summary { -webkit-tap-highlight-color:transparent }
+.skip { z-index:12; border:1px solid var(--line); color:var(--text); background:var(--panel) }
+.mast { background:var(--night); color:var(--pale); border-bottom:1px solid #ffffff20; position:relative; z-index:10 }
+.mast .bar { position:relative; display:flex; justify-content:space-between; flex-wrap:nowrap; align-items:center; gap:1rem; padding:.87rem 0; border:none }
+.mast .brand { display:flex; gap:.68rem; align-items:center; font:700 clamp(1.18rem,1.7vw,1.48rem)/1 var(--type); letter-spacing:-.05em; text-decoration:none; white-space:nowrap; color:#fff9ed }
+.mast .brand img { width:2.55em; height:auto }
+.mast .bar nav { display:flex; align-items:center; gap:clamp(.85rem,1.6vw,1.9rem); width:auto; flex-wrap:nowrap; padding:0; margin:0; order:0; overflow:visible }
+.mast nav a,.mast nav summary { display:inline-flex; align-items:center; min-height:44px; cursor:pointer; font:700 .88rem/1.2 var(--type); color:#e7e6df; text-decoration:none; white-space:nowrap }
+.mast .bar nav :is(a,summary):is(:hover,:focus-visible),.mast nav a[aria-current=page] { color:var(--gold); text-decoration:none }
+.mast :focus-visible,.royal :focus-visible { outline:2px solid var(--gold); outline-offset:3px }
+.nav-more summary::-webkit-details-marker { display:none }
+.nav-more summary { list-style:none; gap:.5rem }
+.nav-more summary::after { content:""; width:.36rem; height:.36rem; border-right:1.5px solid; border-bottom:1.5px solid; transform:translateY(-2px) rotate(45deg) }
+.nav-more[open] summary::after { transform:rotate(225deg) }
+.nav-more { position:relative }
+.nav-more div { display:grid; position:absolute; inset:auto -1rem auto auto; top:calc(100% + .35rem); background:#1b201d; border:1px solid #ffffff29; box-shadow:0 12px 30px #0004; padding:.4rem 1rem; border-radius:.75rem; min-width:13rem }
+.mast .header-preferences,.mast .languages { display:flex; align-items:center; flex-wrap:nowrap; gap:0; margin:0 }
+.mast .languages button { color:#bdbfb9; font:700 .8rem/1 var(--type); min-height:44px; min-width:2.3rem; padding:0 .4rem; border:none; border-radius:0 }
+.mast .languages button[aria-pressed=true],.mast .languages button:hover { color:var(--gold); background:transparent }
+.mast .theme-picker { width:2.7rem; height:44px; color:#e5e3d9; margin-right:.28rem }
+.mast .theme-picker select { appearance:none; padding:0; width:100%; color:transparent; background:transparent; font-size:16px }
+.mast .theme-picker option { color:var(--text); background:var(--panel) }
+.mast .theme-symbol { inset-inline-start:calc(50% - .56rem); width:1.12rem; height:1.12rem; border-width:2px }
+.mast .theme-picker:focus-within,.mast .theme-picker:hover { color:var(--gold) }
+@media(max-width:83rem) {
+  .shell { width:92% }
+  .mast .bar nav { column-gap:1.1rem }
+  .mast nav a,.mast nav summary { font-size:.84rem }
+}
+@media(max-width:72rem) {
+  .mast .bar { flex-wrap:wrap; gap:.15rem; padding:.5rem 0 .1rem }
+  .mast .bar nav { width:100%; order:2; justify-content:space-between; border-top:1px solid #ffffff0f; gap:1rem }
+}
+@media(max-width:51rem) {
+  .mast .bar nav { overflow:auto; scrollbar-width:none; justify-content:start; column-gap:1.35rem; padding-inline:2px }
+  .mast .bar nav::-webkit-scrollbar { display:none }
+  .mast .bar nav a { flex-shrink:0 }
+  .mast .bar nav.nav-ready { overflow:visible; column-gap:.3rem; justify-content:space-between }
+  .nav-more div { top:calc(100% + 1px); right:0; max-height:calc(100dvh - 7rem); overflow:auto; border-radius:0 0 .8rem .8rem }
+  .mast .bar nav .nav-more a { white-space:normal }
+  .mast .bar nav :focus-visible { outline-offset:-2px }
+  .mast .bar .brand { font-size:1.1rem; gap:.4rem }
+  .mast .languages button { min-width:2.15rem }
+  .mast .theme-picker { width:2.22rem; margin-right:.05rem }
+}
+@media(max-width:22rem) {
+  .mast .bar nav a,.mast nav summary { font-size:.78rem }
+  .mast .bar .brand { font-size:.98rem; gap:.29rem }
+  .mast .languages button { min-width:1.9rem; padding:0 .27rem }
+  .mast .theme-picker { width:2rem }
+}
+/* The gold fold in the emblem mirrors the two original paper crowns. */
+.royal {
+  position:relative; isolation:isolate; display:grid; align-items:center;
+  min-height:clamp(26rem,35vw,32rem); color:var(--pale); background:var(--night);
+  box-shadow:0 0 0 100vmax var(--night); clip-path:inset(0 -100vmax);
+}
+.royal picture { position:absolute; inset:0 -6.8% 0 auto; width:67%; z-index:-1; display:flex; align-items:center; justify-content:center }
+.royal img { width:100%; height:100%; object-fit:cover; object-position:50% 4%; display:block }
+.royal picture::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,var(--night) 0%,#0e100f99 9%,transparent 27%,transparent 90%,var(--night) 100%),linear-gradient(0deg,#0e100f82,transparent 16%) }
+.royal-copy { padding:clamp(2rem,4vw,4rem) 0; width:49% }
+.royal h1 { font:700 clamp(3.2rem,5.75vw,5.4rem)/1.02 var(--type); letter-spacing:-.067em }
+.royal h1 em { display:block; font-family:Fraunces,Georgia,serif; font-weight:400; letter-spacing:-.056em; color:var(--gold); margin-top:.045em }
+.royal h1:lang(zh-CN),.royal h1 em:lang(zh-CN) { letter-spacing:.01em; font-style:normal; line-height:1.18 }
+.royal-copy p { margin:1.25rem 0 1.65rem; max-width:41ch; color:#d5d6cd; font-size:clamp(1rem,1.28vw,1.14rem); text-wrap:pretty; line-height:1.55 }
+.royal-actions { display:flex; gap:.85rem; flex-wrap:wrap }
+.action { display:inline-flex; align-items:center; justify-content:center; gap:.6rem; padding:.75rem 1.23rem; min-height:48px; font:700 .94rem/1.2 var(--type); text-decoration:none; border:1px solid transparent; border-radius:2rem; cursor:pointer }
+.action.gold { background:var(--gold); color:#19170f }
+.action.gold:hover { background:#ffdf9f }
+.action.ghost { border-color:#ffffff60; background:#0e100f44; color:var(--pale) }
+.action.ghost:hover { border-color:var(--gold); color:var(--gold) }
+.action .symbol { width:1.18rem; height:1.18rem }
+@media(min-width:60.01rem) and (max-width:83rem) { .royal picture { right:-4.3% } }
+@media(max-width:60rem) {
+  .royal { min-height:23rem }
+  .royal-copy { width:52% }
+  .royal picture { width:62%; right:-4.3% }
+  .royal img { object-fit:contain; height:auto; mask-image:linear-gradient(transparent,#000 9%,#000 85%,transparent) }
+  .royal picture::after { background:linear-gradient(90deg,var(--night),transparent 25%,transparent 94%,var(--night)),linear-gradient(0deg,var(--night) 4%,transparent 25%,transparent 78%,var(--night) 97%) }
+  .royal h1 { font-size:5.95vw }
+  .action { font-size:.87rem; padding-inline:1rem }
+  .royal-actions { gap:.6rem }
+}
+@media(max-width:46rem) {
+  .royal { display:flex; flex-direction:column; min-height:0 }
+  .royal picture { position:relative; width:min(100%,29rem); right:auto; margin:0 auto -.15rem; aspect-ratio:2.21; overflow:hidden }
+  .royal img { object-fit:cover; height:100%; object-position:50% top; mask-image:none }
+  .royal picture::after { background:linear-gradient(90deg,var(--night),transparent 14%,transparent 89%,var(--night)),linear-gradient(0deg,var(--night),transparent 28%) }
+  .royal-copy { text-align:center; width:100%; padding:.6rem 0 1.9rem }
+  .royal h1 { font-size:clamp(2.6rem,11.3vw,3.8rem) }
+  .royal-copy p { margin:.85rem auto 1.2rem; max-width:38ch; font-size:.96rem; line-height:1.45 }
+  .royal-actions { justify-content:center }
+  .action { font-size:.86rem; padding-inline:.92rem; gap:.5rem; min-height:46px }
+}
+@media(max-width:23rem) {
+  .action { font-size:.8rem; padding-inline:.68rem; gap:.3rem }
+  .action .symbol { width:.95rem; height:.95rem }
+  .royal-actions { gap:.45rem }
+}
+.forum-strip { padding-block:clamp(1.7rem,3vw,2.7rem) clamp(2rem,4vw,3rem); border-bottom:1px solid var(--line) }
+.strip-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1rem }
+.strip-heading h2 { font:700 clamp(1.55rem,2.4vw,2.1rem)/1.2 var(--type); letter-spacing:-.05em }
+.strip-heading a,.discuss,.forum-card { display:inline-flex; gap:.52em; align-items:center; min-height:44px; font-size:.94rem; font-weight:700; color:var(--accent); text-decoration:none }
+.strip-heading a:hover,.discuss:hover,.forum-card:hover { text-decoration:underline }
+#forum-topics { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:clamp(.55rem,1vw,1.1rem) }
+[data-topic="languages"] { --tint:#136b5c; --lit:#8edbc3 }
+[data-topic="pc"] { --tint:#265bac; --lit:#96bfff }
+[data-topic="molding"] { --tint:#aa501d; --lit:#ffa970 }
+[data-topic="music"] { --tint:#834597; --lit:#d0a6fd }
+[data-topic="games"] { --tint:#ac3852; --lit:#fd99ac }
+[data-topic="dev"] { --tint:#2c6687; --lit:#81dae8 }
+[data-topic="ai"] { --tint:#5b51a7; --lit:#b1a7ff }
+[data-topic="lounge"] { --tint:#85601c; --lit:#ecc078 }
+[data-topic] { --ink:light-dark(var(--tint),var(--lit)) }
+[data-topic] .symbol { color:var(--ink) }
+#forum-topics a {
+  display:flex; flex-direction:column; align-items:center; text-align:center; justify-content:center;
+  gap:.82rem; padding:.75rem .25rem; min-height:7.3rem; background:var(--panel);
+  border:1px solid var(--line); border-radius:.9rem; font-weight:700; line-height:1.2;
+  font-size:clamp(.8rem,1.1vw,.94rem); text-decoration:none; letter-spacing:-.02em;
+}
+#forum-topics .symbol { width:2.05rem; height:2.05rem; stroke-width:1.55 }
+#forum-topics a:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--ink) 7%,var(--panel)); color:var(--ink); border-color:currentColor }
+.forum-card { border:1px solid var(--line); padding:.75rem 1rem; border-radius:.8rem; background:var(--panel); width:100% }
+.forum-card .symbol:last-child { margin-left:auto }
+.intro h2,.island-copy h2,.card h2,.catalogue h2:not(#ai-community-title),.rail h2 { font-family:var(--type); font-weight:700; letter-spacing:-.05em }
+.intro h2,.island-copy h2 { font-size:clamp(2rem,4.2vw,4.2rem); line-height:1.02 }
+.intro-copy > p:not(.label),.intro .label,.community-eyebrow,.room-meta { color:var(--muted) }
+.intro-actions,.island-actions { row-gap:.2rem }
+.intro-actions .discuss,.island-actions .discuss,#musik .discuss { flex-basis:100% }
+.island-actions .discuss,#musik .discuss { color:#f6d69d }
+.discuss .symbol { width:1.12rem }
+.intro .lab-launch,.island-play { border-radius:2rem }
+.project,.community-room,.area-grid,.intro-media,.island-spotlight,.community-values,.home-chart { border-radius:1rem }
+.community-room { background:var(--panel) }
+.rail-panel h2,.community-room h3,.community-values h3,.values-motto { color:var(--text) }
+#welten { scroll-margin-block-start:0 }
+@media(max-width:63rem) {
+  #forum-topics { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  #forum-topics a { min-height:5.8rem; font-size:.9rem; gap:.55rem }
+  #forum-topics .symbol { width:1.7rem; height:1.7rem }
+}
+@media(max-width:37.99rem) {
+  .forum-strip { padding-block:1.05rem 1.65rem }
+  .strip-heading { gap:.45rem; margin-bottom:.55rem }
+  .strip-heading h2 { font-size:clamp(1.17rem,5.25vw,1.55rem) }
+  .strip-heading a { font-size:.8rem; gap:.24rem }
+  #forum-topics { gap:.45rem }
+  #forum-topics a { padding:.74rem .1rem .5rem; min-height:5rem; font-size:clamp(.7rem,2.85vw,.83rem); border-radius:.7rem; gap:.42rem; justify-content:flex-start; overflow-wrap:anywhere }
+  #forum-topics .symbol { width:1.5rem; height:1.5rem }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #forum-topics a,.action { transition:transform .18s ease,background-color .18s,border-color .18s }
+  #forum-topics a:hover,.action:hover { transform:translateY(-3px) }
+}
+@media(forced-colors:active) { .mast .theme-picker select { appearance:auto; color:inherit; width:auto } }

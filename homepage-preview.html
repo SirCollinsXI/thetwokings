@@ -4,16 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta name="ttk-release" content="homepage-training-entry-v1">
-  <meta name="description" content="Entdecke Spritzguss in Wilsons dreisprachigem 3D-Lernlabor, erkunde Samis Dino-Insel und stöbere in Comics, Spielen und Werkstätten von TheTwoKings.">
+  <meta name="ttk-release" content="homepage-two-kings-v2">
+  <meta name="description" content="Hör Restlicht, erkunde Samis Dino-Insel und lerne Spritzguss in Wilsons 3D-Labor. Teile im Forum deine Ideen zu Sprachen, Technik, Games, Musik und KI.">
   <link rel="canonical" href="https://thetwokings.de/">
-  <title>TheTwoKings | Wilsons Lernlabor &amp; Samis Dino-Insel</title>
-  <link rel="icon" href="crown.svg">
+  <title>TheTwoKings | Zwei Könige. Viele Welten.</title>
+  <link rel="icon" href="/crown.svg?v=2">
+  <link rel="preload" href="/assets/kings/DMSans_700Bold.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="wilson-entry.css">
   <link rel="stylesheet" href="spiele-start.css?v=wehr53-download">
   <link rel="stylesheet" href="spiele-start-preview.css">
   <script src="spiele-texte.js?v=wehr53-download" defer></script>
-  <script src="homepage-preview.js?v=training-entry-1" defer></script>
+  <script src="homepage-preview.js?v=kings-2" defer></script>
   <script src="spuren-store.js" defer></script>
   <script src="homepage-spuren.js" defer></script>
   <link rel="stylesheet" href="public-wall.css">
@@ -30,19 +31,30 @@
   <script src="homepage-theme.js?v=ansicht-1"></script>
   <link rel="stylesheet" href="fundstuecke.css">
   <script type="module" src="fundstuecke-home.mjs"></script>
+  <link rel="stylesheet" href="/kings.css?v=2">
+  <script src="/kings.js?v=2" defer></script>
 </head>
 <body>
   <a class="skip" href="#inhalt" data-copy="skip">Zum Inhalt</a>
-  <header class="bar shell">
-    <a class="brand" href="#inhalt"><img src="crown.svg" alt="" width="32" height="32">TheTwoKings</a>
+  <header class="mast"><div class="bar shell">
+    <a class="brand" href="#inhalt"><img src="/two-kings.svg" alt="" width="56" height="30">TheTwoKings</a>
     <nav id="navigation" aria-label="Hauptnavigation" data-label="nav">
-      <a href="wilson-lernlabor/" data-link-language="" data-copy="labNav">3D-Lernlabor</a>
-      <a href="wilson.html" data-link-language="home-only" data-copy="wilson">Wilsons Lernecke</a>
-      <a href="#comics" data-copy="comics">Sams Comic-Werkstatt</a>
+      <a href="#welten"><span data-copy="focusProjects">Projekte</span></a>
+      <a class="forum-entry" href="/forum/" data-link-language=""><span data-copy="board">Forum</span></a>
       <a href="#spiele" data-copy="areaGames">Spiele</a>
-      <a href="#werkstatt" data-copy="pc">JARVIS PC-Werkstatt</a>
-      <a href="#fuer-den-naechsten" data-disc="title">Für den Nächsten</a>
-      <a class="community-invite" href="#ai-community" data-copy="aiCommunityNav">AI Community</a>
+      
+      <a href="wilson-lernlabor/" data-link-language="" data-copy="labNav">3D-Lernlabor</a>
+      <a href="/music/" data-link-language="" data-copy="musicNav">Musik</a>
+      <a href="wilson.html" data-link-language="home-only" data-copy="wilson">Wilsons Lernecke</a>
+      <details class="nav-more">
+        <summary><span data-copy="homeMore">Mehr</span></summary>
+        <div>
+          <a href="#comics" data-copy="comics">Sams Comic-Werkstatt</a>
+          <a href="#werkstatt" data-copy="pc">JARVIS PC-Werkstatt</a>
+          <a href="#fuer-den-naechsten" data-disc="title">Für den Nächsten</a>
+          <a class="community-invite" href="#ai-community" data-copy="aiCommunityNav">AI Community</a>
+        </div>
+      </details>
     </nav>
     <div class="header-preferences">
       <label class="theme-picker" hidden>
@@ -56,26 +68,57 @@
       <div class="languages" role="group" aria-label="Sprache" data-label="language">
         <button type="button" data-lang="de" lang="de" aria-label="Deutsch (DE)" aria-pressed="true">DE</button>
         <button type="button" data-lang="en" lang="en" aria-label="English (EN)" aria-pressed="false">EN</button>
-        <button type="button" data-lang="zh" lang="zh-CN" aria-pressed="false">简体中文</button>
+        <button type="button" data-lang="zh" lang="zh-CN" aria-pressed="false">中文</button>
       </div>
     </div>
-  </header>
+  </div></header>
   <div class="shell layout">
     <main id="inhalt" tabindex="-1">
-      <section class="intro" aria-labelledby="home-title">
+      <section class="royal" aria-labelledby="home-title">
+        <picture>
+          <source media="(max-width: 520px)" srcset="/assets/zwei-kronen-640.webp">
+          <img src="/assets/zwei-kronen-1200.webp" width="1200" height="675" alt="" fetchpriority="high">
+        </picture>
+        <div class="royal-copy">
+          <h1 id="home-title"><span data-copy="kingsOne">Zwei Könige.</span><em data-copy="kingsTwo">Viele Welten.</em></h1>
+          <p data-copy="kingsLead">Spiel auf Samis Dino-Insel, lerne Spritzguss mit Wilson oder hör unsere neue Single „Restlicht“.</p>
+          <div class="royal-actions">
+            <a class="action gold" href="#welten"><span data-copy="kingsExplore">Projekte entdecken</span><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#down"/></svg></a>
+            <a class="action ghost" href="/forum/" data-link-language=""><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#forum"/></svg><span data-copy="kingsForum">Zum Forum</span></a>
+          </div>
+        </div>
+      </section>
+      <section class="forum-strip" id="forum" aria-labelledby="forum-title">
+        <div class="strip-heading">
+          <h2 id="forum-title" data-copy="forumTitle">Themen im Forum</h2>
+          <a href="/forum/" data-link-language=""><span data-copy="moreTopics">Alle Themen</span><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#arrow"/></svg></a>
+        </div>
+        <div id="forum-topics">
+          <a data-topic="languages" href="/forum/?category=languages" data-link-language=""><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#languages"/></svg><span data-copy="topic_languages">Sprachen</span></a>
+          <a data-topic="pc" href="/forum/?category=pc" data-link-language=""><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#pc"/></svg><span data-copy="topic_pc">PC &amp; Hardware</span></a>
+          <a data-topic="molding" href="/forum/?category=molding" data-link-language=""><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#molding"/></svg><span data-copy="topic_molding">Spritzguss</span></a>
+          <a data-topic="music" href="/forum/?category=music" data-link-language=""><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#music"/></svg><span data-copy="topic_music">Musik</span></a>
+          <a data-topic="games" href="/forum/?category=games" data-link-language=""><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#games"/></svg><span data-copy="topic_games">Games</span></a>
+          <a data-topic="dev" href="/forum/?category=dev" data-link-language=""><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#dev"/></svg><span data-copy="topic_dev">Entwicklung</span></a>
+          <a data-topic="ai" href="/forum/?category=ai" data-link-language=""><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#ai"/></svg><span data-copy="topic_ai">KI</span></a>
+          <a data-topic="lounge" href="/forum/?category=lounge" data-link-language=""><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#lounge"/></svg><span data-copy="topic_lounge">Lounge</span></a>
+        </div>
+      </section>
+      <section class="intro" id="welten" tabindex="-1" aria-labelledby="lab-heading">
         <div class="intro-copy">
           <p class="label mission-kicker" data-copy="labName">Wilsons Lernlabor</p>
-          <h1 id="home-title" data-copy="headline">Spritzguss in 3D.</h1>
+          <h2 id="lab-heading" data-copy="headline">Spritzguss in 3D.</h2>
           <p data-copy="intro">Dreh die Spritzgießmaschine, verfolge den Weg vom Granulat zum Formteil und lerne die Fachwörter auf Deutsch, Englisch und Chinesisch.</p>
           <div class="intro-actions">
             <a class="lab-launch" href="wilson-lernlabor/" data-link-language="" data-copy="labLaunch">Lernlabor starten</a>
             <a class="lab-residence" href="wilson-lernlabor/materialzeit.html" data-link-language="project" data-copy="labResidence">Verweilzeit simulieren</a>
+            <a class="discuss" data-link-language="" href="/forum/?category=molding"><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#forum"/></svg><span data-copy="labForum">Fragen zum Spritzguss</span></a>
             <a class="island-jump" href="#dino-insel" data-copy="islandJump">Zur Dino-Insel</a>
           </div>
         </div>
         <figure class="intro-media">
           <img class="intro-art" src="wilson-lernlabor/assets/machine-studio.webp"
-            width="1200" height="760" fetchpriority="high" decoding="async" data-alt="machineView"
+            width="1200" height="760" decoding="async" data-alt="machineView"
             alt="Horizontale Spritzgießmaschine mit Schließeinheit links und Spritzeinheit mit Einfülltrichter rechts.">
           <figcaption data-copy="machineCaption">Horizontale Spritzgießmaschine</figcaption>
         </figure>
@@ -91,6 +134,7 @@
           <div class="island-actions">
             <a class="island-play" href="/das-wehr/" data-link-language="project" data-copy="islandLaunch">Insel spielen</a>
             <a class="film-jump" href="#wehr" data-copy="islandFilm">Trailer &amp; Download</a>
+            <a class="discuss" data-link-language="" href="/forum/?category=games"><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#forum"/></svg><span data-copy="gameForum">Über das Spiel sprechen</span></a>
           </div>
         </div>
       </section>
@@ -309,6 +353,7 @@
       </section>
         </div>
     <aside class="rail" aria-label="Mitmachen und Spuren" data-label="community">
+      <a class="forum-card" data-link-language="" href="/forum/?new=1"><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#forum"/></svg><span data-copy="forumAsk">Diskussion eröffnen</span><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#arrow"/></svg></a>
       <nav class="discovery-shortcuts" aria-label="Mitmachen" data-disc-label="join">
         <a href="#fuer-den-naechsten" data-disc="title">Für den Nächsten</a>
         <a href="#teamfeedback" data-disc="private">Problem privat ans Team melden</a>
@@ -500,6 +545,7 @@
     </main>
   </div>
   <footer class="shell foot">
+    <a href="/forum/" data-link-language="" data-copy="board">Forum</a>
     <a href="wilson.html" data-link-language="home-only" data-copy="wilson">Wilsons Lernecke</a>
     <a href="comics.html" data-link-language="project" data-copy="comics">Sams Comic-Werkstatt</a>
     <a href="werkstatt.html" data-link-language="project" data-copy="pc">JARVIS PC-Werkstatt</a>
