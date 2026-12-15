@@ -160,7 +160,7 @@ async function runCase(browser, lang, width) {
 async function runCycleCase(browser, lang, width) {
   const mission = {
     ...savedMission,
-    phase: 'cycle',
+    phase: 'sequence',
     language: lang,
     selected: 'mold',
     explored: ['hopper','screw','nozzle','mold','ejector','guard'],
@@ -177,6 +177,8 @@ async function runCycleCase(browser, lang, width) {
   await page.goto(lab(lang), { waitUntil: 'networkidle' });
 
   assert.equal(await page.locator('.mission-version').innerText(), 'V0.1.14');
+  assert.equal(await page.locator('#cycle-learning').isVisible(), false);
+  await page.locator('[data-action="start-cycle"]').click();
   assert.equal(await page.locator('#cycle-learning').isVisible(), true);
   assert.equal(await page.locator('.cl-motion').getAttribute('data-phase'), 'close');
 
