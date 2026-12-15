@@ -23,6 +23,8 @@ const games = [
 // tab. Default-on playback and framed navigation run in test-music-overlay.cjs.
 async function newContentPage(browser, options) {
   const page = await browser.newPage(options);
+  // Report the failing selector before the job's overall time budget expires.
+  page.setDefaultTimeout(30000);
   await page.addInitScript(() => {
     try { sessionStorage.setItem('ttk.music.autostart', 'off'); } catch (_) {}
   });
@@ -453,6 +455,7 @@ async function checkReleasePage(page, lang, source) {
     }
   }
   assert.equal(categories.size, 0, 'Every forum category has a link');
+  console.log('Double crown, headline and all eight forum links verified:', source, lang);
   const names = {
     de: ['Sams Comic-Werkstatt', 'JARVIS PC-Werkstatt', 'Prototyp'],
     en: ['Sam’s Comic Workshop', 'JARVIS PC Workshop', 'Prototype'],
@@ -527,7 +530,9 @@ async function checkReleasePage(page, lang, source) {
     await cover.scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector('#musik img')?.complete, null, {timeout: 15000});
     assert.ok(await cover.evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+    console.log('Restlicht artwork decoded:', lang);
     const player = await page.context().browser().newPage({viewport:page.viewportSize()});
+    player.setDefaultTimeout(30000);
     try {
       const url = new URL(await launch.getAttribute('href'),page.url());
       const response = await player.goto(url.href,{waitUntil:'domcontentloaded'});

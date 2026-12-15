@@ -148,6 +148,8 @@ a,button,summary { -webkit-tap-highlight-color:transparent }
 .island-actions .discuss,#musik .discuss { color:#f6d69d }
 .discuss .symbol { width:1.12rem }
 .intro .lab-launch,.island-play { border-radius:2rem }
+/* The positioned image provides no in-flow width for WebKit's ratio calculation. */
+.island-photo { width:100% }
 .project,.community-room,.area-grid,.intro-media,.island-spotlight,.community-values,.home-chart { border-radius:1rem }
 .community-room { background:var(--panel) }
 .rail-panel h2,.community-room h3,.community-values h3,.values-motto { color:var(--text) }
