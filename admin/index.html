@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin Center · TheTwoKings</title>
+<link rel="stylesheet" href="/admin/review.css">
+<script type="module" src="/admin/review.mjs"></script>
+</head>
+<body>
+<header><div class="bar"><a href="/" class="brand"><svg aria-hidden="true" viewBox="0 0 78 34" width="64" height="32"><path d="M3 7l9 8 7-12 7 12 9-8-4 18H7zM8 30h22M43 7l9 8 7-12 7 12 9-8-4 18H47zM48 30h22"/></svg>TheTwoKings</a><a href="/forum/?lang=de">Zum Forum ↗</a></div></header>
+<main>
+<div class="bar"><div><div class="tag">Admin Center</div><h1>Forum moderieren</h1></div><button hidden id="logout">Abmelden</button></div>
+<p role="status" id="status">Zugriff wird geprüft …</p>
+<noscript>Bitte aktiviere JavaScript.</noscript>
+<section id="gate" hidden>
+<h2>Geschützter Bereich</h2>
+<p>Nur freigeschaltete Browser können Beiträge lesen und moderieren. Verwende dafür ein privates Gerät.</p>
+<button class="primary" id="pair">Gerät verbinden</button>
+<div id="setup" hidden><p>Bestätige diesen Gerätecode in der Cloudflare-Konsole. Die Freigabe gilt bis zu 30 Tage. Prüfe immer, dass der Code von deinem eigenen Gerät stammt.</p>
+<code id="fingerprint"></code>
+<details><summary>Einrichtung in Cloudflare D1</summary>
+<p>Öffne in der Produktionsdatenbank des Forums den Reiter „Console“. Führe diesen Befehl für dein Gerät aus und prüfe anschließend den Zugang.</p>
+<pre id="command"></pre><button id="copy">Befehl kopieren</button></details></div>
+<button id="retry">Zugang prüfen</button>
+</section>
+<div id="panel" hidden>
+<div class="bar controls"><nav aria-label="Ansicht"><button id="pending" aria-pressed="true">Offen</button><button id="live" aria-pressed="false">Veröffentlicht</button></nav>
+<button id="refresh">Aktualisieren</button></div>
+<div id="cards"></div>
+<div class="bar" id="pager"><button id="prev">Zurück</button><span id="pages"></span><button id="next">Weiter</button></div>
+<footer>Inbox Control 2.0 prüft planmäßig um 06 und 19 Uhr (Berlin). <a href="/nutzungsregeln.html#forum">Forumregeln ↗</a></footer>
+</div></main>
+<dialog id="decision" aria-labelledby="question"><h2 id="question"></h2><p id="warning"></p><blockquote id="preview"></blockquote>
+<div class="buttons"><button id="cancel" autofocus>Abbrechen</button><button id="confirm">Bestätigen</button></div></dialog>
+</body></html>

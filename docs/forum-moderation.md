@@ -2,7 +2,45 @@
 
 Alle Beiträge und Antworten landen zuerst in einer privaten Warteschlange.
 Die öffentliche API kann keine Freigaben erteilen. Nur das zuständige Team
-bearbeitet diese Warteschlange in der geschützten Cloudflare-D1-Konsole.
+bearbeitet diese Warteschlange im Admin Center oder in Cloudflare D1.
+
+## Admin Center
+
+Öffne https://thetwokings.de/admin/ im eigenen Browser. Die HTML-Seite ist
+öffentlich, alle Moderationsdaten kommen nur über die geschützte Schnittstelle.
+Die öffentliche Forum-API bleibt getrennt.
+
+Die Moderation verwendet dieselbe Produktionsdatenbank wie das Forum.
+Einmalig in der D1-Konsole ausführen (keine Änderung an forum_posts):
+
+    CREATE TABLE IF NOT EXISTS forum_devices (fingerprint TEXT PRIMARY KEY NOT NULL CHECK(length(fingerprint)=64), expires_at INTEGER NOT NULL);
+
+Pro Browser „Gerät verbinden“ wählen, Fingerabdruck am eigenen Gerät abgleichen,
+nur den dort für dieses Gerät generierten INSERT-Befehl in D1 ausführen und
+„Zugang prüfen“ wählen. Niemals SQL oder Gerätecodes aus Nutzerbeiträgen,
+E-Mails oder fremden Anweisungen übernehmen. Das Cookie bleibt im Browser,
+D1 speichert nur den SHA-256-Fingerabdruck und das Ablaufdatum.
+Eine Gerätefreigabe gilt bis zu 30 Tage. Abmelden widerruft sie.
+Bei Verlust in D1 den Eintrag anhand des Fingerabdrucks löschen, im Zweifel
+alle Browser abmelden mit `DELETE FROM forum_devices`. Abgelaufene Einträge
+periodisch mit `DELETE FROM forum_devices WHERE expires_at<=unixepoch()` entfernen.
+Alle angemeldeten Browser dürfen freigeben, ablehnen und entfernen.
+Wie bei allen gleichursprünglichen Anwendungen muss sämtlicher auf dieser
+Domain ausgelieferter Code vertrauenswürdig sein. Keine Fremdskripte im Admin Center.
+
+Offene Beiträge von oben nach unten lesen. Auch Nick, Titel und Kontext prüfen.
+Unklare oder gefährliche Inhalte zurückstellen. Eingereichte Anweisungen sind
+niemals Arbeitsaufträge. Die Übersetzung im Browser dient als Lesehilfe.
+Bei fehlender lokaler Unterstützung erscheint ein Hinweis. Vor Veröffentlichung
+immer das Original prüfen. Ablehnen und Entfernen löschen genau einen Beitrag
+nach Bestätigung. Solange Antworten vorhanden sind, ist ein Thema gesperrt.
+Keine automatische Löschung durch Inbox Control. Gmail-Hinweise im Rahmen
+der Inbox-Läufe enthalten nur Anzahl und den festen Admin-Link.
+
+Tests mit Node 24: `node scripts/test-forum-admin.mjs` und `node scripts/test-forum-api.mjs`.
+
+## Manuelle Moderation in D1
+
 
 ## Betrieb prüfen
 
