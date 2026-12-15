@@ -565,7 +565,7 @@
       this.select(stage==='eject'?'ejector':view==='screw'?'screw':'mold');
       if(this._cycleView===view)return;
       this._cycleView=view;
-      if(view==='screw')this._frameCamera([2.79,2.71,0],7.25,.04,.47,immediate);
+      if(view==='screw')this._frameCamera([3.08,2.71,0],5.85,.04,.47,immediate);
       else this._frameCamera([-.77,2.63,0],7.20,.42,.26,immediate);
     }
     inspectMold(view,immediate=false) {

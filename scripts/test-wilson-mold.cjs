@@ -15,8 +15,8 @@ async function waitForRelease() {
       const response = await fetch(new URL('/wilson-lernlabor/', root), { signal: AbortSignal.timeout(6000) });
       const html = await response.text();
       assert.equal(response.status, 200);
-      assert(html.includes('V0.1.13'));
-      assert(html.includes('app.js?v=0.1.13'));
+      assert(html.includes('V0.1.14'));
+      assert(html.includes('app.js?v=0.1.14'));
       return;
     } catch (error) {
       if (attempt === 29) throw error;
@@ -113,7 +113,7 @@ async function runCase(browser, lang, width) {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(lab(lang), { waitUntil: 'networkidle' });
 
-  assert.equal(await page.locator('.mission-version').innerText(), 'V0.1.13');
+  assert.equal(await page.locator('.mission-version').innerText(), 'V0.1.14');
   assert.equal(await page.locator('#highlight-help').innerText(), expected[lang].help);
   assert.equal(await page.locator('#mold-inspector').isVisible(), true);
   assert.equal(await page.locator('[data-mold-view="nozzle"]').getAttribute('aria-pressed'), 'true');
@@ -156,6 +156,78 @@ async function runCase(browser, lang, width) {
   await context.close();
 }
 
+
+async function runCycleCase(browser, lang, width) {
+  const mission = {
+    ...savedMission,
+    phase: 'sequence',
+    language: lang,
+    selected: 'mold',
+    explored: ['hopper','screw','nozzle','mold','ejector','guard'],
+    routeIndex: 4,
+    routeSolved: true,
+    sequence: ['close','inject','hold','cool','open','eject'],
+    safetyReady: true
+  };
+  const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+  await context.addInitScript(saved => localStorage.setItem('ttk-wilson-im-mission-v1', JSON.stringify(saved)), mission);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(lab(lang), { waitUntil: 'networkidle' });
+
+  assert.equal(await page.locator('.mission-version').innerText(), 'V0.1.14');
+  assert.equal(await page.locator('#cycle-learning').isVisible(), false);
+  await page.locator('#safety-checkbox').check();
+  await page.locator('[data-action="start-cycle"]').click();
+  assert.equal(await page.locator('#cycle-learning').isVisible(), true);
+  assert.equal(await page.locator('.cl-motion').getAttribute('data-phase'), 'close');
+
+  const frames = await page.evaluate(() => {
+    const read = (stage, progress) => window.WilsonCycleLearning.screwFrame(stage, progress);
+    return {
+      metered: read('inject', 0),
+      filled: read('inject', 1),
+      packed: read('hold', 1),
+      recovery: read('cool', 0.5),
+      dosed: read('cool', 1)
+    };
+  });
+  assert.equal(frames.metered.position, 1);
+  assert(frames.filled.position > frames.packed.position);
+  assert(frames.filled.position < frames.metered.position);
+  assert.equal(frames.packed.position, 0);
+  assert.equal(frames.recovery.turns, 3);
+  assert.equal(frames.dosed.position, 1);
+  assert.equal(frames.dosed.turns, 6);
+  assert(frames.packed.charge > 0, 'a visible melt cushion remains after holding pressure');
+
+  await page.locator('[data-action="cycle-step"]').click();
+  assert.equal(await page.locator('.cl-motion').getAttribute('data-phase'), 'inject');
+  await page.locator('[data-action="cycle-step"]').click();
+  assert.equal(await page.locator('.cl-motion').getAttribute('data-phase'), 'hold');
+  await page.locator('[data-action="cycle-step"]').click();
+  assert.equal(await page.locator('.cl-motion').getAttribute('data-phase'), 'cool');
+
+  await page.locator('[data-action="toggle-cycle"]').click();
+  await page.waitForTimeout(300);
+  const active = {de:'aktiv', en:'active', zh:'工作中'}[lang];
+  assert.equal(await page.locator('.cl-rotation').innerText(), active);
+  await page.locator('[data-action="toggle-cycle"]').click();
+
+  await page.locator('.cl-practice summary').click();
+  const directions = page.locator('.cl-practice select[name="direction"] option');
+  assert.equal(await directions.count(), 6);
+  for (const option of await directions.allTextContents()) assert(option.includes('→'));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+
+  const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('ttk-wilson-im-mission-v1')));
+  assert.equal(restored.phase, 'cycle');
+  assert.deepEqual(restored.explored, mission.explored);
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
 async function main() {
   await waitForRelease();
   const browser = await chromium.launch({ executablePath: process.env.CHROME, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -163,10 +235,14 @@ async function main() {
     await runCase(browser, 'de', 1440);
     await runCase(browser, 'en', 390);
     await runCase(browser, 'zh', 390);
+    await runCycleCase(browser, 'de', 1440);
+    await runCycleCase(browser, 'en', 390);
+    await runCycleCase(browser, 'zh', 320);
   } finally {
     await browser.close();
   }
-  console.log('Open-mould geometry, one-sided part, ejector bores, pins, highlight modes, legacy save and DE/EN/ZH passed.');
+  console.log('Open mould, visible screw stroke and rotation, live cycle diagram, six directions, legacy save and DE/EN/ZH passed.');
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });
+
