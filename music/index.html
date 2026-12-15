@@ -1,1 +1,70 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Restlicht · TheTwoKings Music Lounge</title><link rel="stylesheet" href="/music/styles.css"><link rel="stylesheet" href="/music/overlay.css?v=restlicht-05"></head><body data-page="music"><header><a class="brand" id="brand" href="/?lang=de">THE TWO KINGS <small>♛ ♛</small></a><nav class="langs" aria-label="Language"><a data-lang="de" href="?lang=de">DE</a><a data-lang="en" href="?lang=en">EN</a><a data-lang="zh" href="?lang=zh">中文</a></nav></header><main><a id="homeLink" class="home-link" href="/?lang=de" data-i18n="home">← Zur Startseite</a><section class="album"><img class="cover" src="/music/cover.jpg" alt="Restlicht – Albumcover"><div><p class="eyebrow">TheTwoKings Music Lounge</p><h1>Restlicht</h1><p class="tagline">One Light. Many Voices.</p><p data-i18n="intro">Ein Track, fünf Sprachen und ein internationaler Gesangsmix.</p><p class="small" data-i18n="detail">6 Titel · ca. 20:43 · MP3 256 kbit/s</p><p class="notice" data-i18n="notice">Sechs Fassungen · International Collection.</p></div></section><section class="panel" aria-labelledby="nowLabel"><h2 id="nowLabel" data-i18n="now">Aktueller Titel</h2><p class="active-title" id="activeTitle"></p><p class="active-language" id="activeLanguage"></p><audio id="audio" controls preload="metadata" playsinline aria-label="Restlicht audio player"></audio><div class="actions"><div class="skip"><button id="prev" class="btn" type="button" data-i18n="prev">← Zurück</button><button id="next" class="btn" type="button" data-i18n="next">Weiter →</button></div><label class="toggle"><input type="checkbox" id="autoNext"><span data-i18n="auto">Nächsten Titel automatisch spielen</span></label></div><p class="status" id="status" aria-live="polite"></p></section><section class="panel" aria-labelledby="tracksLabel"><h2 id="tracksLabel" data-i18n="playlist">Alle Fassungen</h2><div class="tracks" id="tracks"></div></section></main><footer>© TheTwoKings · <span data-i18n="preview">Music Lounge</span></footer><script src="/music/catalog.js?v=restlicht-05"></script><script src="/music/playback.js?v=restlicht-05"></script><script src="/music/player.js?v=restlicht-05"></script><script src="/music/overlay.js?v=restlicht-05"></script></body></html>
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b101b">
+  <meta name="description" content="TheTwoKings · Restlicht. Radio Edit, Club Mix, Instrumental und die ersten sechs Fassungen im Musikarchiv.">
+  <title>Restlicht · TheTwoKings</title>
+  <link rel="stylesheet" href="/music/styles.css?v=restlicht-06">
+  <link rel="stylesheet" href="/music/overlay.css?v=restlicht-06">
+</head>
+<body data-page="music">
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="playIcon" viewBox="0 0 24 24"><path d="M6 4q0-2 2-1l13 8q1.6 1 0 2L8 21q-2 1-2-1z"/></symbol>
+    <symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></symbol>
+    <symbol id="nextIcon" viewBox="0 0 24 24"><path d="M4 5q0-1.6 1.4-.8L16 11q1.5 1 0 2L5.4 19.8Q4 20.6 4 19zM18 4h2.5v16H18z"/></symbol>
+  </svg>
+  <header class="mast">
+    <a class="wordmark" id="brand" href="/?lang=de">
+      <svg viewBox="0 0 52 28" aria-hidden="true"><g fill="currentColor"><path id="crown" d="M1 6l6.5 5L13 1l5.5 10L25 6l-3.5 14h-17zm4 17h16v2H5z"/><use href="#crown" x="26"/></g></svg>
+      TheTwoKings
+    </a>
+    <nav class="langs" aria-label="Language">
+      <a data-lang="de" data-collection href="?lang=de" lang="de">DE</a>
+      <a data-lang="en" data-collection href="?lang=en" lang="en">EN</a>
+      <a data-lang="zh" data-collection href="?lang=zh" lang="zh">中文</a>
+    </nav>
+  </header>
+  <main>
+    <div class="topline">
+      <a id="homeLink" href="/?lang=de"><span aria-hidden="true">←</span> <span data-i18n="home">Zur Startseite</span></a>
+      <span class="overline" id="lounge">Music Lounge</span>
+    </div>
+    <section class="record" aria-labelledby="albumName">
+      <div class="art"><img src="/music/cover.jpg" width="600" height="600" class="cover" alt="Restlicht · TheTwoKings"></div>
+      <div class="headline">
+        <p class="overline artist">TheTwoKings</p>
+        <h1 id="albumName">Restlicht</h1>
+        <p id="subtitle">Sechs Stimmen in fünf Sprachen</p>
+        <p id="detail">3 Fassungen · 13:30</p>
+      </div>
+      <div class="rack">
+        <nav class="tabs" aria-label="Restlicht">
+          <a data-collection="single" id="single" href="?lang=de"><span data-i18n="single">Single</span><small>03</small></a>
+          <a data-collection="archive" id="archive" href="?collection=archive&amp;lang=de"><span data-i18n="archive">Archiv</span><small>06</small></a>
+        </nav>
+        <div id="tracks"></div>
+        <label class="auto"><input type="checkbox" id="autoNext"><span class="switch" aria-hidden="true"></span><span data-i18n="auto">Automatisch weiter</span></label>
+      </div>
+    </section>
+    <section class="transport" aria-labelledby="activeTitle">
+      <div class="info"><p class="overline" data-i18n="now">Aktueller Titel</p><p id="activeTitle" aria-live="polite"></p></div>
+      <div class="controls">
+        <button id="prev" type="button" aria-label="Vorheriger Titel"><svg aria-hidden="true"><use href="#nextIcon"/></svg></button>
+        <button id="toggle" type="button" aria-label="Abspielen"><svg aria-hidden="true"><use href="#playIcon"/></svg></button>
+        <button id="next" type="button" aria-label="Nächster Titel"><svg aria-hidden="true"><use href="#nextIcon"/></svg></button>
+      </div>
+      <div class="timeline"><span id="time">0:00</span><input type="range" min="0" max="195" step="0.1" value="0" id="seek" aria-label="Position"><span id="total">3:15</span></div>
+      <audio id="audio" preload="metadata" playsinline aria-label="Restlicht · TheTwoKings"></audio>
+      <p id="status" role="status" hidden></p>
+    </section>
+    <noscript>Bitte aktiviere JavaScript, um den Player zu nutzen.</noscript>
+  </main>
+  <footer><span>© TheTwoKings</span><span data-i18n="notice">Gesang mit KI erzeugt</span></footer>
+  <script src="/music/catalog.js?v=restlicht-06"></script>
+  <script src="/music/playback.js?v=restlicht-06"></script>
+  <script src="/music/player.js?v=restlicht-06"></script>
+  <script src="/music/overlay.js?v=restlicht-06"></script>
+</body>
+</html>

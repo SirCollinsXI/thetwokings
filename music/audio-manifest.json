@@ -1,5 +1,20 @@
 [
   {
+    "file": "music/audio/restlicht-radio-edit.mp3",
+    "bytes": 7802389,
+    "sha256": "9d16e40259c5522b9652b860ca0e633b08458fdf0e4c84362fc7268e0b386e9b"
+  },
+  {
+    "file": "music/audio/restlicht-club-mix.mp3",
+    "bytes": 12547221,
+    "sha256": "23249f3466b0d3fd425939b525bdd4138120133f560c44d4cb0d65f02f4b3b29"
+  },
+  {
+    "file": "music/audio/restlicht-instrumental.mp3",
+    "bytes": 7802391,
+    "sha256": "1c737d8f93d44dc740062130cc021bb37477bbb7615a2789fe9625ba487a04bc"
+  },
+  {
     "file": "music/audio/restlicht-nachglut.mp3",
     "bytes": 5331525,
     "sha256": "330832da6b86b8941219e08cf9821b7987baf9ec4bc28906af7a0827568754ef"
