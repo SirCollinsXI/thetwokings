@@ -20,7 +20,7 @@ async function run(fn){
   if(busy)return;
   busy=true;document.querySelector('main').inert=true;
   try{await fn()}catch(e){
-    lock();message(e.message==='401'?'Dieser Browser ist noch nicht freigeschaltet oder die Sitzung ist abgelaufen.':
+    lock();message(location.hostname.endsWith('.pages.dev')?'Vorschau · Moderation nur auf thetwokings.de verfügbar.':e.message==='401'?'Dieser Browser ist noch nicht freigeschaltet oder die Sitzung ist abgelaufen.':
       e.message==='409'?'Der Beitrag wurde bereits bearbeitet oder hat Antworten. Bitte neu laden.':
       'Status unklar. Prüfe den Zugang und lade den aktuellen Stand vor der nächsten Aktion.',e.message!=='401');
   }finally{busy=false;document.querySelector('main').inert=false}
@@ -60,7 +60,25 @@ async function translate(button,out,row,body){
   let translator;
   try{
     translator=await Translator.create({sourceLanguage:row.language==='zh'?'zh-Hans':'en',targetLanguage:'de'});
-    out.textContent=await translator.translate([row.title,row.body].filter(Boolean).join('\n\n'));
+    const source=[row.title,row.body].filter(Boolean).join('\n\n');
+    let text=await translator.translate(source);
+    if(row.category==='molding' && row.language==='en'){
+      // Correct unambiguous literal mistranslations only when the original term occurs.
+      if(/\bcheck ring\b/i.test(source)) text=text.replace(/\b(?:Scheck|Prüf)ring(es|s|e|en)?\b/g,'Sperrring$1');
+      if(/\bscrew\b/i.test(source)&&/\b(?:NRV|non-return valve)\b/i.test(source))
+        text=text.replace(/\bSchraubenposition\b/g,'Schneckenposition').replace(/\bSchraube\b/g,'Schnecke');
+      if(/\bbarrel\b/i.test(source))text=text.replace(/\bLaufverschleiß/g,'Zylinderverschleiß')
+        .replace(/\bLauf(s|es)?\b/g,'Zylinder$1');
+      if(/barrel relining/i.test(source))text=text.replace(/\bUnterfütterung\b/g,'Neuausbuchsung');
+    }
+    out.replaceChildren(el('strong','Maschinelle Lesehilfe · Original maßgeblich'),el('p',text));
+    if(row.category==='molding' && row.language==='en'){
+      const terms=[['non-return valve','Rückstromsperre'],['check ring','Sperrring'],['screw','Schnecke'],
+        ['barrel','Plastifizierzylinder'],['relining','Ausbuchsen'],['melt cushion','Restmassepolster'],
+        ['holding pressure','Nachdruck'],['hot runner','Heißkanal'],['manifold','Verteiler']];
+      const found=terms.filter(([en])=>source.toLowerCase().includes(en));
+      if(found.length)out.append(el('hr',''),el('strong','Fachbegriffe'),el('p',found.map(pair=>pair.join(' → ')).join('\n')));
+    }
     button.textContent='Übersetzung ausblenden';
     button.onclick=()=>{out.hidden=!out.hidden;button.textContent=out.hidden?'Übersetzung zeigen':'Übersetzung ausblenden'};
   }catch{
