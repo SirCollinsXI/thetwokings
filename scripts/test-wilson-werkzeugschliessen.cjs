@@ -1,100 +1,52 @@
 'use strict';
+require('./test-wilson-werkzeugschliessen-model.cjs');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
 const path=require('node:path');
+const fs=require('node:fs');
 const vm=require('node:vm');
-const html=fs.readFileSync(path.join(__dirname,'../wilson-lernlabor/werkzeugschliessen.html'),'utf8');
-const parts=[...html.matchAll(/<script id="(\w+)">([\s\S]*?)<\/script>/g)];
-assert.equal(parts.length,2);
-assert.doesNotMatch(html,/localStorage|sessionStorage|indexedDB|document\.cookie|fetch\(|XMLHttpRequest/);
-const model=vm.runInNewContext(parts[0][2]+'\n;({start,advance,choose,allowed})');
-const {start,choose,advance,allowed}=model;
-for(const blocked of [false,true]){
-  for(const delta of [.25,2.77,30,73,1000]){
-    let s=start(blocked);
-    assert.equal(advance(s,Infinity),s);
-    assert.equal(choose(s,'build'),s);
-    assert.equal(allowed(s),false);
-    const run=(action,expected)=>{
-      s=choose(s,action);
-      for(let i=0;i<500&&s.stage!==expected;i++){
-        assert.equal(allowed(s),false);
-        if(blocked)assert.equal(s.force,0);
-        const before=s;s=advance(s,delta);
-        assert.ok(s.travel>=before.travel&&s.travel<=100);
-        assert.ok(s.force>=before.force&&s.force<=100);
-        if(s.force>0)assert.equal(s.travel,100);
-      }
-      assert.equal(s.stage,expected);
-    };
-    run('go','switch');assert.equal(s.travel,70);
-    assert.equal(choose(s,'build'),s);
-    run('protect',blocked?'fault':'closed');
-    assert.equal(s.force,0);assert.equal(allowed(s),false);
-    if(blocked){
-      assert.equal(s.travel,90);
-      for(const action of ['go','inject','build','protect','stop','build','next']){
-        s=advance(choose(s,action),1000);
-        assert.equal(s.force,0);assert.equal(s.travel,90);assert.equal(allowed(s),false);
-      }
-      assert.equal(s.stage,'stopped');
-    }else{
-      assert.equal(choose(s,'inject'),s);
-      run('build','ready');assert.equal(allowed(s),true);
-      for(const change of [{travel:99},{force:99},{blocked:true},{stage:'fault'}])
-        assert.equal(allowed({...s,...change}),false);
-    }
-  }
+const dir=path.join(__dirname,'../wilson-lernlabor/ttk-schliessen');
+const M=require(path.join(dir,'model.js')), L=require(path.join(dir,'lab.js'));
+const read=name=>fs.readFileSync(path.join(dir,name),'utf8');
+const sandbox={window:{}};
+vm.runInNewContext(read('words.js'),sandbox);
+const words=sandbox.window.TTKWords;
+for(const [key,translations] of Object.entries(words)){
+  assert.equal(translations.length,3,key);
+  assert(translations.every(v=>v.trim().length),key);
+  const fields=v=>JSON.stringify((v.match(/\{\d+\}/g)||[]).sort());
+  assert(translations.every(v=>fields(v)===fields(translations[0])),key);
 }
-// Run the actual event handlers against a minimal, instrumented DOM. No browser claims.
-class Element {
-  constructor(){this.dataset={};this.style={};this.children=[];this.attrs={}}
-  setAttribute(k,v){this.attrs[k]=v}
-  contains(n){return this.children.includes(n)}
-  append(n){this.children.push(n)}
-  replaceChildren(){this.children=[]}
+const page=read('../werkzeugschliessen.html');
+for(const m of page.matchAll(/data-i="([^"]+)"/g))assert(words[m[1]],m[1]);
+for(const id of ['model','lab','section','machine','scope','words','panel']){
+  assert(page.includes('ttk-schliessen/'+id+'.js'));
+  new vm.Script(read(id+'.js'));
 }
-for(const lang of ['de','en','zh','invalid']){
-  for(const reduced of [false,true]){
-    const ids=Object.fromEntries([...html.matchAll(/ id="([\w-]+)"/g)].map(m=>[m[1],new Element()]));
-    const i18n=[...html.matchAll(/data-i="(\w+)"/g)].map(m=>({dataset:{i:m[1]}}));
-    const langs=['de','en','zh'].map(code=>Object.assign(new Element(),{dataset:{lang:code}}));
-    const document={documentElement:{},getElementById:id=>ids[id],createElement:()=>new Element(),
-      querySelectorAll:query=>query==='[data-i]'?i18n:langs};
-    let frame=0,clock=0,scheduled;
-    const context=vm.createContext({document,location:{search:'?lang='+lang,protocol:'https:'},URLSearchParams,
-      matchMedia:()=>({matches:reduced}),performance:{now:()=>clock},
-      requestAnimationFrame(fn){scheduled=fn;return ++frame},
-      cancelAnimationFrame(id){if(id===frame)scheduled=null}});
-    for(const [,name,source] of parts)vm.runInContext(source,context,{filename:name+'.js'});
-    function press(action){
-      const button=ids.actions.children.find(b=>b.dataset.action===action);
-      assert.ok(button&&button.textContent,action);
-      button.onclick();
-    }
-    function finish(){
-      for(let i=0;i<150&&scheduled;i++){
-        const cb=scheduled;scheduled=null;clock+=33;cb(clock);
-      }
-      assert.ok(!scheduled);
-    }
-    assert.ok(i18n.every(n=>n.textContent));
-    assert.equal(document.documentElement.lang,({en:'en',zh:'zh-Hans'})[lang]||'de');
-    press('go');ids.restart.onclick();finish();assert.equal(ids.travel.value,0);
-    press('go');finish();press('build');assert.ok(ids.feedback.textContent);
-    press('protect');finish();press('inject');assert.equal(ids.gate.dataset.status,'locked');
-    press('build');finish();assert.equal(ids.gate.dataset.status,'ready');
-    press('other');press('go');if(!reduced)press('next');
-    press('protect');finish();press('build');assert.ok(ids.feedback.textContent);
-    assert.equal(ids.gate.dataset.status,'fault');
-    for(const control of langs){
-      control.onclick();
-      assert.equal(ids.gate.dataset.status,'fault');
-      assert.ok(ids.back.href.includes('?lang='+control.dataset.lang+'#lab/cycle/close'));
-    }
-    press('stop');assert.match(ids.completed.textContent,/^2\/2/);
-    ids.restart.onclick();assert.equal(ids.force.value,0);assert.equal(ids.travel.value,0);
-    assert.equal(ids.gate.dataset.status,'locked');
-  }
+assert(!/\b(?:fetch|XMLHttpRequest|sendBeacon)\b/.test(read('panel.js')));
+for(let start=0;start<72;start++){
+  const a={...L.lesson(1),start};
+  const trial=L.trial(1,a);
+  assert.equal(L.view(1,trial).samples.at(-1).phase,'contact');
+  assert.equal(L.answer(1,trial,'inject').pass,false);
+  assert.equal(L.view(1,L.answer(1,trial,'build')).samples.at(-1).clamp,100);
+  const b={...L.lesson(2,a),force:40};
+  assert(L.trial(2,b).pass);
+  for(const force of [10,39,41,60])assert(!L.trial(2,{...b,force}).pass);
+  const c={...L.lesson(3,b),timeout:M.reference(b).minTimeout};
+  assert(L.trial(3,c).pass);
+  for(const dt of [-1,1])assert(!L.trial(3,{...c,timeout:c.timeout+dt}).pass);
+  const d=L.trial(4,L.lesson(4,c)),e=L.trial(5,L.lesson(5,c));
+  assert.equal(d.run.outcome,'blocked');
+  assert.equal(e.run.outcome,'timeout');
+  assert(L.answer(4,d,'inspect').pass && !L.answer(4,d,'extend').pass);
+  assert(L.answer(5,e,'friction').pass && !L.answer(5,e,'pressure').pass);
+  const f=L.trial(6,L.lesson(6,c));
+  assert.equal(f.run.outcome,'late');
+  assert(!L.answer(6,f,'pin').pass);
+  assert(L.answer(6,L.trial(6,{...L.lesson(6,c),start:53}),'pin').pass);
+  assert.deepEqual(L.validate({version:1, settings:c}),c);
 }
-console.log('PASS: 10 model paths, 8 simulated DOM flows, fault lock, reset, invalid-language fallback, reduced motion and return links.');
+for (const input of [null,{}, {version:1,settings:{}},{version:1,settings:{...L.lesson('free'),scenario:'obstacle'}},{version:1,settings:{...L.lesson('free'),force:1}},{version:2,settings:L.lesson('free')}]){
+  assert.equal(L.validate(input),null);
+}
+console.log('PASS: all six lessons with 72 initial positions, reference validation, localisation and syntax');

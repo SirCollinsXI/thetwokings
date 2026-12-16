@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'wilson-lernlabor/werkzeugschliessen.html'
+      - 'wilson-lernlabor/ttk-schliessen/**'
+      - 'wilson-lernlabor/app.js'
+      - 'wilson-lernlabor/index.html'
       - 'scripts/test-wilson-werkzeugschliessen*'
       - '.github/workflows/werkzeugschliessen.yml'
 permissions:
@@ -29,7 +32,7 @@ jobs:
         run: npm install --prefix "$RUNNER_TEMP/closure" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
       - name: Browser installieren
         run: '"$RUNNER_TEMP/closure/node_modules/.bin/playwright-core" install --with-deps ${{ matrix.engine }}'
-      - name: Gutzyklus und Störfall in drei Sprachen
+      - name: Sechs Übungen und freier Versuch in drei Sprachen
         env:
           NODE_PATH: ${{ runner.temp }}/closure/node_modules
         run: node scripts/test-wilson-werkzeugschliessen-browser.cjs "${{ matrix.engine }}"

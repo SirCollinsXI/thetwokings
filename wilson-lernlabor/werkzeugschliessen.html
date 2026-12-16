@@ -1,321 +1,123 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>Wilson · Werkzeug schließen</title>
-<style>
-*{box-sizing:border-box}
-:root{color-scheme:light;--bg:#eff3ef;--sheet:#fff;--line:#c8d6cf;--ink:#163934;--dim:#4c645e;--accent:#116954;--soft:#dfede6;--warn:#9e3717}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1b19;--sheet:#162d29;--line:#35564d;--ink:#f1faf6;--dim:#b3cbc1;--accent:#94ebc7;--soft:#24473d;--warn:#ffaf91}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-main{width:min(1060px,100%);margin:auto;padding:12px clamp(12px,3vw,34px) 36px}
-header,.row,nav{display:flex;align-items:center;gap:6px;justify-content:space-between}
-nav{gap:2px}
-button,a{color:var(--accent);touch-action:manipulation;min-height:44px;font:inherit;font-weight:650}
-button{border:1px solid var(--line);border-radius:11px;padding:8px 13px;background:var(--sheet);cursor:pointer}
-button:hover{border-color:var(--accent)}
-button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #e39720;outline-offset:3px}
-nav button{font-size:.87rem;min-width:44px;padding:5px;border:0;background:transparent}
-a{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
-[aria-pressed=true],.primary{background:var(--accent);border-color:var(--accent);color:var(--sheet)}
-[hidden]{display:none!important}
-h1{font-size:clamp(1.7rem,4.2vw,2.9rem);line-height:1.13;margin:6px 0 16px;letter-spacing:-.04em}
-h2{font-size:1.27rem;margin:6px 0}
-p{margin:6px 0}
-.small,details,footer{font-size:.88rem;color:var(--dim)}
-.badge{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;font-weight:750;color:var(--accent)}
-.board{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start}
-.sheet{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--sheet)}
-.pad{padding:clamp(12px,2.4vw,22px)}
-.modes{display:flex;gap:8px;margin-bottom:12px}
-.modes button{flex:1}
-.scene{background:#102e2a;color:#ecfff8;padding:12px 12px 8px}
-.scene .row{font-size:.87rem;font-weight:600;gap:16px}
-.scene span+span{text-align:right}
-svg{display:block;width:100%;height:auto;margin:0 auto}
-.bars{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:.84rem;margin-bottom:14px}
-.bars .row{align-items:flex-end}
-b{font-variant-numeric:tabular-nums}
-progress{display:block;width:100%;height:10px;margin-top:8px;accent-color:var(--accent)}
-#gate{font-size:.92rem;font-weight:700;color:var(--dim);background:var(--soft);border-radius:10px;padding:9px 12px}
-#gate[data-status=ready]{color:var(--accent)}
-#gate[data-status=fault],#feedback{color:var(--warn)}
-#feedback{font-weight:600}
-#actions{display:grid;gap:8px;margin-top:14px}
-#actions button{text-align:left}
-#actions button.primary{text-align:center}
-.foot{border-top:1px solid var(--line);display:flex;gap:9px;margin-top:12px;padding-top:12px;flex-wrap:wrap}
-.foot button{font-size:.9rem;flex:auto}
-#completed{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:var(--soft);padding:11px 14px}
-footer{padding-top:16px}
-summary{font-weight:650;cursor:pointer;padding:12px 0;color:var(--accent)}
-@media(max-width:750px){.board{grid-template-columns:1fr;gap:10px}.pad{padding:12px}.modes{margin-bottom:8px}.scene{padding:8px 11px}svg{max-height:215px}.bars{margin-bottom:10px}h1{margin-bottom:10px}.sheet{border-radius:14px}#actions{margin-top:9px}h2{font-size:1.1rem}}
-@media(max-width:370px){body{font-size:15px}.modes button{padding-inline:6px}.bars{grid-template-columns:1fr;gap:6px}.bars .row{align-items:center}nav button{padding-inline:3px}.scene span{font-size:.78rem}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>TTK M01 · Werkzeug schließen</title>
+  <link rel="stylesheet" href="./ttk-schliessen/panel.css">
+  <script defer src="./ttk-schliessen/model.js"></script>
+  <script defer src="./ttk-schliessen/lab.js"></script>
+  <script defer src="./ttk-schliessen/section.js"></script>
+  <script defer src="./ttk-schliessen/machine.js"></script>
+  <script defer src="./ttk-schliessen/scope.js"></script>
+  <script defer src="./ttk-schliessen/words.js"></script>
+  <script defer src="./ttk-schliessen/panel.js"></script>
 </head>
 <body>
-<main>
-<header>
-<a id="back" href="./?lang=de#lab/cycle/close">← <span data-i="back"></span></a>
-<nav aria-label="Sprache · Language · 语言"><button lang="de" data-lang="de">DE</button><button lang="en" data-lang="en">EN</button><button lang="zh" data-lang="zh">中文</button></nav>
-</header>
-<div class="badge" data-i="eyebrow"></div>
-<h1 data-i="title"></h1>
-<div class="modes">
-<button id="good" data-i="good"></button><button id="bad" data-i="bad"></button>
-</div>
-<div class="board">
-<section class="sheet">
-<div class="scene">
-<div class="row"><span data-i="move"></span><span data-i="fixed"></span></div>
-<svg viewBox="0 0 500 215" aria-hidden="true">
-<defs>
-<pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="#32625b" stroke-width=".75"/></pattern>
-<linearGradient id="steel" x2="0" y2="1"><stop stop-color="#f0faf7"/><stop offset=".24" stop-color="#adcbc7"/><stop offset=".63" stop-color="#779f9d"/><stop offset="1" stop-color="#97bcb7"/></linearGradient>
-<linearGradient id="rod" x2="0" y2="1"><stop stop-color="#9abeb6"/><stop offset=".45" stop-color="#f3fffe"/><stop offset="1" stop-color="#567870"/></linearGradient>
-<pattern id="hatch" width="8" height="8" patternTransform="rotate(35)" patternUnits="userSpaceOnUse"><path d="M0 0V8" stroke="#153c37" stroke-width="2" opacity=".23"/></pattern>
-<g id="platen"><rect width="38" height="181" y="12" rx="4" fill="url(#steel)" stroke="#071d1b" stroke-width="2"/>
-<path d="M7 17V187M31 17V187" stroke="#557977" stroke-width="2"/>
-<g fill="#203f3c" stroke="#d4e5e2" stroke-width="2"><circle cx="19" cy="27" r="7"/><circle cx="19" cy="178" r="7"/></g></g>
-<g id="arrow" stroke="#e9c873" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M0 0H31M20 -11L31 0L20 11"/></g>
-</defs>
-<rect width="500" height="215" fill="url(#grid)" rx="8"/>
-<path d="M10 204H490" stroke="#7ea69f" stroke-width="5"/>
-<rect x="1" y="21" width="480" height="12" rx="2" fill="url(#rod)"/>
-<rect x="1" y="172" width="480" height="12" rx="2" fill="url(#rod)"/>
-<rect id="ram" x="0" y="81" width="50" height="43" fill="url(#rod)"/>
-<g id="slide">
-<use href="#platen" x="45"/>
-<rect x="83" y="38" width="16" height="130" rx="2" fill="#578881" stroke="#153531" stroke-width="2"/>
-<path d="M99 43H150V82H171V123H150V162H99Z" fill="url(#steel)" stroke="#0a2522" stroke-width="2"/>
-<path d="M99 43H150V82H171V123H150V162H99Z" fill="url(#hatch)"/>
-<path d="M149 44V80M149 125V161" stroke="#70f0c2" stroke-width="4"/>
-<path d="M112 54H138M112 151H138" stroke="#476865" stroke-width="5"/>
-</g>
-<g>
-<use href="#platen" x="442"/>
-<rect x="421" y="38" width="21" height="130" rx="2" fill="#578881" stroke="#153531" stroke-width="2"/>
-<path d="M360 43H421V162H360V130H388V75H360Z" fill="url(#steel)" stroke="#0a2522" stroke-width="2"/>
-<path d="M360 43H421V162H360V130H388V75H360Z" fill="url(#hatch)"/>
-<path d="M361 44V74M361 131V161" stroke="#e9c873" stroke-width="4"/>
-<path d="M396 54H413M396 151H413" stroke="#476865" stroke-width="5"/>
-</g>
-<g id="chip"><path d="M339 50L359 47V70L346 72L339 67Z" fill="#ff835b" stroke="#8c2f0e" stroke-width="2"/>
-<path d="M348 57V63M348 66V68" stroke="#39150c" stroke-width="3"/></g>
-<g id="motion"><use href="#arrow" x="0" y="102"/></g>
-<g id="clamp"><use href="#arrow" x="175" y="102"/><use href="#arrow" x="-497" y="102" transform="scale(-1 1)"/></g>
-<g id="fault"><circle cx="348" cy="59" r="23" stroke="#ff7049" stroke-width="4" fill="none"/></g>
-</svg>
-</div>
-<div class="pad">
-<div class="bars">
-<div><div class="row"><span data-i="travel"></span><b id="travelValue"></b></div><progress id="travel" max="100"></progress></div>
-<div><div class="row"><span data-i="force"></span><b id="forceValue"></b></div><progress id="force" max="100"></progress></div>
-</div>
-<div id="gate" role="status"></div>
-</div>
-</section>
-<section class="sheet pad">
-<div class="badge" id="step"></div>
-<div aria-live="polite" aria-atomic="true"><h2 id="question"></h2><p id="detail"></p></div>
-<div id="actions"></div>
-<p id="feedback" role="alert"></p>
-<div class="foot">
-<button id="restart" data-i="reset"></button>
-<button id="other"></button>
-</div>
-</section>
-</div>
-<div id="completed" role="status"></div>
-<footer>
-<p data-i="note"></p>
-<details><summary data-i="source"></summary><p data-i="scope"></p><a href="https://patents.google.com/patent/EP0577971A1/de" target="_blank" rel="noopener noreferrer">EP 0577971 A1 ↗</a></details>
-</footer>
-</main>
-<script id="model">
-'use strict';
-// Unitless teaching states. Animation duration belongs only to the renderer.
-function start(blocked=false){
-  return {blocked,stage:'open',travel:0,force:0};
-}
-function allowed(s){
-  return s.stage==='ready' && !s.blocked && s.travel===100 && s.force===100;
-}
-function choose(s,action){
-  if(s.stage==='open' && action==='go')return {...s,stage:'approach'};
-  if(s.stage==='switch' && action==='protect')return {...s,stage:'protect'};
-  if(s.stage==='closed' && action==='build' && !s.blocked && s.travel===100)
-    return {...s,stage:'build'};
-  if(s.stage==='fault' && action==='stop')return {...s,stage:'stopped'};
-  return s;
-}
-function advance(s,step){
-  if(!(step>0 && Number.isFinite(step)))return s;
-  if(s.stage==='approach'){
-    const travel=Math.min(70,s.travel+step);
-    return {...s,travel,stage:travel===70?'switch':'approach'};
-  }
-  if(s.stage==='protect'){
-    const target=s.blocked?90:100,travel=Math.min(target,s.travel+step);
-    return {...s,travel,stage:travel===target?(s.blocked?'fault':'closed'):'protect'};
-  }
-  if(s.stage==='build'&&!s.blocked&&s.travel===100){
-    const force=Math.min(100,s.force+step);
-    return {...s,force,stage:force===100?'ready':'build'};
-  }
-  return s;
-}
-</script>
-<script id="exercise">
-'use strict';
-const words={
-  title:['Werkzeug schließen','Closing the mould','合模过程'],
-  eyebrow:['Wilson · Zyklusübung','Wilson · Cycle exercise','Wilson · 循环练习'],
-  back:['Lernlabor','Lab','学习实验室'],
-  good:['Gutzyklus','Normal cycle','正常循环'],
-  bad:['Hindernis','Obstruction','有异物'],
-  move:['Bewegliche Hälfte','Moving half','动模'],
-  fixed:['Feste Hälfte','Fixed half','定模'],
-  travel:['Schließweg','Closing travel','合模行程'],
-  force:['Schließkraft','Clamping force','锁模力'],
-  locked:['Einspritzen gesperrt','Injection locked','禁止注射'],
-  unlocked:['Einspritzen im Modell freigegeben','Injection enabled in this model','模型已允许注射'],
-  faultLock:['Störung · Kraftaufbau und Einspritzen gesperrt','Fault · Clamping and injection locked','故障 · 禁止建立锁模力和注射'],
-  reset:['Neu starten','Restart','重新开始'],
-  note:['Vereinfachtes Lernmodell. Alle Prozentwerte sind fiktiv. Keine Einstellwerte für Maschinen.','Simplified teaching model. All percentages are fictional. Do not use them as machine settings.','简化教学模型。百分比均为虚构值，不能用作设备设定值。'],
-  source:['Modellgrenzen und Quelle','Scope and source','模型范围与来源'],
-  scope:['Gezeigt wird ein mögliches Prinzip mit reduzierter Bewegung am Ende des Schließwegs. Der Kraftbalken zeigt nur die nach dem Kontakt aufgebaute Schließkraft. Antriebskräfte, Überwachungszeiten und Personenschutz sind nicht abgebildet. Der Werkzeugschutz dient dem Werkzeug.','One possible sequence with slower movement near the end of travel. The force bar only represents clamping force built after contact. Drive forces, monitoring times and operator safeguards are outside this model. Mould protection concerns the tool.','本示例在合模末段减速。力条只显示两模接触后建立的锁模力。模型不涉及驱动力、监控时间或人员安全防护。模具保护针对模具本身。'],
-  goal:['Vergleiche beide Verläufe.','Compare both paths.','比较两种过程。'],
-  done:['Beide Fälle gelöst. Im Gutzyklus folgt auf den Kontakt der Kraftaufbau. Mit Hindernis bleibt ein Spalt und die Folgephase ist gesperrt.','Both solved. In a normal cycle clamping force builds after contact. An obstruction leaves a gap and blocks the next phase.','两种情况都已完成。正常循环在两模接触后建立锁模力。有异物时仍有间隙，下一阶段被锁定。'],
-  open:['Wann darf eingespritzt werden?','When can injection begin?','何时允许注射？'],
-  free:['Die Trennebene ist frei. Beobachte die grüne Kante der beweglichen Hälfte.','The parting line is clear. Watch the green edge of the moving half.','分型面上没有异物。请观察动模的绿色边缘。'],
-  chip:['Ein orangefarbener Kunststoffrest haftet an der Trennebene. Was ändert sich?','Orange plastic residue is stuck to the parting line. What changes?','分型面上粘有橙色塑料残料。会发生什么变化？'],
-  go:['Schließweg starten','Start closing','开始合模'],
-  approach:['Annähern','Approach','接近'],
-  moving:['Die bewegliche Hälfte fährt auf die feste Hälfte zu.','The moving half approaches the fixed half.','动模向定模移动。'],
-  switch:['Am Umschaltpunkt','At the changeover point','到达切换点'],
-  decision:['Noch ist ein Spalt zu sehen. Was folgt im Modell?','A gap remains. What comes next in this model?','两模之间还有间隙。模型接下来应进入哪一步？'],
-  build:['Schließkraft aufbauen','Build clamping force','建立锁模力'],
-  protect:['Langsamer mit Werkzeugschutz schließen','Continue slowly with mould protection','减速并进入模具保护阶段'],
-  checking:['Werkzeugschutz','Mould protection','模具保护'],
-  inspect:['Der Restweg wird langsamer durchfahren. Erreicht das Werkzeug die Endlage?','The last part of the movement is slower. Will the mould close fully?','最后一段行程速度更慢。模具能否完全闭合？'],
-  closed:['Endlage erreicht','Fully closed','已到达合模终点'],
-  contact:['Die Trennflächen liegen aneinander. Was fehlt vor dem Einspritzen?','The parting faces meet. What is still needed before injection?','分型面已接触。注射前还缺哪一步？'],
-  inject:['Gleich zum Einspritzen','Proceed directly to injection','立即注射'],
-  building:['Kraftaufbau','Clamping','建立锁模力'],
-  steady:['Der Weg bleibt gleich. Die Schließkraft steigt.','Travel stays constant while clamping force rises.','位置保持不变，锁模力逐渐升高。'],
-  ready:['Schließphase bestanden','Closing phase complete','合模练习完成'],
-  passed:['Die Endlage ist erreicht und die Schließkraft aufgebaut. Erst jetzt ist die nächste Phase freigegeben.','The mould has closed and clamping force has built up. The next phase is now enabled.','模具已闭合，锁模力已建立。现在可以进入下一阶段。'],
-  fault:['Vor der Endlage gestoppt','Stopped short of full closure','未到终点即停止'],
-  why:['Der Rest blockiert die Trennebene. Welche Folge hat das?','The residue blocks the parting faces. What follows?','残料阻碍分型面闭合。结果如何？'],
-  stop:['Beide Folgephasen bleiben gesperrt','Keep both following phases locked','锁定后续两个阶段'],
-  stopped:['Störung erkannt','Fault identified','已识别故障'],
-  hold:['Der Spalt bleibt offen. Der Werkzeugschutz verhindert hier den Kraftaufbau. Auch das Einspritzen bleibt gesperrt.','The gap remains. Mould protection prevents clamping force from building. Injection stays locked too.','仍有间隙。模具保护阻止锁模力的建立，注射也保持锁定。'],
-  early:['Die Trennflächen liegen noch nicht an. Schau auf den verbleibenden Spalt.','The parting faces have not met. Check the remaining gap.','分型面尚未接触，请观察剩余间隙。'],
-  low:['Kontakt allein reicht nicht. Schau auf den Kraftbalken.','Contact alone is insufficient. Check the force bar.','仅接触还不够，请观察锁模力进度条。'],
-  next:['Animation abschließen','Finish animation','跳到本段结束'],
-  replay:['Noch einmal','Play again','再练一次']
-};
-const byId=id=>document.getElementById(id);
-let lang=new URLSearchParams(location.search).get('lang');
-if(!['de','en','zh'].includes(lang))lang='de';
-const t=k=>words[k][['de','en','zh'].indexOf(lang)];
-const stages={
-  open:[1,'open','free',['go']],approach:[1,'approach','moving',['next']],
-  switch:[2,'switch','decision',['build','protect']],protect:[2,'checking','inspect',['next']],
-  closed:[3,'closed','contact',['build','inject']],build:[3,'building','steady',['next']],
-  ready:[4,'ready','passed',['other']],fault:[3,'fault','why',['build','stop']],
-  stopped:[4,'stopped','hold',['other']]
-};
-let state=start(),frame=0,last=0,mistake='';
-const solved=new Set();
-function paint(){
-  const {travel,force,blocked}=state;
-  const offset=travel*2.1;
-  byId('slide').setAttribute('transform','translate('+offset+' 0)');
-  byId('ram').setAttribute('width',50+offset);
-  byId('chip').style.display=blocked?'':'none';
-  byId('fault').style.display=blocked && travel===90?'':'none';
-  byId('motion').style.display=travel<62?'':'none';
-  byId('motion').setAttribute('transform','translate('+(180+offset)+' 0)');
-  byId('clamp').style.opacity=force/100;
-  for(const [key,value] of [['travel',travel],['force',force]]){
-    byId(key).value=value;
-    byId(key+'Value').textContent=Math.floor(value)+'%';
-    byId(key).setAttribute('aria-label',t(key));
-  }
-}
-function draw(){
-  paint();
-  const {stage,blocked}=state;
-  const [step,title,desc,choices]=stages[stage];
-  const fault=['fault','stopped'].includes(stage),end=stage==='stopped'||allowed(state);
-  if(end)solved.add(blocked);
-  document.documentElement.lang=lang==='zh'?'zh-Hans':lang;
-  document.title='Wilson · '+t('title');
-  document.querySelectorAll('[data-i]').forEach(n=>n.textContent=t(n.dataset.i));
-  document.querySelectorAll('[data-lang]').forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.lang===lang)));
-  byId('back').href=(location.protocol==='file:'?'https://thetwokings.de/wilson-lernlabor/':'./')+'?lang='+lang+'#lab/cycle/close';
-  byId('good').setAttribute('aria-pressed',String(!blocked));
-  byId('bad').setAttribute('aria-pressed',String(blocked));
-  byId('gate').textContent=(allowed(state)?'✓ ':'× ')+t(fault?'faultLock':allowed(state)?'unlocked':'locked');
-  byId('gate').dataset.status=fault?'fault':allowed(state)?'ready':'locked';
-  byId('step').textContent='0'+step+' / 04 · '+t(blocked?'bad':'good');
-  byId('question').textContent=t(title);
-  byId('detail').textContent=t(stage==='open'&&blocked?'chip':desc);
-  byId('feedback').textContent=mistake?t(mistake):'';
-  const actions=byId('actions');
-  const focus=actions.contains(document.activeElement);
-  actions.replaceChildren();
-  const other='→ '+t(blocked?'good':'bad');
-  for(const key of choices){
-    const b=document.createElement('button');
-    b.textContent=key==='other'?other:t(key);
-    if(choices.length===1)b.className='primary';
-    b.dataset.action=key;b.onclick=()=>act(key);
-    actions.append(b);
-  }
-  byId('other').textContent=other;
-  byId('other').hidden=end;
-  byId('restart').textContent=t(end?'replay':'reset');
-  byId('completed').textContent=solved.size+'/2 · '+t(solved.size===2?'done':'goal');
-  if(focus)actions.firstElementChild.focus({preventScroll:true});
-}
-function reset(blocked){
-  cancelAnimationFrame(frame);mistake='';state=start(blocked);draw();
-}
-function tick(now){
-  const before=state.stage;
-  const dt=Math.max(0,Math.min(64,now-last));last=now;
-  const speed={approach:46,protect:12,build:57}[before];
-  state=advance(state,speed*dt/1000);
-  if(before!==state.stage)draw();
-  else if(speed){paint();frame=requestAnimationFrame(tick)}
-}
-function act(key){
-  if(key==='other')return reset(!state.blocked);
-  if(key==='next'){cancelAnimationFrame(frame);state=advance(state,100);draw();return}
-  const following=choose(state,key);
-  if(following===state){
-    mistake=state.stage==='closed'?'low':'early';
-    byId('feedback').textContent=t(mistake);
-    return;
-  }
-  state=following;mistake='';
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)state=advance(state,100);
-  draw();
-  if(['approach','protect','build'].includes(state.stage)){
-    last=performance.now();frame=requestAnimationFrame(tick);
-  }
-}
-byId('good').onclick=()=>reset(false);
-byId('bad').onclick=()=>reset(true);
-byId('restart').onclick=()=>reset(state.blocked);
-byId('other').onclick=()=>reset(!state.blocked);
-document.querySelectorAll('[data-lang]').forEach(n=>n.onclick=()=>{lang=n.dataset.lang;draw()});
-draw();
-</script>
+  <header>
+    <div class="wrap bar">
+      <a id="back" href="./?lang=de#lab/cycle/close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        <span data-i="back">Lernlabor</span>
+      </a>
+      <span class="brand"><svg viewBox="0 0 48 32" aria-hidden="true"><path fill="#fcb561" d="M2 7l7 4 5-9 5 9 8-4-4 16H6zM7 25h15v3H7z"/><path fill="#69e1ca" d="M23 7l6 4 5-9 5 9 7-4-4 16H26l2-9zM26 25h15v3H26z"/></svg>TTK <span>M01</span></span>
+      <nav id="languages" aria-label="Sprache · Language · 语言">
+        <button data-lang="de" lang="de">DE</button>
+        <button data-lang="en" lang="en">EN</button>
+        <button data-lang="zh" lang="zh-Hans">中文</button>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="headline">
+      <div>
+        <p class="eyebrow"><span class="lamp"></span><span data-i="sim">Lernsimulation</span><span class="slash">/</span><span data-i="cell">Schließeinheit</span></p>
+        <h1 data-i="title">Werkzeug schließen</h1>
+      </div>
+      <div class="switch modes">
+        <button id="learn" data-i="learn">Lernweg</button>
+        <button id="manual" data-i="manual">Freier Versuch</button>
+      </div>
+    </div>
+    <noscript>Diese Übung benötigt JavaScript. / Enable JavaScript. / 请启用 JavaScript。</noscript>
+    <div class="workbench">
+      <section id="station" class="dark box" aria-labelledby="slice">
+        <div class="station-head">
+          <div class="switch">
+            <button id="slice" data-i="slice">Schnitt</button>
+            <button id="whole" data-i="whole">3D-Maschine</button>
+          </div>
+          <div id="state" class="state"></div>
+        </div>
+        <div id="visual">
+          <div id="sectionView"></div>
+          <div id="machineView" hidden></div>
+          <button id="homeCamera" hidden>↺</button>
+        </div>
+        <div id="viewHelp" hidden></div>
+        <div class="metrics">
+          <div><span data-i="travel"></span><strong id="travel">0 %</strong></div>
+          <div><span data-i="actual"></span><strong id="actual">0</strong></div>
+          <div><span data-i="drive"></span><strong id="drive">0</strong></div>
+          <div><span data-i="clamp"></span><strong id="clamp">0 %</strong></div>
+        </div>
+        <div class="transport">
+          <button id="play" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4L20 12L7 20Z"/></svg></button>
+          <input type="range" id="position" min="0" max="1000" step="1" value="0">
+          <output id="clock" for="position"></output>
+          <button id="rate">1×</button>
+        </div>
+      </section>
+      <aside class="box paper" id="panel" aria-labelledby="question">
+        <div class="row cap">
+          <span class="eyebrow" id="step"></span>
+          <button id="restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg><span data-i="restart"></span></button>
+        </div>
+        <div id="progress"></div>
+        <div id="mould" class="tag"></div>
+        <h2 tabindex="-1" id="question"></h2>
+        <p id="instruction"></p>
+        <div id="fields"></div>
+        <div id="results"></div>
+        <div id="advice" class="notice" role="status" aria-live="polite" hidden></div>
+        <div id="answers"></div>
+        <div class="run-row">
+          <button class="primary" id="run"></button>
+          <button class="primary" id="next" hidden></button>
+        </div>
+        <button id="hint" class="quiet" hidden></button>
+        <div id="reference" hidden>
+          <h3 data-i="record"></h3>
+          <p id="memory"></p>
+          <div class="row ref-buttons">
+            <button id="saveRef" data-i="save"></button>
+            <button id="loadRef" data-i="restore"></button>
+            <button id="erase" data-i="erase"></button>
+          </div>
+          <p id="saveState" role="status"></p>
+        </div>
+      </aside>
+      <section id="graph" class="box dark" aria-labelledby="curves">
+        <div class="row graph-head">
+          <h2 id="curves" data-i="curves"></h2>
+          <div class="switch">
+            <button data-curve="speed" data-i="velocity"></button>
+            <button data-curve="drive" data-i="drive"></button>
+            <button data-curve="clamp" data-i="clamp"></button>
+          </div>
+        </div>
+        <div id="plot"></div>
+        <p id="scopeNote"></p>
+      </section>
+    </div>
+    <section class="info">
+      <details>
+        <summary data-i="why"></summary>
+        <dl id="terms"></dl>
+      </details>
+      <div class="footnote"><span>TTK M01 · 0.2</span> <span data-i="note"></span></div>
+    </section>
+  </main>
 </body>
 </html>
