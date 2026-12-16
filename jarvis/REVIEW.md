@@ -8,10 +8,10 @@ Im Stammverzeichnis des Projekts mit Node.js ausführen.
 
 ```sh
 node scripts/jarvis-review.cjs jarvis-zeitstrahl-v1
-node --test jarvis/*.test.cjs scripts/jarvis-review.test.cjs
+node --test jarvis/*.test.cjs jarvis/blocks/*.test.cjs scripts/jarvis-review.test.cjs
 ```
 
-Der erste Aufruf erzeugt einen Markdown-Prüfbogen für die PR-Beschreibung. Für den nächsten Prototyp eine neue, eindeutige Kennung einsetzen. Alle fünf festen Perspektiven und fünf zusätzliche Perspektiven aus dem Pool prüfen. Die Zusatzfragen werden anhand der Kennung gemischt und ohne Wiederholung ausgewählt. Die Auswahl einmal im PR festhalten. Bei einem Fehler bleiben Fragen und Kennung bestehen. Der zweite Aufruf prüft den CPU-Kern, die Zeitleistendaten und das Auswahlverfahren. Für die Bedienung sind zusätzliche Browserprüfungen nötig.
+Der erste Aufruf erzeugt einen Markdown-Prüfbogen für die PR-Beschreibung. Für den nächsten Prototyp eine neue, eindeutige Kennung einsetzen. Alle fünf festen Perspektiven und fünf zusätzliche Perspektiven aus dem Pool prüfen. Die Zusatzfragen werden anhand der Kennung gemischt und ohne Wiederholung ausgewählt. Die Auswahl einmal im PR festhalten. Bei einem Fehler bleiben Fragen und Kennung bestehen. Der zweite Aufruf prüft den CPU-Kern, die Blockwerkstatt, die Zeitleistendaten und das Auswahlverfahren. Für die Bedienung sind zusätzliche Browserprüfungen nötig.
 
 1. Pro Perspektive eine Beobachtung, eine Entscheidung und das Ergebnis des Nachtests vermerken. Die Beispielfragen beziehen sich auf den TTK-8. Die Prüfschritte an den jeweiligen Prototyp anpassen und den alten Weg als Regressionstest erhalten.
 2. Fehler bei Funktion, Verständlichkeit oder Bedienung korrigieren und am selben Entwurf erneut testen. Eine bestandene Prüfung erfordert keine kosmetische Änderung. Eine offene Freigabehürde bleibt offen.

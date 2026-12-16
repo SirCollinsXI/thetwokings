@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Blockwerkstatt · TTK-8 | TheTwoKings</title>
+  <link rel="icon" href="/crown.svg?v=2">
+  <link rel="stylesheet" href="lab.css?v=1">
+  <script defer src="../core.js?v=1"></script>
+  <script defer src="../strings.js?v=3"></script>
+  <script defer src="circuit.js?v=1"></script>
+  <script defer src="game.js?v=1"></script>
+  <script defer src="labels.js?v=1"></script>
+  <script defer src="coast.js?v=1"></script>
+  <script defer src="lab.js?v=1"></script>
+</head>
+<body>
+<header><div class="wrap">
+  <a id="home" href="/" class="brand"><img src="/two-kings.svg" width="48" height="27" alt="">TheTwoKings</a>
+  <a id="return" href="../">← JARVIS</a>
+  <select id="lang" aria-label="Sprache · Language · 语言"><option value="de">DE</option><option value="en">EN</option><option value="zh">中文</option></select>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><p class="tag">JARVIS <span></span> TTK-8 <span></span> <b data-t="proto">Prototyp</b></p>
+      <h1><span data-t="work">Blockwerkstatt</span><em>.</em></h1></div>
+    <div class="modes" role="group" id="modes">
+      <button data-mode="0" data-t="explore" aria-pressed="true" disabled>Entdecker</button>
+      <button data-mode="1" data-t="develop" disabled>Entwickler</button>
+      <button data-mode="2" data-t="engineer" disabled>Ingenieur</button>
+    </div>
+  </div>
+  <p id="loading" role="status">5 + 3 = 8. Ein fehlerhaftes Gatter schickt den Dino auf Feld 9. Prüfe Block 1, sobald die Werkstatt geladen ist.
+    <br>5 + 3 = 8. A broken gate sends the dino to tile 9. Check block 1 when the workshop loads.
+    <br>5 + 3 = 8。错误的逻辑门让小恐龙走到了第 9 格。加载完成后，请检查第 1 块。</p>
+  <div id="lab" hidden>
+    <div id="missions" role="group">
+      <button data-m="0"><b>01</b><span data-t="m0"></span></button>
+      <button data-m="1"><b>02</b><span data-t="m1"></span></button>
+      <button data-m="2"><b>03</b><span data-t="m2"></span></button>
+      <button data-m="3"><b>∞</b><span data-t="m3"></span></button>
+    </div>
+    <div id="guide">
+      <div class="beacon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div><h2>JARVIS</h2><p id="advice" role="status"></p></div>
+      <button id="hint" data-t="hint"></button><button id="next" hidden></button>
+    </div>
+    <div class="workbench">
+      <section id="hardware">
+        <div class="bar"><h2 data-t="board"></h2><button id="grade" aria-controls="table"></button></div>
+        <div class="pcb">
+          <div class="schematic">
+            <svg viewBox="0 0 600 270" preserveAspectRatio="none" aria-hidden="true">
+              <g class="wires">
+                <path data-wire="0" d="M32 34H80L98 52H155 M80 34V140L98 158H155"/>
+                <path data-wire="1" d="M32 121H60V90L78 72H155 M60 121V160L78 178H155"/>
+                <path data-wire="2" d="M32 234H245V61H315 M245 156H315"/>
+                <path data-wire="3" d="M155 62H222V41H315 M222 62V136H315"/>
+                <path data-wire="4" d="M315 51H563"/>
+                <path data-wire="5" d="M155 168H205L226 189H450"/>
+                <path data-wire="6" d="M315 146H378L401 169H450"/>
+                <path data-wire="7" d="M450 179H563"/>
+              </g>
+              <g class="joins"><circle cx="80" cy="34" r="4"/><circle cx="60" cy="121" r="4"/>
+                <circle cx="245" cy="156" r="4"/><circle cx="222" cy="62" r="4"/></g>
+            </svg>
+            <button class="pin" data-pin="0" style="--x:5.5%;--y:12.6%">A <b></b></button>
+            <button class="pin" data-pin="1" style="--x:5.5%;--y:44.8%">B <b></b></button>
+            <button class="pin" data-pin="2" style="--x:5.5%;--y:86.7%">Cᵢ <b></b></button>
+            <button class="block" data-g="0" style="--x:25.8%;--y:23%"><small>01</small><span></span><i></i></button>
+            <button class="block" data-g="1" style="--x:52.5%;--y:18.9%"><small>02</small><span></span><i></i></button>
+            <button class="block" data-g="2" style="--x:25.8%;--y:62.2%"><small>03</small><span></span><i></i></button>
+            <button class="block" data-g="3" style="--x:52.5%;--y:54.1%"><small>04</small><span></span><i></i></button>
+            <button class="block" data-g="4" style="--x:75%;--y:66.3%"><small>05</small><span></span><i></i></button>
+            <span class="pin" id="sum" style="--x:94%;--y:18.9%">S <b></b></span>
+            <span class="pin" id="carry" style="--x:94%;--y:66.3%">Cₒ <b></b></span>
+          </div>
+          <div class="testline"><span id="probe"></span><strong id="answer"></strong></div>
+        </div>
+        <div class="pad">
+          <button id="jump" data-t="jump"></button>
+          <p id="how"></p>
+          <div class="row"><strong id="math"></strong><button class="link" id="overflow">255 + 1</button></div>
+          <div id="chain"></div>
+          <p id="chainInfo"></p>
+          <details id="table">
+            <summary data-t="table"></summary>
+            <p data-t="columns"></p>
+            <table><thead><tr><th>A B Cᵢ</th><th>S Cₒ</th><th data-t="expect"></th><th data-t="test"></th></tr></thead><tbody></tbody></table>
+          </details>
+          <details id="inside">
+            <summary data-t="inside"></summary>
+            <p data-t="insideInfo"></p>
+            <div class="inverter"><button id="voltage"></button><span id="channels"></span><strong id="not"></strong></div>
+          </details>
+        </div>
+      </section>
+      <section id="machine">
+        <div class="bar"><h2 data-t="bridge"></h2><strong id="location"></strong></div>
+        <canvas id="island" width="336" height="126" role="img"></canvas>
+        <div class="pad">
+          <div id="steer" hidden>
+            <label for="slider">IN <output id="input">0</output></label>
+            <button id="less">−</button><input id="slider" type="range" min="0" max="15" value="0"><button id="more">+</button>
+          </div>
+          <div class="devices">
+            <button id="a">A <b></b></button><span class="flow" id="transfer"></span>
+            <button id="out">OUT <b></b></button>
+            <select id="format" aria-label="DEC / BIN / HEX"><option value="10">DEC</option><option value="2">BIN</option><option value="16">HEX</option></select>
+          </div>
+          <p id="inspect" hidden></p>
+          <div class="controls">
+            <button id="run"></button><button id="step" data-t="step"></button>
+            <button id="reset">↺</button>
+            <select id="rate"><option>2 Hz</option><option selected>6 Hz</option><option>12 Hz</option><option>24 Hz</option></select>
+          </div>
+          <div class="row" id="tick"><b id="count"></b><span id="op"></span></div>
+          <p id="cpuDetail" hidden></p>
+          <button id="up"></button>
+          <div class="row"><h3 id="programTitle" data-t="program"></h3><span id="length"></span></div>
+          <div class="editor">
+            <textarea id="code" aria-label="TTK-8 Assembly" aria-describedby="error" maxlength="1600" rows="5" spellcheck="false" autocapitalize="characters" wrap="off"></textarea>
+            <pre id="bytes" aria-hidden="true"></pre>
+          </div>
+          <p id="error" role="alert"></p>
+          <div class="row actions"><button class="link" id="restore" data-t="restore"></button><button class="link" id="copy" data-t="copy"></button></div>
+          <details id="commands"><summary data-t="instructions"></summary><dl></dl></details>
+          <details id="store">
+            <summary data-t="storage"></summary><p data-t="storeInfo"></p>
+            <div class="row"><button id="save" data-t="save"></button><button id="load" data-t="readSave"></button><button id="clear" data-t="clear"></button></div>
+            <p role="status" id="receipt"></p>
+          </details>
+        </div>
+      </section>
+    </div>
+    <footer><span data-t="note"></span><a id="back" href="../">← TTK-8</a></footer>
+  </div>
+</main>
+</body></html>
