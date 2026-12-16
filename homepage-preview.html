@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="spiele-start.css?v=wehr53-download">
   <link rel="stylesheet" href="spiele-start-preview.css">
   <script src="spiele-texte.js?v=wehr53-download" defer></script>
-  <script src="homepage-preview.js?v=kings-2" defer></script>
+  <script src="homepage-preview.js?v=ttk8-1" defer></script>
   <script src="spuren-store.js" defer></script>
   <script src="homepage-spuren.js" defer></script>
   <link rel="stylesheet" href="public-wall.css">
@@ -31,7 +31,7 @@
   <script src="homepage-theme.js?v=ansicht-1"></script>
   <link rel="stylesheet" href="fundstuecke.css">
   <script type="module" src="fundstuecke-home.mjs"></script>
-  <link rel="stylesheet" href="/kings.css?v=2">
+  <link rel="stylesheet" href="/kings.css?v=ttk8-1">
   <script src="/kings.js?v=2" defer></script>
 </head>
 <body>
@@ -50,7 +50,8 @@
         <summary><span data-copy="homeMore">Mehr</span></summary>
         <div>
           <a href="#comics" data-copy="comics">Sams Comic-Werkstatt</a>
-          <a href="#werkstatt" data-copy="pc">JARVIS PC-Werkstatt</a>
+          <a href="/jarvis/" data-link-language="project" data-copy="jarvisNav">JARVIS · TTK-8</a>
+          <a href="/archiv/" data-link-language="" data-copy="archiveLabel">Projektarchiv</a>
           <a href="#fuer-den-naechsten" data-disc="title">Für den Nächsten</a>
           <a class="community-invite" href="#ai-community" data-copy="aiCommunityNav">AI Community</a>
         </div>
@@ -146,7 +147,7 @@
           <li><a href="wilson.html" data-link-language="home-only"><strong data-copy="wilson">Wilsons Lernecke</strong><span data-copy="areaLearnHint">Deutsch mit Bildkarten üben ↗</span></a></li>
           <li><a href="#comics"><strong data-copy="comics">Sams Comic-Werkstatt</strong><span data-copy="areaComicsHint">Geschichten und frühe Entwürfe</span></a></li>
           <li><a href="seekarte.html" data-link-language="project"><strong data-copy="seaMapLaunch">Seekarte öffnen</strong><span data-copy="seaMapName">Die wandernde Fahrrinne</span></a></li>
-          <li><a href="#werkstatt"><strong data-copy="pc">JARVIS PC-Werkstatt</strong><span data-copy="areaWorkshopHint">Hilfe beim Aufrüsten</span></a></li>
+          <li><a href="#werkstatt"><strong data-copy="jarvisNav">JARVIS · TTK-8</strong><span data-copy="jarvisTitle">Vom Bit zum Spiel</span></a></li>
         </ul>
       </nav>
       <div class="featured-projects">
@@ -215,22 +216,25 @@
       <section id="werkstatt" class="more" tabindex="-1" aria-labelledby="workshop-title">
         <h2 id="workshop-title" data-copy="workshop">Werkstatt &amp; Experimente</h2>
         <a class="trace-entry feedback-jump" href="#mitgestalten" data-idea-context="werkstatt" data-feedback-word="jump">Idee ans Team schicken</a>
+        <article class="jarvis-spot" aria-labelledby="jarvis-title">
+          <div>
+            <p class="jarvis-label">JARVIS · TTK-8</p>
+            <h3 id="jarvis-title" data-copy="jarvisTitle">Vom Bit zum Spiel</h3>
+            <p data-copy="jarvisStory">Wie bringt 5 + 3 einen Dino über die Brücke? Gib unserem virtuellen 8-Bit-Prozessor den Takt vor und verfolge jeden Befehl im Schaltbild.</p>
+            <a class="action gold" href="/jarvis/" data-link-language="project"><span data-copy="jarvisOpen">Simulator starten</span><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#arrow"/></svg></a>
+          </div>
+          <img src="/assets/kings/ttk-8.svg" alt="" width="580" height="280" loading="lazy" decoding="async">
+        </article>
         <div class="pair">
           <article id="pc" class="project" aria-labelledby="pc-title">
             <div class="card">
               <p class="status" data-copy="prototype">Prototyp</p>
               <h3 id="pc-title" data-copy="pc">JARVIS PC-Werkstatt</h3>
-              <p data-copy="pcTrainingText">Wechsle im 3D-Modell eine Grafikkarte und finde heraus, warum der Bildschirm schwarz bleibt.</p>
-              <a class="project-link" href="jarvis-labor.html" data-link-language="project" data-copy="pcTraining">3D-PC-Mission starten</a>
-              <p data-copy="pcNow">Hardware unter Windows einlesen oder selbst eintragen. JARVIS hilft dir einzuschätzen, welches Upgrade zu deinem PC und deinem Budget passt.</p>
-              <p data-copy="pcData">Der Preisradar zeigt historische Preise aus Deutschland und den USA sowie einen quellenbasierten Marktausblick.</p>
-
-              <ul class="more-links" role="list">
-                <li><a href="werkstatt.html" data-link-language="project" data-copy="pcOpen">PC-Check starten</a></li>
-                <li><a href="werkstatt.html#hardware" data-link-language="project" data-copy="scanImport">Windows-Scan &amp; lokaler Import</a></li>
-                <li><a href="klassische-startseite.html#pc" data-link-language data-copy="pcPlanner">Komponenten und Angebote vergleichen</a></li>
-                <li><a href="preisradar.html" data-link-language="project" data-copy="pcRadar">Historische Preise</a></li>
-              </ul>
+              <div class="feature-links">
+                <a class="project-link" href="jarvis-labor.html" data-link-language="project" data-copy="pcTraining">3D-PC-Mission starten</a>
+                <a href="werkstatt.html" data-link-language="project" data-copy="pcOpen">PC-Check starten</a>
+              </div>
+              <a class="archive-entry" href="/archiv/#pc" data-link-language="" data-copy="pcArchive">Alle PC-Projekte im Archiv</a>
             </div>
           </article>
           <article class="project" aria-labelledby="lab-title">
@@ -548,7 +552,8 @@
     <a href="/forum/" data-link-language="" data-copy="board">Forum</a>
     <a href="wilson.html" data-link-language="home-only" data-copy="wilson">Wilsons Lernecke</a>
     <a href="comics.html" data-link-language="project" data-copy="comics">Sams Comic-Werkstatt</a>
-    <a href="werkstatt.html" data-link-language="project" data-copy="pc">JARVIS PC-Werkstatt</a>
+    <a href="/jarvis/" data-link-language="project" data-copy="jarvisNav">JARVIS · TTK-8</a>
+    <a href="/archiv/" data-link-language="" data-copy="archiveLabel">Projektarchiv</a>
     <a href="#ai-community" data-copy="aiCommunityNav">AI Community</a>
     <a class="wall-invite" href="#fuer-den-naechsten" data-disc="title">Für den Nächsten</a>
     <a href="klassische-startseite.html" data-link-language data-copy="existing">Klassische Startseite</a>

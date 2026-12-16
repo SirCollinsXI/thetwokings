@@ -31,7 +31,16 @@ const copy = {
   areaGamesHint: ['Browserspiele und Das Wehr', 'Browser games and Das Wehr', '网页游戏和《水坝》'],
   areaComicsHint: ['Geschichten und frühe Entwürfe', 'Stories and early drafts', '故事与创作草稿'],
   areaLearnHint: ['Deutsch mit Bildkarten üben ↗', 'Practise German with picture cards ↗', '看图学德语 ↗'],
-  areaWorkshopHint: ['Hilfe beim Aufrüsten', 'Help with PC upgrades', '电脑升级指南'],
+  jarvisNav: ['JARVIS · TTK-8', 'JARVIS · TTK-8', 'JARVIS · TTK-8'],
+  jarvisTitle: ['Vom Bit zum Spiel', 'From bits to games', '从比特到游戏'],
+  jarvisStory: [
+    'Wie bringt 5 + 3 einen Dino über die Brücke? Gib unserem virtuellen 8-Bit-Prozessor den Takt vor und verfolge jeden Befehl im Schaltbild.',
+    'How does 5 + 3 get a dinosaur across a bridge? Set the pace on our virtual 8-bit processor and trace each instruction through the circuit.',
+    '5 + 3 怎么能帮恐龙过桥？你来控制虚拟 8 位处理器的时钟，在电路图上逐条跟踪指令。'
+  ],
+  jarvisOpen: ['Simulator starten', 'Start the simulator', '启动模拟器'],
+  archiveLabel: ['Projektarchiv', 'Project archive', '项目档案'],
+  pcArchive: ['Alle PC-Projekte im Archiv', 'All PC projects in the archive', '查看档案中的所有电脑项目'],
   prototype: ['Prototyp', 'Prototype', '原型'],
   comicScene: [
     'Sam balanciert auf der Planke eines Piratenschiffs. Im nächsten Bild stürzt er vor dem offenen Maul einer Riesenschildkröte ins Meer.',
@@ -486,4 +495,17 @@ for (const button of buttons) {
       // Language selection still works for the current page.
     }
   });
+}
+
+// Start the short animation when the board is on screen, even after a long scroll.
+// Changing the local SVG fragment uses the same file. The SVG respects reduced motion.
+const jarvisImage = document.querySelector('.jarvis-spot img');
+if (jarvisImage && 'IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      jarvisImage.src += '#play';
+      observer.disconnect();
+    }
+  }, { threshold: .35 });
+  observer.observe(jarvisImage);
 }
