@@ -32,6 +32,11 @@ async function draw(page,sheet) {
 async function check(page) {
   const sheet = page.locator('canvas#sheet');
   await sheet.waitFor();
+  await page.evaluate(() => {
+    window.__decodeCalls = 0;
+    const decode = window.createImageBitmap;
+    window.createImageBitmap = (...args) => { window.__decodeCalls++; return decode(...args); };
+  });
   const blank = () => sheet.evaluate(c => new Uint32Array(c.getContext('2d')
     .getImageData(0,0,c.width,c.height).data.buffer).every(pixel=>pixel===0xffffffff));
   const sample = () => sheet.evaluate(c=>Array.from(c.getContext('2d').getImageData(c.width*.4,c.height*.4,1,1).data));
@@ -41,14 +46,21 @@ async function check(page) {
   assert.ok(!await blank());
   await page.click('#undo');
   assert.ok(await blank());
-  const png = await page.evaluate(()=>{
+  const rasters = await page.evaluate(()=>{
     const c=document.createElement('canvas');
     c.width=160; c.height=120;
     const ctx=c.getContext('2d');
     ctx.fillStyle='#ff0000'; ctx.fillRect(0,0,c.width,c.height);
-    return c.toDataURL('image/png').split(',')[1];
+    return Object.fromEntries(['image/png','image/jpeg','image/webp']
+      .map(type=>[type,c.toDataURL(type,.92).split(',')[1]]));
   });
-  await page.setInputFiles('#file',{name:'sample.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  const upload = async (name,mimeType) => {
+    await page.setInputFiles('#file',{name,mimeType,buffer:Buffer.from(rasters[mimeType],'base64')});
+    await page.locator('#remove:enabled').waitFor();
+    const pixel = await sample();
+    assert.ok(pixel[0] > 200 && pixel[1] < 80 && pixel[2] < 80, name+' must render');
+  };
+  await upload('sample.png','image/png');
   await page.locator('#remove:enabled').waitFor();
   assert.deepEqual(await sample(),[255,0,0,255]);
   await page.click('#arrow');
@@ -60,8 +72,31 @@ async function check(page) {
   const [file] = await Promise.all([page.waitForEvent('download'),page.click('#export')]);
   assert.match(file.suggestedFilename(),/\.png$/i);
   assert.equal(readFileSync(await file.path()).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  await page.click('#undo');
+  for (const [name,mimeType] of [['sample.jpg','image/jpeg'],['sample.webp','image/webp']]) {
+    await upload(name,mimeType);
+    await page.click('#remove');
+  }
+  await page.evaluate(({base64})=>{
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    const transfer=new DataTransfer();
+    transfer.items.add(new File([bytes],'pasted.png',{type:'image/png'}));
+    document.dispatchEvent(new ClipboardEvent('paste',{clipboardData:transfer,bubbles:true,cancelable:true}));
+  },{base64:rasters['image/png']});
+  await page.locator('#remove:enabled').waitFor();
+  assert.deepEqual(await sample(),[255,0,0,255]);
+  await page.click('#remove');
+  const decodes = await page.evaluate(()=>window.__decodeCalls);
+  const tooLarge = Buffer.alloc(33);
+  Buffer.from('89504e470d0a1a0a0000000d49484452','hex').copy(tooLarge);
+  tooLarge.writeUInt32BE(5000,16);
+  tooLarge.writeUInt32BE(5000,20);
+  await page.setInputFiles('#file',{name:'too-large.png',mimeType:'image/png',buffer:tooLarge});
+  await page.locator('#error[role="alert"]:visible').waitFor();
+  assert.equal(await page.evaluate(()=>window.__decodeCalls),decodes,'oversized pixel dimensions must fail before decoding');
+  assert.ok(await page.isDisabled('#remove'));
   await page.setInputFiles('#file',{name:'wrong.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>')});
-  await page.locator('#error[role="alert"]').waitFor();
+  await page.locator('#error[role="alert"]:visible').waitFor();
   assert.ok((await page.textContent('#error')).trim());
   assert.ok(await page.isDisabled('#remove'));
 }
@@ -96,7 +131,8 @@ async function run() {
       await fits();
       assert.deepEqual(errors,[]);
     }
-    console.log('Sketch passed. 18 layouts, local drawing, undo, photo removal, PNG download and SVG rejection.');
+    console.log('Sketch passed. 18 layouts, local drawing, undo, PNG/JPEG/WebP open, clipboard paste, pre-decode pixel limit, photo removal, PNG download and SVG rejection.');
   } finally { await browser?.close(); server.close(); }
 }
 run().catch(e=>{console.error(e,errors);process.exitCode=1;});
+

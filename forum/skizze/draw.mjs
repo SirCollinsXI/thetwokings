@@ -147,6 +147,62 @@ document.addEventListener('paste', e => {
   const file = e.clipboardData?.files[0];
   if (file && e.target !== $('label')) { e.preventDefault(); loadImage(file); }
 });
+const MAX_BYTES = 6000000;
+const MAX_PIXELS = 16000000;
+const textAt = (bytes,start,length) => String.fromCharCode(...bytes.slice(start,start+length));
+const u16be = (bytes,at) => bytes[at]*256 + bytes[at+1];
+const u16le = (bytes,at) => bytes[at] + bytes[at+1]*256;
+const u32be = (bytes,at) => bytes[at]*0x1000000 + bytes[at+1]*0x10000 + bytes[at+2]*0x100 + bytes[at+3];
+const u32le = (bytes,at) => bytes[at] + bytes[at+1]*0x100 + bytes[at+2]*0x10000 + bytes[at+3]*0x1000000;
+function pngSize(bytes) {
+  if (bytes.length < 24 || textAt(bytes,0,8) !== '\x89PNG\r\n\x1a\n' || textAt(bytes,12,4) !== 'IHDR') return null;
+  return [u32be(bytes,16),u32be(bytes,20)];
+}
+function jpegSize(bytes) {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return null;
+  const sof = new Set([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf]);
+  let at = 2;
+  while (at + 3 < bytes.length) {
+    if (bytes[at++] !== 0xff) continue;
+    while (at < bytes.length && bytes[at] === 0xff) at++;
+    const marker = bytes[at++];
+    if (marker === 0xd9 || marker === 0xda) break;
+    if (marker === 0x01 || marker >= 0xd0 && marker <= 0xd8) continue;
+    if (at + 1 >= bytes.length) return null;
+    const length = u16be(bytes,at);
+    if (length < 2 || at + length > bytes.length) return null;
+    if (sof.has(marker) && length >= 7) return [u16be(bytes,at+5),u16be(bytes,at+3)];
+    at += length;
+  }
+  return null;
+}
+function webpSize(bytes) {
+  if (bytes.length < 20 || textAt(bytes,0,4) !== 'RIFF' || textAt(bytes,8,4) !== 'WEBP') return null;
+  let at = 12;
+  while (at + 8 <= bytes.length) {
+    const type = textAt(bytes,at,4), length = u32le(bytes,at+4), data = at + 8;
+    if (length < 0 || data + length > bytes.length) return null;
+    if (type === 'VP8X' && length >= 10) {
+      return [1+bytes[data+4]+bytes[data+5]*0x100+bytes[data+6]*0x10000,
+        1+bytes[data+7]+bytes[data+8]*0x100+bytes[data+9]*0x10000];
+    }
+    if (type === 'VP8L' && length >= 5 && bytes[data] === 0x2f) {
+      const bits = u32le(bytes,data+1);
+      return [1+(bits&0x3fff),1+((bits>>>14)&0x3fff)];
+    }
+    if (type === 'VP8 ' && length >= 10 && textAt(bytes,data+3,3) === '\x9d\x01\x2a') {
+      return [u16le(bytes,data+6)&0x3fff,u16le(bytes,data+8)&0x3fff];
+    }
+    at = data + length + (length&1);
+  }
+  return null;
+}
+function imageSize(file,bytes) {
+  if (file.type === 'image/png') return pngSize(bytes);
+  if (file.type === 'image/jpeg') return jpegSize(bytes);
+  if (file.type === 'image/webp') return webpSize(bytes);
+  return null;
+}
 async function loadImage(file) {
   if (busy || current) return;
   busy = true;
@@ -154,16 +210,14 @@ async function loadImage(file) {
   render();
   let bitmap;
   try {
-    if (!file.size || file.size > 6000000) throw Error();
-    const b = new Uint8Array(await file.slice(0,12).arrayBuffer());
-    const prefix = String.fromCharCode(...b);
-    const ok = (file.type === 'image/png' && prefix.startsWith('\x89PNG\r\n\x1a\n')) ||
-      (file.type === 'image/jpeg' && prefix.startsWith('\xff\xd8\xff')) ||
-      (file.type === 'image/webp' && prefix.startsWith('RIFF') && prefix.slice(8)==='WEBP');
-    if (!ok) throw Error();
+    if (!file.size || file.size > MAX_BYTES) throw Error();
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const size = imageSize(file,bytes);
+    if (!size) throw Error();
+    const [w,h] = size;
+    if (!w || !h || w*h > MAX_PIXELS) throw Error();
     bitmap = await createImageBitmap(file);
-    const {width:w,height:h} = bitmap;
-    if (!w || !h || w*h > 16000000) throw Error();
+    if (!bitmap.width || !bitmap.height || bitmap.width*bitmap.height > MAX_PIXELS) throw Error();
     const layer = document.createElement('canvas');
     layer.width = W; layer.height = H;
     const k = Math.min(W/w,H/h);
@@ -184,3 +238,4 @@ $('export').onclick = () => {
   },'image/png');
 };
 render();
+
