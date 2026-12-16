@@ -9,7 +9,7 @@ const dt=new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short',t
 function message(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error)}
 function lock(){
   $('cards').replaceChildren();$('panel').hidden=true;$('logout').hidden=true;$('gate').hidden=false;
-  if($('decision').open)$('decision').close();$('preview').textContent='';choice=null;
+  closeDecision();
   $('setup').hidden=true;$('command').textContent='';$('fingerprint').textContent='';
 }
 async function call(action,data={}){
@@ -63,12 +63,22 @@ function decide(action,row,label){
   $('confirm').textContent=label;
   $('decision').showModal();
 }
-$('cancel').onclick=()=>$('decision').close();
-$('decision').onclose=()=>{$('preview').textContent='';choice=null};
+// The native close event may fire after another dialog has opened.
+function clearDecision(){
+  $('preview').textContent='';
+  choice=null;
+}
+function closeDecision(){
+  clearDecision();
+  if($('decision').open)$('decision').close();
+}
+$('cancel').onclick=closeDecision;
+$('decision').oncancel=clearDecision;
+$('decision').onclose=()=>{if(!$('decision').open)clearDecision()};
 $('confirm').onclick=()=>{
   if(!choice||busy)return;
   const {action,id}=choice;
-  $('decision').close();
+  closeDecision();
   run(async()=>{await call(action,{id});await refresh(action==='approve'?'Freigegeben. ':action==='reject'?'Abgelehnt. ':'Entfernt. ')});
 };
 // Glossary results are synchronously derived from original title/body, regardless

@@ -149,6 +149,10 @@ async function run(){
       assert.match(await page.locator('#preview').innerText(),new RegExp(fixtureSecret));
       await page.locator('#cancel').click();
       assert.equal(await page.locator('#preview').textContent(),'');
+      await page.locator('#item-en').getByRole('button',{name:'Freigeben'}).click();
+      await page.keyboard.press('Escape');
+      await page.locator('#decision').waitFor({state:'hidden'});
+      assert.equal(await page.locator('#preview').textContent(),'');
       await page.locator('#item-de').getByRole('button',{name:'Freigeben'}).click();
       await page.locator('#confirm').click();await page.locator('#item-de').waitFor({state:'detached'});
       assert.deepEqual(requests.findLast(x=>x.action==='approve'),{action:'approve',id:'de'});
