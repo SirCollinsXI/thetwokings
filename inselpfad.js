@@ -205,7 +205,13 @@
       board.querySelector('.current').focus({ preventScroll: true });
     }
   });
-  board.addEventListener('keydown', event => {
+  document.addEventListener('keydown', event => {
+    // Let the player start with the keyboard and switch back from the pad.
+    // Preserve button activation with Space and leave other page controls alone.
+    if (!board.contains(event.target) && event.target !== document.body) {
+      if (event.key === ' ' || (event.target !== byId('wait') && !directionButtons.includes(event.target))) return;
+    }
+    if (state.won) return;
     if (event.altKey || event.ctrlKey || event.metaKey || !Object.hasOwn(arrows, event.key)) return;
     event.preventDefault();
     if (!event.repeat) move(arrows[event.key], true);

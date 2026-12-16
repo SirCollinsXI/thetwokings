@@ -122,7 +122,8 @@ async function checkRound(page, touch) {
   assert.equal(await attr('painted'), 'true');
   await assertStart();
   assert.deepEqual(await marks(), []);
-  await move('left');
+  if (touch) await move('left');
+  else await page.keyboard.press('ArrowLeft');
   assert.equal(await event(), 'edge');
   await assertTurn(0);
   if (touch) {
@@ -143,7 +144,10 @@ async function checkRound(page, touch) {
   await activate(page.locator('#wait'));
   assert.equal(await page.locator('#wait.tide-window').count(), 0);
   await assertTurn(4);
-  for (let i = 0; i < 4; i++) await move('right');
+  for (let i = 0; i < 4; i++) {
+    if (touch) await move('right');
+    else await page.keyboard.press('ArrowRight');
+  }
   assert.equal(await attr('status'), 'won');
   assert.equal(await event(), 'won');
   assert.ok((await signal.innerText()).trim());
