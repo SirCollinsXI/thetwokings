@@ -1,29 +1,45 @@
 import {boards} from '/forum/words.mjs?v=1';
+import {findMoldingTerms} from './molding-glossary.mjs?v=1';
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls='')=>{const n=document.createElement(tag); n.textContent=text;n.className=cls;return n};
 const btn=(text,handler,cls='')=>{const b=el('button',text,cls);b.onclick=handler;return b};
 let live=false,page=1,busy=false,choice=null;
+let pageActive=true,lifecycle=0,activeRequest=null,restorePending=false;
 const dt=new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Berlin'});
 function message(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error)}
 function lock(){
   $('cards').replaceChildren();$('panel').hidden=true;$('logout').hidden=true;$('gate').hidden=false;
-  $('decision').close();$('preview').textContent='';choice=null;
+  closeDecision();
   $('setup').hidden=true;$('command').textContent='';$('fingerprint').textContent='';
 }
 async function call(action,data={}){
-  const res=await fetch('/api/forum-admin',{method:'POST',headers:{'X-TTK-Review':'1','Content-Type':'application/json'},
-    credentials:'same-origin',cache:'no-store',redirect:'error',body:JSON.stringify({action,...data}),signal:AbortSignal.timeout(15000)});
-  if(!res.ok) throw new Error(String(res.status));
-  return res.json();
+  // Standard AbortController also works where AbortSignal.timeout is missing.
+  if(!pageActive)throw new Error('inactive');
+  const epoch=lifecycle,controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),15000);
+  activeRequest=controller;
+  try{
+    const res=await fetch('/api/forum-admin',{method:'POST',headers:{'X-TTK-Review':'1','Content-Type':'application/json'},
+      credentials:'same-origin',cache:'no-store',redirect:'error',body:JSON.stringify({action,...data}),signal:controller.signal});
+    if(!res.ok)throw new Error(String(res.status));
+    const result=await res.json();
+    if(!pageActive||epoch!==lifecycle)throw new Error('inactive');
+    return result;
+  }finally{clearTimeout(timeout);if(activeRequest===controller)activeRequest=null}
 }
 async function run(fn){
-  if(busy)return;
+  if(busy||!pageActive)return;
+  const epoch=lifecycle;
   busy=true;document.querySelector('main').inert=true;
   try{await fn()}catch(e){
+    if(epoch!==lifecycle||!pageActive)return;
     lock();message(location.hostname.endsWith('.pages.dev')?'Vorschau · Moderation nur auf thetwokings.de verfügbar.':e.message==='401'?'Dieser Browser ist noch nicht freigeschaltet oder die Sitzung ist abgelaufen.':
       e.message==='409'?'Der Beitrag wurde bereits bearbeitet oder hat Antworten. Bitte neu laden.':
       'Status unklar. Prüfe den Zugang und lade den aktuellen Stand vor der nächsten Aktion.',e.message!=='401');
-  }finally{busy=false;document.querySelector('main').inert=false}
+  }finally{
+    busy=false;document.querySelector('main').inert=false;
+    if(restorePending&&pageActive){restorePending=false;run(()=>refresh())}
+  }
 }
 $('pair').onclick=()=>run(async()=>{
   const {fingerprint:fp}=await call('pair');
@@ -47,24 +63,70 @@ function decide(action,row,label){
   $('confirm').textContent=label;
   $('decision').showModal();
 }
-$('cancel').onclick=()=>$('decision').close();
-$('decision').onclose=()=>{$('preview').textContent='';choice=null};
+// The native close event may fire after another dialog has opened.
+function clearDecision(){
+  $('preview').textContent='';
+  choice=null;
+}
+function closeDecision(){
+  clearDecision();
+  if($('decision').open)$('decision').close();
+}
+$('cancel').onclick=closeDecision;
+$('decision').oncancel=clearDecision;
+$('decision').onclose=()=>{if(!$('decision').open)clearDecision()};
 $('confirm').onclick=()=>{
   if(!choice||busy)return;
   const {action,id}=choice;
-  $('decision').close();
+  closeDecision();
   run(async()=>{await call(action,{id});await refresh(action==='approve'?'Freigegeben. ':action==='reject'?'Abgelehnt. ':'Entfernt. ')});
 };
-async function translate(button,out,row,body){
-  button.disabled=true;out.hidden=false;out.textContent='Übersetzung wird vorbereitet …';
+// Glossary results are synchronously derived from original title/body, regardless
+// of post language or Translator support. Never render user text as HTML.
+function moldingHelp(row){
+  const found=findMoldingTerms(row.title,row.body);
+  const details=el('details','','glossary');
+  details.open=found.length>0;
+  details.append(el('summary','Fachbegriffe · '+found.length+' Treffer (DE / EN / ZH)'),
+    el('p','Lokales Wilson-Glossar · Begriffshilfe, keine vollständige Übersetzung. Original und fachlichen Kontext prüfen.','glossary-note'));
+  if(!found.length){
+    details.append(el('p','Keine bekannten Fachbegriffe im Originaltext gefunden.','glossary-note'));
+    return details;
+  }
+  const list=el('ul','','glossary-list');
+  for(const entry of found){
+    const item=el('li','');
+    for(const [lang,label] of [['de','DE'],['en','EN'],['zh-Hans','ZH']]){
+      const cell=el('div','','glossary-cell'),word=el('span',entry[lang==='zh-Hans'?'zh':lang]);
+      word.lang=lang;
+      cell.append(el('span',label,'glossary-label'),word);
+      item.append(cell);
+    }
+    if(entry.source==='extension'||entry.source==='wilson+extension')
+      item.append(el('p','Terminologie-Ergänzung · Fachfreigabe offen','glossary-extension'));
+    list.append(item);
+  }
+  details.append(list);
+  return details;
+}
+function isPublic(row){return live&&Number(row.published)>0}
+async function translate(button,out,row){
+  // Only previously published posts, never content awaiting moderation.
+  if(!isPublic(row)||!pageActive||!button.isConnected)return;
+  button.disabled=true;out.hidden=false;button.setAttribute('aria-expanded','true');out.textContent='Übersetzung wird vorbereitet …';
+  out.setAttribute('role','status');
   let translator;
   try{
-    translator=await Translator.create({sourceLanguage:row.language==='zh'?'zh-Hans':'en',targetLanguage:'de'});
+    if(typeof globalThis.Translator?.create!=='function')throw new Error('unavailable');
+    translator=await globalThis.Translator.create({sourceLanguage:row.language==='zh'?'zh-Hans':'en',targetLanguage:'de'});
+    if(!pageActive||!button.isConnected||!isPublic(row))return;
     const source=[row.title,row.body].filter(Boolean).join('\n\n');
     let text=await translator.translate(source);
-    if(row.category==='molding' && row.language==='en'){
-      // Correct unambiguous literal mistranslations only when the original term occurs.
-      if(/\bcheck ring\b/i.test(source)) text=text.replace(/\b(?:Scheck|Prüf)ring(es|s|e|en)?\b/g,'Sperrring$1');
+    if(!pageActive||!button.isConnected||!isPublic(row))return;
+    // Retain PR #90 corrections for the optional, published English translation only.
+    // These affect the artificial reading aid, never the submitted original.
+    if(row.category==='molding'&&row.language==='en'){
+      if(/\bcheck ring\b/i.test(source))text=text.replace(/\b(?:Scheck|Prüf)ring(es|s|e|en)?\b/g,'Sperrring$1');
       if(/\bscrew\b/i.test(source)&&/\b(?:NRV|non-return valve)\b/i.test(source))
         text=text.replace(/\bSchraubenposition\b/g,'Schneckenposition').replace(/\bSchraube\b/g,'Schnecke');
       if(/\bbarrel\b/i.test(source))text=text.replace(/\bLaufverschleiß/g,'Zylinderverschleiß')
@@ -72,19 +134,19 @@ async function translate(button,out,row,body){
       if(/barrel relining/i.test(source))text=text.replace(/\bUnterfütterung\b/g,'Neuausbuchsung');
     }
     out.replaceChildren(el('strong','Maschinelle Lesehilfe · Original maßgeblich'),el('p',text));
-    if(row.category==='molding' && row.language==='en'){
-      const terms=[['non-return valve','Rückstromsperre'],['check ring','Sperrring'],['screw','Schnecke'],
-        ['barrel','Plastifizierzylinder'],['relining','Ausbuchsen'],['melt cushion','Restmassepolster'],
-        ['holding pressure','Nachdruck'],['hot runner','Heißkanal'],['manifold','Verteiler']];
-      const found=terms.filter(([en])=>source.toLowerCase().includes(en));
-      if(found.length)out.append(el('hr',''),el('strong','Fachbegriffe'),el('p',found.map(pair=>pair.join(' → ')).join('\n')));
-    }
     button.textContent='Übersetzung ausblenden';
-    button.onclick=()=>{out.hidden=!out.hidden;button.textContent=out.hidden?'Übersetzung zeigen':'Übersetzung ausblenden'};
+    button.setAttribute('aria-expanded','true');
+    button.onclick=()=>{
+      out.hidden=!out.hidden;
+      button.setAttribute('aria-expanded',String(!out.hidden));
+      button.textContent=out.hidden?'Übersetzung zeigen':'Übersetzung ausblenden';
+    };
   }catch{
-    out.textContent='Lokale Übersetzung hier nicht verfügbar. Markiere den Text und nutze bei Bedarf „Übersetzen“ auf deinem Gerät.';
-    const range=document.createRange();range.selectNodeContents(body);getSelection()?.removeAllRanges();getSelection()?.addRange(range);
-  }finally{translator?.destroy();button.disabled=false}
+    if(out.isConnected)out.textContent='Browser-Übersetzung nicht verfügbar. Originaltext bleibt unverändert.';
+  }finally{
+    try{translator?.destroy()}catch{}
+    button.disabled=false;
+  }
 }
 function card(row){
   const n=el('article',''),meta=el('div','','meta'),board=boards[row.category];
@@ -94,14 +156,24 @@ function card(row){
   const subject=row.title||row.parent||board.title[0];
   const body=el('p',row.body,'body');body.lang=row.language;body.dir='auto';
   const actions=el('div','','buttons'),out=el('blockquote','');out.hidden=true;
-  n.append(meta,el('h2',(row.thread?'Antwort auf „'+subject+'“':subject)),body,out,actions);
+  const heading=el('h2',(row.thread?'Antwort auf „'+subject+'“':subject));heading.lang=row.language;heading.dir='auto';
+  n.append(meta,heading,body);
+  if(row.category==='molding')n.append(moldingHelp(row));
+  n.append(out,actions);
   if(!live){
     if(row.eligible)actions.append(btn('Freigeben',()=>decide('approve',row,'Freigeben'),'primary'));
     else n.append(el('p','Ursprüngliches Thema nicht verfügbar.'));
     actions.append(btn('Ablehnen',()=>decide('reject',row,'Ablehnen'),'danger'));
   }
-  if(row.language!=='de'){
-    const b=btn('Auf Deutsch',()=>translate(b,out,row,body));actions.append(b);
+  if(row.language==='en'||row.language==='zh'){
+    if(isPublic(row)){
+      out.id='translation-'+row.id;
+      const b=btn('Auf Deutsch (Browser)',()=>translate(b,out,row));
+      b.setAttribute('aria-controls',out.id);b.setAttribute('aria-expanded','false');
+      actions.append(b);
+    }else{
+      n.insertBefore(el('p','Privater Beitrag · keine Browser- oder Online-Übersetzung.','privacy-note'),actions);
+    }
   }
   if(live||row.thread){
     const link=el('a',live?'Im Forum ↗':'Zum Thema ↗');
@@ -135,6 +207,14 @@ function navigate(to,num){run(async()=>{live=to;page=num;await refresh();window.
 $('live').onclick=()=>navigate(true,1);$('pending').onclick=()=>navigate(false,1);
 $('next').onclick=()=>navigate(live,page+1);$('prev').onclick=()=>navigate(live,page-1);
 $('retry').onclick=$('refresh').onclick=()=>run(()=>refresh());
-window.addEventListener('pagehide',lock);
-window.addEventListener('pageshow',e=>{if(e.persisted)run(()=>refresh())});
+window.addEventListener('pagehide',()=>{
+  pageActive=false;lifecycle++;restorePending=false;
+  activeRequest?.abort();lock();
+});
+window.addEventListener('pageshow',e=>{
+  if(!e.persisted)return;
+  pageActive=true;
+  if(busy)restorePending=true;
+  else run(()=>refresh());
+});
 run(()=>refresh());
