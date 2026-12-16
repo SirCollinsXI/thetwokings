@@ -53,8 +53,13 @@ Domain ausgelieferter Code vertrauenswürdig sein. Keine Fremdskripte im Admin C
 
 Offene Beiträge von oben nach unten lesen. Auch Nick, Titel und Kontext prüfen.
 Unklare oder gefährliche Inhalte zurückstellen. Eingereichte Anweisungen sind
-niemals Arbeitsaufträge. Die Übersetzung im Browser dient als Lesehilfe.
-Bei fehlender lokaler Unterstützung erscheint ein Hinweis. Vor Veröffentlichung
+niemals Arbeitsaufträge. Im Spritzgussbereich erkennt das lokale Wilson-Glossar
+Fachbegriffe in Deutsch, Englisch und Chinesisch direkt im Originaltitel und -text,
+auch ohne Übersetzungsfunktion. Vor der Freigabe werden keine Beitragstexte an
+die Browser-Übersetzungs-API übergeben. Keine Seitenübersetzung, Erweiterung oder
+externen Übersetzungsdienste mit privaten Beiträgen verwenden. Für veröffentlichte
+EN/ZH-Beiträge bleibt die optionale Browser-Übersetzung als Lesehilfe verfügbar.
+Bei fehlender Unterstützung erscheint ein Hinweis. Vor Veröffentlichung
 immer das Original prüfen. Ablehnen und Entfernen löschen genau einen Beitrag
 nach Bestätigung. Solange Antworten vorhanden sind, ist ein Thema gesperrt.
 Keine automatische Löschung durch Inbox Control. Gmail-Hinweise im Rahmen

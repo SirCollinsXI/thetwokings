@@ -38,3 +38,22 @@ dialog{margin:auto;max-width:min(94vw,560px);max-height:88dvh}
 dialog::backdrop{background:#071d28ab}
 [hidden]{display:none!important}
 @media(max-width:600px){main,header>div{padding-inline:15px}main{padding-top:25px}article,section,dialog{padding:17px}button{padding:8px 11px}nav{gap:6px}.brand{font-size:17px}svg{width:48px}h2{font-size:19px}.controls>button{width:100%}.buttons button{flex:1}}
+
+/* Compact term cards: no wide table or horizontal scrolling on an iPhone. */
+.glossary{border:1px solid var(--line);border-radius:11px;background:var(--bg);padding:11px 14px}
+.glossary summary{color:var(--teal);min-height:44px;padding:10px 0}
+.glossary-note,.privacy-note{color:var(--muted);font-size:14px;line-height:1.55}
+.glossary-note{margin:5px 0 12px}
+.privacy-note{margin:10px 0}
+.glossary-list{list-style:none;padding:0;margin:0}
+.glossary-list li{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.glossary-cell{min-width:0;overflow-wrap:anywhere}
+.glossary-label{display:block;color:var(--muted);font-size:11px;font-weight:650;letter-spacing:.06em}
+.glossary-cell span[lang]{display:block}
+@media(max-width:600px){
+  .glossary{padding:9px 11px}
+  .glossary-list li{grid-template-columns:minmax(0,1fr);gap:4px}
+  .glossary-cell{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:baseline;gap:6px}
+}
+
+.glossary-extension{grid-column:1/-1;color:var(--muted);font-size:12px;margin:0}
