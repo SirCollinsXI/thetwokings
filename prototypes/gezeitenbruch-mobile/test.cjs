@@ -1,0 +1,147 @@
+'use strict';
+// node test.cjs · requires no browser, network or dependencies
+const {readFileSync}=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const assert=require('node:assert/strict');
+const html=readFileSync(path.join(__dirname,'Gezeitenbruch.html'),'utf8');
+const scripts=Array.from(html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g),m=>m[1]);
+assert.equal(scripts.length,3);
+const {harbour,tick,STEP,GOAL}=vm.runInNewContext(scripts[0]+';({harbour,tick,STEP,GOAL})');
+const centre=b=>b.x+b.w/2;
+function play(high,delay=0){
+  const s=harbour(high),p=s.p;
+  for(let i=0;i<delay;i++)tick(s,0,false);
+  const path=s.platforms.slice().sort((a,b)=>a.x-b.x);
+  const seen=new Set(), boardings=[];
+  let jumps=0,stopped=0;
+  // Only steer, jump or wait. All landings, waves and ferry transfers are simulated.
+  for(let i=0;i<120*90 && s.phase!=='won';i++){
+    const b=p.on;
+    let direction=1,jump=false;
+    if(b){
+      seen.add(b);
+      if(b.kind==='ferry' && b.travel<5.45){
+        if(b.travel===0)boardings.push(b.x);
+        direction=p.x<centre(b)-6 ? 1:0;
+        if(!direction)stopped++;
+      }else if(p.x>b.x+b.w-7 && p.x<GOAL){
+        jump=true;jumps++;
+      }
+    }else{
+      const target=path.find(a=>!seen.has(a));
+      if(target && p.x>=centre(target)-1 && target.w<68)direction=0;
+    }
+    tick(s,direction,jump);
+    assert.equal(s.dips,0,'Missed landing at x='+p.x+' delay='+delay+' high='+high);
+  }
+  assert.equal(s.phase,'won');
+  assert.equal(seen.size,path.length);
+  assert.equal(jumps,path.length-1);
+  assert.equal(boardings.length,high?2:0);
+  assert.equal(p.parcel,true);
+  assert.equal(s.checkpoint,4);
+  if(high)assert.ok(stopped>700);
+  const endTime=s.clock;
+  tick(s,1,true);assert.equal(s.clock,endTime);
+  return s;
+}
+for(const high of [false,true]){
+  for(const delay of [0,27,83,147,245,308,470,610,1000,1203]){
+    const s=play(high,delay);
+    if(!delay)console.log(high?'Flut':'Ebbe',s.clock.toFixed(2)+' s',s.marks.filter(m=>m.got).length,'marks');
+  }
+}
+// Walking off the first quay should give a short grace period for a late jump.
+{
+  const s=harbour(false);
+  while(s.p.on)tick(s,1,false);
+  for(let i=0;i<6;i++)tick(s,1,false);
+  tick(s,1,true);
+  assert.ok(s.p.vy<0);
+  for(let i=0;i<85;i++)tick(s,0,false);
+  assert.ok(s.p.vy>0);
+}
+// A jump pressed just before landing is remembered, but never repeats on hold.
+{
+  const s=harbour(false);
+  tick(s,0,true);
+  for(let i=0;i<88;i++)tick(s,0,false);
+  tick(s,0,true);
+  assert.ok(s.p.vy>0);
+  for(let i=0;i<12;i++)tick(s,0,false);
+  assert.ok(s.p.vy<0);
+  for(let i=0;i<120;i++)tick(s,0,false);
+  assert.equal(s.p.on,s.land[0]);
+}
+// Loaded and unloaded crates react differently to the same current.
+{
+  const s=harbour(true),control=harbour(true);
+  const b=s.path[0], free=control.path[0];
+  for(let i=0;i<900;i++){
+    tick(s,0,false);tick(control,0,false);
+  }
+  assert.ok(Math.abs(b.x-b.home)>1);
+  Object.assign(s.p,{on:b,x:centre(b),y:b.y});
+  for(let i=0;i<120;i++){
+    tick(s,0,false);tick(control,0,false);
+    assert.ok(Math.abs(centre(b)-s.p.x)<1e-7);
+    assert.equal(s.p.y,b.y);
+  }
+  assert.ok(b.y>free.y+3);
+}
+// Respawn at a reached quay, retain the parcel, return the ferry to the near bank.
+{
+  const s=harbour(true);
+  const b=s.land[3];
+  Object.assign(s.p,{on:b,x:centre(b),y:b.y});
+  s.path[4].travel=5.5;
+  for(let i=0;i<110&&!s.fall;i++)tick(s,1,false);
+  assert.equal(s.dips,1);
+  for(let i=0;i<80;i++)tick(s,0,false);
+  assert.equal(s.p.on,b);
+  assert.equal(s.p.parcel,true);
+  assert.equal(s.path[4].x,s.path[4].home);
+}
+// Exercise the real input handlers with fake events and a stub canvas.
+// This verifies the wiring only. It cannot test layout, pixels, latency or hardware.
+{
+  function node(key){
+    const listeners={},classes=new Set();
+    return {
+      dataset:{key},style:{},clientWidth:375,clientHeight:512,
+      setPointerCapture(){},setAttribute(){},addEventListener(t,fn){listeners[t]=fn},
+      send(type,id){listeners[type]({pointerId:id,button:0,preventDefault(){}})},
+      classList:{toggle(name,on){if(on)classes.add(name);else classes.delete(name)}},
+      active(){return classes.has('down')},
+      getContext(){return {fillRect(){},save(){},restore(){},translate(){},scale(){}}}
+    };
+  }
+  const nodes={}, canvas=node(), controls=['left','right','jump'].map(node);
+  const byId=id=>nodes[id]??=node();
+  const ctx=vm.createContext({
+    window:node(),document:{...node(),getElementById:byId,querySelector:()=>canvas,querySelectorAll:()=>controls},
+    matchMedia:()=>({matches:false}),ResizeObserver:class {observe(){}},requestAnimationFrame(){}
+  });
+  for(const src of scripts)vm.runInContext(src,ctx);
+  const run=source=>vm.runInContext(source,ctx);
+  const [,right,jump]=controls;
+  right.send('pointerdown',4);jump.send('pointerdown',5);
+  run('frame(100);frame(140)');
+  assert.ok(run('world.p.vx>0 && world.p.vy<0'));
+  jump.send('pointerup',5);assert.ok(right.active());assert.ok(!jump.active());
+  right.send('pointercancel',4);assert.ok(!right.active());
+  byId('pause').onclick();const t=run('world.clock');run('frame(210)');
+  assert.equal(run('world.clock'),t);
+  byId('resume').onclick();assert.equal(run('world.phase'),'run');
+  byId('high').onclick();assert.equal(run('world.high'),true);
+  assert.equal(run('world.clock'),0);
+  right.send('pointerdown',7);
+  run('frame(300);frame(340)');
+  ctx.window.send('blur');assert.ok(!right.active());
+  assert.equal(run('world.phase'),'paused');
+  byId('restart').onclick();
+  assert.equal(run('world.high && world.phase==="ready" && world.dips===0'),true);
+  byId('low').onclick();assert.equal(run('world.high'),false);
+}
+console.log('PASS: 20 crossings, jump timing, load, respawn, simulated controls');
