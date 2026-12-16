@@ -48,7 +48,7 @@ article .row{justify-content:center}
  header{grid-area:top}nav{grid-area:nav}h1{font-size:clamp(13px,3.2vw,22px)}
  #game{grid-area:game}#track{grid-area:track;height:3px}footer{grid-area:controls;padding:0}
  #message{position:absolute;z-index:1;pointer-events:none;top:56px;left:50%;transform:translateX(-50%);background:var(--ink);padding:3px 8px;white-space:nowrap;font-size:12px}
- #message span:first-child{display:none}button{padding:0 6px;min-height:40px;min-width:40px}
+ button{padding:0 6px;min-height:40px;min-width:40px}
  footer button{height:100%;max-width:104px}footer .gold{max-width:132px}nav,header,.row{gap:3px}
  article{padding:8px}p{margin:6px 0 10px}
 }
@@ -89,7 +89,7 @@ const clamp = (x,lo,hi) => Math.max(lo,Math.min(x,hi));
 const segment = (x,w,y,kind='dock') => ({x,w,y,kind,dx:0,dy:0});
 function harbour(high){
   const land = [
-    [-120,246,116],[478,100,106],[606,68,90],[708,86,119],
+    [-120,246,116],[478,100,106],[606,68,90],[708,86,115],
     [1176,89,103],[1290,70,87],[1392,48,104],[1472,54,82],[1556,274,66]
   ].map(a=>segment(...a));
   const path = high ? [
@@ -482,7 +482,8 @@ function pause(){
 for(const b of controls){
   b.addEventListener('pointerdown',e=>{
     if(e.button!==0 || world.phase==='paused' || world.phase==='won')return;
-    e.preventDefault();b.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    if(e.isTrusted)b.setPointerCapture(e.pointerId);
     if(b.dataset.key==='jump')queued=true;
     pointers.set(e.pointerId,b.dataset.key);paintButtons();
   });
