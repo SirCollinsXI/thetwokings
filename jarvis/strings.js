@@ -1,5 +1,9 @@
 // Each key holds German, English and Simplified Chinese in that order.
 const words = {
+ mine:['Mein Code','My code','我的代码'], riddle:['Rätsel','Puzzle','谜题'],
+ draftHint:['Bearbeite dein geladenes Programm. Deine Änderungen bleiben beim Wechsel der Vorlage erhalten, solange der Editor offen ist.','Edit your loaded program. You can switch presets without losing edits while the editor is open.','修改当前程序。编辑器打开时，切换示例会保留你在各个选项中的修改。'],
+ routeHint:['Drei Ausgaben, ein Weg. Verfolge, wie der Dino über Feld 3 und Feld 5 zur Krone auf Feld 8 läuft.','Three outputs, one path. Watch the dinosaur visit tiles 3 and 5 on the way to the crown on tile 8.','三次输出，一条路线。观察三角龙经过第 3 格和第 5 格，最后到达第 8 格拿到王冠。'],
+ startAgain:['Zum Startprogramm','Back to the demo','返回初始程序'],
  allArchive:['Zum gesamten Archiv','Browse all collections','浏览全部档案'],
  skip:['Zum Prozessor','Skip to processor','跳到处理器'],
  lab:['Prozessor','Processor','处理器'], series:['Lernpfad','Learning path','学习路线'], archive:['PC-Archiv','PC archive','电脑档案'],
