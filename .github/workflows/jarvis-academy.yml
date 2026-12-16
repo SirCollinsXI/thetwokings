@@ -5,6 +5,7 @@ on:
       - 'jarvis-academy/**'
       - 'jarvis-promo.*'
       - 'index.html'
+      - 'homepage-preview.html'
       - 'homepage-preview.js'
       - 'wilson.html'
       - 'wilson-atelier.js'
@@ -16,7 +17,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
