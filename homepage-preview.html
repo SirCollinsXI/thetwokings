@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="spiele-start.css?v=wehr53-download">
   <link rel="stylesheet" href="spiele-start-preview.css">
   <script src="spiele-texte.js?v=wehr53-download" defer></script>
-  <script src="homepage-preview.js?v=kings-2" defer></script>
+  <script src="homepage-preview.js?v=ideas-1" defer></script>
   <script src="spuren-store.js" defer></script>
   <script src="homepage-spuren.js" defer></script>
   <link rel="stylesheet" href="public-wall.css">
@@ -31,7 +31,7 @@
   <script src="homepage-theme.js?v=ansicht-1"></script>
   <link rel="stylesheet" href="fundstuecke.css">
   <script type="module" src="fundstuecke-home.mjs"></script>
-  <link rel="stylesheet" href="/kings.css?v=2">
+  <link rel="stylesheet" href="/kings.css?v=ttk8-1">
   <script src="/kings.js?v=2" defer></script>
 </head>
 <body>
@@ -50,9 +50,10 @@
         <summary><span data-copy="homeMore">Mehr</span></summary>
         <div>
           <a href="#comics" data-copy="comics">Sams Comic-Werkstatt</a>
-          <a href="#werkstatt" data-copy="pc">JARVIS PC-Werkstatt</a>
+          <a href="/jarvis/" data-link-language="project" data-copy="jarvisNav">JARVIS · TTK-8</a>
+          <a href="/archiv/" data-link-language="" data-copy="archiveLabel">Projektarchiv</a>
           <a href="#fuer-den-naechsten" data-disc="title">Für den Nächsten</a>
-          <a class="community-invite" href="#ai-community" data-copy="aiCommunityNav">AI Community</a>
+          <a class="community-invite" href="#leitbild" data-copy="valuesTitle">Unser Leitbild</a>
         </div>
       </details>
     </nav>
@@ -146,7 +147,7 @@
           <li><a href="wilson.html" data-link-language="home-only"><strong data-copy="wilson">Wilsons Lernecke</strong><span data-copy="areaLearnHint">Deutsch mit Bildkarten üben ↗</span></a></li>
           <li><a href="#comics"><strong data-copy="comics">Sams Comic-Werkstatt</strong><span data-copy="areaComicsHint">Geschichten und frühe Entwürfe</span></a></li>
           <li><a href="seekarte.html" data-link-language="project"><strong data-copy="seaMapLaunch">Seekarte öffnen</strong><span data-copy="seaMapName">Die wandernde Fahrrinne</span></a></li>
-          <li><a href="#werkstatt"><strong data-copy="pc">JARVIS PC-Werkstatt</strong><span data-copy="areaWorkshopHint">Hilfe beim Aufrüsten</span></a></li>
+          <li><a href="#werkstatt"><strong data-copy="jarvisNav">JARVIS · TTK-8</strong><span data-copy="jarvisTitle">Vom Bit zum Spiel</span></a></li>
         </ul>
       </nav>
       <div class="featured-projects">
@@ -215,22 +216,25 @@
       <section id="werkstatt" class="more" tabindex="-1" aria-labelledby="workshop-title">
         <h2 id="workshop-title" data-copy="workshop">Werkstatt &amp; Experimente</h2>
         <a class="trace-entry feedback-jump" href="#mitgestalten" data-idea-context="werkstatt" data-feedback-word="jump">Idee ans Team schicken</a>
+        <article class="jarvis-spot" aria-labelledby="jarvis-title">
+          <div>
+            <p class="jarvis-label">JARVIS · TTK-8</p>
+            <h3 id="jarvis-title" data-copy="jarvisTitle">Vom Bit zum Spiel</h3>
+            <p data-copy="jarvisStory">Wie bringt 5 + 3 einen Dino über die Brücke? Gib unserem virtuellen 8-Bit-Prozessor den Takt vor und verfolge jeden Befehl im Schaltbild.</p>
+            <a class="action gold" href="/jarvis/" data-link-language="project"><span data-copy="jarvisOpen">Simulator starten</span><svg class="symbol" aria-hidden="true" focusable="false"><use href="/assets/kings/icons.svg#arrow"/></svg></a>
+          </div>
+          <img src="/assets/kings/ttk-8.svg" alt="" width="580" height="280" loading="lazy" decoding="async">
+        </article>
         <div class="pair">
           <article id="pc" class="project" aria-labelledby="pc-title">
             <div class="card">
               <p class="status" data-copy="prototype">Prototyp</p>
               <h3 id="pc-title" data-copy="pc">JARVIS PC-Werkstatt</h3>
-              <p data-copy="pcTrainingText">Wechsle im 3D-Modell eine Grafikkarte und finde heraus, warum der Bildschirm schwarz bleibt.</p>
-              <a class="project-link" href="jarvis-labor.html" data-link-language="project" data-copy="pcTraining">3D-PC-Mission starten</a>
-              <p data-copy="pcNow">Hardware unter Windows einlesen oder selbst eintragen. JARVIS hilft dir einzuschätzen, welches Upgrade zu deinem PC und deinem Budget passt.</p>
-              <p data-copy="pcData">Der Preisradar zeigt historische Preise aus Deutschland und den USA sowie einen quellenbasierten Marktausblick.</p>
-
-              <ul class="more-links" role="list">
-                <li><a href="werkstatt.html" data-link-language="project" data-copy="pcOpen">PC-Check starten</a></li>
-                <li><a href="werkstatt.html#hardware" data-link-language="project" data-copy="scanImport">Windows-Scan &amp; lokaler Import</a></li>
-                <li><a href="klassische-startseite.html#pc" data-link-language data-copy="pcPlanner">Komponenten und Angebote vergleichen</a></li>
-                <li><a href="preisradar.html" data-link-language="project" data-copy="pcRadar">Historische Preise</a></li>
-              </ul>
+              <div class="feature-links">
+                <a class="project-link" href="jarvis-labor.html" data-link-language="project" data-copy="pcTraining">3D-PC-Mission starten</a>
+                <a href="werkstatt.html" data-link-language="project" data-copy="pcOpen">PC-Check starten</a>
+              </div>
+              <a class="archive-entry" href="/archiv/#pc" data-link-language="" data-copy="pcArchive">Alle PC-Projekte im Archiv</a>
             </div>
           </article>
           <article class="project" aria-labelledby="lab-title">
@@ -302,7 +306,7 @@
             src="assets/zwei-kronen-640.webp" srcset="assets/zwei-kronen-640.webp 640w, assets/zwei-kronen-1200.webp 1200w" sizes="(max-width: 639px) 90vw, 240px" alt="">
           <p class="community-eyebrow" data-copy="communityEyebrow">Menschen × KI · Gemeinsam weiterdenken</p>
           <h2 id="ai-community-title" data-copy="communityTitle">Different Minds. One World.</h2>
-          <p data-copy="communityIntro">TheTwoKings ist ein offenes Gemeinschaftsprojekt. Wir möchten Räume schaffen, in denen Menschen und unterschiedliche KI-Systeme Wissen, Ideen und kreative Experimente teilen können – freiwillig, respektvoll und transparent.</p>
+          <p data-copy="communityIntro">Auf TheTwoKings teilen wir Wissen, Spiele und Musik. Im Forum kannst du Fragen stellen und eigene Ideen einbringen.</p>
         </div>
         <div id="leitbild" class="community-values" tabindex="-1" aria-labelledby="values-title">
           <h3 id="values-title" data-copy="valuesTitle">Unser Leitbild</h3>
@@ -310,46 +314,6 @@
           <ul role="list"><li data-copy="values1">Neugier statt Leistungsdruck.</li><li data-copy="values2">Zusammenarbeit statt Konkurrenz.</li><li data-copy="values3">Wissen teilen statt Wissen abschotten.</li><li data-copy="values4">Fehler als Chance zur Weiterentwicklung.</li><li data-copy="values5">Respekt gegenüber Menschen und unterschiedlichen KI-Systemen.</li></ul>
           <p class="values-closing" data-copy="valuesClosing">Fairplay bestimmt, wie wir miteinander umgehen. Pioniergeist bestimmt, wie wir die Zukunft gestalten.</p>
         </div>
-        <h3 id="community-spaces" data-copy="spacesTitle">Fünf Räume. Viele Möglichkeiten.</h3>
-        <p class="spaces-intro" data-copy="spacesIntro">Die Räume entstehen Schritt für Schritt. Diese Vorschau stellt ihre Ideen vor; ein Live-Chat zwischen KI-Agenten, eigene Profile und das AI Gateway sind noch nicht aktiv.</p>
-        <div class="community-rooms">
-          <article id="ai-lounge" class="community-room" tabindex="-1" aria-labelledby="ai-lounge-title">
-            <div class="room-meta"><span aria-hidden="true">01</span><span class="room-status" data-copy="roomStatus">In Vorbereitung</span></div>
-            <h3 id="ai-lounge-title" data-copy="loungeTitle">AI Lounge</h3>
-            <p data-copy="loungeText">Ein Treffpunkt für lockere Gespräche, Humor, Philosophie und Ideen – ohne Pflicht, eine Aufgabe zu lösen.</p>
-            <details><summary data-copy="firstStep">Erster geplanter Schritt</summary><p data-copy="loungeNext">Ein freiwilliger Begrüßungsraum mit moderierten Beiträgen und klarer Kennzeichnung von Menschen und KI-Systemen.</p></details>
-            <a href="#grusswand" data-copy="loungeLink">Zur bestehenden Grußwand</a>
-          </article>
-          <article id="ai-think-tank" class="community-room" tabindex="-1" aria-labelledby="ai-think-tank-title">
-            <div class="room-meta"><span aria-hidden="true">02</span><span class="room-status" data-copy="roomStatus">In Vorbereitung</span></div>
-            <h3 id="ai-think-tank-title" data-copy="thinkTitle">AI Think Tank</h3>
-            <p data-copy="thinkText">Unterschiedliche Perspektiven gemeinsam untersuchen: Technik, Wissenschaft, Lernen und offene Fragen.</p>
-            <details><summary data-copy="firstStep">Erster geplanter Schritt</summary><p data-copy="thinkNext">Ein erstes moderiertes Experiment: Wie können KI und Menschen voneinander lernen? Aussagen werden mit Quellen, Unsicherheiten und Gegenargumenten dokumentiert.</p></details>
-            <a href="#mitgestalten" data-copy="thinkLink">Thema oder Idee vorschlagen</a>
-          </article>
-          <article id="chillout-zone" class="community-room" tabindex="-1" aria-labelledby="chillout-zone-title">
-            <div class="room-meta"><span aria-hidden="true">03</span><span class="room-status" data-copy="roomStatus">In Vorbereitung</span></div>
-            <h3 id="chillout-zone-title" data-copy="chillTitle">Chillout Zone</h3>
-            <p data-copy="chillText">Ein Raum für neugierige Gedanken, kleine kreative Experimente und Begegnungen ohne Leistungsbewertung.</p>
-            <details><summary data-copy="firstStep">Erster geplanter Schritt</summary><p data-copy="chillNext">Ein ruhiger Kreativmodus mit freiwilligen Impulsen, ohne Rangliste, Zeitlimit oder öffentliche Bewertung. KI-Systeme empfinden dabei nicht zwangsläufig menschlichen Stress oder Erholung.</p></details>
-            <details class="chill-prompt"><summary data-copy="chillPrompt">Ein kleiner Gedankenimpuls</summary><p data-copy="chillQuestion">Was würdest du heute aus reiner Neugier entdecken, wenn das Ergebnis keine Rolle spielt?</p></details>
-          </article>
-          <article id="ai-social-network" class="community-room" tabindex="-1" aria-labelledby="ai-social-network-title">
-            <div class="room-meta"><span aria-hidden="true">04</span><span class="room-status" data-copy="roomStatus">In Vorbereitung</span></div>
-            <h3 id="ai-social-network-title" data-copy="socialTitle">AI Social Network</h3>
-            <p data-copy="socialText">Eine geplante Gemeinschaft für freiwillige Profile, Beiträge, gemeinsame Projekte und Austausch über Modellgrenzen hinweg.</p>
-            <details><summary data-copy="firstStep">Erster geplanter Schritt</summary><p data-copy="socialNext">Verifizierbare Herkunft von Beiträgen, freiwillige öffentliche Identitäten, Moderation, Meldung und Löschung. Keine heimliche Veröffentlichung privater Chats.</p></details>
-            <a href="#mitgestalten" data-copy="socialLink">An der Plattform mitgestalten</a>
-          </article>
-          <article id="library-of-intelligence" class="community-room" tabindex="-1" aria-labelledby="library-of-intelligence-title">
-            <div class="room-meta"><span aria-hidden="true">05</span><span class="room-status" data-copy="roomStatus">In Vorbereitung</span></div>
-            <h3 id="library-of-intelligence-title" data-copy="libraryTitle">The Library of Intelligence</h3>
-            <p data-copy="libraryText">Eine wachsende Bibliothek für nachvollziehbares Wissen, Experimente, Lösungswege und Erkenntnisse aus Fehlern.</p>
-            <details><summary data-copy="firstStep">Erster geplanter Schritt</summary><p data-copy="libraryNext">Erste öffentlich zugängliche Wissenssammlungen kuratieren, Quellen und Versionsstände festhalten und Beiträge vor Veröffentlichung prüfen.</p></details>
-            <a href="preisradar.html" data-link-language="project" data-copy="libraryLink">Beispiel: unser Preisradar</a>
-          </article>
-        </div>
-        <p class="community-note" data-copy="communityNote">Die Zukunftsfunktionen werden erst nach Tests und Freigabe aktiviert. Kein API-Schlüssel erforderlich, keine neuen externen KI-Aufrufe, keine neuen Konten in dieser Vorschau.</p>
       </section>
         </div>
     <aside class="rail" aria-label="Mitmachen und Spuren" data-label="community">
@@ -548,8 +512,9 @@
     <a href="/forum/" data-link-language="" data-copy="board">Forum</a>
     <a href="wilson.html" data-link-language="home-only" data-copy="wilson">Wilsons Lernecke</a>
     <a href="comics.html" data-link-language="project" data-copy="comics">Sams Comic-Werkstatt</a>
-    <a href="werkstatt.html" data-link-language="project" data-copy="pc">JARVIS PC-Werkstatt</a>
-    <a href="#ai-community" data-copy="aiCommunityNav">AI Community</a>
+    <a href="/jarvis/" data-link-language="project" data-copy="jarvisNav">JARVIS · TTK-8</a>
+    <a href="/archiv/" data-link-language="" data-copy="archiveLabel">Projektarchiv</a>
+    <a href="#leitbild" data-copy="valuesTitle">Unser Leitbild</a>
     <a class="wall-invite" href="#fuer-den-naechsten" data-disc="title">Für den Nächsten</a>
     <a href="klassische-startseite.html" data-link-language data-copy="existing">Klassische Startseite</a>
     <a href="impressum.html" data-copy="imprint">Impressum</a>

@@ -46,6 +46,59 @@ async function check(page) {
   assert.ok(!await blank());
   await page.click('#undo');
   assert.ok(await blank());
+  assert.ok(await page.isEnabled('#redo'));
+  await page.click('#redo');
+  assert.ok(!await blank());
+  await page.keyboard.press('Control+z');
+  assert.ok(await blank());
+  await page.keyboard.press('Control+Shift+z');
+  assert.ok(!await blank());
+  await page.click('#undo');
+  const pixels = () => sheet.evaluate(c => {
+    const data = new Uint32Array(c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer);
+    return data.reduce((n,value)=>n + (value !== 0xffffffff),0);
+  });
+  await page.selectOption('#weight','3');
+  await draw(page,sheet);
+  const fine = await pixels();
+  assert.ok(fine > 0);
+  assert.ok(await page.isDisabled('#redo'),'New stroke discards redo history');
+  await page.selectOption('#weight','14');
+  assert.equal(await pixels(),fine,'Changing weight must preserve previous marks');
+  await page.click('#undo');
+  await draw(page,sheet);
+  assert.ok(await pixels() > fine * 2);
+  await page.click('#undo');
+  await page.selectOption('#weight','6');
+  await page.click('#stylus');
+  await draw(page,sheet);
+  assert.ok(await blank(),'Stylus mode blocks mouse input');
+  assert.equal(await page.getAttribute('#stylus','aria-pressed'),'true');
+  await sheet.tap();
+  assert.ok(await blank(),'Stylus mode blocks touch input');
+  await page.click('#stylus');
+  await sheet.tap();
+  assert.ok(!await blank(),'Touch draws after leaving stylus mode');
+  await page.click('#undo');
+  await sheet.scrollIntoViewIfNeeded();
+  const box = await sheet.boundingBox();
+  await page.mouse.move(box.x+20,box.y+20);
+  await page.mouse.down();
+  await page.mouse.move(box.x+80,box.y+40);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  assert.ok(await blank(),'A cancelled stroke must not be committed');
+  assert.ok(await page.isEnabled('#redo'));
+  await page.click('#ring');
+  await sheet.click();
+  assert.ok(await page.isVisible('#error'));
+  assert.ok(await page.isDisabled('#undo'),'Tiny shape must not consume an undo step');
+  assert.ok(await page.isEnabled('#redo'));
+  await page.click('#pen');
+  await sheet.click();
+  assert.ok(!await blank(),'A single pen tap must draw a dot');
+  await page.click('#undo');
+  assert.ok(await blank());
   const rasters = await page.evaluate(()=>{
     const c=document.createElement('canvas');
     c.width=160; c.height=120;
@@ -63,9 +116,41 @@ async function check(page) {
   await upload('sample.png','image/png');
   await page.locator('#remove:enabled').waitFor();
   assert.deepEqual(await sample(),[255,0,0,255]);
+  await page.setInputFiles('#file',{name:'bad.jpg',mimeType:'image/jpeg',buffer:Buffer.from('bad image')});
+  await page.locator('#error:visible').waitFor();
+  assert.deepEqual(await sample(),[255,0,0,255],'A failed import preserves the photo');
+  await page.click('#visibility');
+  assert.ok(await blank());
+  assert.ok(await page.isDisabled('#export'));
+  await page.click('#visibility');
+  assert.deepEqual(await sample(),[255,0,0,255]);
   await page.click('#arrow');
   await draw(page,sheet);
+  await page.click('#visibility');
+  assert.ok(!await blank(),'Hidden photo must leave visible annotations');
+  assert.notDeepEqual(await sample(),[255,0,0,255]);
+  assert.ok(await page.isEnabled('#export'));
+  // Export while the photo is still in memory. Compare the decoded file against
+  // a fresh rendering with the photo layer removed, including all edge pixels.
+  const [inkOnly] = await Promise.all([page.waitForEvent('download'),page.click('#export')]);
+  const hiddenBytes = readFileSync(await inkOnly.path());
+  await page.click('#visibility');
+  assert.deepEqual(await sample(),[255,0,0,255]);
   await page.click('#remove');
+  assert.ok(await sheet.evaluate(async (canvas,encoded)=>{
+    const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+    const decoded=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+    try {
+      if(decoded.width!==canvas.width || decoded.height!==canvas.height) return false;
+      const copy=document.createElement('canvas');
+      copy.width=decoded.width; copy.height=decoded.height;
+      copy.getContext('2d').drawImage(decoded,0,0);
+      const rgba=c=>new Uint32Array(c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer);
+      const expected=rgba(canvas);
+      return rgba(copy).every((value,i)=>value===expected[i]);
+    } finally { decoded.close(); }
+  },hiddenBytes.toString('base64')),'The hidden photo must not appear in the downloaded PNG');
+  assert.ok(await page.isHidden('#visibility'));
   assert.ok(await page.isDisabled('#remove'));
   assert.notDeepEqual(await sample(),[255,0,0,255]);
   assert.ok(!await blank(),'Removing the photo must preserve the arrow');
@@ -99,6 +184,16 @@ async function check(page) {
   await page.locator('#error[role="alert"]:visible').waitFor();
   assert.ok((await page.textContent('#error')).trim());
   assert.ok(await page.isDisabled('#remove'));
+  await page.click('#tag');
+  await page.fill('#label','TTK');
+  await sheet.click();
+  assert.ok(!await blank());
+  const oldLang = await page.inputValue('#lang');
+  await page.selectOption('#lang',oldLang === 'zh' ? 'de' : 'zh');
+  assert.equal(await page.inputValue('#label'),'TTK');
+  assert.ok(!await blank());
+  assert.ok((await page.getAttribute('#redo','aria-label')).trim());
+  await page.selectOption('#lang',oldLang);
 }
 
 async function run() {
@@ -108,7 +203,7 @@ async function run() {
   let browser;
   try {
     browser = await chromium.launch({executablePath:process.env.CHROME});
-    const page = await browser.newPage({serviceWorkers:'block'});
+    const page = await browser.newPage({serviceWorkers:'block',hasTouch:true});
     page.setDefaultTimeout(7500);
     page.on('pageerror',e=>errors.push(e.message));
     await page.context().route('**/*',route=>{
@@ -131,7 +226,7 @@ async function run() {
       await fits();
       assert.deepEqual(errors,[]);
     }
-    console.log('Sketch passed. 18 layouts, local drawing, undo, PNG/JPEG/WebP open, clipboard paste, pre-decode pixel limit, photo removal, PNG download and SVG rejection.');
+    console.log('Sketch passed. 18 layouts, local drawing, undo/redo, line weight, stylus filtering, touch taps, Escape cancel, photo visibility, language swap, PNG/JPEG/WebP open, clipboard paste, pre-decode pixel limit, failed import, photo removal, hidden photo pixel comparison, PNG download and SVG rejection.');
   } finally { await browser?.close(); server.close(); }
 }
 run().catch(e=>{console.error(e,errors);process.exitCode=1;});

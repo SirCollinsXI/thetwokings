@@ -6,6 +6,20 @@ const words = {
   pen:['Stift','Pen','画笔'], arrow:['Pfeil','Arrow','箭头'], ring:['Ellipse','Oval','椭圆'], tag:['Text','Text','文字'],
   ink:['Schwarz','Black','黑色'], red:['Rot','Red','红色'], blue:['Blau','Blue','蓝色'],
   label:['Text eingeben und ins Bild tippen','Enter a label and tap the drawing','输入文字后点按画布'],
+  tools:['Zeichenwerkzeuge','Drawing tools','绘图工具'],
+  palette:['Farbe und Stärke','Colour and weight','颜色和粗细'],
+  weight:['Strichstärke und Textgröße','Stroke weight and text size','线宽和字号'],
+  fine:['Fein','Fine','细'], medium:['Mittel','Medium','中'], thick:['Kräftig','Bold','粗'],
+  stylus:['Nur Eingabestift','Stylus only','仅触控笔'],
+  stylusHint:['Finger und Maus sind gesperrt. Zum Freigeben „Nur Eingabestift“ ausschalten.','Finger and mouse input is off. Disable “Stylus only” to draw with them.','已禁用手指和鼠标绘图。关闭“仅触控笔”即可恢复。'],
+  redo:['Wiederholen','Redo','重做'],
+  hide:['Bild ausblenden','Hide photo','隐藏图片'], show:['Bild einblenden','Show photo','显示图片'],
+  visiblePhoto:['Das PNG enthält das sichtbare Foto und alle Markierungen.','The PNG includes the visible photo and all annotations.','PNG 包含显示的照片和所有标记。'],
+  hiddenPhoto:['Bild ausgeblendet. Das PNG enthält nur die Markierungen auf Weiß.','Photo hidden. The PNG will only contain marks on white.','图片已隐藏。PNG 仅包含白底标记。'],
+  drag:['Zieh vom Anfang bis zum Ende der Form.','Drag from the start to the end of the shape.','从图形起点拖到终点。'],
+  penHint:['Zeichne frei. Ein Tippen setzt einen Punkt.','Draw freely. Tap once to add a dot.','自由绘制，点按一次即可画点。'],
+  help:['Bedienung','Controls','操作提示'],
+  shortcuts:['Die Stärke gilt für neue Striche und Texte. „Nur Eingabestift“ schützt vor versehentlichen Handballenstrichen. Strg oder ⌘ mit Z nimmt die letzte Markierung zurück, zusätzlich mit Umschalt stellst du sie wieder her. Esc bricht den aktuellen Strich ab.','Weight affects new strokes and labels. “Stylus only” prevents stray palm marks. Press Ctrl or ⌘ with Z to undo a mark, add Shift to redo. Escape cancels the current stroke.','粗细仅影响新笔画和文字。“仅触控笔”可防止手掌误触。按 Ctrl 或 ⌘ 加 Z 撤销，另加 Shift 重做。按 Esc 取消当前笔画。'],
   undo:['Rückgängig','Undo','撤销'], open:['Bild öffnen','Open image','打开图片'],
   remove:['Bild entfernen','Remove image','移除图片'], save:['PNG speichern','Save PNG','保存 PNG'],
   hint:['Foto oder fertige KI-Skizze als JPG, PNG oder WebP öffnen oder einfügen. Maximal 6 MB und 16 Megapixel. Beim Entfernen des Bildes bleiben deine Markierungen erhalten.','Open or paste a photo or an existing AI sketch as JPG, PNG or WebP up to 6 MB and 16 megapixels. Removing the picture keeps your marks.','打开或粘贴照片或已有的 AI 草图。支持 JPG、PNG 和 WebP，最大 6 MB、1600 万像素。移除图片时保留标记。'],
@@ -20,12 +34,19 @@ const W = sheet.width, H = sheet.height;
 const colors = {ink:'#172733',red:'#dd322b',blue:'#0b60d0'};
 let lang, tool = 'pen', color = colors.ink, current = null, picture = null, busy = false;
 let problem = '';
-const marks = [];
+const marks = [], undone = [];
+let stylusOnly = false, pictureVisible = true;
+const visiblePicture = () => picture && pictureVisible;
 const t = key => words[key][languages.indexOf(lang)];
 function showError(key = '') {
   problem = key;
   $('error').hidden = !key;
   $('error').textContent = key ? t(key) : '';
+}
+function guide() {
+  const hint = stylusOnly ? 'stylusHint' : tool === 'pen' ? 'penHint' : tool === 'tag' ? 'label' : 'drag';
+  $('guide').textContent = [picture && t(pictureVisible ? 'visiblePhoto' : 'hiddenPhoto'), t(hint)].filter(Boolean).join(' ');
+  $('visibility').textContent = t(pictureVisible ? 'hide' : 'show');
 }
 function translate(value) {
   lang = languages.includes(value) ? value : 'de';
@@ -35,7 +56,15 @@ function translate(value) {
   $('back').href = '/forum/?lang=' + lang;
   $('back').textContent = t('back');
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
-  for (const id of Object.keys(colors)) $(id).setAttribute('aria-label', t(id));
+  for (const el of document.querySelectorAll('[data-name]')) {
+    el.title = t(el.dataset.name);
+    el.setAttribute('aria-label',el.title);
+  }
+  for (const id of Object.keys(colors)) {
+    $(id).title = t(id);
+    $(id).setAttribute('aria-label', t(id));
+  }
+  guide();
   sheet.setAttribute('aria-label', t('title'));
   showError(problem);
 }
@@ -43,23 +72,30 @@ translate(new URLSearchParams(location.search).get('lang') || navigator.language
 $('lang').onchange = e => translate(e.target.value);
 
 function paint(mark) {
-  const {points,type,ink,text} = mark;
+  const {points,type,ink,text,weight} = mark;
   const [x,y] = points[0], [u,v] = points.at(-1);
   ctx.strokeStyle = ctx.fillStyle = ink;
-  ctx.lineWidth = 6;
+  ctx.lineWidth = weight;
   ctx.lineCap = ctx.lineJoin = 'round';
   ctx.beginPath();
   ctx.moveTo(x,y);
   if (type === 'tag') {
-    ctx.font = 'bold 43px system-ui,sans-serif';
+    const fontSize = weight === 3 ? 32 : weight === 14 ? 68 : 43;
+    ctx.font = 'bold '+fontSize+'px system-ui,sans-serif';
+    ctx.lineWidth = fontSize/7;
     const left = Math.max(12, Math.min(x,W-ctx.measureText(text).width-12));
-    const top = Math.max(50, Math.min(H-15,y));
+    const top = Math.max(fontSize+5, Math.min(H-fontSize*.3,y));
     ctx.strokeStyle = 'white';
     ctx.strokeText(text,left,top,W-24);
     ctx.fillText(text,left,top,W-24);
     return;
   }
   if (type === 'pen') {
+    if (points.every(p=>p[0]===x && p[1]===y)) {
+      ctx.arc(x,y,weight/2,0,Math.PI*2);
+      ctx.fill();
+      return;
+    }
     for (const p of points) ctx.lineTo(...p);
   } else if (type === 'ring') {
     ctx.beginPath();
@@ -67,7 +103,7 @@ function paint(mark) {
   } else {
     ctx.lineTo(u,v);
     const angle = Math.atan2(v-y,u-x);
-    const size = Math.min(34,Math.hypot(u-x,v-y)*.5);
+    const size = Math.min(Math.max(28,weight*4),Math.hypot(u-x,v-y)*.5);
     for (const a of [angle-.46,angle+.46]) {
       ctx.moveTo(u,v);
       ctx.lineTo(u-size*Math.cos(a),v-size*Math.sin(a));
@@ -78,18 +114,23 @@ function paint(mark) {
 function render() {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0,0,W,H);
-  if (picture) ctx.drawImage(picture,0,0);
+  if (visiblePicture()) ctx.drawImage(picture,0,0);
   for (const mark of marks) paint(mark);
   if (current) paint(current);
-  $('undo').disabled = !marks.length || !!current;
-  $('remove').disabled = !picture || busy;
-  $('open').disabled = busy;
-  $('export').disabled = busy || !!current || (!picture && !marks.length);
+  const locked = busy || !!current;
+  $('undo').disabled = !marks.length || locked;
+  $('redo').disabled = !undone.length || locked;
+  $('visibility').hidden = !picture;
+  $('visibility').disabled = locked;
+  $('remove').disabled = !picture || locked;
+  $('open').disabled = locked;
+  $('export').disabled = locked || (!visiblePicture() && !marks.length);
 }
 for (const el of document.querySelectorAll('.tool')) el.onclick = () => {
   tool = el.id;
   for (const b of document.querySelectorAll('.tool')) b.setAttribute('aria-pressed',String(b===el));
   $('tagline').hidden = tool !== 'tag';
+  guide();
   if (tool === 'tag') $('label').focus();
 };
 for (const [id,ink] of Object.entries(colors)) {
@@ -104,14 +145,20 @@ function coords(e) {
   const unit = n => Math.max(0,Math.min(1,n));
   return [unit((e.clientX-box.left)/box.width)*W,unit((e.clientY-box.top)/box.height)*H];
 }
+$('stylus').onclick = () => {
+  stylusOnly = !stylusOnly;
+  $('stylus').setAttribute('aria-pressed',String(stylusOnly));
+  guide();
+};
 sheet.onpointerdown = e => {
+  if (stylusOnly && e.pointerType !== 'pen') return;
   if (busy || current || !e.isPrimary || e.button !== 0) return;
   showError();
   if (marks.length >= 200) return showError('full');
   const text = $('label').value.trim();
   if (tool === 'tag' && !text) { $('label').focus(); return; }
   sheet.setPointerCapture(e.pointerId);
-  current = {id:e.pointerId,type:tool,ink:color,text:tool==='tag'?text:'',points:[coords(e)]};
+  current = {id:e.pointerId,type:tool,ink:color,weight:Number($('weight').value),text:tool==='tag'?text:'',points:[coords(e)]};
   render();
 };
 function move(e) {
@@ -128,15 +175,47 @@ sheet.onpointermove = e => {
 sheet.onpointerup = e => {
   if (current?.id !== e.pointerId) return;
   move(e);
-  marks.push(current);
+  const [[x,y],[u,v]=[x,y]] = current.points;
+  const tooSmall = (current.type === 'arrow' && Math.hypot(u-x,v-y)<4)
+    || (current.type === 'ring' && Math.min(Math.abs(u-x),Math.abs(v-y))<4);
+  if (!tooSmall) {
+    marks.push(current);
+    undone.length = 0;
+  } else showError('drag');
   current = null;
   render();
 };
+function cancel() {
+  if (!current) return;
+  const {id} = current;
+  current = null;
+  if (sheet.hasPointerCapture(id)) sheet.releasePointerCapture(id);
+  render();
+}
 sheet.onpointercancel = sheet.onlostpointercapture = e => {
-  if (current?.id === e.pointerId) { current = null; render(); }
+  if (current?.id === e.pointerId) cancel();
 };
-$('undo').onclick = () => { marks.pop(); showError(); render(); };
-$('remove').onclick = () => { picture = null; showError(); render(); };
+function historyStep(source,target) {
+  if (busy || current || !source.length) return;
+  target.push(source.pop());
+  showError();
+  render();
+}
+$('undo').onclick = () => historyStep(marks,undone);
+$('redo').onclick = () => historyStep(undone,marks);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && current) { cancel(); return; }
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing || e.target.closest('input,select,[contenteditable]')) return;
+  const key = e.key.toLowerCase();
+  if (key !== 'z' && key !== 'y') return;
+  e.preventDefault();
+  $(key === 'y' || e.shiftKey ? 'redo' : 'undo').click();
+});
+$('visibility').onclick = () => {
+  pictureVisible = !pictureVisible;
+  showError(); guide(); render();
+};
+$('remove').onclick = () => { picture = null; pictureVisible = true; showError(); guide(); render(); };
 $('open').onclick = () => $('file').click();
 $('file').onchange = e => {
   const file = e.target.files[0];
@@ -220,9 +299,13 @@ async function loadImage(file) {
     if (!bitmap.width || !bitmap.height || bitmap.width*bitmap.height > MAX_PIXELS) throw Error();
     const layer = document.createElement('canvas');
     layer.width = W; layer.height = H;
-    const k = Math.min(W/w,H/h);
-    layer.getContext('2d').drawImage(bitmap,(W-w*k)/2,(H-h*k)/2,w*k,h*k);
+    // Phone pictures may have been rotated during decoding.
+    const k = Math.min(W/bitmap.width,H/bitmap.height);
+    const dw = bitmap.width*k, dh = bitmap.height*k;
+    layer.getContext('2d').drawImage(bitmap,(W-dw)/2,(H-dh)/2,dw,dh);
     picture = layer;
+    pictureVisible = true;
+    guide();
   } catch { showError('invalid'); }
   finally { bitmap?.close(); busy = false; render(); }
 }

@@ -8,8 +8,8 @@
   <title>Skizzenblock · TheTwoKings</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/kings.css?v=2">
-  <link rel="stylesheet" href="./draw.css">
-  <script type="module" src="./draw.mjs"></script>
+  <link rel="stylesheet" href="./draw.css?v=2">
+  <script type="module" src="./draw.mjs?v=2"></script>
 </head>
 <body>
   <main>
@@ -24,34 +24,52 @@
     <p data-t="intro">Zeichne frei oder markiere eine Stelle im Bild. Deine Skizze bleibt auf diesem Gerät und wird beim Neuladen verworfen.</p>
     <section>
       <div class="row tools">
-        <div class="row">
+        <div class="row modes" role="group" data-name="tools">
           <button type="button" class="tool" aria-pressed="true" id="pen" data-t="pen">Stift</button>
           <button type="button" class="tool" aria-pressed="false" id="arrow" data-t="arrow">Pfeil</button>
-          <button type="button" class="tool" aria-pressed="false" id="ring" data-t="ring">Kreis</button>
+          <button type="button" class="tool" aria-pressed="false" id="ring" data-t="ring">Ellipse</button>
           <button type="button" class="tool" aria-pressed="false" id="tag" data-t="tag">Text</button>
         </div>
-        <div class="row palette">
+        <div class="row palette" role="group" data-name="palette">
           <button id="ink" class="color" aria-pressed="true" type="button"></button>
           <button id="red" class="color" aria-pressed="false" type="button"></button>
           <button id="blue" class="color" aria-pressed="false" type="button"></button>
-          <button id="undo" type="button" disabled data-t="undo">Rückgängig</button>
+          <select id="weight" data-name="weight">
+            <option value="3" data-t="fine">Fein</option>
+            <option value="6" data-t="medium" selected>Mittel</option>
+            <option value="14" data-t="thick">Kräftig</option>
+          </select>
+        </div>
+        <div class="row actions">
+          <button type="button" id="stylus" aria-pressed="false" data-t="stylus">Nur Eingabestift</button>
+          <div class="row history">
+            <button type="button" id="undo" data-name="undo" aria-keyshortcuts="Control+z Meta+z" disabled>
+              <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 2 9l6 6M2 9h12a6 6 0 0 1 0 12h-2"/></svg>
+            </button>
+            <button type="button" id="redo" data-name="redo" aria-keyshortcuts="Control+Shift+z Meta+Shift+z Control+y" disabled>
+              <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 6 6-6 6m6-6H10a6 6 0 0 0 0 12h2"/></svg>
+            </button>
+          </div>
         </div>
       </div>
       <label id="tagline" hidden><span data-t="label">Text eingeben und ins Bild tippen</span>
         <input id="label" maxlength="36" autocomplete="off">
       </label>
-      <div class="paper"><canvas width="1440" height="900" id="sheet" aria-describedby="hint"></canvas></div>
+      <div class="paper"><canvas width="1440" height="900" id="sheet" aria-describedby="guide hint"></canvas></div>
+      <p id="guide" role="status" aria-live="polite"></p>
       <p role="alert" id="error" hidden></p>
       <div class="row lower">
         <div class="row">
           <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
           <button type="button" id="open" data-t="open">Bild öffnen</button>
+          <button type="button" id="visibility" hidden data-t="hide">Bild ausblenden</button>
           <button type="button" id="remove" data-t="remove" disabled>Bild entfernen</button>
         </div>
         <button type="button" id="export" data-t="save" disabled>PNG speichern</button>
       </div>
     </section>
     <p id="hint" data-t="hint"></p>
+    <details><summary data-t="help">Bedienung</summary><p data-t="shortcuts"></p></details>
     <p class="status" data-t="status"></p>
   </main>
 </body>

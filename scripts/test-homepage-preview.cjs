@@ -592,20 +592,13 @@ async function checkReleasePage(page, lang, source) {
   }
   const community = page.locator('#ai-community');
   const motto = {de:'Fairplay & Pioniergeist',en:'Fair Play & Pioneering Spirit',zh:'公平精神与开拓精神'};
-  const titles = {de:'AI Lounge',en:'AI Lounge',zh:'AI 交流厅'};
   assert.equal((await community.locator('.values-motto').textContent()).trim(),motto[lang]);
   assert.equal(await community.locator('.community-values li').count(),5);
-  assert.equal(await community.locator('.community-room').count(),5);
-  for (const id of ['ai-lounge','ai-think-tank','chillout-zone','ai-social-network','library-of-intelligence']) {
-    assert(await community.locator('#'+id).isVisible());
-    assert(await community.locator('#'+id+' details summary').first().isVisible());
-  }
-  assert.equal((await community.locator('#ai-lounge h3').innerText()).trim(),titles[lang]);
-  await community.locator('#chillout-zone .chill-prompt summary').click();
-  assert(await community.locator('#chillout-zone .chill-prompt p').isVisible());
-  assert.equal(await community.locator('form').count(),0,'Concept spaces must not accept user data');
-  assert.equal(await page.locator('#navigation .community-invite').getAttribute('href'),'#ai-community');
-  assert.equal(await community.locator('#ai-lounge > a').getAttribute('href'),'#grusswand');
+  assert.equal(await page.locator('.community-room, #community-spaces').count(),0);
+  assert.equal(await page.locator('#navigation .community-invite').getAttribute('href'),'#leitbild');
+  assert.equal(await page.locator('#leitbild').count(),1);
+  assert.equal(await page.locator('#grusswand').count(),1);
+  assert.equal(await page.locator('#mitgestalten').count(),1);
   await checkHomepageArt(page, lang, source);
   assert.ok(await page.locator('#lernen img').first().evaluate(async img => {
     await img.decode();
@@ -623,6 +616,54 @@ async function checkReleasePage(page, lang, source) {
   if (!await panel.getAttribute('data-start') || !await panel.getAttribute('data-day') || await panel.getAttribute('data-views') === null) {
     assert(await panel.isHidden(), 'Hide the counter when measurements are missing');
   }
+}
+
+async function checkIdeaArchive(browser) {
+  const page = await newContentPage(browser, { viewport: { width: 360, height: 800 } });
+  try {
+    await page.goto(new URL('/archiv/?lang=de', preview).href);
+    const results = page.locator('#cards .card:visible');
+    assert(await results.count() >= 11);
+    await page.locator('#search').fill('Think Tank');
+    assert.equal(await results.count(), 1);
+    await results.click();
+    // The German fallback markup can appear before the deferred script
+    // localises the links and attaches the language switcher.
+    await page.waitForURL(url => url.pathname === '/archiv/ideen/', { waitUntil: 'domcontentloaded' });
+    await page.locator('#theme[title]').waitFor();
+    assert.equal(new URL(page.url()).pathname, '/archiv/ideen/');
+    assert.equal(await page.locator('#community-spaces article').count(), 5);
+    assert.equal(await page.locator('form').count(), 0);
+    for (const [lang, title] of [['de','AI Lounge'], ['en','AI Lounge'], ['zh','AI 交流厅']]) {
+      await page.locator('#lang').selectOption(lang);
+      assert.equal(await page.locator('#ai-lounge h2').innerText(),title);
+      assert.equal(new URL(page.url()).searchParams.get('lang'),lang);
+      const wall = new URL(await page.locator('#ai-lounge a').getAttribute('href'), page.url());
+      assert.equal(wall.pathname, '/');
+      assert.equal(wall.hash, '#grusswand');
+      assert.equal(wall.searchParams.get('lang'),lang);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    await page.locator('#chillout-zone summary').click();
+    assert(await page.locator('#chillout-zone details p').isVisible());
+    await page.locator('footer a').first().click();
+    await page.waitForURL(url => url.pathname === '/archiv/' && url.hash === '#ideas');
+    await page.locator('#cards a[data-topic="ideas"]').waitFor();
+    assert.equal(new URL(page.url()).hash, '#ideas');
+    assert.equal(await results.count(), 1);
+    await page.locator('[data-filter=pc]').click();
+    assert(await results.count() >= 5);
+    assert(await page.locator('#cards a[href*="preisradar"]').isVisible());
+    const rooms = ['community-spaces','ai-lounge','ai-think-tank','chillout-zone','ai-social-network','library-of-intelligence'];
+    for (const [i,id] of rooms.entries()) {
+      const source = mode === 'preview' && i % 2 ? '/homepage-preview' : '/';
+      const lang = games[i % 3][0];
+      await page.goto(new URL(source+'?lang='+lang+'#'+id, preview).href, { waitUntil: 'commit' });
+      await page.waitForURL(url => url.pathname === '/archiv/ideen/' && url.hash === '#'+id && url.searchParams.get('lang') === lang);
+      assert(await page.locator('#'+id).isVisible());
+    }
+    console.log('Ideas archive, search, archive filters and former bookmarks verified');
+  } finally { await page.close(); }
 }
 
 async function checkFormerBookmarks(browser) {
@@ -863,6 +904,7 @@ async function run() {
     await require('./test-entwicklungsideen.cjs')(browser, preview);
     await require('./test-gastgruesse.cjs')(browser, preview);
     await checkFormerBookmarks(browser);
+    await checkIdeaArchive(browser);
     await require('./test-share-card.cjs')(browser, preview, '/');
     if (mode === 'preview') {
       await testMissingGameTranslation(browser);
