@@ -1,0 +1,40 @@
+name: Admin · Spritzgussglossar
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'admin/**'
+      - 'forum/words.mjs'
+      - 'scripts/test-admin-molding-glossary*'
+      - '.github/workflows/admin-molding-glossary.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Glossar und Moderation mit Testdaten
+        run: |
+          node scripts/test-admin-molding-glossary.mjs
+          node scripts/test-admin-molding-glossary-dom.mjs
+          node scripts/test-forum-admin.mjs
+      - name: Playwright
+        run: npm install --prefix "$RUNNER_TEMP/glossary" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Browser installieren
+        run: '"$RUNNER_TEMP/glossary/node_modules/.bin/playwright-core" install --with-deps ${{ matrix.engine }}'
+      - name: Darstellung und Bedienung ohne Produktionszugriff
+        env:
+          NODE_PATH: ${{ runner.temp }}/glossary/node_modules
+          BROWSER: ${{ matrix.engine }}
+        run: node scripts/test-admin-molding-glossary-browser.cjs
