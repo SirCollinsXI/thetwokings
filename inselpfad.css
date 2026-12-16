@@ -149,3 +149,43 @@ h1 { margin-top: 4px; color: #163f40; font-size: clamp(2.2rem, 4.3vw, 4.1rem); l
   .readouts dd { font-size: .95rem; }
   #wait { max-width: 30%; padding-inline: 6px; font-size: .86rem; }
 }
+
+/* The outer reef shares the base map stylesheet. Keep these changes on the courier. */
+.courier .tile.delivery-goal .tile-art::after {
+  content: "⚑"; position: absolute; top: 3%; right: 3%; display: grid; place-items: center;
+  width: clamp(20px, 3.2vw, 34px); aspect-ratio: 1; border-radius: 50%;
+  font: 800 clamp(14px, 2vw, 22px)/1 var(--sans); background: #ffe59a; color: #173b3d;
+  border: 2px solid currentColor; pointer-events: none;
+}
+.courier #wait.tide-window { outline: 2px dashed #fff3cb; outline-offset: 2px; }
+.courier .dispatch { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.courier #reset {
+  background: #255253; border: 1px solid #9bbfb3; color: #fffbef; border-radius: 6px;
+  font-weight: 700; min-height: 46px; padding: 6px 10px;
+}
+.courier #reset:focus-visible { outline-color: #fff3cb; outline-offset: 1px; }
+.courier .signal[data-event="won"] + #reset { background: #ffdc94; color: #123d42; }
+.courier .postmarks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.courier .postmarks span {
+  flex: 1 1 auto; padding: 6px; border: 1px dashed #537568; background: #f3f5ea;
+  color: #32584e; text-align: center; font-size: .86rem; font-weight: 700; border-radius: 4px;
+}
+.courier .postmarks [data-earned="true"] { border-style: solid; color: #fff9df; background: #196056; }
+@media (max-width: 760px) {
+  .courier .topbar { flex-wrap: wrap; gap: 0 6px; min-height: 48px; }
+  .courier .topbar .home-link { font-size: .85rem; }
+  .courier .briefing { padding: 10px 0; }
+  .courier h1 { margin: 0; font-size: clamp(1.55rem, 6vw, 2.2rem); }
+  .courier .briefing > p:last-child { margin-top: 4px; font-size: .9rem; line-height: 1.25; }
+  .courier .readouts dd { overflow-wrap: anywhere; }
+  .courier .play-layout { gap: 10px; }
+  .courier .dispatch { font-size: .88rem; min-height: 64px; }
+  .courier .signal { margin: 6px 0; padding: 6px; }
+  .courier .map-hint { font-size: .78rem; }
+  .courier .console { padding: 10px; }
+  .courier .postmarks { margin-bottom: 6px; }
+  .courier .mission .eyebrow { display: none; }
+  .courier .mission h2 { font-size: 1.3rem; margin: .15em 0; }
+  .courier .mission p:last-child { font-size: .9rem; line-height: 1.25; }
+  .courier .controls { margin-top: 8px; padding-top: 8px; }
+}

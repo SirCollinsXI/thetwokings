@@ -4,11 +4,14 @@
   const words = {
     de: {
       home: 'Zur Spielecke', language: 'Sprache', series: 'Dino-Kurier', title: 'Die Gezeitenpost',
-      brief: 'Ein Brief für den Leuchtturm. Nimm den trockenen Höhenweg oder nutze die Ebbe für eine Abkürzung über die Riffe.',
-      map: 'Inselkarte', how: 'Tippe auf ein Nachbarfeld oder nutze die Pfeiltasten. Mit der Leertaste wartest du. Jeder Zug wechselt die Gezeiten. Riffe kannst du bei Ebbe betreten.',
+      brief: 'Hol den Brief im Posthaus. Bring ihn zum Leuchtturm.',
+      map: 'Inselkarte', how: 'Nachbarfeld antippen oder Pfeiltasten nutzen. Leertaste zum Warten.',
+      stamps: 'Bonusstempel für schnelle Zustellung', ridge: 'Höhenweg', reefRoute: 'Riffweg',
+      earned: 'Stempel', both: 'Beide Stempel!', bonus: 'Bonus für die nächste Runde', goal: 'Ziel',
+      opening: 'Riff unter Wasser. Einmal warten für Ebbe.', open: 'Ebbe! Jetzt ist der Riffweg frei.',
       order: 'Dein Postauftrag', walk: 'Laufen', up: 'Nach oben', right: 'Nach rechts', down: 'Nach unten', left: 'Nach links',
-      tide: 'Wasserstand jetzt', next: 'Nach dem Zug', turns: 'Züge', low: 'Ebbe', high: 'Flut',
-      wait: 'Gezeiten abwarten', reset: 'Neu starten', again: 'Noch einmal spielen',
+      tide: 'Jetzt', next: 'Danach', turns: 'Züge', low: 'Ebbe', high: 'Flut',
+      wait: 'Warten', reset: 'Neu starten', again: 'Nochmal',
       toPost: 'Zum Posthaus', postHint: 'Das Posthaus liegt zwei Felder über dem Steg.',
       toBeacon: 'Zum Leuchtturm', beaconHint: 'Der Brief ist in deiner Tasche. Oben führt der trockene Weg herum. Unten liegen zwei Riffe.',
       delivered: 'Post zugestellt!', endHint: 'Der Leuchtturm hat deinen Brief erhalten.',
@@ -23,11 +26,14 @@
     },
     en: {
       home: 'Back to games', language: 'Language', series: 'Dino Courier', title: 'The Tide Post',
-      brief: 'A letter for the lighthouse. Take the dry ridge or catch the low tide for a shortcut across the reefs.',
-      map: 'Island map', how: 'Tap a neighbouring square or use the arrow keys. Press Space to wait. Each turn changes the tide. You can step onto a reef at low tide.',
+      brief: 'Pick up the letter at the post office. Deliver it to the lighthouse.',
+      map: 'Island map', how: 'Tap a neighbour or use the arrow keys. Press Space to wait.',
+      stamps: 'Bonus stamps for a quick delivery', ridge: 'Ridge', reefRoute: 'Reefs',
+      earned: 'Stamp', both: 'Both stamps!', bonus: 'Next bonus', goal: 'Goal',
+      opening: 'Reef submerged. Wait once for low tide.', open: 'Low tide! The reef path is open.',
       order: 'Your delivery', walk: 'Move', up: 'Move up', right: 'Move right', down: 'Move down', left: 'Move left',
-      tide: 'Tide now', next: 'After your turn', turns: 'Turns', low: 'Low tide', high: 'High tide',
-      wait: 'Wait for the tide', reset: 'Start over', again: 'Play again',
+      tide: 'Now', next: 'Next', turns: 'Turns', low: 'Low tide', high: 'High tide',
+      wait: 'Wait', reset: 'Start over', again: 'Play again',
       toPost: 'Reach the post office', postHint: 'The post office is two squares above the dock.',
       toBeacon: 'Reach the lighthouse', beaconHint: 'You have the letter. The dry ridge loops around the top. Two reefs cross the lower channel.',
       delivered: 'Letter delivered!', endHint: 'Your letter has reached the lighthouse.',
@@ -42,11 +48,14 @@
     },
     zh: {
       home: '返回游戏区', language: '语言', series: '恐龙邮差', title: '潮汐邮局',
-      brief: '灯塔在等一封信。你可以沿高地绕行，也可以趁退潮抄近路穿过礁石。',
-      map: '海岛地图', how: '轻点相邻格子，或按方向键移动。按空格键等待。每个回合潮位都会变化，低潮时才能踏上礁石。',
+      brief: '去邮局取信，再把信送到灯塔。',
+      map: '海岛地图', how: '点相邻格子或按方向键移动，按空格键等待。',
+      stamps: '快速送达可获邮戳', ridge: '高地', reefRoute: '礁石',
+      earned: '邮戳', both: '两枚邮戳已集齐！', bonus: '下次挑战', goal: '目标',
+      opening: '礁石被淹没了。等一回合就退潮。', open: '退潮了！可以走礁石了。',
       order: '你的送信任务', walk: '移动', up: '向上走', right: '向右走', down: '向下走', left: '向左走',
       tide: '当前潮位', next: '下一回合', turns: '回合数', low: '低潮', high: '高潮',
-      wait: '等待潮汐变化', reset: '重新开始', again: '再玩一次',
+      wait: '等待', reset: '重新开始', again: '再玩一次',
       toPost: '前往邮局', postHint: '邮局在码头正上方两格。', toBeacon: '前往灯塔', beaconHint: '信已装进邮袋。上方的高地可以绕行，下方的近路要经过两处礁石。',
       delivered: '信已送达！', endHint: '灯塔收到了你送来的信。',
       dock: '码头', post: '邮局', beacon: '灯塔', island: '陆地', reef: '礁石', sea: '海水',
@@ -72,6 +81,10 @@
   let lang = Object.hasOwn(words, requested) ? requested : 'de';
   let state = core.start();
   let feedback = 'start';
+  // Optional replay goals for this visit only. Saving, scoring and the map stay unchanged.
+  const limits = { ridge: 9, reefRoute: 8 };
+  const stamps = new Set();
+  let approach = null;
 
   for (let y = 0; y < core.height; y++) {
     for (let x = 0; x < core.width; x++) {
@@ -89,13 +102,18 @@
       cells.push(cell);
     }
   }
-  function message(t) {
+  function message(t, nearReef) {
+    if (nearReef && state.carrying && ['walked', 'waited'].includes(feedback)) {
+      return core.tide(state) === 'high' ? t.opening : t.open;
+    }
     if (feedback === 'walked') {
       return lang === 'zh' ? '已到达' + t[core.terrain(state.x, state.y)] + '。' : t.walked + ' · ' + t[core.terrain(state.x, state.y)] + '.';
     }
     if (feedback === 'won') {
-      if (lang === 'zh') return t.won + '！共用了 ' + state.turn + ' 回合。';
-      return t.won + ' · ' + state.turn + (lang === 'en' ? ' turns.' : ' Züge.');
+      const score = state.turn + (lang === 'zh' ? ' 回合' : lang === 'en' ? ' turns' : ' Züge');
+      const result = t.won + ' · ' + score;
+      if (state.turn > limits[approach]) return result;
+      return result + ' · ' + (stamps.size === 2 ? t.both : t.earned + ' ' + t[approach]);
     }
     return t[{ sea: 'seaBlocked', tide: 'tideBlocked' }[feedback] || feedback];
   }
@@ -112,24 +130,39 @@
     Object.assign(board.dataset, {
       x: state.x, y: state.y, status: state.won ? 'won' : 'playing', tide, carrying: state.carrying
     });
+    let nearReef = false;
     for (const cell of cells) {
       const { x, y, terrain } = cell.dataset;
       const current = +x === state.x && +y === state.y;
       const available = !state.won && !core.blocked(state, +x, +y);
+      const goal = !state.won && terrain === (state.carrying ? 'beacon' : 'post');
+      if (terrain === 'reef' && Math.abs(+x-state.x) + Math.abs(+y-state.y) === 1) nearReef = true;
+      cell.classList.toggle('delivery-goal', goal);
       cell.classList.toggle('current', current);
       cell.classList.toggle('step', available);
       cell.tabIndex = current ? 0 : -1;
       const location = lang === 'zh' ? '第' + (+y + 1) + '行第' + (+x + 1) + '列' : t.column + ' ' + (+x + 1) + ', ' + t.row + ' ' + (+y + 1);
-      cell.setAttribute('aria-label', [t[terrain], location, current ? t.here : available ? t.available : ''].filter(Boolean).join(' · '));
+      cell.setAttribute('aria-label', [t[terrain], location, goal ? t.goal : '', current ? t.here : available ? t.available : ''].filter(Boolean).join(' · '));
       cell.lastElementChild.textContent = ['dock', 'post', 'beacon'].includes(terrain) ? t[terrain] : '';
     }
+    for (const [id, route] of [['ridge-stamp','ridge'], ['reef-stamp','reefRoute']]) {
+      const badge = byId(id);
+      const earned = stamps.has(route);
+      badge.dataset.earned = String(earned);
+      badge.textContent = (earned ? '✓ ' : '☆ ') + t[route] + ' · ' + limits[route];
+      badge.title = t[route] + ' · ' + (earned ? t.earned : t.turns + ' ≤ ' + limits[route]);
+    }
     byId('objective').textContent = t[state.won ? 'delivered' : state.carrying ? 'toBeacon' : 'toPost'];
-    byId('route').textContent = t[state.won ? 'endHint' : state.carrying ? 'beaconHint' : 'postHint'];
+    const remaining = Object.keys(limits).find(route => !stamps.has(route));
+    byId('route').textContent = !state.won ? t[state.carrying ? 'beaconHint' : 'postHint']
+      : remaining ? t.bonus + ' · ' + t[remaining] + ' · ' + t.turns + ' ≤ ' + limits[remaining]
+      : t.both;
     byId('tide').textContent = t[tide];
     byId('next').textContent = state.won ? '—' : t[tide === 'low' ? 'high' : 'low'];
     byId('turn').textContent = String(state.turn);
     byId('signal').dataset.event = feedback;
-    byId('signal').textContent = message(t);
+    byId('signal').textContent = message(t, nearReef);
+    byId('wait').classList.toggle('tide-window', !state.won && nearReef && tide === 'high');
     byId('wait').disabled = state.won;
     directionButtons.forEach(el => {
       el.setAttribute('aria-label', t[el.dataset.dir]);
@@ -144,6 +177,11 @@
   function move(action, focusBoard) {
     if (state.won) return;
     const result = core.step(state, action);
+    if (result.state.won) {
+      // The beacon has exactly two entrances, from the ridge or from the last reef.
+      approach = core.terrain(state.x, state.y) === 'reef' ? 'reefRoute' : 'ridge';
+      if (result.state.turn <= limits[approach]) stamps.add(approach);
+    }
     state = result.state;
     feedback = result.event;
     render();
@@ -176,6 +214,7 @@
   byId('wait').addEventListener('click', () => move('wait', false));
   byId('reset').addEventListener('click', () => {
     state = core.start();
+    approach = null;
     feedback = 'start';
     render();
     board.querySelector('.current').focus({ preventScroll: true });

@@ -94,6 +94,10 @@ async function checkRound(page, touch) {
   const attr = name => board.getAttribute('data-' + name);
   const event = () => signal.getAttribute('data-event');
   const assertTurn = async n => assert.equal((await turn.innerText()).trim(), String(n));
+  const marks = () => page.locator('.postmarks [data-earned="true"]').evaluateAll(
+    nodes => nodes.map(node => node.id)
+  );
+  const goal = () => board.locator('.delivery-goal').getAttribute('data-terrain');
   async function activate(button) {
     if (touch) return button.tap();
     await tabTo(page, button);
@@ -110,12 +114,14 @@ async function checkRound(page, touch) {
     assert.equal(await attr('x'), '0');
     assert.equal(await attr('y'), '3');
     assert.equal(await attr('carrying'), 'false');
+    assert.equal(await goal(), 'post');
     await assertTurn(0);
   }
   await board.waitFor();
   await board.locator('canvas.map-art').waitFor();
   assert.equal(await attr('painted'), 'true');
   await assertStart();
+  assert.deepEqual(await marks(), []);
   await move('left');
   assert.equal(await event(), 'edge');
   await assertTurn(0);
@@ -127,20 +133,43 @@ async function checkRound(page, touch) {
   await move('up');
   assert.equal(await attr('carrying'), 'true');
   assert.equal(await event(), 'parcel');
+  assert.equal(await goal(), 'beacon');
   await move('down');
+  assert.equal(await page.locator('#wait.tide-window').count(), 1);
   await move('right');
   assert.equal(await event(), 'tide');
   assert.equal(await attr('tide'), 'high');
   await assertTurn(3);
   await activate(page.locator('#wait'));
+  assert.equal(await page.locator('#wait.tide-window').count(), 0);
   await assertTurn(4);
   for (let i = 0; i < 4; i++) await move('right');
   assert.equal(await attr('status'), 'won');
   assert.equal(await event(), 'won');
   assert.ok((await signal.innerText()).trim());
   await assertTurn(8);
+  assert.deepEqual(await marks(), ['reef-stamp']);
+  assert.equal(await board.locator('.delivery-goal').count(), 0);
+  const second = new URL(await page.locator('#second-mission').getAttribute('href'), page.url());
+  assert.equal(second.pathname, '/faehrpost/');
+  assert.equal(second.searchParams.get('mission'), 'zwei-briefe');
+  assert.equal(second.searchParams.get('lang'), (await page.locator('html').getAttribute('lang')).split('-')[0]);
+  // A slow delivery still completes the expedition, without awarding a speed stamp.
+  for (const extraTurn of [true, false]) {
+    await activate(page.locator('#reset'));
+    await assertStart();
+    assert.deepEqual(await marks(), ['reef-stamp']);
+    if (extraTurn) await activate(page.locator('#wait'));
+    for (const direction of ['up','up','up','right','right','right','right','down','down']) {
+      await move(direction);
+    }
+    assert.equal(await attr('status'), 'won');
+    await assertTurn(extraTurn ? 10 : 9);
+    assert.deepEqual(await marks(), extraTurn ? ['reef-stamp'] : ['ridge-stamp','reef-stamp']);
+  }
   await activate(page.locator('#reset'));
   await assertStart();
+  assert.deepEqual(await marks(), ['ridge-stamp','reef-stamp']);
 }
 
 async function testGame(browser, origin, lang, touch) {

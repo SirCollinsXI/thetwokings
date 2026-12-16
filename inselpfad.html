@@ -13,7 +13,7 @@
   <script defer src="./inselpfad-szene.js"></script>
   <script defer src="./inselpfad.js"></script>
 <link rel="stylesheet" href="/spiel-feedback.css"><script defer src="/spiel-feedback.js"></script></head>
-<body>
+<body class="courier">
   <main class="game-shell">
     <header class="topbar">
       <a class="home-link" href="/?lang=de#spiele" id="home"><span aria-hidden="true">←</span> <span data-copy="home">Zur Spielecke</span></a>
@@ -27,7 +27,7 @@
     <section class="briefing" aria-labelledby="title">
       <p class="eyebrow" data-copy="series">Dino-Kurier</p>
       <h1 id="title" data-copy="title">Die Gezeitenpost</h1>
-      <p data-copy="brief">Ein Brief für den Leuchtturm. Nimm den trockenen Höhenweg oder nutze die Ebbe für eine Abkürzung über die Riffe.</p>
+      <p data-copy="brief">Hol den Brief im Posthaus. Bring ihn zum Leuchtturm.</p>
     </section>
     <div class="play-layout">
       <section class="board-shell" aria-label="Inselkarte" data-label="map">
@@ -37,13 +37,20 @@
             <div><dt data-copy="next">Nach dem Zug</dt><dd id="next">Flut</dd></div>
             <div><dt data-copy="turns">Züge</dt><dd id="turn">0</dd></div>
           </dl>
-          <button type="button" id="wait" data-copy="wait">Gezeiten abwarten</button>
+          <button type="button" id="wait" data-copy="wait">Warten</button>
         </div>
         <div id="board" class="board" role="group" aria-label="Inselkarte" data-label="map" aria-describedby="how"></div>
-        <p id="signal" class="signal" role="status" aria-atomic="true"></p>
-        <p id="how" class="map-hint" data-copy="how">Tippe auf ein Nachbarfeld oder nutze die Pfeiltasten. Riffe sind nur bei Ebbe begehbar.</p>
+        <div class="dispatch">
+          <p id="signal" class="signal" role="status" aria-atomic="true"></p>
+          <button type="button" id="reset" data-copy="reset">Neu starten</button>
+        </div>
+        <p id="how" class="map-hint" data-copy="how">Nachbarfeld antippen oder Pfeiltasten nutzen. Leertaste zum Warten.</p>
       </section>
       <section class="console" aria-label="Dein Postauftrag" data-label="order">
+        <div class="postmarks" role="group" data-label="stamps" aria-label="Bonusstempel">
+          <span id="ridge-stamp"></span>
+          <span id="reef-stamp"></span>
+        </div>
         <div class="mission">
           <p class="eyebrow" data-copy="order">Dein Postauftrag</p>
           <h2 id="objective">Zum Posthaus</h2>
@@ -58,7 +65,6 @@
           </div>
           <a id="second-mission" class="home-link" data-copy="secondMission" hidden href="/faehrpost/?mission=zwei-briefe&amp;lang=de">Nächster Auftrag · Zwei Briefe</a>
           <a id="chart-return" class="home-link" data-sea-return="post" hidden href="/seekarte">Zur Seekarte</a>
-          <button type="button" id="reset" data-copy="reset">Neu starten</button>
           <button type="button" data-ranking="inselpfad">Bestenliste</button>
         </div>
       </section>
