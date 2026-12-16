@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Eine eigene virtuelle CPU bauen, Binärzahlen addieren und einen Dino über die Brücke schicken. Ein interaktives Experiment von TheTwoKings.">
+  <title>JARVIS · Vom Bit zum Spiel | TheTwoKings</title>
+  <link rel="icon" href="/crown.svg?v=2">
+  <link rel="stylesheet" href="workshop.css?v=1">
+  <script defer src="core.js?v=1"></script>
+  <script defer src="island.js?v=1"></script>
+  <script defer src="strings.js?v=1"></script>
+  <script defer src="workshop.js?v=1"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="ico-play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor"/></symbol>
+<symbol id="ico-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+<symbol id="ico-next" viewBox="0 0 24 24"><path d="m5 5 10 7-10 7Z M19 5v14"/></symbol>
+<symbol id="ico-prev" viewBox="0 0 24 24"><path d="M5 5v14m14-14L9 12l10 7Z"/></symbol>
+<symbol id="ico-reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/></symbol>
+<symbol id="ico-edit" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1ZM15 5l4 4"/></symbol>
+<symbol id="ico-chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9Z"/></symbol>
+<symbol id="ico-screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+<symbol id="ico-go" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="ico-crown" viewBox="0 0 24 24"><path d="M4 17 2 6l6 4 4-7 4 7 6-4-2 11Zm1 4h14"/></symbol>
+<symbol id="ico-close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+<symbol id="ico-box" viewBox="0 0 24 24"><path d="M4 9v12h16V9M2 4h20v5H2Zm7 9h6"/></symbol>
+</defs></svg>
+<a class="skip" href="#cpu" data-t="skip">Zum Prozessor</a>
+<header><div class="wrap top">
+  <a id="home" class="brand" href="/"><img src="/two-kings.svg" width="48" height="26" alt="">TheTwoKings</a>
+  <nav><a href="#cpu" data-t="lab"></a><a href="#serie" data-t="series"></a><a data-path="archiv/#pc" href="#archiv"><svg><use href="#ico-box"/></svg><span data-t="archive"></span></a></nav>
+  <select id="lang" aria-label="Sprache · Language · 语言"><option value="de">DE</option><option value="en">EN</option><option value="zh">中文</option></select>
+</div></header>
+<main class="wrap">
+  <section class="intro">
+    <div><p class="eyebrow"><span class="sine">▁▅▁▅▁</span> JARVIS <span class="line"></span> <span data-t="episode"></span></p>
+    <h1><span data-t="title">Vom Bit zum Spiel</span><em>.</em></h1>
+    <p data-t="intro"></p></div>
+    <svg id="circuit" aria-hidden="true" viewBox="0 0 440 166"></svg>
+  </section>
+  <div class="work" id="cpu">
+    <section class="board">
+      <div class="bar"><h2><svg><use href="#ico-chip"/></svg>TTK-8</h2><span class="dim" data-t="virtual"></span><span id="status"></span><span id="count"></span></div>
+      <div class="pcb">
+        <div class="memory">
+          <h3 data-t="program"></h3>
+          <div id="program"></div>
+          <button class="edit" id="edit"><svg><use href="#ico-edit"/></svg><span data-t="edit"></span></button>
+        </div>
+        <div class="flow">
+          <svg class="paths" preserveAspectRatio="none" viewBox="0 0 100 200" aria-hidden="true">
+            <path d="M0 26H100M16 26V9H77M84 26V43H26M14 26V158H54V179H100M45 26V65H82"/>
+            <path id="fromRom" d="M0 26H100"/>
+          </svg>
+          <div class="address"><small>PC</small><b id="pc"></b></div>
+        </div>
+        <div class="registers">
+          <div class="ir unit" id="irUnit"><div><small data-t="ir"></small><b id="ir"></b></div><code id="op"></code></div>
+          <div class="trace"></div>
+          <button class="alu unit" id="alu" aria-controls="adder"><span data-t="alu"></span><b id="math"></b><svg><use href="#ico-go"/></svg></button>
+          <div class="trace"></div>
+          <div class="acc unit" id="accUnit"><div><small data-t="acc"></small><strong id="acc"></strong></div><div id="accbits"></div></div>
+          <div class="flags"><span data-t="flags"></span><b id="zero"></b><b id="carry"></b><span id="out"></span></div>
+        </div>
+      </div>
+      <div class="steps"><span data-t="fetch"></span><span data-t="decode"></span><span data-t="exec"></span></div>
+      <p class="explain" id="explain" role="status"></p>
+      <div class="controls">
+        <button id="run" class="primary"><svg><use href="#ico-play"/></svg><span></span></button>
+        <button id="back"><svg><use href="#ico-prev"/></svg></button>
+        <button id="step"><svg><use href="#ico-next"/></svg><span data-t="step"></span></button>
+        <button id="reset"><svg><use href="#ico-reset"/></svg></button>
+        <select id="rate"><option value="1300">0.5×</option><option value="650" selected>1×</option><option value="325">2×</option><option value="130">5×</option></select>
+      </div>
+    </section>
+    <section class="game">
+      <div class="bar"><h2><svg><use href="#ico-screen"/></svg><span data-t="screen"></span></h2><span class="outbadge" id="outbadge"></span></div>
+      <div id="world"><canvas width="240" height="104" id="island" role="img"></canvas></div>
+      <div class="read"><div><small data-t="pos"></small><b id="pos"></b></div><span class="line"></span><div><small data-t="goal"></small><b id="goal"></b><svg><use href="#ico-crown"/></svg></div></div>
+      <div class="mission">
+        <h3 id="task"></h3><p id="desc"></p>
+        <div class="input" hidden><label for="slider">IN <output id="input">0</output></label><input id="slider" type="range" min="0" max="15" value="0"></div>
+        <button id="taskBtn"><span></span><svg><use href="#ico-go"/></svg></button>
+      </div>
+    </section>
+  </div>
+  <section id="serie" class="series">
+    <p class="eyebrow" data-t="series"></p>
+    <h2 data-t="seriesTitle"></h2>
+    <div class="chapters">
+      <details id="adder">
+        <summary><span>01</span><b data-t="ch1"></b><small data-t="try"></small></summary>
+        <div class="lesson">
+          <p data-t="adInfo"></p>
+          <div class="addView">
+            <div class="bitswrap">
+              <div id="bits"></div>
+              <div class="equation"><b id="equation"></b><button id="overflow" data-t="overflow"></button></div>
+            </div>
+            <div class="gate">
+              <h3 id="gateTitle"></h3>
+              <div id="bitpicker"></div><p id="bitInfo"></p>
+              <div id="formula"></div>
+            </div>
+          </div>
+          <p data-t="adMore"></p>
+        </div>
+      </details>
+      <details id="decode">
+        <summary><span>02</span><b data-t="ch2"></b><small data-t="read"></small></summary>
+        <div class="lesson"><p data-t="ctrlText"></p><div id="byteDemo"><b>0010</b><b>0011</b><span>ADD 3</span></div><p data-t="ctrlMore"></p><p data-t="flagsInfo"></p><a class="pill" href="#cpu" data-t="return"></a></div>
+      </details>
+      <details id="code">
+        <summary><span>03</span><b data-t="ch3"></b><small data-t="try"></small></summary>
+        <div class="lesson"><p data-t="asmText"></p><dl class="isa"></dl><button data-load="challenge" class="pill" data-t="doChallenge"></button></div>
+      </details>
+      <details id="in">
+        <summary><span>04</span><b data-t="ch4"></b><small data-t="try"></small></summary>
+        <div class="lesson"><p data-t="inText"></p><pre>IN<br>OUT<br>JMP 0</pre><button data-load="input" class="pill" data-t="loadIn"></button></div>
+      </details>
+      <details><summary><span>05</span><b data-t="ch5"></b><small data-t="plan"></small></summary><div class="lesson"><p data-t="hardware"></p></div></details>
+      <details><summary><span>06</span><b data-t="ch6"></b><small data-t="plan"></small></summary><div class="lesson"><p data-t="engine"></p></div></details>
+    </div>
+    <p class="source"><span data-t="source"></span> <a href="https://www.nand2tetris.org/project02">Nand2Tetris ↗</a></p>
+  </section>
+  <section id="archiv"><h2><svg><use href="#ico-box"/></svg><span data-t="archive"></span></h2>
+    <p data-t="archInfo"></p>
+    <div class="links"><a data-path="archiv/#pc" data-t="pc"></a><a data-path="archiv/" data-t="allArchive"></a></div>
+  </section>
+</main>
+<footer class="wrap"><a id="home2">← TheTwoKings</a><a data-path="impressum.html" data-t="imprint"></a><a data-path="datenschutz.html" data-t="data"></a></footer>
+<dialog id="editor" aria-labelledby="dialogTitle">
+  <div class="bar"><h2 id="dialogTitle" data-t="edit"></h2><button id="close"><svg><use href="#ico-close"/></svg></button></div>
+  <p data-t="asmText"></p>
+  <div class="presets"><button data-preset="demo" data-t="demo"></button><button data-preset="challenge" data-t="doChallenge"></button><button data-preset="input" data-t="loop"></button></div>
+  <div class="codewrap"><textarea id="src" maxlength="1600" rows="7" spellcheck="false" autocapitalize="characters" aria-label="TTK-8 Assembly"></textarea><pre id="bytes"></pre></div>
+  <p id="error" role="alert"></p>
+  <button id="load" class="pill" data-t="load"></button>
+  <details><summary data-t="instructions"></summary><dl class="isa"></dl></details>
+</dialog>
+<noscript>Für die Simulation brauchst du JavaScript. / Enable JavaScript for the simulator. / 请启用 JavaScript。</noscript>
+</body></html>
