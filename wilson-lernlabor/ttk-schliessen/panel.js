@@ -310,7 +310,7 @@
   function enter(next,preset) {
     step=next;
     settings=preset ? {...preset} : Lab.lesson(step,settings);
-    channel=step===2?'drive':'speed';
+    channel='speed';
     saveMessage='';
     labels(); preview();
   }

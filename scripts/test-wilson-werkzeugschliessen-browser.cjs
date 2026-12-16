@@ -58,6 +58,9 @@ async function exercise(browser, width, height, lang) {
     await language(lang);
     await check({ step: '1' });
     await range('start', 78);
+    const chart = el('#plot svg[role=slider]');
+    assert.equal(await chart.getAttribute('aria-valuenow'),'78');
+    assert.equal(await chart.getAttribute('aria-valuemax'),'78');
     await press('#run');
     await check({ outcome: 'late', passed: 'false', clamp: 0 });
     await range('start', mobile ? 67 : 68);
@@ -71,6 +74,7 @@ async function exercise(browser, width, height, lang) {
     await check({ passed: 'true', phase: 'clamp', clamp: 100 });
     await press('#next');
 
+    assert.equal(await el('[data-curve=speed]').getAttribute('aria-pressed'),'true');
     await range('force', 39);
     await press('#run');
     await check({ step: '2', passed: 'false' });

@@ -156,6 +156,7 @@
       if (!sample || !samples) return;
       point = sample;
       const u = sample[axis], fault = sample.phase === 'fault';
+      const setup = sample.phase === 'setup';
       const values = {
         [mode]: sample[key], target:sample.target,
         limit:sample.phase === 'protected' ? settings.force : null,
@@ -163,13 +164,14 @@
       };
       const readout = [];
       for (const row of legend) {
-        const v=values[row.name], display=v == null ? '—' : number(v,1);
+        const v=values[row.name], display=setup || v == null ? '—' : number(v,1);
         row.value.textContent = display;
         readout.push(label(row.name)+' '+display);
       }
       const px=x(u);
       tracking.setAttribute('x1',px);
       tracking.setAttribute('x2',px);
+      marker.setAttribute('visibility',setup ? 'hidden' : 'visible');
       marker.setAttribute('cx',px);
       marker.setAttribute('cy',y(sample[key]));
       marker.setAttribute('fill',fault ? coral : ink);
@@ -178,6 +180,8 @@
       if (axis === 't') detail.textContent=label('travel')+' '+number(sample.x,1)+' %';
       position.textContent = loc + (fault ? ' · '+label('stopped') : '');
       position.setAttribute('fill',fault ? coral : ink);
+      // A late setup mark can be beyond the simulated stop. Scrubbing stays on the run.
+      svg.setAttribute('aria-valuemax',Math.max(last(samples)[axis], u));
       svg.setAttribute('aria-valuenow',u);
       svg.setAttribute('aria-valuetext',[position.textContent,...readout].join(', '));
     }
