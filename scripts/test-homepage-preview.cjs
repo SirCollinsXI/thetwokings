@@ -627,6 +627,10 @@ async function checkIdeaArchive(browser) {
     await page.locator('#search').fill('Think Tank');
     assert.equal(await results.count(), 1);
     await results.click();
+    // The German fallback markup can appear before the deferred script
+    // localises the links and attaches the language switcher.
+    await page.waitForURL(url => url.pathname === '/archiv/ideen/', { waitUntil: 'domcontentloaded' });
+    await page.locator('#theme[title]').waitFor();
     assert.equal(new URL(page.url()).pathname, '/archiv/ideen/');
     assert.equal(await page.locator('#community-spaces article').count(), 5);
     assert.equal(await page.locator('form').count(), 0);
@@ -643,6 +647,8 @@ async function checkIdeaArchive(browser) {
     await page.locator('#chillout-zone summary').click();
     assert(await page.locator('#chillout-zone details p').isVisible());
     await page.locator('footer a').first().click();
+    await page.waitForURL(url => url.pathname === '/archiv/' && url.hash === '#ideas');
+    await page.locator('#cards a[data-topic="ideas"]').waitFor();
     assert.equal(new URL(page.url()).hash, '#ideas');
     assert.equal(await results.count(), 1);
     await page.locator('[data-filter=pc]').click();
