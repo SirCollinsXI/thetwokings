@@ -116,6 +116,20 @@ async function submit(page, text, lang, parent = '') {
   assert.notEqual(record.public_id, receipt);
   await page.click('#done');
   assert.ok(!page.url().includes(receipt));
+  const preview = page.locator('#previews article');
+  await preview.waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.activeElement===document.querySelector('#previews article'));
+  assert.equal(await preview.count(), 1);
+  assert.equal(await preview.locator('.body-text').textContent(), text);
+  assert.equal(await preview.locator('.body-text').getAttribute('lang'), lang);
+  assert.equal(await preview.locator('h3').count(), parent ? 0 : 1);
+  if (!parent) assert.equal(await preview.locator('h3').textContent(), record.title);
+  assert.ok(!(await preview.textContent()).includes(receipt));
+  assert.equal(await preview.locator('a').count(), 0);
+  assert.ok(!(await page.textContent('#stream')).includes(text));
+  const storage = await page.evaluate(() => JSON.stringify([localStorage,sessionStorage]));
+  assert.ok(!storage.includes(receipt) && !storage.includes(text));
+  await fits(page);
   return record;
 }
 
@@ -163,11 +177,18 @@ async function run() {
     await author.fill('#title', title);
     const post = await submit(author, 'Wie klingt die Maxi auf der Tanzfläche?', 'de');
     assert.equal(post.title, title);
+    assert.match(await author.textContent('#previews'), /Nur in diesem Tab/);
+    await author.click('[data-lang="en"]');
+    assert.match(await author.textContent('#previews'), /Only in this tab/);
+    assert.equal(await author.textContent('#previews .body-text'),post.body);
+    await author.click('#previews button');
+    assert.equal(await author.locator('#previews article').count(),0);
 
     await reader.goto(origin + '/forum/?lang=zh&category=music');
     await ready(reader);
     const thread = reader.locator('.thread-line').filter({hasText:title});
     assert.equal(await thread.count(), 0);
+    assert.equal(await reader.locator('#previews article').count(),0);
     assert.ok(!reads.some(s => s.includes(post.title) || s.includes(post.body)));
     approve(post);
     await reader.reload();
@@ -179,11 +200,17 @@ async function run() {
     assert.equal(await reader.textContent('.body-text'), post.body);
     await reader.click('.reply-header button');
     const reply = await submit(reader, '我喜欢这首歌。', 'zh', post.public_id);
+    assert.match(await reader.textContent('#previews'), /仅在此标签页可见/);
     await author.goto(origin + '/forum/?lang=en&category=music&thread=' + post.public_id);
     await ready(author);
     assert.equal(await author.locator('.message').count(), 1);
+    assert.equal(await author.locator('#previews article').count(),0);
     assert.ok(!reads.some(s => s.includes(reply.body)));
     approve(reply);
+    await reader.reload();
+    await ready(reader);
+    assert.equal(await reader.locator('#previews article').count(),0);
+    assert.equal(await reader.locator('.body-text').filter({hasText:reply.body}).count(),1);
     await author.reload();
     await ready(author);
     assert.equal(await author.locator('.message').count(), 2);
@@ -193,7 +220,14 @@ async function run() {
       assert.ok(!(await author.content()).includes(row.request_key));
     }
 
+    await author.click('.reply-header button');
+    await author.fill('#text','Keep this draft');
+    await author.check('#consent');
     offline = true;
+    await author.click('#send');
+    await author.locator('#error').waitFor();
+    assert.equal(await author.inputValue('#text'),'Keep this draft');
+    assert.equal(await author.locator('#previews article').count(),0);
     await reader.goto(origin + '/forum/?lang=en');
     await reader.locator('#notice button').waitFor();
     assert.ok(await reader.locator('#new').isDisabled());
@@ -206,7 +240,7 @@ async function run() {
     await reader.click('#notice button');
     await reader.locator('.reply-header button').waitFor();
     await ready(reader);
-    assert.deepEqual(writes, [202,202]);
+    assert.deepEqual(writes, [202,202,503]);
     assert.deepEqual(errors, []);
     console.log('Offline forum UI passed. Three languages, 320–1440px, consent, moderation, reply, receipt privacy, outage and retry.');
   } finally {

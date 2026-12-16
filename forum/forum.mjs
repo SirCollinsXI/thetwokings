@@ -1,4 +1,4 @@
-import {boards, words} from './words.mjs?v=1';
+import {boards, words} from './words.mjs?v=2';
 
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
@@ -65,6 +65,7 @@ function button(text, fn, css) {
 function translate() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
   for (const el of document.querySelectorAll('[data-i]')) el.textContent = t(el.dataset.i);
+  for (const el of document.querySelectorAll('[data-preview-board]')) el.textContent = categoryName(el.dataset.previewBoard);
   for (const el of document.querySelectorAll('[data-label]')) el.setAttribute('aria-label', t(el.dataset.label));
   for (const el of document.querySelectorAll('[data-lang]')) el.setAttribute('aria-pressed',String(el.dataset.lang === lang));
   for (const el of document.querySelectorAll('[data-home]')) {
@@ -227,6 +228,34 @@ async function load() {
   }
 }
 
+// A local copy of the confirmed submission, separate from the public listing.
+function showPreview({category, title, text, language}) {
+  const card = node('article');
+  card.tabIndex = -1;
+  const status = node('strong','',t('privatePreview'));
+  status.dataset.i = 'privatePreview';
+  const note = node('p','note',t('previewInfo'));
+  note.dataset.i = 'previewInfo';
+  const board = node('span','topic',categoryName(category));
+  board.dataset.previewBoard = category;
+  card.append(status, note, board);
+  if (title) card.append(Object.assign(node('h3','',title), {lang:language}));
+  const body = node('p','body-text',text);
+  body.lang = language;
+  const dismiss = button(t('dismissPreview'),()=>{
+    card.remove();
+    $('heading').focus();
+  },'text-link');
+  dismiss.dataset.i = 'dismissPreview';
+  card.append(body, dismiss);
+  $('previews').prepend(card);
+  $('compose').addEventListener('close',()=>{
+    card.focus({preventScroll:true});
+    card.scrollIntoView({block:'start'});
+  }, {once:true});
+}
+window.addEventListener('pagehide',()=>$('previews').replaceChildren());
+
 function compose(reply) {
   if (!available()) return;
   composingReply = reply;
@@ -279,6 +308,7 @@ $('form').addEventListener('submit',async e => {
       $('sent').hidden = false;
       $('done').focus();
       attempt = null;
+      showPreview(body);
     } else showError(({400:'invalid',404:'missing',429:'quota',503:'unavailable'})[status] || 'failed');
   } catch { showError('failed'); }
   finally { busy(false); }

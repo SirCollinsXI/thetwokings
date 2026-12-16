@@ -33,6 +33,9 @@ button:disabled { opacity:.62; cursor:default }
 .thread-line:hover h3 { text-decoration:underline; text-decoration-thickness:1px }
 #notice,#error { padding:.9rem 1rem; font-size:.94rem; background:var(--panel); border-left:3px solid #ca8729; margin:1rem 0; overflow-wrap:anywhere }
 #notice button { margin-left:.7rem }
+#previews article { margin:1rem 0; padding:1rem; border-inline-start:4px solid var(--accent); background:var(--panel); overflow-wrap:anywhere; scroll-margin-top:1rem }
+#previews h3 { margin-top:.75rem }
+#previews button { min-height:44px }
 .message { padding-block:1.45rem; border-bottom:1px solid var(--line); scroll-margin-top:1rem }
 .message:target { padding-inline:1rem; background:var(--panel) }
 .body-text { margin:1rem 0; max-width:67ch; font-size:1.08rem; line-height:1.6; overflow-wrap:anywhere; white-space:pre-wrap }

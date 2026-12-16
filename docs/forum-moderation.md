@@ -4,6 +4,15 @@ Alle Beiträge und Antworten landen zuerst in einer privaten Warteschlange.
 Die öffentliche API kann keine Freigaben erteilen. Nur das zuständige Team
 bearbeitet diese Warteschlange im Admin Center oder in Cloudflare D1.
 
+## Private Vorschau nach dem Absenden
+
+Nach bestätigtem Eingang sieht der Absender sein Thema oder seine Antwort
+als private Kopie im aktuellen Tab. Die Karte enthält keine Belegnummer.
+Schließen, Neuladen und Verlassen der Seite entfernen die Vorschau.
+Die Einsendung bleibt dabei in der Warteschlange. Die Karte fragt keinen
+Live-Status ab. Für den veröffentlichten Stand die Seite neu laden.
+Die Belegnummer aus dem Bestätigungsdialog bleibt der Weg für Rückfragen.
+
 ## Admin Center
 
 Öffne https://thetwokings.de/admin/ im eigenen Browser. Die HTML-Seite ist
