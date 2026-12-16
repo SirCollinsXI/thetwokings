@@ -25,11 +25,74 @@ test('German article/singular/plural and all 13 trilingual terms',()=>{
  assert.ok(checkWord('gpu',' DIE  Grafikkarte ','die Grafikkarten'));assert.ok(!checkWord('gpu','das Grafikkarte','die Grafikkarten'));assert.ok(!checkWord('gpu','die Grafikkarte','die Grafikkarte'));
 });
 test('homepage, Wilson hub and workshop link to new academy without replacing old mission',()=>{
- const home=read('index.html'),wilson=read('wilson.html'),workshop=read('werkstatt.html'),homeCopy=read('homepage-preview.js'),wilsonCopy=read('wilson-atelier.js');
+ const home=read('index.html'),wilson=read('wilson.html'),workshop=read('werkstatt.html'),promo=read('jarvis-promo.js');
  assert.match(home,/id="jarvis-academy-spotlight"/);assert.match(home,/href="jarvis-academy\/\?mode=vocabulary"/);
  assert.match(wilson,/id="jarvis-vocab" href="jarvis-academy\/\?mode=vocabulary&amp;lang=zh"/);assert.match(wilson,/id="jarvis-training"/);
  assert.match(workshop,/data-jarvis-academy href="jarvis-academy\//);assert.match(workshop,/href="jarvis-labor.html"/);
- for(const key of ['jarvisTitle','jarvisIntro','jarvisLaunch','jarvisWords']){assert.ok(homeCopy.includes(key+':'));assert.ok(wilsonCopy.includes(key+':'))}
+ for(const key of ['jarvisTitle','jarvisIntro','jarvisLaunch','jarvisWords']){assert.ok(promo.includes(key+':'))}
  assert.match(read('jarvis-academy/index.html'),/"three":"\.\/vendor\/three\.module\.min\.js"/);
  assert.match(read('jarvis-academy/vendor/LICENSE'),/MIT License/);
+});
+
+// Tests for the shared Academy entry points.
+import {runInNewContext} from 'node:vm';
+
+test('one opt-in Academy per homepage and a single Dino shortcut', () => {
+  for (const file of ['index.html','homepage-preview.html']) {
+    const source = read(file);
+    assert.equal((source.match(/id="jarvis-academy-spotlight"/g) || []).length, 1);
+    assert.equal((source.match(/class="island-jump"/g) || []).length, 1);
+    assert.match(source, /class="island-jump" href="#dino-insel"/);
+    assert.ok(source.indexOf('id="jarvis-academy-spotlight"') > source.indexOf('class="section-layout"'));
+    assert.match(source, /class="jarvis-jump" href="#jarvis-academy-spotlight"/);
+    assert.match(source, /data-jarvis-preview><\/div>/);
+    assert.match(source, /jarvis-promo\.js\?v=academy-3/);
+    assert.doesNotMatch(source, /<iframe[^>]+jarvis-academy/);
+  }
+  assert.match(read('homepage-preview.html'), /content="noindex"/);
+  assert.match(read('werkstatt.html'), /data-jarvis-copy="workshopLaunch"/);
+  assert.match(read('wilson.html'), /data-jarvis-copy="wilsonIntro"/);
+});
+
+test('locale updates the open preview, avoids duplicate loads and preserves link parameters', () => {
+  let change, toggle, frame, creations = 0;
+  const mount = {
+    querySelector: () => frame,
+    append(child) { frame = child; frame.parentNode = this; },
+    replaceChildren() { frame = undefined; }
+  };
+  const details = {
+    open: false, querySelector: () => mount,
+    addEventListener(_type, callback) { toggle = callback; }
+  };
+  const link = { href:'https://example.test/jarvis-academy/?mode=vocabulary&from=preview',
+    dataset:{ copy:'jarvisWords' }, matches:() => true };
+  const document = {
+    documentElement: {lang:'de'}, baseURI:'https://example.test/',
+    querySelector: selector => selector === '.jarvis-preview' ? details : null,
+    querySelectorAll: () => [link],
+    createElement() { creations++; return {}; }
+  };
+  class MutationObserver {
+    constructor(callback) { change = callback; }
+    observe(target, options) { assert.equal(target,document.documentElement); assert.equal(options.attributeFilter[0],'lang'); }
+  }
+  runInNewContext(read('jarvis-promo.js'), {document,URL,MutationObserver});
+  assert.equal(creations,0);
+  details.open = true;
+  toggle();
+  for (const [locale, lang, label] of [['en','en','Practise hardware vocabulary'],['zh-CN','zh','练习硬件词汇'],['de','de','Hardware-Vokabeln üben']]) {
+    document.documentElement.lang = locale;
+    change();
+    assert.equal(link.textContent,label);
+    assert.equal(new URL(link.href).search,'?mode=vocabulary&from=preview&lang='+lang);
+    assert.equal(new URL(frame.src).search,'?lang='+lang);
+    assert.ok(frame.title.includes('JARVIS'));
+    assert.equal(creations,1);
+  }
+  details.open = false;
+  toggle();
+  assert.equal(frame,undefined);
+  change();
+  assert.equal(creations,1);
 });
