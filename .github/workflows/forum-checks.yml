@@ -1,0 +1,33 @@
+name: Forum checks
+on:
+  pull_request:
+    paths:
+      - 'forum/**'
+      - 'functions/api/forum*.js'
+      - 'functions/_lib/forum.mjs'
+      - 'scripts/test-forum*'
+      - '.github/workflows/forum-checks.yml'
+permissions:
+  contents: read
+jobs:
+  forum:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check public and moderation APIs in memory
+        run: |
+          node scripts/test-forum-api.mjs
+          node scripts/test-forum-admin.mjs
+      - name: Check private previews and public visibility in two browser profiles
+        run: |
+          npm install --prefix "$RUNNER_TEMP/forum-test" --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/forum-test/node_modules"
+          export CHROME="$(command -v google-chrome)"
+          test -x "$CHROME"
+          node scripts/test-forum-browser.cjs
