@@ -1,5 +1,12 @@
 name: Wilson · Werkzeug schließen
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'wilson-lernlabor/werkzeugschliessen.html'
+      - 'wilson-lernlabor/ttk-schliessen/**'
+      - 'scripts/test-wilson-werkzeugschliessen-live.cjs'
+      - '.github/workflows/werkzeugschliessen.yml'
   pull_request:
     branches: [main]
     paths:
@@ -13,6 +20,7 @@ permissions:
   contents: read
 jobs:
   browser:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
@@ -36,3 +44,21 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/closure/node_modules
         run: node scripts/test-wilson-werkzeugschliessen-browser.cjs "${{ matrix.engine }}"
+
+  delivery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/smoke" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Bestehende Hauptdomain vor dem Merge und ausgelieferte Version danach prüfen
+        env:
+          NODE_PATH: ${{ runner.temp }}/smoke/node_modules
+        run: node scripts/test-wilson-werkzeugschliessen-live.cjs

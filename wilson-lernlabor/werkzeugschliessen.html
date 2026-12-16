@@ -5,16 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>TTK M01 · Werkzeug schließen</title>
-  <link rel="stylesheet" href="./ttk-schliessen/panel.css">
-  <script defer src="./ttk-schliessen/model.js"></script>
-  <script defer src="./ttk-schliessen/lab.js"></script>
-  <script defer src="./ttk-schliessen/section.js"></script>
-  <script defer src="./ttk-schliessen/machine.js"></script>
-  <script defer src="./ttk-schliessen/scope.js"></script>
-  <script defer src="./ttk-schliessen/words.js"></script>
-  <script defer src="./ttk-schliessen/panel.js"></script>
+  <style>
+    body:not([data-ready]) > :is(header,main) {visibility:hidden}
+    body[data-ready] #loading {display:none}
+    #loading {position:fixed;inset:0;overflow:auto;background:#102b32;color:#f7f4ea;padding:12vh 8vw;font:1.1rem/1.5 system-ui,sans-serif}
+    #loading a {display:inline-block;padding:.85em;margin:1em .5em 0 0;background:#70e2c5;color:#0b252d;border-radius:.5em}
+    #loading p {margin:1em 0}
+  </style>
+  <link rel="stylesheet" href="./ttk-schliessen/panel.css?v=m01-021">
+  <script defer src="./ttk-schliessen/model.js?v=m01-021"></script>
+  <script defer src="./ttk-schliessen/lab.js?v=m01-021"></script>
+  <script defer src="./ttk-schliessen/section.js?v=m01-021"></script>
+  <script defer src="./ttk-schliessen/machine.js?v=m01-021"></script>
+  <script defer src="./ttk-schliessen/scope.js?v=m01-021"></script>
+  <script defer src="./ttk-schliessen/words.js?v=m01-021"></script>
+  <script defer src="./ttk-schliessen/panel.js?v=m01-021"></script>
 </head>
 <body>
+  <div id="loading" role="status">
+    <strong>TTK M01</strong>
+    <p>Die Übung lädt. Wenn sie nicht startet, lade sie erneut oder gehe zurück ins Lernlabor.</p>
+    <p lang="en">Loading the lesson. If it does not start, retry or return to the lab.</p>
+    <p lang="zh">正在加载练习。如未启动，请重试或返回学习实验室。</p>
+    <a id="retry" href="">Neu laden · Retry · 重试</a>
+    <a id="returnLab" href="./?lang=de#lab/cycle/close" target="_parent">Lernlabor · Lab · 实验室</a>
+    <noscript>JavaScript aktivieren · Enable JavaScript · 请启用 JavaScript</noscript>
+  </div>
   <header>
     <div class="wrap bar">
       <a id="back" href="./?lang=de#lab/cycle/close">
@@ -40,7 +56,6 @@
         <button id="manual" data-i="manual">Freier Versuch</button>
       </div>
     </div>
-    <noscript>Diese Übung benötigt JavaScript. / Enable JavaScript. / 请启用 JavaScript。</noscript>
     <div class="workbench">
       <section id="station" class="dark box" aria-labelledby="slice">
         <div class="station-head">
@@ -116,7 +131,7 @@
         <summary data-i="why"></summary>
         <dl id="terms"></dl>
       </details>
-      <div class="footnote"><span>TTK M01 · 0.2</span> <span data-i="note"></span></div>
+      <div class="footnote"><span>TTK M01 · 0.2.1</span> <span data-i="note"></span></div>
     </section>
   </main>
 </body>

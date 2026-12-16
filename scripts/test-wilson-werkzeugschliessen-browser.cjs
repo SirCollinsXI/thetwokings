@@ -55,6 +55,7 @@ async function exercise(browser, width, height, lang) {
   try {
     await page.goto(url.href + '?lang=' + lang);
     await el('#start').waitFor();
+    assert.equal(await el('#loading').isVisible(),false);
     await language(lang);
     await check({ step: '1' });
     await range('start', 78);
@@ -161,6 +162,28 @@ async function exercise(browser, width, height, lang) {
   try {
     for (const [width, height] of [[320, 640], [390, 844], [1280, 800]]) {
       for (const lang of ['de', 'en', 'zh']) await exercise(browser, width, height, lang);
+    }
+    for (const missing of ['panel.css','model.js']) {
+      const page = await browser.newPage();
+      const base = 'https://simulation.invalid/';
+      const assets = ['panel.css','model.js','lab.js','section.js','machine.js','scope.js','words.js','panel.js'];
+      let omit = true;
+      await page.route('**/*', route=>{
+        const u = new URL(route.request().url());
+        if (u.origin+'/'!==base) return route.abort();
+        if (u.pathname==='/') return route.fulfill({path:require('node:url').fileURLToPath(url)});
+        const file = u.pathname.split('/').pop();
+        if (!assets.includes(file) || (omit && file===missing)) return route.abort();
+        return route.fulfill({path:join(__dirname,'../wilson-lernlabor/ttk-schliessen',file)});
+      });
+      await page.goto(base+'?lang=de');
+      assert.ok(await page.locator('#retry').isVisible(),missing);
+      assert.ok(!await page.locator('main').isVisible(),missing);
+      omit = false;
+      await page.locator('#retry').click();
+      await page.locator('#start').waitFor({timeout:6000});
+      console.log(engine,'PASS: retry after missing',missing);
+      await page.close();
     }
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
