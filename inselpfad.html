@@ -2,16 +2,16 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#123d42">
   <title>Die Gezeitenpost · TheTwoKings</title>
-  <link rel="stylesheet" href="./inselpfad.css">
+  <link rel="stylesheet" href="./inselpfad.css?v=express-1">
   <link rel="stylesheet" href="/bestenliste.css">
   <script defer src="/bestenliste.js"></script>
   <script defer src="/seekarte-progress.js"></script>
   <script defer src="./inselpfad-kern.js"></script>
   <script defer src="./inselpfad-szene.js"></script>
-  <script defer src="./inselpfad.js"></script>
+  <script defer src="./inselpfad.js?v=express-1"></script>
 <link rel="stylesheet" href="/spiel-feedback.css"><script defer src="/spiel-feedback.js"></script></head>
 <body class="courier">
   <main class="game-shell">
@@ -25,49 +25,51 @@
       </nav>
     </header>
     <section class="briefing" aria-labelledby="title">
-      <p class="eyebrow" data-copy="series">Dino-Kurier</p>
-      <h1 id="title" data-copy="title">Die Gezeitenpost</h1>
-      <p data-copy="brief">Hol den Brief im Posthaus. Bring ihn zum Leuchtturm.</p>
+      <div>
+        <p class="eyebrow"><span data-copy="series">Dino-Kurier</span> · <span id="chapter">01</span></p>
+        <h1 id="title" data-copy="title">Die Gezeitenpost</h1>
+      </div>
+      <button type="button" id="reset">Neu starten</button>
     </section>
     <div class="play-layout">
-      <section class="board-shell" aria-label="Inselkarte" data-label="map">
-        <div class="chart-tools">
-          <dl class="readouts">
-            <div><dt data-copy="tide">Wasserstand jetzt</dt><dd id="tide">Ebbe</dd></div>
-            <div><dt data-copy="next">Nach dem Zug</dt><dd id="next">Flut</dd></div>
-            <div><dt data-copy="turns">Züge</dt><dd id="turn">0</dd></div>
-          </dl>
-          <button type="button" id="wait" data-copy="wait">Warten</button>
-        </div>
-        <div id="board" class="board" role="group" aria-label="Inselkarte" data-label="map" aria-describedby="how"></div>
-        <div class="dispatch">
-          <p id="signal" class="signal" role="status" aria-atomic="true"></p>
-          <button type="button" id="reset" data-copy="reset">Neu starten</button>
-        </div>
-        <p id="how" class="map-hint" data-copy="how">Nachbarfeld antippen oder Pfeiltasten nutzen. Leertaste zum Warten.</p>
+      <section class="mission" aria-label="Dein Postauftrag" data-label="order">
+        <h2 id="objective">Zum Posthaus</h2>
+        <p id="route"></p>
       </section>
-      <section class="console" aria-label="Dein Postauftrag" data-label="order">
-        <div class="postmarks" role="group" data-label="stamps" aria-label="Bonusstempel">
-          <span id="ridge-stamp"></span>
-          <span id="reef-stamp"></span>
-        </div>
-        <div class="mission">
-          <p class="eyebrow" data-copy="order">Dein Postauftrag</p>
-          <h2 id="objective">Zum Posthaus</h2>
-          <p id="route">Das Posthaus liegt zwei Felder über dem Steg.</p>
-        </div>
-        <div class="controls">
+      <section class="board-shell" aria-label="Inselkarte" data-label="map">
+        <dl class="readouts">
+          <div><dt data-copy="tide">Jetzt</dt><dd id="tide">Ebbe</dd></div>
+          <div><dt data-copy="next">Danach</dt><dd id="next">Flut</dd></div>
+          <div><dt data-copy="turns">Züge</dt><dd><span id="turn">0</span><span id="budget"></span></dd></div>
+        </dl>
+        <div id="board" class="board" role="group" aria-label="Inselkarte" data-label="map" aria-describedby="how route"></div>
+      </section>
+      <section class="dispatch">
+        <p id="signal" class="signal" role="status" aria-atomic="true"></p>
+        <div class="controls" id="controls">
           <div class="moves" id="direction-pad" role="group" aria-label="Laufen" data-label="walk">
             <button type="button" data-dir="up" aria-label="Nach oben"><span aria-hidden="true">↑</span></button>
             <button type="button" data-dir="left" aria-label="Nach links"><span aria-hidden="true">←</span></button>
             <button type="button" data-dir="down" aria-label="Nach unten"><span aria-hidden="true">↓</span></button>
             <button type="button" data-dir="right" aria-label="Nach rechts"><span aria-hidden="true">→</span></button>
           </div>
+          <button type="button" id="wait" data-copy="wait">Warten</button>
+        </div>
+        <button type="button" id="express" data-copy="express" hidden>02 · Die letzte Fähre</button>
+        <div class="onward">
           <a id="second-mission" class="home-link" data-copy="secondMission" hidden href="/faehrpost/?mission=zwei-briefe&amp;lang=de">Nächster Auftrag · Zwei Briefe</a>
           <a id="chart-return" class="home-link" data-sea-return="post" hidden href="/seekarte">Zur Seekarte</a>
-          <button type="button" data-ranking="inselpfad">Bestenliste</button>
         </div>
+        <p id="how" class="map-hint" data-copy="how">Nachbarfeld antippen oder Pfeiltasten nutzen. Leertaste zum Warten.</p>
       </section>
+      <div class="extras">
+        <div class="postmarks" role="group" data-label="stamps" aria-label="Bonusstempel">
+          <span id="ridge-stamp"></span>
+          <span id="reef-stamp"></span>
+        </div>
+        <button type="button" id="standard" hidden data-copy="standard">Zurück zu Auftrag 01</button>
+        <button type="button" data-ranking="inselpfad">Bestenliste</button>
+      </div>
     </div>
 <div class="game-legal"><a class="" data-discovery-place="erstes-riff" href="/?lang=de&amp;ort=erstes-riff#fuer-den-naechsten">Hinweise zu dieser Stelle</a> · <a data-game-feedback="inselpfad" href="/?lang=de&amp;section=inselpfad#mitgestalten" target="_blank" rel="noopener" aria-label="Feedback zum Spiel (öffnet in einem neuen Tab)">Feedback zum Spiel</a> · <a href="/impressum.html" data-game-legal="legal">Impressum</a> · <a href="/datenschutz.html" data-game-legal="private">Datenschutz</a></div>
     <noscript>Zum Spielen bitte JavaScript aktivieren. · Enable JavaScript to play. · 请启用 JavaScript 以开始游戏。</noscript>

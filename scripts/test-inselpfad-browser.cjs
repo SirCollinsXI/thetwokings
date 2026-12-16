@@ -171,7 +171,38 @@ async function checkRound(page, touch) {
     await assertTurn(extraTurn ? 10 : 9);
     assert.deepEqual(await marks(), extraTurn ? ['reef-stamp'] : ['ridge-stamp','reef-stamp']);
   }
+  // The new route has a separate time budget and never submits a new expedition score.
+  const saved = await page.evaluate(() => localStorage.getItem('ttk-seekarte-v1.post'));
+  await activate(page.locator('#express'));
+  assert.equal(await attr('mission'), 'express');
+  assert.equal(await attr('x'), '4');
+  await assertTurn(0);
+  const wait = () => activate(page.locator('#wait'));
+  async function route(steps) {
+    for (const step of steps) {
+      if (step === 'w') await wait();
+      else await move({u:'up',d:'down',l:'left',r:'right'}[step]);
+    }
+  }
+  await route('lwll');
+  assert.equal(await board.locator('.submerged').count(), 1);
+  await move('right');
+  await assertTurn(4);
+  await route('wwwwwwwww');
+  assert.equal(await attr('status'), 'missed');
+  await assertTurn(13);
   await activate(page.locator('#reset'));
+  assert.equal(await board.locator('.submerged').count(), 0);
+  await route('lwlllwuurrrr');
+  assert.equal(await attr('status'), 'won');
+  await assertTurn(12);
+  await activate(page.locator('#reset'));
+  await route('ldllulrwrrruu');
+  assert.equal(await attr('status'), 'won');
+  await assertTurn(13);
+  assert.equal(await page.evaluate(() => localStorage.getItem('ttk-seekarte-v1.post')), saved);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await activate(page.locator('#standard'));
   await assertStart();
   assert.deepEqual(await marks(), ['ridge-stamp','reef-stamp']);
 }

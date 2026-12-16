@@ -4,7 +4,14 @@
   const words = {
     de: {
       home: 'Zur Spielecke', language: 'Sprache', series: 'Dino-Kurier', title: 'Die Gezeitenpost',
-      brief: 'Hol den Brief im Posthaus. Bring ihn zum Leuchtturm.',
+      brief: 'Brief abholen → Leuchtturm', routeA: 'Oben trocken, unten zwei Riffe.',
+      express: '02 · Die letzte Fähre →', standard: 'Zurück zu Auftrag 01', relay: 'Ersatzlinse abholen', rush: 'Linse zum Leuchtturm',
+      rule: 'Nach dem Verlassen versinkt jedes Riff.', deadline: 'Letzte Fähre · Noch {n} Züge', finalTurn: 'Letzte Fähre · Letzter Zug',
+      late: 'Fähre verpasst', rescue: 'Die Linse muss bis Zug 13 ankommen. Probiere den Weg im Norden.',
+      relayed: 'Das Licht brennt!', rescueWin: 'Die Fähre sieht das Signal. Der nächste Hafen ist offen.',
+      relayStart: 'Hol die Linse im Westen. Das Licht muss vor der Abfahrt brennen.', sunk: 'Riff versunken. Kein Rückweg über dieses Feld.',
+      lens: 'Linse an Bord. Jetzt zum Leuchtturm im Nordosten.', noLens: 'Die Ersatzlinse liegt noch im Posthaus.', opening2: 'Nur bei Ebbe aufs Riff. Warte einen Zug.',
+      lost: 'Die Fähre ist abgefahren. Gleich noch einmal?', retry: 'Erneut versuchen',
       map: 'Inselkarte', how: 'Nachbarfeld antippen oder Pfeiltasten nutzen. Leertaste zum Warten.',
       stamps: 'Bonusstempel für schnelle Zustellung', ridge: 'Höhenweg', reefRoute: 'Riffweg',
       earned: 'Stempel', both: 'Beide Stempel!', bonus: 'Bonus für die nächste Runde', goal: 'Ziel',
@@ -26,7 +33,14 @@
     },
     en: {
       home: 'Back to games', language: 'Language', series: 'Dino Courier', title: 'The Tide Post',
-      brief: 'Pick up the letter at the post office. Deliver it to the lighthouse.',
+      brief: 'Collect the letter → Lighthouse', routeA: 'Dry ridge above, two reefs below.',
+      express: '02 · The last ferry →', standard: 'Back to delivery 01', relay: 'Collect the spare lens', rush: 'Lens to the lighthouse',
+      rule: 'Each reef sinks as soon as you leave it.', deadline: 'Last ferry · {n} turns left', finalTurn: 'Last ferry · Final turn',
+      late: 'Ferry missed', rescue: 'Deliver the lens by turn 13. Try the northern route.',
+      relayed: 'The light is on!', rescueWin: 'The ferry sees the signal. The next harbour is open.',
+      relayStart: 'Get the lens in the west. Light the beacon before departure.', sunk: 'Reef lost. You cannot return across that square.',
+      lens: 'Lens collected. Head for the lighthouse in the northeast.', noLens: 'Pick up the lens at the post office first.', opening2: 'Cross at low tide. Wait one turn.',
+      lost: 'The ferry has left. Try again?', retry: 'Try again',
       map: 'Island map', how: 'Tap a neighbour or use the arrow keys. Press Space to wait.',
       stamps: 'Bonus stamps for a quick delivery', ridge: 'Ridge', reefRoute: 'Reefs',
       earned: 'Stamp', both: 'Both stamps!', bonus: 'Next bonus', goal: 'Goal',
@@ -48,7 +62,14 @@
     },
     zh: {
       home: '返回游戏区', language: '语言', series: '恐龙邮差', title: '潮汐邮局',
-      brief: '去邮局取信，再把信送到灯塔。',
+      brief: '取信 → 灯塔', routeA: '上方是旱路，下方有两处礁石。',
+      express: '02 · 末班渡轮 →', standard: '返回任务 01', relay: '领取备用透镜', rush: '把透镜送到灯塔',
+      rule: '一离开礁石，它就会沉下去。', deadline: '末班渡轮 · 还剩 {n} 回合', finalTurn: '末班渡轮 · 最后一回合',
+      late: '错过了渡轮', rescue: '在第 13 回合结束前送达透镜。试试北边的路线。',
+      relayed: '灯亮了！', rescueWin: '渡轮看到了信号，下一个港口开放了。',
+      relayStart: '先去西边取透镜，再赶在开船前点亮灯塔。', sunk: '礁石沉了，无法原路返回。',
+      lens: '透镜已到手，前往东北方向的灯塔。', noLens: '请先去邮局取透镜。', opening2: '退潮才能走礁石，等一回合。',
+      lost: '渡轮已经开走了，再试一次？', retry: '重试',
       map: '海岛地图', how: '点相邻格子或按方向键移动，按空格键等待。',
       stamps: '快速送达可获邮戳', ridge: '高地', reefRoute: '礁石',
       earned: '邮戳', both: '两枚邮戳已集齐！', bonus: '下次挑战', goal: '目标',
@@ -69,7 +90,17 @@
     }
   };
 
-  const core = GezeitenKern;
+  // The return run is a local puzzle. Only the original chart counts for the
+  // expedition and leaderboard, so old saves and scores stay comparable.
+  const expressMap = GezeitenKern.createMap(['lrllb', 'rsssl', 'plrld', 'sllls']);
+  const departure = 13;
+  let core = GezeitenKern;
+  const submerged = new Set();
+  const key = (x, y) => y * core.width + x;
+  const directions = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] };
+  const express = () => core === expressMap;
+  const missed = () => express() && !state.won && state.turn >= departure;
+  const ended = () => state.won || missed();
   const byId = id => document.getElementById(id);
   const board = byId('board');
   const cells = [];
@@ -103,7 +134,16 @@
     }
   }
   function message(t, nearReef) {
-    if (nearReef && state.carrying && ['walked', 'waited'].includes(feedback)) {
+    if (express()) {
+      if (missed()) return t.lost;
+      if (state.won) return t.rescueWin;
+      if (feedback === 'start') return t.relayStart;
+      if (feedback === 'parcel') return t.lens;
+      if (feedback === 'empty') return t.noLens;
+      if (feedback === 'sunk') return t.sunk;
+      if (feedback === 'tide') return t.opening2;
+    }
+    if (nearReef && (state.carrying || express()) && ['walked', 'waited'].includes(feedback)) {
       return core.tide(state) === 'high' ? t.opening : t.open;
     }
     if (feedback === 'walked') {
@@ -128,14 +168,19 @@
     const returnPath = url.searchParams.get('from') === 'homepage-preview' ? '/homepage-preview' : '/';
     byId('home').href = returnPath + '?lang=' + lang + '#spiele';
     Object.assign(board.dataset, {
-      x: state.x, y: state.y, status: state.won ? 'won' : 'playing', tide, carrying: state.carrying
+      mission: express() ? 'express' : 'post',
+      x: state.x, y: state.y, status: state.won ? 'won' : missed() ? 'missed' : 'playing', tide, carrying: state.carrying
     });
     let nearReef = false;
     for (const cell of cells) {
-      const { x, y, terrain } = cell.dataset;
+      const { x, y } = cell.dataset;
+      const sunk = submerged.has(key(+x, +y));
+      const terrain = sunk ? 'sea' : core.terrain(+x, +y);
+      cell.dataset.terrain = terrain;
+      cell.classList.toggle('submerged', sunk);
       const current = +x === state.x && +y === state.y;
-      const available = !state.won && !core.blocked(state, +x, +y);
-      const goal = !state.won && terrain === (state.carrying ? 'beacon' : 'post');
+      const available = !ended() && !sunk && !core.blocked(state, +x, +y);
+      const goal = !ended() && terrain === (state.carrying ? 'beacon' : 'post');
       if (terrain === 'reef' && Math.abs(+x-state.x) + Math.abs(+y-state.y) === 1) nearReef = true;
       cell.classList.toggle('delivery-goal', goal);
       cell.classList.toggle('current', current);
@@ -152,32 +197,56 @@
       badge.textContent = (earned ? '✓ ' : '☆ ') + t[route] + ' · ' + limits[route];
       badge.title = t[route] + ' · ' + (earned ? t.earned : t.turns + ' ≤ ' + limits[route]);
     }
-    byId('objective').textContent = t[state.won ? 'delivered' : state.carrying ? 'toBeacon' : 'toPost'];
+    byId('chapter').textContent = express() ? '02' : '01';
+    byId('objective').textContent = express()
+      ? t[state.won ? 'relayed' : missed() ? 'late' : state.carrying ? 'rush' : 'relay']
+      : t[state.won ? 'delivered' : state.carrying ? 'toBeacon' : 'toPost'];
     const remaining = Object.keys(limits).find(route => !stamps.has(route));
-    byId('route').textContent = !state.won ? t[state.carrying ? 'beaconHint' : 'postHint']
+    byId('route').textContent = !state.won ? t[state.carrying ? 'routeA' : 'brief']
       : remaining ? t.bonus + ' · ' + t[remaining] + ' · ' + t.turns + ' ≤ ' + limits[remaining]
       : t.both;
+    if (express()) {
+      const remainingTurns = departure - state.turn;
+      byId('route').textContent = state.won ? t.delivered : missed() ? t.rescue
+        : (remainingTurns === 1 ? t.finalTurn : t.deadline.replace('{n}', remainingTurns));
+    }
+    byId('budget').textContent = express() ? ' / ' + departure : '';
+    byId('controls').hidden = ended();
+    byId('express').hidden = !state.won || express();
+    byId('standard').hidden = !express();
+    document.querySelector('.postmarks').hidden = express();
+    document.querySelector('[data-ranking="inselpfad"]').hidden = express();
+    byId('how').textContent = express() ? t.rule : t.how;
+    byId('how').hidden = ended();
     byId('tide').textContent = t[tide];
-    byId('next').textContent = state.won ? '—' : t[tide === 'low' ? 'high' : 'low'];
+    byId('next').textContent = ended() ? '—' : t[tide === 'low' ? 'high' : 'low'];
     byId('turn').textContent = String(state.turn);
-    byId('signal').dataset.event = feedback;
+    byId('signal').dataset.event = missed() ? 'missed' : feedback;
     byId('signal').textContent = message(t, nearReef);
-    byId('wait').classList.toggle('tide-window', !state.won && nearReef && tide === 'high');
-    byId('wait').disabled = state.won;
+    byId('wait').classList.toggle('tide-window', !ended() && nearReef && tide === 'high');
+    byId('wait').disabled = ended();
     directionButtons.forEach(el => {
       el.setAttribute('aria-label', t[el.dataset.dir]);
-      el.disabled = state.won;
+      el.disabled = ended();
     });
-    byId('reset').textContent = t[state.won ? 'again' : 'reset'];
+    byId('reset').textContent = t[missed() ? 'retry' : state.won ? 'again' : 'reset'];
     byId('second-mission').hidden = !state.won;
     byId('second-mission').href = '/faehrpost/?mission=zwei-briefe&lang=' + lang;
     byId('chart-return').hidden = !state.won;
     window.GezeitenBild.draw(board);
   }
   function move(action, focusBoard) {
-    if (state.won) return;
-    const result = core.step(state, action);
-    if (result.state.won) {
+    if (ended()) return;
+    // A vanished reef stays impassable even if the tide changes.
+    const [dx, dy] = directions[action] || [0, 0];
+    const x = state.x + dx, y = state.y + dy;
+    const sunk = core.terrain(x, y) === 'reef' && submerged.has(key(x, y));
+    const result = sunk ? { state, event: 'sunk' } : core.step(state, action);
+    if (express() && result.state !== state && action !== 'wait' && core.terrain(state.x, state.y) === 'reef') {
+      submerged.add(key(state.x, state.y));
+      if (result.event === 'walked') result.event = 'sunk';
+    }
+    if (result.state.won && !express()) {
       // The beacon has exactly two entrances, from the ridge or from the last reef.
       approach = core.terrain(state.x, state.y) === 'reef' ? 'reefRoute' : 'ridge';
       if (result.state.turn <= limits[approach]) stamps.add(approach);
@@ -185,16 +254,16 @@
     state = result.state;
     feedback = result.event;
     render();
-    if (state.won) {
+    if (state.won && !express()) {
       window.TTKSeaMap?.complete('post');
       window.TTKLeaderboard?.finish('inselpfad', state.turn);
-      byId('reset').focus({ preventScroll: true });
     }
+    if (ended()) byId('reset').focus({ preventScroll: true });
     else if (focusBoard) board.querySelector('.current').focus({ preventScroll: true });
   }
   board.addEventListener('click', event => {
     const cell = event.target.closest('.tile');
-    if (!cell || state.won) return;
+    if (!cell || ended()) return;
     const dx = +cell.dataset.x - state.x;
     const dy = +cell.dataset.y - state.y;
     if (Math.abs(dx) + Math.abs(dy) === 1) {
@@ -211,20 +280,25 @@
     if (!board.contains(event.target) && event.target !== document.body) {
       if (event.key === ' ' || (event.target !== byId('wait') && !directionButtons.includes(event.target))) return;
     }
-    if (state.won) return;
+    if (ended()) return;
     if (event.altKey || event.ctrlKey || event.metaKey || !Object.hasOwn(arrows, event.key)) return;
     event.preventDefault();
     if (!event.repeat) move(arrows[event.key], true);
   });
   directionButtons.forEach(el => el.addEventListener('click', () => move(el.dataset.dir, false)));
   byId('wait').addEventListener('click', () => move('wait', false));
-  byId('reset').addEventListener('click', () => {
+  function restart(map) {
+    core = map;
+    submerged.clear();
     state = core.start();
     approach = null;
     feedback = 'start';
     render();
     board.querySelector('.current').focus({ preventScroll: true });
-  });
+  }
+  byId('reset').addEventListener('click', () => restart(core));
+  byId('express').addEventListener('click', () => restart(expressMap));
+  byId('standard').addEventListener('click', () => restart(GezeitenKern));
   languageButtons.forEach(el => el.addEventListener('click', () => {
     lang = el.dataset.lang;
     if (url.protocol === 'https:' || url.protocol === 'http:') {
