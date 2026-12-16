@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
+  <title>Skizzenblock · TheTwoKings</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/kings.css?v=2">
+  <link rel="stylesheet" href="./draw.css">
+  <script type="module" src="./draw.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a id="back" href="/forum/">‹ Forum</a>
+      <strong>TheTwoKings</strong>
+      <select id="lang" aria-label="Sprache · Language · 语言">
+        <option value="de">Deutsch</option><option value="en">English</option><option value="zh">中文</option>
+      </select>
+    </header>
+    <h1 data-t="title">Skizzenblock</h1>
+    <p data-t="intro">Zeichne frei oder markiere eine Stelle im Bild. Deine Skizze bleibt auf diesem Gerät und wird beim Neuladen verworfen.</p>
+    <section>
+      <div class="row tools">
+        <div class="row">
+          <button type="button" class="tool" aria-pressed="true" id="pen" data-t="pen">Stift</button>
+          <button type="button" class="tool" aria-pressed="false" id="arrow" data-t="arrow">Pfeil</button>
+          <button type="button" class="tool" aria-pressed="false" id="ring" data-t="ring">Kreis</button>
+          <button type="button" class="tool" aria-pressed="false" id="tag" data-t="tag">Text</button>
+        </div>
+        <div class="row palette">
+          <button id="ink" class="color" aria-pressed="true" type="button"></button>
+          <button id="red" class="color" aria-pressed="false" type="button"></button>
+          <button id="blue" class="color" aria-pressed="false" type="button"></button>
+          <button id="undo" type="button" disabled data-t="undo">Rückgängig</button>
+        </div>
+      </div>
+      <label id="tagline" hidden><span data-t="label">Text eingeben und ins Bild tippen</span>
+        <input id="label" maxlength="36" autocomplete="off">
+      </label>
+      <div class="paper"><canvas width="1440" height="900" id="sheet" aria-describedby="hint"></canvas></div>
+      <p role="alert" id="error" hidden></p>
+      <div class="row lower">
+        <div class="row">
+          <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <button type="button" id="open" data-t="open">Bild öffnen</button>
+          <button type="button" id="remove" data-t="remove" disabled>Bild entfernen</button>
+        </div>
+        <button type="button" id="export" data-t="save" disabled>PNG speichern</button>
+      </div>
+    </section>
+    <p id="hint" data-t="hint"></p>
+    <p class="status" data-t="status"></p>
+  </main>
+</body>
+</html>

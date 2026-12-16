@@ -1,0 +1,35 @@
+:root { color-scheme:light dark }
+* { box-sizing:border-box }
+body { margin:0; color:var(--text); line-height:1.5 }
+main { width:min(100% - 1.5rem,62rem); margin:0 auto 2rem }
+header,.row { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem }
+header,.tools,.lower { justify-content:space-between }
+header { padding:.85rem 0; border-bottom:1px solid var(--line) }
+header strong { font-family:Fraunces,serif; font-size:1.2rem }
+a { color:var(--accent); font-weight:700; text-underline-offset:.2em }
+h1 { margin:.95rem 0 .4rem; font-size:clamp(1.9rem,5vw,3rem); line-height:1.15; letter-spacing:-.04em }
+p { margin:.55rem 0; max-width:76ch; color:var(--muted); line-height:1.45 }
+section { margin:1rem 0; border:1px solid var(--line); padding:clamp(.45rem,1.5vw,.9rem); border-radius:1rem; background:var(--panel) }
+button,select,input { font:inherit; font-weight:700; font-size:.94rem; min-height:44px; padding:.45rem .72rem; color:var(--text); border:1px solid var(--line); border-radius:.6rem; background:var(--panel); max-width:100% }
+button,select { cursor:pointer; touch-action:manipulation }
+:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+button:disabled { opacity:.52; cursor:default }
+button:enabled:hover { border-color:var(--accent) }
+.tool[aria-pressed=true],#export { background:light-dark(#183d33,var(--gold)); color:light-dark(#fff,#181610) }
+.color { border:0; width:44px; padding:0; background:none; display:grid; place-items:center }
+.color::after { content:""; width:1.4rem; height:1.4rem; border:1px solid #fff9; background:var(--ink); border-radius:50% }
+.color[aria-pressed=true]::after { outline:2px solid var(--text); outline-offset:3px }
+#tagline { margin-top:.6rem; font-size:.95rem }
+#label { margin:.45rem 0 0 .25rem; width:min(100% - .5rem,24rem); font-size:1rem }
+.paper { overflow:hidden; border-radius:.6rem; border:1px solid var(--line); margin:.8rem 0; background:white }
+canvas { display:block; width:100%; height:auto; touch-action:none; cursor:crosshair; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+#error { color:light-dark(#9e2619,#ffac95); font-weight:bold }
+#hint,.status { font-size:.93rem }
+.status { color:var(--accent); font-weight:700 }
+@media(max-width:540px) {
+  header strong { display:none }
+  .row { gap:.28rem }
+  .tools { justify-content:center }
+  button { font-size:.875rem; padding:.48rem .52rem }
+  #export { flex:1 0 100% }
+}

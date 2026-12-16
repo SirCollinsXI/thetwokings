@@ -1,0 +1,102 @@
+const assert = require('node:assert/strict');
+const {once} = require('node:events');
+const {readFileSync} = require('node:fs');
+const {createServer} = require('node:http');
+const {extname, join} = require('node:path');
+const {chromium} = require('playwright-core');
+
+const errors = [];
+const allowed = /^\/(?:forum\/skizze\/(?:index\.html|draw\.mjs|draw\.css)|kings\.css|assets\/kings\/[\w-]+\.woff2?)$/;
+const mime = {'.html':'text/html','.mjs':'text/javascript','.css':'text/css','.woff':'font/woff','.woff2':'font/woff2'};
+const server = createServer((req,res)=>{
+  const path = new URL(req.url,'http://127.0.0.1').pathname;
+  if (req.method !== 'GET' || !allowed.test(path)) {
+    if (path !== '/favicon.ico' || req.method !== 'GET') errors.push(req.method+' '+path);
+    return res.writeHead(404).end();
+  }
+  try {
+    const bytes = readFileSync(join(__dirname,'..',path));
+    res.writeHead(200,{'Content-Type':mime[extname(path)]}).end(bytes);
+  } catch (e) { errors.push(e.message); res.writeHead(500).end(); }
+});
+
+async function draw(page,sheet) {
+  await sheet.scrollIntoViewIfNeeded();
+  const {x,y,width,height} = await sheet.boundingBox();
+  await page.mouse.move(x+width*.2,y+height*.3);
+  await page.mouse.down();
+  await page.mouse.move(x+width*.8,y+height*.7,{steps:8});
+  await page.mouse.up();
+}
+
+async function check(page) {
+  const sheet = page.locator('canvas#sheet');
+  await sheet.waitFor();
+  const blank = () => sheet.evaluate(c => new Uint32Array(c.getContext('2d')
+    .getImageData(0,0,c.width,c.height).data.buffer).every(pixel=>pixel===0xffffffff));
+  const sample = () => sheet.evaluate(c=>Array.from(c.getContext('2d').getImageData(c.width*.4,c.height*.4,1,1).data));
+  assert.ok(await blank());
+  for (const id of ['#undo','#export']) assert.ok(await page.isDisabled(id));
+  await draw(page,sheet);
+  assert.ok(!await blank());
+  await page.click('#undo');
+  assert.ok(await blank());
+  const png = await page.evaluate(()=>{
+    const c=document.createElement('canvas');
+    c.width=160; c.height=120;
+    const ctx=c.getContext('2d');
+    ctx.fillStyle='#ff0000'; ctx.fillRect(0,0,c.width,c.height);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await page.setInputFiles('#file',{name:'sample.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await page.locator('#remove:enabled').waitFor();
+  assert.deepEqual(await sample(),[255,0,0,255]);
+  await page.click('#arrow');
+  await draw(page,sheet);
+  await page.click('#remove');
+  assert.ok(await page.isDisabled('#remove'));
+  assert.notDeepEqual(await sample(),[255,0,0,255]);
+  assert.ok(!await blank(),'Removing the photo must preserve the arrow');
+  const [file] = await Promise.all([page.waitForEvent('download'),page.click('#export')]);
+  assert.match(file.suggestedFilename(),/\.png$/i);
+  assert.equal(readFileSync(await file.path()).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  await page.setInputFiles('#file',{name:'wrong.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>')});
+  await page.locator('#error[role="alert"]').waitFor();
+  assert.ok((await page.textContent('#error')).trim());
+  assert.ok(await page.isDisabled('#remove'));
+}
+
+async function run() {
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  const origin='http://127.0.0.1:'+server.address().port;
+  let browser;
+  try {
+    browser = await chromium.launch({executablePath:process.env.CHROME});
+    const page = await browser.newPage({serviceWorkers:'block'});
+    page.setDefaultTimeout(7500);
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.context().route('**/*',route=>{
+      const req=route.request(), url=new URL(req.url());
+      if (req.method()==='GET' && (url.origin===origin || url.protocol==='data:')) return route.continue();
+      errors.push(req.method()+' '+url.origin);
+      return route.abort();
+    });
+    for (const lang of ['de','en','zh']) for (const colorScheme of ['light','dark']) for (const width of [320,390,1440]) {
+      await page.setViewportSize({width,height:844});
+      await page.emulateMedia({colorScheme});
+      await page.goto(origin+'/forum/skizze/index.html?lang='+lang);
+      assert.ok((await page.getAttribute('html','lang')).startsWith(lang));
+      const fits=async()=>assert.ok(await page.evaluate(async()=>{
+        await document.fonts.ready;
+        return document.documentElement.scrollWidth<=innerWidth;
+      }),lang+' '+colorScheme+' '+width);
+      await fits();
+      await check(page);
+      await fits();
+      assert.deepEqual(errors,[]);
+    }
+    console.log('Sketch passed. 18 layouts, local drawing, undo, photo removal, PNG download and SVG rejection.');
+  } finally { await browser?.close(); server.close(); }
+}
+run().catch(e=>{console.error(e,errors);process.exitCode=1;});
