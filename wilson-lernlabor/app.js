@@ -531,6 +531,7 @@
     }
     return h+panelEnd(t('safeView'));
   }
+  function closureLabel(){return tr('Werkzeugschutz üben','Practise mould protection','练习模具保护');}
   function renderCycle(){
     var done=cycleFinished();
     var phase=C.cycle[Math.max(0,cycleStageIndex)];
@@ -540,6 +541,9 @@
       h+='<div class="button-row">';
       h+=btn(t(cyclePlaying?'pause':cycleTime===0?'startCycle':'play'),'toggle-cycle','secondary-button');
       h+=btn(t('step'),'cycle-step','secondary-button')+'</div>';
+      if(phase.id==='close' && !cyclePlaying && $('closure-study')){
+        h+='<div class="button-row">'+btn(closureLabel(),'closure-study','secondary-button','id="closure-study-link"')+'</div>';
+      }
     }else{
       if(!cycleReview)h+=nextButton(t('toWords'),'to-words');
       h+=btn(tr('Zyklus wiederholen','Replay cycle','重播循环'),'repeat-cycle','secondary-button');
@@ -600,6 +604,8 @@
     return h;
   }
   function renderPanel(){
+    var study=$('closure-study');
+    if(study){study.hidden=cyclePlaying || inCycle() || wordTest();study.textContent='TTK M01 · '+closureLabel();}
     var renderers={intro:renderIntro,explore:renderExplore,route:renderRoute,sequence:renderSequence,cycle:renderCycle,words:renderWords,check:renderCheck,complete:renderComplete};
     document.documentElement.classList.toggle('in-cycle',inCycle());
     document.documentElement.classList.toggle('has-guide',!state.view&&(state.phase==='intro'||state.phase==='explore'));
@@ -723,6 +729,10 @@
     if(window.innerWidth<701)$('scene-frame').scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'center'});
   }
   function handleAction(action,el){
+    if(action==='closure-study' && $('closure-study') && !cyclePlaying && !wordTest()){
+      openDialog('closure');
+      return;
+    }
     if(action==='chapter'){
       var chapter=Number(el.dataset.chapter);
       if(!Number.isInteger(chapter)||chapter<0||chapter>=chapters.length)return;
@@ -797,8 +807,13 @@
     if(!$('app-dialog').open)dialogOrigin=document.activeElement;
     activeDialog={type:type,id:id};
     $('app-dialog').classList.toggle('studio-dialog',type==='studio');
+    $('app-dialog').classList.toggle('closure-dialog',type==='closure');
     if(cyclePlaying){setCyclePlaying(false);renderPanel();}
     var title='',body='';
+    if(type==='closure'){
+      title=closureLabel();
+      body='<iframe id="closure-frame" title="'+esc(title)+'" src="werkzeugschliessen.html?embed=1&amp;lang='+state.language+'"></iframe>';
+    }
     if(type==='studio'){
       var part=studioImages[id]?id:'machine';
       title=studioLabel();
@@ -905,7 +920,13 @@
   $('restart-button').addEventListener('click',function(){openDialog('restart');});
   $('dialog-close').addEventListener('click',closeDialog);
   $('app-dialog').addEventListener('cancel',function(){activeDialog=null;});
-  $('app-dialog').addEventListener('close',updateActivity);
+  $('app-dialog').addEventListener('close',function(){
+    if(!$('app-dialog').open && $('closure-frame')){
+      $('dialog-content').replaceChildren();
+      $('app-dialog').classList.remove('closure-dialog');
+    }
+    updateActivity();
+  });
   $('app-dialog').addEventListener('click',function(e){if(e.target===$('app-dialog')){var rect=$('app-dialog').getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)closeDialog();}});
   $('cutaway-button').addEventListener('click',function(){cutaway=!cutaway;this.classList.toggle('active',cutaway);this.setAttribute('aria-pressed',String(cutaway));if(scene)scene.setCutaway(moldView==='closed'||cutaway);});
   $('reset-camera').addEventListener('click',function(){if(scene)scene.resetView();});
