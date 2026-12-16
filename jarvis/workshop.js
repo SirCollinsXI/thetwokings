@@ -13,7 +13,8 @@
   const label = (id,text) => { $(id).title=text; $(id).setAttribute('aria-label',text); };
   const presets = {
     demo:'LDI 5\nADD 3\nOUT\nHLT',
-    challenge:'LDI 5\nADD 3\nOUT\nHLT',
+    challenge:'LDI 5\nADD 0\nOUT\nHLT',
+    route:'LDI 3\nOUT\nADD 2\nOUT\nADD 3\nOUT\nHLT',
     input:'IN\nOUT\nJMP 0'
   };
   let mode='demo', source=presets.demo, goal=8, editorMode, length;
@@ -150,7 +151,7 @@
     $('task').textContent=t(won?'taskWin':mode==='challenge'?'challenge':mode==='demo'?'task':mode==='input'?'manual':'free');
     $('desc').textContent=t(won?'win':mode==='challenge'?'puzzle':mode==='demo'?'story':mode==='input'?'gameInput':'freeDesc',goal);
     document.querySelector('.input').hidden=!usesInput;
-    $('taskBtn').querySelector('span').textContent=t(mode==='input'?'demo':won?(mode==='demo'?'doChallenge':'loadIn'):mode==='demo'?'doChallenge':'edit');
+    $('taskBtn').querySelector('span').textContent=t(mode==='input'?'startAgain':won?(mode==='demo'?'doChallenge':'loadIn'):mode==='demo'?'doChallenge':'edit');
   }
   function stopTimer(){ clearInterval(timer);timer=0; }
   function pause(){stopTimer();display();}
@@ -229,23 +230,37 @@
       $('bytes').textContent='';$('load').disabled=true;return false;
     }
   }
+  // Keep the four drafts separate until the editor closes. No browser storage.
+  let drafts;
+  function showDraft(name){
+    editorMode=name;
+    const hint={current:'draftHint',route:'routeHint',challenge:'puzzle',input:'gameInput'}[name];
+    $('preset-info').textContent=t(hint);
+    all('[data-preset]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.preset===name)));
+    $('src').value=drafts[name];
+    validate();
+  }
   function edit(){
-    pause();editorMode=mode;
-    $('src').value=source;validate();
+    pause();
+    drafts={current:source, route:presets.route, challenge:presets.challenge, input:presets.input};
+    showDraft('current');
     $('editor').showModal();$('src').focus();
   }
   $('edit').onclick=edit;
   $('src').oninput=validate;
   $('close').onclick=()=>$('editor').close();
   all('[data-preset]').forEach(button=>button.onclick=()=>{
-    editorMode=button.dataset.preset;$('src').value=presets[editorMode];validate();
+    drafts[editorMode]=$('src').value;
+    showDraft(button.dataset.preset);
   });
   $('load').onclick=()=>{
     if(!validate())return;
     source=$('src').value;
-    mode=editorMode==='challenge'?'challenge':source===presets.input?'input':source===presets.demo?'demo':'free';
+    const target=editorMode==='current'?mode:editorMode;
+    mode=target==='challenge'?'challenge':source===presets.input?'input':source===presets.demo?'demo':'free';
     goal=mode==='challenge'?12:8;
     $('editor').close();init();$('cpu').scrollIntoView();
+    $('run').focus({preventScroll:true});
   };
 
   // Bit 0 is the rightmost switch. Both this view and the CPU use TTK8.add.

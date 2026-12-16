@@ -6,11 +6,12 @@
   <meta name="description" content="Eine eigene virtuelle CPU bauen, Binärzahlen addieren und einen Dino über die Brücke schicken. Ein interaktives Experiment von TheTwoKings.">
   <title>JARVIS · Vom Bit zum Spiel | TheTwoKings</title>
   <link rel="icon" href="/crown.svg?v=2">
-  <link rel="stylesheet" href="workshop.css?v=1">
+  <link rel="stylesheet" href="workshop.css?v=2">
   <script defer src="core.js?v=1"></script>
   <script defer src="island.js?v=1"></script>
-  <script defer src="strings.js?v=1"></script>
-  <script defer src="workshop.js?v=1"></script>
+  <script defer src="strings.js?v=2"></script>
+  <script defer src="workshop.js?v=2"></script>
+  <script defer src="timeline.js?v=1"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -32,7 +33,22 @@
   <a id="home" class="brand" href="/"><img src="/two-kings.svg" width="48" height="26" alt="">TheTwoKings</a>
   <nav><a href="#cpu" data-t="lab"></a><a href="#serie" data-t="series"></a><a data-path="archiv/#pc" href="#archiv"><svg><use href="#ico-box"/></svg><span data-t="archive"></span></a></nav>
   <select id="lang" aria-label="Sprache · Language · 语言"><option value="de">DE</option><option value="en">EN</option><option value="zh">中文</option></select>
-</div></header>
+</div>
+  <section id="roadmap" hidden>
+    <div class="wrap">
+      <ol id="stage-track"></ol>
+      <button type="button" id="stage-next" aria-controls="stage-detail"></button>
+      <div id="stage-detail" hidden>
+        <div aria-live="polite" aria-atomic="true">
+          <p id="stage-status"></p><h2 id="stage-title"></h2>
+          <p id="stage-body"></p>
+        </div>
+        <a id="stage-link" hidden></a>
+        <button type="button" id="stage-close"><svg aria-hidden="true"><use href="#ico-close"/></svg></button>
+      </div>
+    </div>
+  </section>
+</header>
 <main class="wrap">
   <section class="intro">
     <div><p class="eyebrow"><span class="sine">▁▅▁▅▁</span> JARVIS <span class="line"></span> <span data-t="episode"></span></p>
@@ -91,7 +107,7 @@
     <h2 data-t="seriesTitle"></h2>
     <div class="chapters">
       <details id="adder">
-        <summary><span>01</span><b data-t="ch1"></b><small data-t="try"></small></summary>
+        <summary><span>A</span><b data-t="ch1"></b><small data-t="try"></small></summary>
         <div class="lesson">
           <p data-t="adInfo"></p>
           <div class="addView">
@@ -109,19 +125,19 @@
         </div>
       </details>
       <details id="decode">
-        <summary><span>02</span><b data-t="ch2"></b><small data-t="read"></small></summary>
+        <summary><span>B</span><b data-t="ch2"></b><small data-t="read"></small></summary>
         <div class="lesson"><p data-t="ctrlText"></p><div id="byteDemo"><b>0010</b><b>0011</b><span>ADD 3</span></div><p data-t="ctrlMore"></p><p data-t="flagsInfo"></p><a class="pill" href="#cpu" data-t="return"></a></div>
       </details>
       <details id="code">
-        <summary><span>03</span><b data-t="ch3"></b><small data-t="try"></small></summary>
+        <summary><span>C</span><b data-t="ch3"></b><small data-t="try"></small></summary>
         <div class="lesson"><p data-t="asmText"></p><dl class="isa"></dl><button data-load="challenge" class="pill" data-t="doChallenge"></button></div>
       </details>
       <details id="in">
-        <summary><span>04</span><b data-t="ch4"></b><small data-t="try"></small></summary>
+        <summary><span>D</span><b data-t="ch4"></b><small data-t="try"></small></summary>
         <div class="lesson"><p data-t="inText"></p><pre>IN<br>OUT<br>JMP 0</pre><button data-load="input" class="pill" data-t="loadIn"></button></div>
       </details>
-      <details><summary><span>05</span><b data-t="ch5"></b><small data-t="plan"></small></summary><div class="lesson"><p data-t="hardware"></p></div></details>
-      <details><summary><span>06</span><b data-t="ch6"></b><small data-t="plan"></small></summary><div class="lesson"><p data-t="engine"></p></div></details>
+      <details><summary><span>E</span><b data-t="ch5"></b><small data-t="plan"></small></summary><div class="lesson"><p data-t="hardware"></p></div></details>
+      <details><summary><span>F</span><b data-t="ch6"></b><small data-t="plan"></small></summary><div class="lesson"><p data-t="engine"></p></div></details>
     </div>
     <p class="source"><span data-t="source"></span> <a href="https://www.nand2tetris.org/project02">Nand2Tetris ↗</a></p>
   </section>
@@ -134,8 +150,14 @@
 <dialog id="editor" aria-labelledby="dialogTitle">
   <div class="bar"><h2 id="dialogTitle" data-t="edit"></h2><button id="close"><svg><use href="#ico-close"/></svg></button></div>
   <p data-t="asmText"></p>
-  <div class="presets"><button data-preset="demo" data-t="demo"></button><button data-preset="challenge" data-t="doChallenge"></button><button data-preset="input" data-t="loop"></button></div>
-  <div class="codewrap"><textarea id="src" maxlength="1600" rows="7" spellcheck="false" autocapitalize="characters" aria-label="TTK-8 Assembly"></textarea><pre id="bytes"></pre></div>
+  <div class="presets">
+    <button data-preset="current" data-t="mine"></button>
+    <button data-preset="route" data-t="demo"></button>
+    <button data-preset="challenge" data-t="riddle"></button>
+    <button data-preset="input" data-t="loop"></button>
+  </div>
+  <p id="preset-info" aria-live="polite"></p>
+  <div class="codewrap"><textarea aria-describedby="preset-info" id="src" maxlength="1600" rows="7" spellcheck="false" autocapitalize="characters" aria-label="TTK-8 Assembly"></textarea><pre id="bytes"></pre></div>
   <p id="error" role="alert"></p>
   <button id="load" class="pill" data-t="load"></button>
   <details><summary data-t="instructions"></summary><dl class="isa"></dl></details>
