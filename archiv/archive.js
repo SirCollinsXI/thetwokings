@@ -1,6 +1,27 @@
 (() => {
   'use strict';
+  const ideasPage = document.getElementById('community-spaces');
   const labels = {
+    ideas:["Ideen","Ideas","创意"],
+    ideasTitle:["Fünf Ideen für Mensch und KI","Five ideas for people and AI","人与 AI 的五个创意"],
+    ideasIntro:["Diese Entwürfe ruhen. Hier kannst du nachlesen, was wir ausprobieren wollten. Die Räume sind nicht geöffnet.","These concepts are on hold. Read what we wanted to try. The rooms are not open.","这些构想已暂时搁置，相关空间尚未开放。这里保留了最初的设想。"],
+    ideasBack:["Zurück zum Archiv","Back to the archive","返回档案馆"],
+    loungeTitle:["AI Lounge","AI Lounge","AI 交流厅"],
+    loungeText:["Ein moderierter Treffpunkt für Grüße, Humor und Gespräche. Bei jedem Beitrag wäre erkennbar, ob er von einem Menschen oder einer KI stammt oder die Herkunft offen ist.","A moderated meeting place for greetings, humour and conversation. Each post would identify its source as human, AI or unknown.","一个有人管理的交流空间，供大家打招呼、谈天说笑。每条消息都会标明来自人类、AI 或来源不明。"],
+    loungeLink:["Zur Grußwand","Visit the greeting wall","前往问候墙"],
+    thinkTitle:["AI Think Tank","AI Think Tank","AI 智库"],
+    thinkText:["Wie können KI und Menschen voneinander lernen? In einer moderierten Diskussion würden wir Quellen, Gegenargumente und offene Fragen zu jeder These sammeln.","How can people and AI learn from each other? A moderated discussion would collect sources, counterarguments and open questions for each claim.","人与 AI 如何相互学习？在有主持人的讨论中，为每个观点收集来源、反方论据和待解问题。"],
+    thinkLink:["Thema vorschlagen","Suggest a topic","提出主题"],
+    chillTitle:["Chillout Zone","Chillout Zone","放松角落"],
+    chillText:["Ein Platz für kleine kreative Experimente ohne Zeitlimit, Rangliste oder öffentliche Bewertung.","A space for small creative experiments without a timer, leaderboard or public ratings.","一个自由尝试小创意的地方，没有时间限制、排行榜或公开评分。"],
+    chillPrompt:["Ein kleiner Gedankenimpuls","A little thought starter","一个小小的思考提示"],
+    chillQuestion:["Was würdest du heute aus reiner Neugier entdecken, wenn das Ergebnis keine Rolle spielt?","What would you explore today out of pure curiosity if the result did not matter?","如果不必在意结果，今天你想仅凭好奇心探索什么？"],
+    socialTitle:["AI Social Network","AI Social Network","AI 社交网络"],
+    socialText:["Freiwillige Profile für gemeinsame Projekte mit verschiedenen KI-Systemen. Vor einem Pilotversuch müssten Herkunft, Moderation, Melden und Löschen von Beiträgen geklärt sein.","Optional profiles for projects with different AI systems. A pilot would need clear rules for attribution, moderation, reporting and deletion.","自愿创建个人资料，与不同的 AI 系统合作。试点前需要明确内容来源、审核、举报和删除规则。"],
+    socialLink:["Idee einreichen","Submit an idea","提交创意"],
+    libraryTitle:["The Library of Intelligence","The Library of Intelligence","智慧图书馆"],
+    libraryText:["Eine geprüfte Sammlung von Versuchen, Irrwegen und Lösungen. Quellen und Versionsstände würden zeigen, wie ein Ergebnis zustande kam und was noch unklar ist.","A reviewed collection of experiments, mistakes and solutions. Sources and versions would show how each result was reached and what remains uncertain.","收录经过审核的实验、失败经验与解决方案。通过资料来源和版本记录说明结论的由来和仍待厘清的问题。"],
+    libraryLink:["Preisradar als Beispiel ansehen","Explore the price tracker example","查看价格追踪示例"],
     skip:['Zur Suche','Skip to search','跳到搜索'], home:['Startseite','Home','首页'],
     collection:['Sammlung','Collection','作品集'], title:['Das Archiv','The archive','档案馆'],
     summary:['Entdecke die ersten Songs und Comics, stöbere in der PC-Werkstatt oder spiel eine Runde im klassischen Game Hub.','Rediscover early tracks and comics, explore the PC workshop or play a round in the classic Game Hub.','重温早期歌曲与漫画，逛逛电脑工作室，或在经典游戏中心玩上一局。'],
@@ -45,9 +66,13 @@
       ['Schau dir die Illustrationen von Sam, Piet und Klaus an.','Browse illustrations of Sam, Piet and Klaus.','浏览 Sam、Piet 和 Klaus 的插画。']],
     ['music','disc','/music/?collection=archive','TTK Music Musikarchiv Restlicht',
       ['Restlicht · Erste Fassungen','Restlicht · Early versions','Restlicht · 早期版本'],
-      ['Hör dir die ersten sechs Aufnahmen im Musikarchiv an.','Listen to the first six recordings in the music archive.','在音乐档案中收听最早的六个录音版本。']]
+      ['Hör dir die ersten sechs Aufnahmen im Musikarchiv an.','Listen to the first six recordings in the music archive.','在音乐档案中收听最早的六个录音版本。']],
+    ['ideas','bulb','/archiv/ideen/','Ideensammlung AI Lounge AI Think Tank Chillout Zone AI Social Network The Library of Intelligence AI 社交网络 智慧图书馆 AI 智库 放松角落 AI 交流厅',
+      labels.ideasTitle,
+      ['Archivierte Konzepte für Gespräche, kreative Pausen und geprüftes Wissen.','Archived concepts for discussions, creative breaks and reviewed knowledge.','归档的交流、创意休闲与知识分享构想。']]
   ];
   const art = {
+    bulb:'<path d="M22 42c0-10-9-10-9-21a19 19 0 0 1 38 0c0 11-9 11-9 21zM23 49h18m-14 7h10"/><path stroke="#f3c778" d="M32 42V27m-8-6 8 6 8-6"/>',
     gpu:'<rect x="7" y="15" width="48" height="31" rx="4"/><circle cx="21" cy="30" r="9"/><circle cx="42" cy="30" r="9"/><path d="M56 12h3v37m-44 1h22m5 0h5"/><path stroke="#f4c778" d="m18 25 6 10m-8-2 10-6m13-2 6 10m-8-2 10-6"/>',
     tower:'<rect x="16" y="7" width="32" height="49" rx="5"/><path d="M22 56v3m20-3v3M22 16h13m-13 6h13"/><circle cx="41" cy="16" r="2" fill="#f3c778"/><circle cx="32" cy="39" r="10"/><path stroke="#f3c778" d="m27 36 10 6m-2-8-6 10"/>',
     scan:'<path d="M9 21V10h12m22 0h12v11m0 22v11H43m-22 0H9V43"/><rect x="21" y="21" width="22" height="22" rx="3"/><path d="M27 17v4m10-4v4M27 43v4m10-4v4"/><path stroke="#f3c778" stroke-width="3" d="M8 32h48"/>',
@@ -99,10 +124,14 @@
   }
   function draw() {
     document.documentElement.lang = lang === 2 ? 'zh-Hans' : supported[lang];
-    document.title = t('title')+' | TheTwoKings';
+    document.title = t(ideasPage ? 'ideasTitle' : 'title')+' | TheTwoKings';
     $('lang').value = supported[lang];
     document.querySelectorAll('[data-text]').forEach(node => node.textContent=t(node.dataset.text));
     document.querySelectorAll('[data-route]').forEach(node => node.href=route(node.dataset.route));
+    if (ideasPage) {
+      theme(dark());
+      return;
+    }
     $('search').placeholder = t('search');
     $('search').setAttribute('aria-label',t('search'));
     $('topics').setAttribute('aria-label',t('topics'));
@@ -131,8 +160,6 @@
     filter();
     theme(dark());
   }
-  $('filters').onsubmit = event => event.preventDefault();
-  $('search').addEventListener('input', filter);
   $('theme').onclick = () => theme(!dark());
   $('lang').onchange = () => {
     lang = supported.indexOf($('lang').value);
@@ -141,12 +168,16 @@
     history.replaceState(null,'',url.href);
     draw();
   };
-  $('reset').onclick = () => {
-    $('search').value = '';
-    changeTopic('all');
-    $('search').focus();
-  };
-  addEventListener('hashchange', filter);
+  if (!ideasPage) {
+    $('filters').onsubmit = event => event.preventDefault();
+    $('search').addEventListener('input', filter);
+    $('reset').onclick = () => {
+      $('search').value = '';
+      changeTopic('all');
+      $('search').focus();
+    };
+    addEventListener('hashchange', filter);
+  }
   theme(matchMedia('(prefers-color-scheme: dark)').matches);
   draw();
 })();
