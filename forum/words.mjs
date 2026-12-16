@@ -59,6 +59,7 @@ export const words = {
   missing:['Dieses Thema ist nicht mehr verfügbar.','This topic is unavailable.','此话题暂不可用。'], retry:['Erneut laden','Retry','重试'],
   title:['Titel','Title','标题'],text:['Dein Beitrag','Your message','你的帖子'],nick:['Pseudonym (freiwillig)','Nickname (optional)','昵称（可选）'],
   codeBlock:['Codeblock einfügen','Insert code block','插入代码块'],
+  sketch:['Skizzenblock öffnen · lokal, ohne Upload ↗','Open sketchpad · local only, no upload ↗','打开草图板 · 仅限本机，不上传 ↗'],
   codeHint:['Markiere Text oder setze den Cursor. Code wird nur angezeigt. Links, Tabulatoren, <, > und @ sind gesperrt. Die Markierungen zählen mit.','Select text or place the cursor. Code is displayed only. Links, tabs, <, > and @ are blocked. Markers count toward the limit.','选中文字或放置光标。代码仅供展示，不会执行。禁止链接、制表符、<、> 和 @。标记也计入字数。'],
   codeLimit:['Für die Markierungen reicht der Platz nicht. Kürze deinen Text auf unter 1.200 Zeichen.','There is no room for the markers. Shorten your text to fit the 1,200-character limit.','没有足够空间添加标记。请缩短内容，含标记最多 1200 个字符。'],
   original:['Sprache des Beitrags','Post language','帖子语言'], choose:['Bereich wählen','Choose a category','选择版块'],

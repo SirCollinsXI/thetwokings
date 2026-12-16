@@ -45,6 +45,56 @@ async function run(){
       }
       assert.deepEqual(errors,[]);
       console.log(engine,width,'PASS: win, loss, 4 generations, scoring, herd book, replay');
+      assert.equal(await page.locator('a[href="hof/"]').count(),1);
+      await page.goto(pathToFileURL(join(__dirname,'../wilde-blutlinien/hof/index.html')).href);
+      page.setDefaultTimeout(7000);
+      assert.equal(await page.locator('#animal').innerText(),'Alma');
+      const accelerated=await page.locator('#world').isVisible();
+      if(accelerated){
+        assert.ok(await page.locator('#world').evaluate(c=>c.width>1&&c.height>1));
+        await press('[data-dir=forward]');
+        await press('#home');
+      }else assert.ok(await page.locator('#offline').isVisible());
+      for(const [gen,sire] of [2,1,3].entries()){
+        await press('#act');
+        await press('[data-bull="'+sire+'"]');
+        assert.match(await page.locator('#forecast').innerText(),/Sicherheit/);
+        await press('#pair');
+        await press('#book');
+        assert.equal(await page.locator('[data-cow]').count(),gen+2);
+        assert.equal(await page.locator('td').filter({hasText:'offen'}).count(),4);
+        await press('[data-mother]');
+        await press('#child');
+        await press('#resume');
+        await press('#act');
+        await press('[data-grade="'+[1,3,2][gen]+'"]');
+        if(gen<2)await press('#continue');
+      }
+      assert.match(await page.locator('#heading').innerText(),/Zuchtziel erreicht/);
+      assert.match(await page.locator('#inside').innerText(),/3 von 3 Tipps/);
+      await press('#replay');
+      for(const sire of [2,2]){
+        await press('#act');
+        await press('[data-bull="'+sire+'"]');
+        await press('#pair');
+        await press('#act');
+        await press('[data-grade="0"]');
+        await press('#continue');
+      }
+      await press('#act');
+      assert.equal(await page.locator('[data-bull]:disabled').count(),3);
+      await press('#pair');
+      await press('#act');
+      await press('[data-grade="1"]');
+      assert.match(await page.locator('#heading').innerText(),/Saison beendet/);
+      await press('#seasonNext');
+      assert.match(await page.locator('#season').textContent(),/Saison 2/);
+      await press('#options');
+      await press('#restart');
+      await press('#confirm');
+      assert.equal(await page.locator('#animal').innerText(),'Alma');
+      assert.deepEqual(errors,[]);
+      console.log(engine,width,'PASS: pasture, pedigree, assessment, win, budget, loss, replay, restart',accelerated?'3D':'without WebGL');
       await page.close();
     }
   }finally{await browser.close()}

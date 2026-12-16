@@ -4,9 +4,12 @@ import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 
 const html = readFileSync(new URL("../wilde-blutlinien/index.html", import.meta.url), "utf8");
-assert.doesNotMatch(html, /\uFFFD|<script[^>]+src=|\b(?:fetch|localStorage|sessionStorage)\b/);
+assert.doesNotMatch(html.replace('<script src="herd.js"></script>',""), /\uFFFD|<script[^>]+src=|\b(?:fetch|localStorage|sessionStorage)\b/);
 const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(match => match[1]);
 assert.equal(scripts.length, 2);
+assert.match(html, /<script src="herd\.js"><\/script>/);
+scripts[0] = readFileSync(new URL("../wilde-blutlinien/herd.js", import.meta.url), "utf8");
+assert.doesNotMatch(scripts[0], /\uFFFD|\b(?:fetch|localStorage|sessionStorage)\b/);
 const model = createContext({});
 const {start, mate, predict, bull, traits, scoresFor} = runInContext(
   scripts[0] + "\n;({start, mate, predict, bull, traits, scoresFor})", model

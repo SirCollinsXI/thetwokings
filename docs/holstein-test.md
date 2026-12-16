@@ -1,6 +1,6 @@
 # Wilde Blutlinien · Holstein
 
-Die einzelne Datei [wilde-blutlinien/index.html](../wilde-blutlinien/index.html) läuft direkt im Browser. Es gibt keine externen Abhängigkeiten, keine Anbindung an die Startseite und keinen Zugriff auf bestehende Spielstände. Die laufende Partie endet beim Neuladen.
+Die bisherige [Zuchtansicht](../wilde-blutlinien/index.html) und der neue [3D-Hof](../wilde-blutlinien/hof/index.html) teilen sich dieselbe Vererbung aus `herd.js`. Beide laufen direkt im Browser. Es gibt keine externen Abhängigkeiten, keine Anbindung an die Startseite und keinen Zugriff auf bestehende Spielstände. Die laufende Partie endet beim Neuladen.
 
 ## Spielprobe
 
@@ -26,3 +26,13 @@ Alle Namen, Werte, Sicherheiten und Einstufungen sind fiktiv. Die vereinfachte B
 3. Die Saison wiederholen und dreimal die Nord-Linie wählen. **81 / 84 / 78 / 78** verfehlt das Ziel. In die zweite Saison wechseln und einen Neustart bestätigen. Im Herdbuch darf nur Alma verbleiben.
 
 Die automatischen Tests simulieren Teile der Oberfläche. Auf echten Geräten sind die Lesbarkeit der Merkmalsleisten und die Bedienung von Herdbuch, Schließen und Neustart in iPhone/Safari und Android/Chrome noch zu prüfen. Für die Spielabnahme bleibt offen, ob die Trennung von Zuchtwert, Merkmal und Einstufung ohne Erklärung verständlich ist.
+
+## Hof am Deich
+
+In [der Weideansicht](../wilde-blutlinien/hof/index.html) mit WASD oder Richtungstasten gehen und durch Ziehen den Blick ändern. Die Kreistaste stellt die Sicht auf die Kuh wieder her. Tier oder Stammbaum wählen und zwischen Mutter, Vaterangaben und Tochter wechseln. Bei deaktiviertem WebGL bleibt die Planung spielbar und die klassische Ansicht verlinkt.
+
+Sieben Taler reichen für drei Anpaarungen. Nord kostet einen, Klint und Flut jeweils zwei, Deich drei Taler. Für jede offene Anpaarung wird mindestens ein Taler reserviert. Die Zuchtwerte zeigen Elternmittel und Streuung. Die Merkmalsbewertung erscheint erst nach dem Tipp. Der Spielstand existiert nur in der laufenden Ansicht.
+
+* Saison 1 mit Deich, Klint und Flut spielen. Körper, Euter und Fundament tippen. Vor jeder Einstufung im Stammbaum prüfen, dass die vier Noten offen sind. Erwartet sind drei Treffer, ein erreichtes Zuchtziel und keine Resttaler.
+* Mit Deich, Deich starten. Für Generation drei bleibt nur Nord wählbar. Saison abschließen und neu starten. Die Budgetgrenze muss eine vollständige Runde erlauben.
+* Kameradrehung, Tierwechsel, Tastatur, Abbruch einer Touchbewegung, Fokusrückkehr und Sichtbarkeit des Tiers auf Geräten beurteilen. Ein Browser mit Touchsimulation belegt keine reale Bildrate auf dem Handy.

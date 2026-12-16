@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'wilde-blutlinien/index.html'
+      - 'wilde-blutlinien/**'
       - 'scripts/test-holstein*'
       - '.github/workflows/holstein.yml'
 permissions:
