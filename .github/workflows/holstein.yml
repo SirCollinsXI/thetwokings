@@ -1,0 +1,35 @@
+name: Wilde Blutlinien · Holstein
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'wilde-blutlinien/index.html'
+      - 'scripts/test-holstein*'
+      - '.github/workflows/holstein.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Simulation
+        run: node scripts/test-holstein.mjs
+      - name: Playwright
+        run: npm install --prefix "$RUNNER_TEMP/holstein" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Browser installieren
+        run: '"$RUNNER_TEMP/holstein/node_modules/.bin/playwright-core" install --with-deps ${{ matrix.engine }}'
+      - name: Zuchtziel, Herdbuch und Wiederholung
+        env:
+          NODE_PATH: ${{ runner.temp }}/holstein/node_modules
+        run: node scripts/test-holstein-browser.cjs "${{ matrix.engine }}"

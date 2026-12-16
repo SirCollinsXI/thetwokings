@@ -1,0 +1,52 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {join} = require('node:path');
+const {pathToFileURL} = require('node:url');
+const engine = process.argv[2];
+assert.ok(['chromium','webkit'].includes(engine));
+const url = pathToFileURL(join(__dirname, '../wilde-blutlinien/index.html')).href;
+async function run(){
+  const browser = await require('playwright-core')[engine].launch({headless:true});
+  try {
+    for(const [width,height] of [[320,640],[390,844],[1280,800]]){
+      const mobile = width < 600;
+      const page = await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
+      const errors = [];
+      page.on('pageerror', e => errors.push(e.message));
+      await page.route(/^https?:/, route => {errors.push('Unexpected request');return route.abort()});
+      await page.goto(url);
+      const press = async selector => {
+        const button = page.locator(selector);
+        await button.waitFor({timeout:5000});
+        const fits = await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1);
+        assert.ok(fits, 'Horizontal overflow at '+width+' '+selector);
+        if(mobile)await button.tap({timeout:5000});
+        else await button.click({timeout:5000});
+      };
+      for(let round=0;round<2;round++){
+        for(const [gen,sire] of (round?[0,0,0]:[2,1,3]).entries()){
+          await press('[data-index="'+sire+'"]');
+          await press('#pair');
+          await press('[data-judge="'+[1,3,0][gen]+'"]');
+          if(gen<2)await press('#next');
+        }
+        const text = await page.locator('#task').innerText();
+        assert.match(text,round?/Zuchtziel verfehlt/:/Zuchtziel erreicht!/);
+        if(!round)assert.match(text,/3 von 3 Tipps richtig/i);
+        assert.deepEqual((await page.locator('#profile .stat b').allTextContents()).map(Number),
+          round?[81,84,78,78]:[84,90,84,90]);
+        await press('#book');
+        assert.equal(await page.locator('dialog[open] section').count(),4);
+        await press('#close');
+        await press('#retry');
+        await press('#book');
+        assert.equal(await page.locator('dialog[open] section').count(),1);
+        await press('#close');
+      }
+      assert.deepEqual(errors,[]);
+      console.log(engine,width,'PASS: win, loss, 4 generations, scoring, herd book, replay');
+      await page.close();
+    }
+  }finally{await browser.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1});
