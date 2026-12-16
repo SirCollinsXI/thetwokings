@@ -547,14 +547,20 @@
     }
     function home(){
       fingers.clear();keys.clear();tap=null;
-      state=initial();clock=last=0;
+      state=initial();last=0;
       refresh();
     }
     function walk(direction,active){
       if(dead)return;
       if(active){
-        if(!keys.size)last=0;
+        if(keys.has(direction))return;
+        const first=!keys.size;
         keys.add(direction);
+        if(first){
+          // A quick touch may end before a second animation frame arrives.
+          last=0;
+          advance(state,keys,.04);
+        }
       }else keys.delete(direction);
       refresh();
     }
