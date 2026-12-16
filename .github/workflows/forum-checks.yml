@@ -31,3 +31,4 @@ jobs:
           export CHROME="$(command -v google-chrome)"
           test -x "$CHROME"
           node scripts/test-forum-browser.cjs
+          node scripts/test-forum-sketch.cjs

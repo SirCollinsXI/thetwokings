@@ -173,3 +173,25 @@ a,button,summary { -webkit-tap-highlight-color:transparent }
   #forum-topics a:hover,.action:hover { transform:translateY(-3px) }
 }
 @media(forced-colors:active) { .mast .theme-picker select { appearance:auto; color:inherit; width:auto } }
+
+/* JARVIS · from clock to game. The archive and its bookmarks stay below the lab. */
+.jarvis-spot {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); align-items:center;
+  gap:1rem; margin-block:.75rem 1rem; padding:clamp(1.25rem,3vw,2.4rem); border-radius:1rem;
+  color:var(--pale); background:radial-gradient(ellipse at 75% 40%,#143d38,transparent 58%),#0e201f;
+}
+.jarvis-spot img { display:block; width:100%; height:auto }
+.jarvis-spot h3 { margin:.48rem 0 .75rem; font-size:clamp(1.8rem,3.5vw,3rem); letter-spacing:-.05em }
+.jarvis-spot h3:lang(zh-CN) { letter-spacing:0 }
+.jarvis-spot p { max-width:42ch; color:#d5e7db; text-wrap:pretty }
+.jarvis-spot .jarvis-label { font-weight:700; font-size:.8rem; letter-spacing:.14em; color:#7de5c5 }
+.jarvis-spot .action { margin-top:1.15rem }
+.jarvis-spot .action:focus-visible { outline:2px solid var(--gold); outline-offset:3px }
+@media (max-width:48rem) {
+  .jarvis-spot { grid-template-columns:minmax(0,1fr); gap:.5rem }
+  .jarvis-spot img { order:-1; width:min(100%,25rem); justify-self:center }
+  .jarvis-spot p { max-width:none }
+}
+#pc .feature-links { column-gap:0 }
+#pc .feature-links .project-link { margin-right:1rem }
+#pc .archive-entry { display:inline-flex; align-items:center; min-height:44px; color:var(--accent); font-weight:700 }

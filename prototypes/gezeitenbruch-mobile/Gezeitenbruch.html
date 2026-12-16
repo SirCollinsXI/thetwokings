@@ -15,7 +15,7 @@ header,nav{justify-content:space-between}
 h1{font-size:clamp(16px,3.8vw,33px);letter-spacing:-.04em;margin:0;text-transform:uppercase;text-shadow:0 3px #a75237}
 h1 span{color:var(--sun)}
 button{font:inherit;cursor:pointer;border:2px solid var(--ink);background:#28516a;color:var(--paper);padding:0 12px;min-height:44px;min-width:44px;box-shadow:inset 0 3px #ffffff29,inset 0 -4px #0003,0 3px var(--ink);border-radius:8px;touch-action:manipulation}
-button:active,.down{transform:translateY(3px);box-shadow:inset 0 3px #0003;filter:brightness(.88)}
+button:not([data-key]):active,.down{transform:translateY(3px);box-shadow:inset 0 3px #0003;filter:brightness(.88)}
 button:focus-visible{outline:3px solid white;outline-offset:1px}
 button[aria-pressed=true],.mint{background:var(--sea);color:var(--ink)}
 .gold{background:var(--sun);color:var(--ink)}
@@ -27,7 +27,9 @@ nav output{margin-left:auto;color:var(--sea);white-space:nowrap}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
 #message{display:flex;justify-content:space-between;align-items:center;gap:5px;font-size:clamp(13px,3.75vw,18px)}
 #hint{color:var(--sea)}
-#track{height:5px;background:#071e2b}
+#track{position:relative;height:5px;background:#071e2b}
+#track i{position:absolute;width:7px;height:7px;top:50%;transform:translate(-50%,-50%) rotate(45deg);background:var(--ink);border:1px solid var(--sun)}
+#track i.collected{background:var(--sun);border-color:var(--ink)}
 #progress{height:100%;background:var(--sea)}
 footer{justify-content:space-between;gap:clamp(9px,2vw,24px);padding:3px 1.5% 7px}
 footer button{touch-action:none;flex:1;max-width:145px;height:clamp(70px,13dvh,106px);font:900 34px/1 system-ui;border-radius:20px;-webkit-touch-callout:none}
@@ -36,6 +38,7 @@ footer .gold b{font:900 26px/1 system-ui}
 footer small{color:#abd2df;font-size:14px;flex:1;text-align:center;line-height:1.5}
 #panel{position:absolute;inset:0;background:#071e2ba6;display:grid;place-content:center;padding:6px;text-align:center}
 #panel[hidden]{display:none}
+#logbook{display:block;color:var(--sea);font-size:.92em;margin-top:6px}
 article{background:#122e40;outline:3px solid var(--ink);border:3px solid var(--sea);padding:clamp(10px,3vmin,24px);box-shadow:7px 7px #091d2d}
 h2{color:var(--sun);font-size:clamp(18px,5vmin,28px);margin:0}
 p{margin:10px 0 16px}
@@ -50,7 +53,8 @@ article .row{justify-content:center}
  #message{position:absolute;z-index:1;pointer-events:none;top:56px;left:50%;transform:translateX(-50%);background:var(--ink);padding:3px 8px;white-space:nowrap;font-size:12px}
  button{padding:0 6px;min-height:40px;min-width:40px}
  footer button{height:100%;max-width:104px}footer .gold{max-width:132px}nav,header,.row{gap:3px}
- article{padding:8px}p{margin:6px 0 10px}
+ article{padding:6px}p{margin:4px 0 7px;font-size:13px}#logbook{margin-top:3px}
+ #panel{z-index:2;overflow:auto;place-content:safe center}
 }
 @media(max-width:575px) and (orientation:landscape){h1{font-size:12px}nav{font-size:12px}nav button{padding:0 3px}#stamps{font-size:12px}}
 </style>
@@ -67,12 +71,12 @@ article .row{justify-content:center}
  </nav>
  <div id="game">
   <canvas aria-label="Paket nach rechts zum Leuchtturm bringen. Pfeiltasten oder A und D bewegen, Leertaste springt."></canvas>
-  <div id="panel" hidden><article>
-   <h2 id="result"></h2><p id="score"></p>
+  <div id="panel" hidden><article aria-live="polite">
+   <h2 id="result"></h2><p><span id="score"></span><span id="logbook"></span></p>
    <div class="row"><button id="resume" class="mint"></button><button id="other" class="gold"></button></div>
   </article></div>
  </div>
- <div id="track"><div id="progress"></div></div>
+ <div id="track" aria-hidden="true"><div id="progress"></div><i id="m0"></i><i id="m1"></i><i id="m2"></i></div>
  <div id="message"><span>Paket → Leuchtturm</span><span id="hint" role="status"></span></div>
  <footer>
   <button class="mint" data-key="left" aria-label="Nach links">◀</button>
@@ -176,7 +180,9 @@ function tick(s,direction,jump){
   if(!p.on && p.y>s.water+6){
     s.dips++;s.fall=.61;s.buffer=0;return;
   }
-  for(const m of s.marks)if(Math.abs(p.x-m.x)<11 && Math.abs(p.y-11-m.y)<18)m.got=true;
+  for(const m of s.marks)if(!m.got && Math.abs(p.x-m.x)<11 && Math.abs(p.y-11-m.y)<18){
+    m.got=true;m.at=s.t;
+  }
   if(p.parcel && p.x>=GOAL && p.on===s.land[8])s.phase='won';
 }
 </script>
@@ -187,6 +193,11 @@ const canvas=document.querySelector('canvas'), g=canvas.getContext('2d',{alpha:f
 const ink='#152b40', deep='#23445d', shade='#355c71', red='#e3533c', coral='#ff8a50',
   cream='#fff2bf', sand='#ffd281', peach='#e99a5b', wood='#965544', pink='#ffb493',
   foam='#a1f2d3', teal='#329a9b', sea='#257787', navy='#19495e', mint='#5cc8af';
+// The logbook lives only in this page. Switching tides keeps it, reloading clears it.
+const deliveries=[null,null];
+const bothTides=()=>deliveries.every(Boolean);
+const FINISH=.94;
+let celebration=0;
 let W,H,offset,camera=0,world,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const round=Math.round;
 function resize(){
@@ -327,6 +338,73 @@ function boat(b,t){
   for(let i=12;i<w-3;i+=18){disc(x+i,y+9,5,ink);disc(x+i,y+9,2,cream)}
   if(b.dx>.05)for(let i=0;i<3;i++)box(x-i*5,y+15+Math.sin(t*6+i)*2,6,2,foam);
 }
+// The quay light turns green and shows an arrow only when the boat is close.
+function signal(b){
+  const x=b.x+b.w-7,y=b.y-12;
+  const docked=b.travel>=5.2;
+  box(x-1,y,2,12,ink);box(x-4,y-4,9,10,ink);
+  if(docked){
+    box(x-3,y,6,2,foam);
+    stroke(x,y-2,3,1,foam,2);stroke(x,y+3,3,-1,foam,2);
+  }else{
+    disc(x,y+1,2,sand);
+    if(b.travel>0)box(x-3,y+4,round(7*b.travel/5.2),1,mint);
+  }
+}
+// Small encounters on the quays, away from the jumping line.
+function visitors(s,t){
+  const p=s.p;
+  for(const [pier,home] of [[1,553],[4,1239]]){
+    if(home<camera-50||home>camera+W+25)continue;
+    const u=still?0:clamp((p.x-home+88)/67,0,1);
+    const x=home+u*19,y=s.land[pier].y;
+    if((pier===1)!==s.high){
+      // A sand crab scuttles away and raises its claws.
+      for(const d of [-1,1]){
+        for(let i=0;i<3;i++)box(x+(3+i*2)*d-1,y-3+i%2,2,2,ink);
+        const lift=u*3+Math.sin(7*t);
+        box(x+7*d-2,y-6-lift,5,4,ink);box(x+7*d-1,y-6-lift,3,3,red);
+        box(x+7*d-1,y-7-lift,1,2,coral);box(x+7*d+1,y-7-lift,1,2,coral);
+      }
+      box(x-6,y-7,13,5,ink);box(x-5,y-7,11,4,red);box(x-4,y-7,9,1,coral);
+      for(const d of [-2,2]){box(x+d-1,y-10,3,4,ink);box(x+d-1,y-10,2,2,cream)}
+    }else{
+      // The sleeping seal wakes up as the courier approaches.
+      box(x-7,y-6,16,6,ink);box(x-6,y-5,14,4,shade);
+      stroke(x+6,y-3,4,-1,deep,3);
+      const h=y-6-u*5+Math.sin(t*3)*.65;
+      box(x-7,h,8,y-h-1,shade);disc(x-4,h,6,ink);disc(x-4,h,5,shade);
+      box(x-10,h+1,8,3,cream);box(x-10,h,3,2,ink);
+      box(x-7,h-2,3,u>.35?3:1,ink);
+      if(u>.35)box(x-7,h-2,1,1,cream);
+      box(x-5,y-2,6,2,deep);
+    }
+  }
+}
+function sparkle(x,y,u){
+  if(still || u<0 || u>1)return;
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    const dx=x+(4+u*12)*Math.cos(a),dy=y+(4+u*12)*Math.sin(a)-u*7;
+    const r=round((1-u)*2);
+    box(dx-r,dy,r*2+1,1,i%2?sand:cream);box(dx,dy-r,1,r*2+1,cream);
+  }
+}
+function finish(t){
+  const u=celebration/FINISH;
+  // Arc into the post box, then light the lantern and send the gulls up.
+  if(u<.55){
+    const v=u/.55;
+    parcel(GOAL-16+12*v,44-26*Math.sin(v*Math.PI));
+  }else{
+    const v=(u-.55)/.45;
+    box(GOAL-5,54,14,5,mint);stroke(GOAL-2,55,2,1,ink);stroke(GOAL,57,4,-1,ink);
+    box(1649,17,12,6,cream);
+    for(let i=-1;i<=1;i++)box(1644-v*42,20+i*4,4+v*42,1,cream);
+    sparkle(1655,19,v);
+    for(let i=0;i<3;i++)gull(GOAL-22-i*12-v*11,47-i%2*4-v*26,t+i,ink);
+  }
+}
 function flag(x,y,t,on){
   box(x,y-26,3,26,ink);box(x+1,y-25,1,23,cream);
   box(x+3,y-26,13,9,ink);box(x+3,y-25,12,7,on?mint:red);
@@ -371,7 +449,12 @@ function courier(p,t,won){
   box(-7,-23,14,11,ink);box(-3,-21,9,7,cream);box(3,-20,2,3,ink);box(6,-18,2,3,peach);
   box(-7,-26,13,7,ink);box(-5,-28,9,4,ink);box(-6,-25,11,5,red);
   box(-4,-27,7,3,coral);box(-7,-23,16,3,ink);box(-6,-23,14,2,red);box(1,-26,2,2,cream);
-  box(-7,-15,13,3,red);box(-11,-15+Math.sin(t*9),6,3,coral);
+  const gold=bothTides();
+  box(-7,-15,13,3,gold?cream:red);box(-11,-15+Math.sin(t*9),6,3,gold?sand:coral);
+  if(gold){
+    box(-17,-14+Math.sin(t*9-1)*2,7,3,sand);
+    box(-14,-14+Math.sin(t*9-1)*2,2,3,cream);
+  }
   if(p.parcel && !won){g.translate(-11,-14);g.scale(.7,.7);parcel(0,0)}
   g.restore();
 }
@@ -383,9 +466,10 @@ function draw(s){
   const visible=b=>b.x+b.w>camera-16 && b.x<camera+W+16;
   for(const b of s.platforms)if(visible(b)){
     if(b.kind==='crate')crate(b.x,b.y,b.w);
-    else if(b.kind==='ferry')boat(b,t);
+    else if(b.kind==='ferry'){boat(b,t);signal(b)}
     else dock(b);
   }
+  visitors(s,t);
   if(camera<136){
     box(95,94,4,22,ink);box(85,86,24,16,ink);box(87,88,20,12,sand);
     box(90,93,13,3,ink);stroke(99,90,4,1,ink,2);stroke(99,97,4,-1,ink,2);
@@ -396,9 +480,10 @@ function draw(s){
   }
   if(camera+W>1540){
     g.save();g.translate(0,32);g.scale(1,.51);tower();g.restore();
-    marker(GOAL+2,39+Math.sin(t*4)*2);
+    if(s.phase!=='won')marker(GOAL+2,39+Math.sin(t*4)*2);
   }
-  for(const m of s.marks)if(!m.got){
+  for(const m of s.marks){
+    if(m.got){sparkle(m.x,m.y,(s.t-m.at)/.38);continue}
     const x=m.x,y=m.y+Math.sin(t*3)*2;
     for(let i=-6;i<=6;i++){
       const r=6-Math.abs(i);
@@ -410,6 +495,7 @@ function draw(s){
     if(p.on)box(p.x-5,p.y-1,11,1,wood);
     courier(p,t,s.phase==='won');
   }
+  if(s.phase==='won')finish(t+celebration);
   g.restore();
   water(s,t);
   if(s.fall){
@@ -435,13 +521,17 @@ function stampCount(s){return s.marks.filter(m=>m.got).length}
 function format(t){
   return [Math.floor(t/60),Math.floor(t)%60].map(n=>String(n).padStart(2,'0')).join(':');
 }
+function precise(t){return format(t)+','+String(Math.floor(t*100)%100).padStart(2,'0')}
 function hint(s){
   if(s.phase==='won')return 'Zugestellt!';
   if(s.phase==='paused')return 'Pause';
   if(s.fall)return 'Zurück zum Steg';
   if(!s.p.parcel)return s.high?'Kiste → Fähre':'Über die Pfähle';
   if(s.p.x>1175)return 'Zur roten Postbox';
-  if(s.p.on?.kind==='ferry')return s.p.on.travel>4.5?'Zum Steg springen':'Mitfahren!';
+  if(s.p.on?.kind==='ferry'){
+    if(s.marks.some(m=>!m.got&&m.x-s.p.x>0&&m.x-s.p.x<15))return '↑ Marke holen';
+    return s.p.on.travel>=5.2?'Vorn abspringen':'Loslassen · mitfahren';
+  }
   if(s.p.x>475 && s.p.x<795)return 'Über den Kai';
   return s.high?'Kiste → Fähre':'Über die Pfähle';
 }
@@ -451,7 +541,17 @@ function show(id,value){
 function hud(){
   const s=world;
   show('time',format(s.clock));show('hint',hint(s));
-  const n=stampCount(s);show('stamps','◆'.repeat(n)+'◇'.repeat(3-n));
+  const n=stampCount(s);
+  if(s.displayed!==n){
+    s.displayed=n;
+    show('stamps','◆'.repeat(n)+'◇'.repeat(3-n));
+    $('stamps').setAttribute('aria-label',n+' von 3 Marken gesammelt');
+    s.marks.forEach((m,i)=>{
+      const dot=$('m'+i);
+      dot.style.left=100*(m.x-START)/(GOAL-START)+'%';
+      dot.classList.toggle('collected',m.got);
+    });
+  }
   $('progress').style.width=clamp(100*(s.p.x-START)/(GOAL-START),0,100).toFixed(1)+'%';
 }
 function panel(){
@@ -463,11 +563,24 @@ function panel(){
   if(!won&&!paused)return;
   release();
   show('result',won?'Paket zugestellt!':'Pause');
-  show('score',won?format(s.clock)+' · '+stampCount(s)+'/3 Marken · '+s.dips+'× nass':'Paket zum Leuchtturm →');
+  show('score',won?precise(s.clock)+' · '+stampCount(s)+'/3 Marken · '+s.dips+'× nass':'Paket zum Leuchtturm →');
+  const best=deliveries[Number(s.high)];
+  const other=s.high?'Ebbe':'Flut';
+  show('logbook',won ? (bothTides()?'Beide Routen ◆ Goldschal!':'Auch bei '+other+' → Goldschal')+
+    ' · '+(s.high?'Flut':'Ebbe')+'-Bestzeit '+precise(best.time) : 'Ebbe + Flut → Goldschal');
   show('resume',won?'Nochmal':'Weiter');
   show('other',s.high?'Ebbe testen':'Flut testen');
 }
+function deliver(s){
+  const i=Number(s.high),best=deliveries[i];
+  if(!best||s.clock<best.time)deliveries[i]={time:s.clock};
+  release();
+  celebration=still?FINISH:0;
+  $('pause').disabled=true;
+  if(still)panel();
+}
 function start(high){
+  celebration=0;
   release();world=harbour(high);debt=0;last=0;camera=0;
   $('low').setAttribute('aria-pressed',String(!high));
   $('high').setAttribute('aria-pressed',String(high));
@@ -486,6 +599,14 @@ for(const b of controls){
     if(e.isTrusted)b.setPointerCapture(e.pointerId);
     if(b.dataset.key==='jump')queued=true;
     pointers.set(e.pointerId,b.dataset.key);paintButtons();
+  });
+  // Keep the jump finger independent when the running thumb changes direction.
+  if(b.dataset.key!=='jump')b.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='touch'||!pointers.has(e.pointerId))return;
+    const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]')?.dataset.key;
+    if((over==='left'||over==='right')&&pointers.get(e.pointerId)!==over){
+      pointers.set(e.pointerId,over);paintButtons();
+    }
   });
   for(const type of ['pointerup','pointercancel','lostpointercapture']){
     b.addEventListener(type,e=>{pointers.delete(e.pointerId);paintButtons()});
@@ -521,9 +642,13 @@ function frame(now){
     const axis=Number(pressed('right'))-Number(pressed('left'));
     while(debt>=STEP){
       tick(world,axis,queued);queued=false;debt-=STEP;
-      if(world.phase==='won'){panel();break}
+      if(world.phase==='won'){deliver(world);break}
     }
     view();
+  }else if(world.phase==='won'&&celebration<FINISH){
+    celebration=Math.min(FINISH,celebration+Math.max(0,(now-last)/1000));
+    draw(world);
+    if(celebration===FINISH)panel();
   }
   last=now;requestAnimationFrame(frame);
 }

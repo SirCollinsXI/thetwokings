@@ -9,7 +9,7 @@ const scripts=Array.from(html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g),m=>
 assert.equal(scripts.length,3);
 const {harbour,tick,STEP,GOAL}=vm.runInNewContext(scripts[0]+';({harbour,tick,STEP,GOAL})');
 const centre=b=>b.x+b.w/2;
-function play(high,delay=0){
+function play(high,delay=0,hunt=false){
   const s=harbour(high),p=s.p;
   for(let i=0;i<delay;i++)tick(s,0,false);
   const path=s.platforms.slice().sort((a,b)=>a.x-b.x);
@@ -23,6 +23,8 @@ function play(high,delay=0){
       seen.add(b);
       if(b.kind==='ferry' && b.travel<5.45){
         if(b.travel===0)boardings.push(b.x);
+        // Vertical hop while the second ferry moves under the stamp.
+        if(hunt&&b===s.path[4]&&p.x>1006&&!s.marks[1].got&&b.travel<2.2)jump=true;
         direction=p.x<centre(b)-6 ? 1:0;
         if(!direction)stopped++;
       }else if(p.x>b.x+b.w-7 && p.x<GOAL){
@@ -32,10 +34,12 @@ function play(high,delay=0){
       const target=path.find(a=>!seen.has(a));
       if(target && p.x>=centre(target)-1 && target.w<68)direction=0;
     }
+    if(hunt&&!b&&s.path[4].travel>0&&s.path[4].travel<5)direction=0;
     tick(s,direction,jump);
     assert.equal(s.dips,0,'Missed landing at x='+p.x+' delay='+delay+' high='+high);
   }
   assert.equal(s.phase,'won');
+  for(const m of s.marks)if(m.got)assert.ok(m.at>0&&m.at<s.t);
   assert.equal(seen.size,path.length);
   assert.equal(jumps,path.length-1);
   assert.equal(boardings.length,high?2:0);
@@ -52,6 +56,8 @@ for(const high of [false,true]){
     if(!delay)console.log(high?'Flut':'Ebbe',s.clock.toFixed(2)+' s',s.marks.filter(m=>m.got).length,'marks');
   }
 }
+// All optional stamps are attainable on both routes using input alone.
+for(const high of [false,true])assert.ok(play(high,0,high).marks.every(m=>m.got));
 // Walking off the first quay should give a short grace period for a late jump.
 {
   const s=harbour(false);
@@ -111,7 +117,8 @@ for(const high of [false,true]){
     return {
       dataset:{key},style:{},clientWidth:375,clientHeight:512,
       setPointerCapture(){},setAttribute(){},addEventListener(t,fn){listeners[t]=fn},
-      send(type,id){listeners[type]({pointerId:id,button:0,preventDefault(){}})},
+      send(type,id,props){listeners[type]({pointerId:id,button:0,preventDefault(){},...props})},
+      closest(){return this},
       classList:{toggle(name,on){if(on)classes.add(name);else classes.delete(name)}},
       active(){return classes.has('down')},
       getContext(){return {fillRect(){},save(){},restore(){},translate(){},scale(){}}}
@@ -125,10 +132,19 @@ for(const high of [false,true]){
   });
   for(const src of scripts)vm.runInContext(src,ctx);
   const run=source=>vm.runInContext(source,ctx);
-  const [,right,jump]=controls;
+  const [left,right,jump]=controls;
+  assert.equal(run('bothTides()'),false);
   right.send('pointerdown',4);jump.send('pointerdown',5);
   run('frame(100);frame(140)');
   assert.ok(run('world.p.vx>0 && world.p.vy<0'));
+  ctx.document.elementFromPoint=()=>left;
+  right.send('pointermove',4,{pointerType:'touch'});
+  assert.ok(left.active()&&!right.active()&&jump.active());
+  ctx.document.elementFromPoint=()=>jump;
+  right.send('pointermove',4,{pointerType:'touch'});
+  assert.ok(left.active()&&!right.active()&&jump.active());
+  ctx.document.elementFromPoint=()=>right;
+  right.send('pointermove',4,{pointerType:'touch'});
   jump.send('pointerup',5);assert.ok(right.active());assert.ok(!jump.active());
   right.send('pointercancel',4);assert.ok(!right.active());
   byId('pause').onclick();const t=run('world.clock');run('frame(210)');
@@ -143,5 +159,29 @@ for(const high of [false,true]){
   byId('restart').onclick();
   assert.equal(run('world.high && world.phase==="ready" && world.dips===0'),true);
   byId('low').onclick();assert.equal(run('world.high'),false);
+  // Finish fixtures isolate the result animation, session logbook and reduced motion.
+  function arrive(time){
+    run(`Object.assign(world.p,{x:GOAL,on:world.land[8],y:66,parcel:true});
+      world.clock=${time};frame(100);frame(120)`);
+    assert.equal(run('world.phase'),'won');
+  }
+  arrive(36.75);
+  assert.ok(byId('panel').hidden);
+  run('frame(590);frame(850);frame(1100)');
+  assert.ok(!byId('panel').hidden);
+  assert.equal(run('world.clock'),36.75);
+  assert.match(byId('logbook').textContent,/Flut.*00:36,75/);
+  byId('resume').onclick();arrive(39);
+  assert.equal(run('bothTides()'),false);
+  assert.equal(run('deliveries[0].time'),36.75);
+  // Fast restart midway through the animation cancels it.
+  byId('restart').onclick();run('frame(1800)');
+  assert.ok(byId('panel').hidden);
+  byId('high').onclick();run('still=true');arrive(31);
+  assert.equal(run('bothTides()'),true);
+  assert.ok(!byId('panel').hidden);
+  assert.match(byId('logbook').textContent,/Beide Routen.*00:31,00/);
+  byId('other').onclick();assert.ok(run('bothTides()&&!world.high'));
+  assert.ok(run('world.marks.every(m=>!m.got)'));
 }
-console.log('PASS: 20 crossings, jump timing, load, respawn, simulated controls');
+console.log('PASS: 22 crossings, all stamps, jump timing, load, respawn, thumb slide, finish, double delivery');

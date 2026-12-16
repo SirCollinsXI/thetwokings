@@ -1,4 +1,4 @@
-import {boards, words} from './words.mjs?v=3';
+import {boards, words} from './words.mjs?v=4';
 
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
@@ -74,6 +74,7 @@ function translate() {
     target.searchParams.set('lang', lang);
     el.href = target.href;
   }
+  $('sketch').href = '/forum/skizze/?lang=' + lang;
   for (const el of document.querySelectorAll('[data-legal]')) el.hash = 'forum' + (lang === 'de' ? '' : '-' + lang);
   $('categories').replaceChildren();
   $('category').replaceChildren(new Option(t('choose'),''));

@@ -50,6 +50,13 @@ async function cross(){
     if(i%75===0)await new Promise(resolve=>setTimeout(resolve,0));
   }
   touch(right,'pointercancel',21);
+  const end=world.clock;
+  const panel=document.getElementById('panel');
+  let frames=0;
+  while(panel.hidden&&frames<70){advance();frames++}
+  if(frames===0||frames===70||end!==world.clock)throw Error('Finish animation or clock');
+  if(document.querySelectorAll('#track .collected').length!==world.marks.filter(m=>m.got).length)
+    throw Error('Stamp track');
   return {
     paired,won:world.phase==='won',all:visited.size===path.length,delivered:world.p.parcel,
     result:!document.getElementById('panel').hidden&&document.getElementById('result').textContent
@@ -63,6 +70,7 @@ async function run(){
       const errors=[];
       page.on('pageerror',err=>errors.push(err.message));
       await page.route(/^https?:/,r=>{errors.push('Unexpected request');return r.abort()});
+      await page.emulateMedia({reducedMotion:'no-preference'});
       await page.addInitScript(clock);
       await page.goto(url);
       const tap=async selector=>{
@@ -92,13 +100,36 @@ async function run(){
       await tap('[data-key="jump"]');
       assert.ok(await page.evaluate(()=>{advance();advance();return world.p.vy<0}));
       await tap('#restart');
+      // Slide the captured direction pointer across to the other key mid-jump.
+      assert.ok(await page.evaluate(()=>{
+        const [left,right,jump]=document.querySelectorAll('[data-key]');
+        const box=left.getBoundingClientRect();
+        const fire=(button,type,id)=>button.dispatchEvent(new PointerEvent(type,{
+          pointerId:id,pointerType:'touch',button:0,buttons:1,bubbles:true,cancelable:true,
+          clientX:box.left+box.width/2,clientY:box.top+box.height/2
+        }));
+        fire(right,'pointerdown',41);fire(jump,'pointerdown',42);fire(right,'pointermove',41);
+        advance();advance();
+        const ok=left.classList.contains('down')&&!right.classList.contains('down')&&
+          jump.classList.contains('down')&&world.p.vx<0&&world.p.vy<0;
+        fire(right,'pointercancel',41);fire(jump,'pointercancel',42);
+        return ok&&!left.classList.contains('down')&&!jump.classList.contains('down');
+      }));
+      await tap('#restart');
       const result=await page.evaluate(cross);
       assert.deepEqual(result,{paired:true,won:true,all:true,delivered:true,result:'Paket zugestellt!'});
+      assert.match(await page.locator('#logbook').textContent(),high?/Ebbe.*Goldschal/:/Flut.*Goldschal/);
+      await tap('#other');
+      assert.equal(await page.evaluate(()=>world.high),!high);
+      assert.deepEqual(await page.evaluate(cross),result);
+      assert.match(await page.locator('#logbook').textContent(),/Beide Routen.*Goldschal/);
       await tap('#resume');
       assert.equal(await page.evaluate(()=>world.phase==='ready'&&world.clock===0&&
         !world.p.parcel&&world.dips===0&&document.getElementById('panel').hidden),true);
       assert.deepEqual(errors,[]);
-      console.log(engine,width+'x'+height,high?'Flut':'Ebbe','PASS');
+      await page.reload();
+      assert.equal(await page.evaluate(()=>deliveries.every(d=>d===null)),true);
+      console.log(engine,width+'x'+height,high?'Flut → Ebbe':'Ebbe → Flut','PASS');
       await page.close();
     }
   }finally{await browser.close()}
