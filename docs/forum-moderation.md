@@ -13,6 +13,20 @@ Die Einsendung bleibt dabei in der Warteschlange. Die Karte fragt keinen
 Live-Status ab. Für den veröffentlichten Stand die Seite neu laden.
 Die Belegnummer aus dem Bestätigungsdialog bleibt der Weg für Rückfragen.
 
+## Antworten und Codebeispiele
+
+Eine geöffnete Diskussion prüft alle zwei Minuten und bei Rückkehr in den
+sichtbaren Tab auf neue öffentliche Antworten. Zwischen zwei Prüfungen
+liegen mindestens 30 Sekunden. Während der Eingabe, in inaktiven Tabs und
+nach einem Hinweis pausiert die Abfrage. Der Link öffnet die letzte Seite.
+Für die Sichtbarkeit gilt die bestehende manuelle Einzelprüfung.
+
+Der Codeblock-Knopf setzt drei Backticks auf je eine eigene Zeile vor und
+nach dem ausgewählten Text. Die Moderation sieht die originale Eingabe.
+Im Forum erscheinen vollständige Codeblöcke als formatierter Klartext.
+Die bestehende Zeichenbegrenzung und die Filter bleiben aktiv. Es wird
+kein Code ausgeführt. Bitte keine Schlüssel oder vertraulichen Daten posten.
+
 ## Admin Center
 
 Öffne https://thetwokings.de/admin/ im eigenen Browser. Die HTML-Seite ist

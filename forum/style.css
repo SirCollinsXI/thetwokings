@@ -36,9 +36,15 @@ button:disabled { opacity:.62; cursor:default }
 #previews article { margin:1rem 0; padding:1rem; border-inline-start:4px solid var(--accent); background:var(--panel); overflow-wrap:anywhere; scroll-margin-top:1rem }
 #previews h3 { margin-top:.75rem }
 #previews button { min-height:44px }
+#updates:not(:empty) { position:sticky; bottom:1rem; text-align:center; margin:1rem 0; z-index:1 }
+#updates a { display:inline-flex; min-height:44px; align-items:center; box-shadow:0 3px 14px #0002 }
 .message { padding-block:1.45rem; border-bottom:1px solid var(--line); scroll-margin-top:1rem }
 .message:target { padding-inline:1rem; background:var(--panel) }
 .body-text { margin:1rem 0; max-width:67ch; font-size:1.08rem; line-height:1.6; overflow-wrap:anywhere; white-space:pre-wrap }
+.body-text pre { margin:.75rem 0; padding:.8rem; border:1px solid var(--line); border-radius:.6rem; background:var(--page); white-space:pre-wrap; overflow-wrap:anywhere; font: .95rem/1.5 ui-monospace,monospace }
+.body-text code { font:inherit; white-space:inherit; overflow-wrap:inherit }
+.code-tools { margin-top:-1rem }
+#code-block { min-height:44px }
 .message-footer .text-link,.message-footer a { font-size:.82rem }
 .copy-url { max-width:100%; min-width:0; flex:1 }
 .reply-header { margin:1.5rem 0 1rem; justify-content:space-between }
