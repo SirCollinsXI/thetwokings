@@ -10,12 +10,12 @@
   <link id="home-dark-palette" rel="stylesheet" href="/homepage-dark.css?v=ansicht-1" media="(prefers-color-scheme: dark)">
   <script src="/homepage-theme.js?v=ansicht-1"></script>
   <link rel="stylesheet" href="/kings.css?v=2">
-  <link rel="stylesheet" href="/forum/style.css?v=2">
+  <link rel="stylesheet" href="/forum/style.css?v=3">
   <link rel="stylesheet" href="/music/overlay.css?v=restlicht-06">
   <script src="/music/catalog.js?v=restlicht-06" defer></script>
   <script src="/music/playback.js?v=restlicht-06" defer></script>
   <script src="/music/overlay.js?v=restlicht-06" defer></script>
-  <script type="module" src="/forum/forum.mjs?v=2"></script>
+  <script type="module" src="/forum/forum.mjs?v=3"></script>
 </head>
 <body>
   <a class="skip" href="#content" data-i="skip">Zum Inhalt</a>
@@ -73,6 +73,7 @@
         <div id="previews"></div>
         <div id="stream" aria-busy="true"></div>
         <nav id="paging" aria-label="Seiten" data-label="pages"></nav>
+        <div id="updates" role="status" aria-live="polite"></div>
       </section>
     </div>
   </main>
@@ -98,9 +99,13 @@
           <input id="title" type="text" required maxlength="100">
         </label>
         <label><span data-i="text">Dein Beitrag</span>
-          <textarea id="text" rows="5" required maxlength="1200"></textarea>
+          <textarea id="text" rows="5" required maxlength="1200" aria-describedby="code-hint length"></textarea>
           <small id="length">0 / 1200</small>
         </label>
+        <div class="code-tools">
+          <button type="button" class="text-link" id="code-block" data-i="codeBlock" aria-controls="text" aria-describedby="code-hint">Codeblock einfügen</button>
+          <p class="note" id="code-hint" data-i="codeHint"></p>
+        </div>
         <div class="form-pair">
           <label><span data-i="nick">Pseudonym (freiwillig)</span><input id="nick" type="text" maxlength="24"></label>
           <label><span data-i="original">Sprache des Beitrags</span>

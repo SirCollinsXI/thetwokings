@@ -1,4 +1,4 @@
-import {boards, words} from './words.mjs?v=2';
+import {boards, words} from './words.mjs?v=3';
 
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
@@ -66,6 +66,7 @@ function translate() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
   for (const el of document.querySelectorAll('[data-i]')) el.textContent = t(el.dataset.i);
   for (const el of document.querySelectorAll('[data-preview-board]')) el.textContent = categoryName(el.dataset.previewBoard);
+  for (const el of document.querySelectorAll('[data-latest-page]')) el.href = boardURL(area,thread,Number(el.dataset.latestPage));
   for (const el of document.querySelectorAll('[data-label]')) el.setAttribute('aria-label', t(el.dataset.label));
   for (const el of document.querySelectorAll('[data-lang]')) el.setAttribute('aria-pressed',String(el.dataset.lang === lang));
   for (const el of document.querySelectorAll('[data-home]')) {
@@ -149,11 +150,38 @@ async function copyURL(el,url) {
     input.select();
   }
 }
+// Only paired, standalone fences have meaning. All content stays plain text.
+const fence = '```';
+function messageBody(text, language) {
+  const body = node('div','body-text');
+  body.lang = language;
+  const lines = text.split('\n');
+  let start = 0;
+  for (let i=0; i<lines.length; i++) {
+    if (lines[i] !== fence) continue;
+    const end = lines.indexOf(fence, i+1);
+    if (end === -1) break;
+    if (i > start) body.append(node('p','',lines.slice(start,i).join('\n')));
+    const snippet = lines.slice(i+1,end).join('\n');
+    if (!snippet.trim()) {
+      body.append(node('p','',lines.slice(i,end+1).join('\n')));
+      start = end+1;
+      i = end;
+      continue;
+    }
+    const pre = node('pre');
+    pre.append(node('code','',snippet));
+    body.append(pre);
+    start = end+1;
+    i = end;
+  }
+  if (start < lines.length) body.append(node('p','',lines.slice(start).join('\n')));
+  return body;
+}
 function message(item, original = false) {
   const card = node('article','message');
   card.id = 'post-' + item.id;
-  const text = node('p','body-text',item.text);
-  text.lang = item.language;
+  const text = messageBody(item.text,item.language);
   const bar = node('div','message-footer');
   const url = boardURL(area,thread,original ? 1 : page) + (original ? '' : '#' + card.id);
   bar.append(button(t('link'), e => copyURL(e.currentTarget,url),'text-link'));
@@ -207,13 +235,47 @@ async function request(path, options = {}) {
     return {status:response.status, data:await response.json()};
   } finally { clearTimeout(timer); }
 }
+function listingPath() {
+  const args = new URLSearchParams({category:area, page:String(page)});
+  if (thread) args.set('thread',thread);
+  return '/api/forum?' + args;
+}
+
+// Check only the public view of an open discussion. Keep the current
+// position, private previews and any edits intact until the reader chooses.
+let checking = false, lastCheck = 0;
+const canCheck = () => thread && available() && !document.hidden &&
+  !$('compose').open && !sending && !$('updates').firstChild;
+
+async function checkReplies() {
+  if (checking || !canCheck() || Date.now() - lastCheck < 30000) return;
+  checking = true;
+  lastCheck = Date.now();
+  try {
+    const {status,data} = await request(listingPath());
+    if (status !== 200 || !data.available || !canCheck() || data.thread?.id !== thread) return;
+    const previous = listing.thread;
+    if (!data.thread.replies || (data.thread.replies <= previous.replies &&
+        (!data.thread.latest || data.thread.latest <= (previous.latest || '')))) return;
+    const latestPage = Math.max(1,Math.ceil(data.thread.replies / 20));
+    const notice = link(t('newReplies'),boardURL(area,thread,latestPage),'action create');
+    notice.dataset.i = 'newReplies';
+    notice.dataset.latestPage = String(latestPage);
+    $('updates').append(notice);
+  } catch { /* Leave a readable discussion in place on connection errors. */ }
+  finally { checking = false; }
+}
+if (thread) {
+  document.addEventListener('visibilitychange',checkReplies);
+  window.addEventListener('pageshow',checkReplies);
+  window.setInterval(checkReplies,120000);
+}
 async function load() {
   problem = '';
   render();
   try {
-    const args = new URLSearchParams({category:area, page:String(page)});
-    if (thread) args.set('thread',thread);
-    const {status,data} = await request('/api/forum?' + args);
+    lastCheck = Date.now();
+    const {status,data} = await request(listingPath());
     if (status === 200 && data.available) listing = data;
     else if (data.preview === true) problem = 'preview';
     else problem = [400,404].includes(status) ? 'missing' : 'unavailable';
@@ -240,8 +302,7 @@ function showPreview({category, title, text, language}) {
   board.dataset.previewBoard = category;
   card.append(status, note, board);
   if (title) card.append(Object.assign(node('h3','',title), {lang:language}));
-  const body = node('p','body-text',text);
-  body.lang = language;
+  const body = messageBody(text,language);
   const dismiss = button(t('dismissPreview'),()=>{
     card.remove();
     $('heading').focus();
@@ -273,7 +334,7 @@ function compose(reply) {
 }
 function busy(value) {
   sending = value;
-  for (const id of ['cancel','send','close','text','nick','original','consent']) $(id).disabled = value;
+  for (const id of ['cancel','send','close','text','code-block','nick','original','consent']) $(id).disabled = value;
   $('category').disabled = $('title').disabled = value || composingReply;
   $('send').textContent = t(value ? 'sending' : 'send');
 }
@@ -284,7 +345,22 @@ function showError(key) {
 $('new').addEventListener('click',()=>compose(false));
 $('compose').addEventListener('cancel',e => { if (sending) e.preventDefault(); });
 for (const id of ['close','cancel','done']) $(id).addEventListener('click',()=>$('compose').close());
-$('text').addEventListener('input',()=>{ $('length').textContent = $('text').value.length + ' / 1200'; });
+$('text').addEventListener('input',()=>{
+  $('length').textContent = $('text').value.length + ' / 1200';
+  if ($('error').textContent === t('codeLimit')) $('error').hidden = true;
+});
+$('code-block').addEventListener('click',()=>{
+  if (sending) return;
+  const input = $('text');
+  const {value,selectionStart:start,selectionEnd:end} = input;
+  const before = (start && value[start-1] !== '\n' ? '\n' : '') + fence + '\n';
+  const after = '\n' + fence + (end < value.length && value[end] !== '\n' ? '\n' : '');
+  if (value.length + before.length + after.length > input.maxLength) return showError('codeLimit');
+  input.setRangeText(before + value.slice(start,end) + after,start,end);
+  input.focus();
+  input.setSelectionRange(start+before.length,end+before.length);
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+});
 $('form').addEventListener('submit',async e => {
   e.preventDefault();
   if (sending || !available() || !$('consent').checked) return;
