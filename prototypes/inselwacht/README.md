@@ -4,14 +4,14 @@ Kurze Bauversuche auf der Vulkaninsel. Einstieg unter `/prototypes/inselwacht/` 
 
 ## Freie Fahrt
 
-[Direkt zu den Wegen](./?pfad=bruecke) oder über **Level → Freie Fahrt starten**. In der App öffnet dieselbe Schaltfläche den zweiten Pfad. Am Rechner wechselt **B** zwischen den Pfaden. Die zwölf Verteidigungsaufgaben und ihre Rekorde bleiben unabhängig spielbar.
+[Direkt zu den Wegen](https://prototype-inselwacht-vulkani.wuesten-bogen-app.pages.dev/prototypes/inselwacht/?pfad=bruecke) oder über **Level → Freie Fahrt starten**. In der App öffnet dieselbe Schaltfläche den zweiten Pfad. Am Rechner wechselt **B** zwischen den Pfaden. Die zwölf Verteidigungsaufgaben und ihre Rekorde bleiben unabhängig spielbar.
 
 1. **Die Treppe** führt über fünf Spalten zur hohen Flagge. Der Wanderer schafft zwei Blöcke Höhenunterschied je Schritt, aber keine Wasserlücke.
 2. **Nach dem Schuss** übernimmt die zuvor gewonnene Treppe beim Weiterspielen. Ein Schuss vor dem Start verändert den Weg. Die kritische Stelle wird markiert. **Weg ändern** lädt den unbeschädigten Bauplan, den du mit dem zusätzlichen Budget verstärken kannst.
 3. **Inselpost** ersetzt den Wanderer durch ein Postauto. Es braucht über die gesamte Strecke eine lückenlose, ebene Straße.
 4. **Doppelt hält?** übernimmt die Straße. Zwei Treffer auf dieselbe Stelle können auch einen Stein schwächen. Ein gezielter Materialtausch mit **Abbau** kann die Überfahrt retten.
 
-Die Übersetzung auf das kleine Spielfeld ist absichtlich einfach. Ein belegtes Feld zählt als begehbare Stütze, das Auto hat keine eigene Fahrwerkssimulation. Für den Treffer zählen dieselben Stützflächen, Materialwerte und Impulse wie auf der Verteidigungsseite. Die freiwillige Speicherung liest weiterhin die beiden bestehenden Schlüssel, Fortschritt und Rekorde von Freie Fahrt kommen als eigener Abschnitt hinzu.
+Im Modell hat jede Spalte eine Höhe zwischen null und fünf. Ein belegtes Feld zählt als begehbare Stütze, das Auto hat keine eigene Fahrwerkssimulation. Für den Treffer zählen dieselben Stützflächen, Materialwerte und Impulse wie auf der Verteidigungsseite. Die freiwillige Speicherung liest weiterhin die beiden bestehenden Schlüssel, Fortschritt und Rekorde von Freie Fahrt kommen als eigener Abschnitt hinzu.
 
 ## Erste Runde
 

@@ -106,7 +106,8 @@ async function run() {
     };
     await openPath();
     await page.screenshot({path:'insel-weg1.png'});
-    for(const c of [0,1,2,3,4,4]) await tap(195+(c-2)*30,542);
+    // The five large buttons place one block per tap, even on a narrow phone.
+    for(const c of [0,1,2,3,4,4]) await tap(47+c*74,687);
     await tryPath(1,6,2);
     await tap(275,811);
     await page.screenshot({path:'insel-weg2.png'});

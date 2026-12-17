@@ -3,7 +3,7 @@ extends "res://regeln.gd"
 # A second, independent progression. The tests use the same material properties,
 # prices, projectile trajectories and damage events as the defensive campaign.
 const STAGES := [
-	["Die Treppe",8,["Wanderer"],"Keine Lücke. Er schafft zwei Stufen pro Schritt."],
+	["Die Treppe",8,["Wanderer"],"Tippe auf Gold. Er schafft zwei Stufen."],
 	["Nach dem Schuss",10,["Schwer","Wanderer"],"Erst schießt das Floß. Bleibt die Treppe begehbar?"],
 	["Inselpost",12,["Postauto"],"Das Auto braucht eine ebene Straße von A nach B."],
 	["Doppelt hält?",15,["Schwer","Schwer","Postauto"],"Zwei Treffer. Schütze die Fahrbahn mit Eisen."]
@@ -81,8 +81,8 @@ func _obstacle(h: int) -> String:
 		return "Stufe in Spalte %d! Die Straße muss eben sein." % (next_col+1)
 	var diff := h - int(previous_height)
 	if absi(diff) > 2:
-		if next_col == WIDTH: return "Bis B fehlen %d Stufen. Erhöhe Spalte 5." % diff
-		if diff > 0: return "Spalte %d ist zu hoch. Er kann zwei hoch." % (next_col+1)
+		if next_col == WIDTH: return "Bis B fehlt ein Block auf Spalte 5."
+		if diff > 0: return "Spalte %d zu hoch. Er schafft zwei Stufen." % (next_col+1)
 		return "Zu steil bergab. Erhöhe Spalte %d." % (next_col+1)
 	return ""
 

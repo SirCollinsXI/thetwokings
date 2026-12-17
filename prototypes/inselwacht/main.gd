@@ -229,7 +229,7 @@ func act(key: String) -> void:
 			model.message = model.catalog()[model.level][3]
 		else:
 			var first := 2 if model == crossing and mat == 1 else mat+2
-			model.message = "%s ab Level %d." % [Game.MATERIAL[mat],first]
+			model.message = "%s ab %s %d." % [Game.MATERIAL[mat],"Weg" if model == crossing else "Level",first]
 	elif key == "erase":
 		erase = not erase
 		model.message = "Tippe eine Spalte an. Du bekommst den Preis zurück." if erase else model.catalog()[model.level][3]
@@ -474,14 +474,18 @@ func hud() -> void:
 	label(r,text,17 if wide else 16,accent)
 	if not active:
 		if not wide:
-			var info := "%d von %d Angriffen   ·   %d Blöcke verloren" % [model.wave+1,model.sequence().size(),model.broken]
+			var loss := "1 Block verloren" if model.broken == 1 else "%d Blöcke verloren" % model.broken
+			var info := "Angriff %d von %d   ·   %s" % [model.wave+1,model.sequence().size(),loss]
 			if model == crossing:
-				info = "%d Blöcke verloren   ·   Team %s" % [model.broken,model.sequence().back()]
+				info = "%s   ·   %d Taler verbaut" % [loss,model.cost()]
 			if model.phase == Game.WON: info = "Kosten %d   ·   Bestwert %d   ·   Verlust %d" % [model.cost(),model.best[str(model.level)],model.broken]
 			label(Rect2(start,ground+76,size,40),info,17)
 			var note := "Oben auf Level tippen für alte Mauern, Ton und Speichern."
-			if model == crossing: note = "Über Weg gelangst du zu den Aufgaben und zum Speichern."
-			if model.phase == Game.LOST: note = "Beim Ändern bekommst du den unbeschädigten Bauplan."
+			if model == crossing:
+				note = ["Deine Treppe bleibt. Jetzt kommt das Kanonenfloß.", "Als Nächstes kommt die Post. Sie kann nicht klettern.", "Deine Straße bleibt. Hält sie zwei Treffer aus?", "Alle vier Wege geschafft! Oben links geht’s zu den Mauern."][model.level]
+			if model.phase == Game.LOST:
+				note = "Beim Ändern bekommst du den unbeschädigten Bauplan."
+				if model == crossing and model.broken > 0: note = "„Weg ändern“ holt den Bauplan vor dem Treffer zurück."
 			if model.phase == Game.RUN: note = "   ›   ".join(model.sequence().slice(model.wave))
 			label(Rect2(start,ground+122,size,42),note,14,DIM)
 		if model.phase == Game.RUN:
@@ -493,7 +497,9 @@ func hud() -> void:
 			else:
 				button("edit",Rect2(start,bottom,size*.42,52),"Billiger bauen")
 			var prompt := "Weg ändern" if model == crossing else "Mauer ändern"
-			if model.phase == Game.WON: prompt = "Weiter" if model.level < model.catalog().size()-1 else "Level wählen"
+			if model.phase == Game.WON:
+				prompt = "Weiter" if model.level < model.catalog().size()-1 else "Level wählen"
+				if model == crossing and model.level == 3: prompt = "Weg wählen"
 			button("go",Rect2(start+size*.42,bottom,size*.58,52),prompt,GOLD,INK,20)
 		return
 	if not wide:
@@ -503,7 +509,9 @@ func hud() -> void:
 				label(cr,"Nest" if model.level==9 else "Gehege",14,DIM)
 			else:
 				var active_col := suggested(c,model.field[c].size()) and not erase
-				button("col%d" % c,cr,("− " if erase else "+ ")+str(c+1),GOLD if active_col else TEAL,INK if active_col else MILK,18)
+				var caption := ("− " if erase else "+ ")+str(c+1)
+				if model == crossing: caption = "Spalte %d" % (c+1)
+				button("col%d" % c,cr,caption,CORAL if erase else (GOLD if active_col else TEAL),INK if active_col or erase else MILK,18)
 	var step := size/4.0 if not wide else size*.142
 	var by := bottom if wide else H-121
 	for i in 3:
@@ -516,7 +524,8 @@ func hud() -> void:
 		block(cell.position+Vector2(7,cell.size.y/2-11),20,i)
 		label(Rect2(cell.position+Vector2(25,2),Vector2(step-27,cell.size.y*.51)),Game.MATERIAL[i],16,ink)
 		var first := 2 if model == crossing and i == 1 else i+2
-		var price := "%d Taler" % Game.PRICE[i] if unlocked else "ab Lv. %d" % first
+		var locked := "ab Weg %d" if model == crossing else "ab Lv. %d"
+		var price := "%d Taler" % Game.PRICE[i] if unlocked else locked % first
 		label(Rect2(cell.position+Vector2(24,cell.size.y*.46),Vector2(step-25,cell.size.y*.46)),price,13,ink)
 	button("erase",Rect2(start+3*step,by,step,52 if wide else 60),"Abbau",CORAL if erase else TEAL,INK if erase else MILK,16)
 	var mx := start+step*4 if wide else start
