@@ -144,18 +144,26 @@ async function run() {
     await image('12-neigen');
     await btn.tap();
     await page.locator('#wehrgang-tilt[data-state="calibrate"]').waitFor({timeout:5000});
-    const simulate=degrees=>page.evaluate(async deg=>{
+    const states=await page.evaluate(async ()=>{
+      const button=document.querySelector('#wehrgang-tilt');
+      const trace=[];
       const a=(screen.orientation?.angle||0)*Math.PI/180;
-      for(let j=0;j<17;j++){
+      let armed=false;
+      for(let j=0;j<90;j++){
+        const state=button.dataset.state;
+        if(trace.at(-1)!==state) trace.push(state);
+        if(state==='armed') armed=true;
+        if(state==='sent'||state==='fallback'||button.hidden) break;
+        const deg=armed?26:0;
         const e=new Event('deviceorientation');
         Object.assign(e,{beta:Math.sin(a)*deg,gamma:Math.cos(a)*deg});
         window.dispatchEvent(e);
         await new Promise(resolve=>setTimeout(resolve,45));
       }
-    },degrees);
-    await simulate(0);
-    if(await btn.getAttribute('data-state')!=='armed') throw Error('Kalibrierung');
-    await simulate(26);
+      return trace;
+    });
+    console.log('Sensor states',states.join(','));
+    if(!states.includes('armed') || !states.includes('hold')) throw Error('Neigung '+states);
     await until(()=>events.slice(seq).includes('DONE tip'),'Kippen per simuliertem Sensor');
     console.log('PASS Bauplan und simulierte Neigung');
     console.log('PASS Beschuss · Eisenschutz und drei Kronen');

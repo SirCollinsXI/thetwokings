@@ -48,7 +48,14 @@
     if(blocked()) { stop(); return; }
     if(!Number.isFinite(event.beta)||!Number.isFinite(event.gamma)) return;
     const now=performance.now();
-    if(sensorAngle!==angle() || (last!==null && now-last>500)) calibrate();
+    if(sensorAngle!==angle()) calibrate();
+    // A stationary phone may stop sending events. Keep its neutral pose
+    // through gaps, but never count a missing interval as holding a tilt.
+    if(last!==null && now-last>500) {
+      holding=null;
+      side=0;
+      if(button.dataset.state==='calibrate') since=null;
+    }
     last=now;
     const value=roll(event.beta,event.gamma,sensorAngle);
     if(button.dataset.state==='calibrate') {

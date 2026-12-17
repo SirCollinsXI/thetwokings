@@ -48,7 +48,7 @@ function fixture(angle=0,mode='granted'){
       events.deviceorientation?.({beta,gamma});
     }
   }
-  return {control,button,events,samples,orientation,
+  return {control,button,events,samples,orientation,gap:()=>{time+=1350;},
     state:()=>button.dataset.state,prompts:()=>prompts,dialog:()=>{dialog=true;}};
 }
 async function test(){
@@ -69,6 +69,17 @@ async function test(){
     assert.equal(t.control.take(),0,'one action only');
     assert.equal(t.events.deviceorientation,undefined);
   }
+  const paused=fixture();
+  await paused.events.click();
+  paused.samples(0,0);
+  paused.gap();
+  paused.samples(0,25,2);
+  assert.equal(paused.state(),'hold','keep calibrated pose after a gap');
+  paused.gap();
+  paused.samples(0,25,2);
+  assert.equal(paused.control.take(),0,'no credit for missing samples');
+  paused.samples(0,25,8);
+  assert.equal(paused.control.take(),1);
   const left=fixture();
   left.control.show(2,false,390,844);
   await left.events.click();
