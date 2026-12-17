@@ -1,0 +1,265 @@
+import {recipes} from './recipes.js';
+
+const $ = id => document.getElementById(id);
+const languages = ['de', 'en', 'zh'];
+const requested = new URL(location.href).searchParams.get('lang');
+let lang = languages.includes(requested) ? requested : 'de';
+const t = values => values[languages.indexOf(lang)];
+const words = {
+  kicker: ['Das offene Kochbuch', 'The open cookbook', '大家的食谱'],
+  name: ['Emmas Küche', 'Emma’s Kitchen', '艾玛的厨房'],
+  subtitle: ['Was kochen wir heute?', 'What shall we cook today?', '今天做什么好吃的？'],
+  table: ['Am gemeinsamen Tisch', 'Around the table', '围坐一桌'],
+  invitation: ['Was ist dein Lieblingsgericht?', 'What’s your favourite dish?', '你最喜欢哪道菜？'],
+  explain: ['Schreib dein Rezept ins Forum. Nach der Freigabe erscheint es auch hier.', 'Post your recipe in the forum. Once approved, it will appear here too.', '在论坛分享你的食谱，审核通过后也会在这里展示。'],
+  submit: ['Eigenes Rezept einreichen', 'Submit a recipe', '提交食谱'],
+  discuss: ['Im Forum öffnen', 'Open in forum', '在论坛中打开'],
+  forum: ['Alle Rezepte im Forum', 'All recipes in the forum', '论坛里的所有食谱'],
+  return: ['Zur Startseite', 'Back home', '返回首页'],
+  back: ['Beide Rezepte', 'Both recipes', '两道菜谱'],
+  read: ['Rezept öffnen', 'View recipe', '查看食谱'],
+  ingredients: ['Zutaten', 'Ingredients', '食材'],
+  batch: ['Rezeptmenge', 'Batch size', '食材用量'],
+  original: ['Originalmenge', 'Original batch', '原始用量'],
+  reset: ['Häkchen löschen', 'Clear ticks', '取消勾选'],
+  prep: ['Zubereitung', 'Method', '做法'],
+  tip: ['Küchentipp', 'Kitchen tip', '厨房小窍门'],
+  print: ['Drucken', 'Print', '打印'],
+  cook: ['Kochmodus starten', 'Start cooking', '开始烹饪'],
+  step: ['Schritt', 'Step', '步骤'],
+  prev: ['Zurück', 'Back', '上一步'],
+  next: ['Weiter', 'Next', '下一步'],
+  done: ['Fertig', 'Done', '完成'],
+  close: ['Kochmodus schließen', 'Close cooking mode', '关闭烹饪模式'],
+  preview: ['In der Vorschau ist das Forum schreibgeschützt.', 'The forum is read-only in this preview.', '预览模式下论坛只读。'],
+  unavailable: ['Die Rezepte aus dem Forum sind gerade nicht erreichbar.', 'Forum recipes are temporarily unavailable.', '暂时无法访问论坛食谱。']
+};
+const say = key => t(words[key]);
+const states = new Map(Object.keys(recipes).map(id => [id, {scale:1, checked:new Set(), step:0}]));
+const dialog = document.querySelector('dialog');
+let selected, community = [], status = '';
+const board = () => '/forum/?category=kitchen&lang=' + lang;
+
+function renderCommunity() {
+  $('forum').href = board();
+  $('forum').textContent = say('forum') + ' →';
+  $('submit').href = board() + '&new=recipe';
+  $('submit').hidden = status !== '';
+  $('notice').hidden = status === '';
+  $('notice').textContent = status ? say(status) : '';
+  $('contributions').replaceChildren();
+  for (const item of community) {
+    const link = document.createElement('a');
+    link.href = board() + '&thread=' + encodeURIComponent(item.id);
+    link.textContent = say('discuss') + ' →';
+    const details = document.createElement('details');
+    const title = document.createElement('summary');
+    const body = document.createElement('p');
+    title.textContent = item.title;
+    body.textContent = item.text;
+    for (const element of [title, body]) {
+      element.dir = 'auto';
+      if (languages.includes(item.language)) element.lang = item.language;
+    }
+    details.append(title, body, link);
+    const row = document.createElement('li');
+    row.append(details);
+    $('contributions').append(row);
+  }
+}
+
+async function loadCommunity() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 9000);
+  try {
+    const response = await fetch('/api/forum?category=kitchen&page=1', {
+      cache:'no-store', signal:controller.signal
+    });
+    const data = await response.json();
+    community = [];
+    if (data.preview === true) status = 'preview';
+    else if (response.ok && data.available === true && data.category === 'kitchen' && Array.isArray(data.threads)) {
+      status = '';
+      community = data.threads.filter(item => item && typeof item.id === 'string' &&
+        typeof item.title === 'string' && typeof item.text === 'string' && !item.id.startsWith('ttk-')).slice(0,6);
+    } else status = 'unavailable';
+  } catch {
+    community = [];
+    status = 'unavailable';
+  } finally {
+    clearTimeout(timeout);
+    renderCommunity();
+  }
+}
+
+function scaleAmount(qty, scale) {
+  if (qty === null) return '';
+  const parts = Array.isArray(qty) ? qty : [qty];
+  return parts.map(n => {
+    const v = n * scale;
+    return (Math.floor(v) || '') + ['', '¼', '½', '¾'][(v % 1) * 4];
+  }).join('–') + ' ';
+}
+
+function fillQuantities() {
+  const state = states.get(selected);
+  const items = recipes[selected].ingredients;
+  document.querySelectorAll('[data-scale]').forEach(btn =>
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.scale) === state.scale)));
+  const amounts = document.querySelectorAll('#list b');
+  amounts.forEach((el, i) => {
+    const [qty, ...labels] = items[i];
+    el.textContent = scaleAmount(qty, state.scale);
+    let label = t(labels);
+    if (selected === 'baggers' && i === 2 && state.scale === .5) label = t(['Ei','egg','个鸡蛋']);
+    if (selected === 'spaghetti' && i === 2 && state.scale === 2) label = t(['mittelgroße rote Zwiebeln','medium red onions','个中等大小的红洋葱']);
+    el.nextElementSibling.textContent = label;
+  });
+  const serving = $('batch-note');
+  serving.textContent = selected === 'spaghetti' ? t(['Für rund ', 'Serves about ', '约 ']) +
+    scaleAmount([3,4],state.scale).trim() + t([' Portionen','',' 人份']) : '';
+  $('count').textContent = state.checked.size + ' / ' + items.length;
+  $('reset').disabled = !state.checked.size;
+  $('print-amount').textContent = say('batch') + ' × ' + (state.scale === .5 ? '½' : state.scale);
+}
+
+function showStep() {
+  const steps = recipes[selected].steps;
+  const index = states.get(selected).step;
+  $('counter').textContent = say('step') + ' ' + (index + 1) + ' / ' + steps.length;
+  [$('step-title').textContent, $('step-text').textContent] = t(steps[index]);
+  $('prev').textContent = '← ' + say('prev');
+  $('prev').disabled = index === 0;
+  $('next').textContent = index === steps.length - 1 ? say('done') + ' ✓' : say('next') + ' →';
+  if (selected === 'spaghetti' && index === 4) {
+    $('step-text').textContent += ' ' + $('list').children[7].textContent + '.';
+  }
+  dialog.scrollTop = 0;
+}
+$('next').onclick = () => {
+  const state = states.get(selected);
+  if (state.step + 1 < recipes[selected].steps.length) {
+    state.step++;
+    showStep();
+  } else {
+    state.step = 0;
+    dialog.close();
+  }
+};
+$('prev').onclick = () => {
+  const state = states.get(selected);
+  if (state.step > 0) state.step--;
+  showStep();
+};
+
+// Only editorial strings from this module and recipes.js enter templates.
+function dishImage(id) {
+  return `<img class="plate" width="360" height="360" src="./${id}.svg" alt="">`;
+}
+function showBook() {
+  document.querySelector('h1').textContent = say('name');
+  $('dishes').innerHTML = Object.entries(recipes).map(([id,r],i) =>
+    `<a class="dish ${id}" href="#${id}">
+      <div class="cloth">${dishImage(id)}</div>
+      <div class="blurb">
+        <p class="eyebrow">0${i+1} · ${t(r.label)}</p>
+        <h2>${t(r.title)}</h2>
+        <p class="timing">${t(r.time)} · ${t(r.note)}</p>
+        <p class="description">${t(r.intro)}</p>
+        <span class="read">${say('read')} →</span>
+      </div>
+    </a>`).join('');
+}
+function showRecipe() {
+  const recipe = recipes[selected];
+  const state = states.get(selected);
+  $('recipe').innerHTML = `
+    <a class="back" href="#buch">← ${say('back')}</a>
+    <div class="lead ${selected}">
+      <div><p class="eyebrow">${say('name')} · ${t(recipe.label)}</p>
+        <h1 tabindex="-1">${t(recipe.title)}</h1>
+        <p class="timing">${say('original')} · ${t(recipe.time)} · ${t(recipe.note)}</p>
+        <p>${t(recipe.intro)}</p>
+        <div class="actions"><button id="cook" class="action">${say('cook')} →</button><button id="print">${say('print')}</button></div>
+      </div>
+      <div class="cloth">${dishImage(selected)}</div>
+    </div>
+    <div class="columns">
+      <section class="pantry">
+        <h2>${say('ingredients')} <small id="count" aria-live="polite"></small></h2>
+        <div id="amounts" role="group" aria-label="${say('batch')}">
+          <span>${say('batch')}</span>
+          <button data-scale=".5">½×</button><button data-scale="1">1×</button><button data-scale="2">2×</button>
+        </div>
+        <p id="print-amount"></p><p id="batch-note" aria-live="polite"></p>
+        <div id="list">${recipe.ingredients.map((_,i) =>
+          `<label><input type="checkbox" ${state.checked.has(i)?'checked':''}><span><b></b><span></span></span></label>`).join('')}</div>
+        <button id="reset">${say('reset')}</button>
+      </section>
+      <section class="method">
+        <h2>${say('prep')}</h2>
+        <ol>${recipe.steps.map(step => {
+          const [name,body] = t(step);
+          return `<li><h3>${name}</h3><p>${body}</p></li>`;
+        }).join('')}</ol>
+        <aside><strong>${say('tip')}</strong> ${t(recipe.tip)}</aside>
+      </section>
+    </div>`;
+  $('list').querySelectorAll('input').forEach((box,i) => {
+    box.onchange = () => {
+      if (box.checked) state.checked.add(i);
+      else state.checked.delete(i);
+      fillQuantities();
+    };
+  });
+  document.querySelectorAll('[data-scale]').forEach(btn => {
+    btn.onclick = () => { state.scale = Number(btn.dataset.scale); fillQuantities(); };
+  });
+  $('reset').onclick = () => {
+    state.checked.clear();
+    $('list').querySelectorAll('input').forEach(box => { box.checked = false; });
+    fillQuantities();
+    $('list').querySelector('input').focus({preventScroll:true});
+  };
+  $('print').onclick = () => window.print();
+  $('cook').onclick = () => { showStep(); dialog.showModal(); $('next').focus(); };
+  fillQuantities();
+}
+
+function render(navigate=false) {
+  if (dialog.open) dialog.close();
+  const id = location.hash.slice(1);
+  selected = states.has(id) ? id : null;
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+  document.querySelector('nav').ariaLabel = t(['Sprache','Language','语言']);
+  document.querySelectorAll('[data-lang]').forEach(btn =>
+    btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang)));
+  document.title = (selected ? t(recipes[selected].title) + ' · ' : '') + say('name') + ' · TheTwoKings';
+  for (const key of ['kicker','subtitle','table','invitation','explain','submit','return']) $(key).textContent = say(key);
+  $('home').href = '/?lang=' + lang + '#projekte';
+  $('return').href = '/?lang=' + lang;
+  $('close').setAttribute('aria-label', say('close'));
+  $('book').hidden = !!selected;
+  $('recipe').hidden = !selected;
+  if (selected) showRecipe();
+  else {
+    $('recipe').replaceChildren();
+    showBook();
+  }
+  renderCommunity();
+  if (navigate) {
+    $(selected ? 'recipe' : 'book').querySelector('h1').focus({preventScroll:true});
+    window.scrollTo(0,0);
+  }
+}
+document.querySelectorAll('[data-lang]').forEach(btn => btn.onclick = () => {
+  lang = btn.dataset.lang;
+  const url = new URL(location.href);
+  url.searchParams.set('lang',lang);
+  history.replaceState(null,'',url);
+  render();
+});
+window.addEventListener('hashchange', () => render(true));
+window.addEventListener('pageshow', event => { if (event.persisted) loadCommunity(); });
+render();
+loadCommunity();

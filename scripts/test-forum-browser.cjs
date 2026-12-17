@@ -91,7 +91,7 @@ async function ready(page) {
   await fits(page);
 }
 
-async function submit(page, text, lang, parent = '') {
+async function submit(page, text, lang, parent = '', category = 'music') {
   assert.equal(await page.inputValue('#original'), lang);
   assert.equal(await page.locator('#title').isVisible(), !parent);
   await page.fill('#text', text);
@@ -106,13 +106,16 @@ async function submit(page, text, lang, parent = '') {
   await page.locator('#receipt').waitFor();
   await fits(page);
   assert.deepEqual(writes.slice(before), [202]);
+  const withdrawal = new URL(await page.getAttribute('#sent [data-legal]', 'href'), page.url());
+  assert.equal(withdrawal.pathname, '/datenschutz.html');
+  assert.equal(withdrawal.hash, lang === 'de' ? '#forum' : '#forum-' + lang);
   const receipt = await page.textContent('#receipt');
   const record = sql.prepare('SELECT * FROM forum_posts WHERE request_key = ?').get(receipt);
   assert.equal(record.published_at, null);
   assert.equal(record.thread_id, parent);
   assert.equal(record.body, text);
   assert.equal(record.language, lang);
-  assert.equal(record.category, 'music');
+  assert.equal(record.category, category);
   assert.notEqual(record.public_id, receipt);
   await page.click('#done');
   assert.ok(!page.url().includes(receipt));
@@ -159,8 +162,8 @@ async function run() {
       await author.click('[data-lang="' + lang + '"]');
       assert.equal(await author.textContent('#heading'), heading);
       assert.equal(await author.locator('html').getAttribute('lang'), lang === 'zh' ? 'zh-CN' : lang);
-      assert.equal(await author.locator('#categories a').count(), 9);
-      assert.equal(await author.locator('#stream .thread-line').count(), 8);
+      assert.equal(await author.locator('#categories a').count(), 10);
+      assert.equal(await author.locator('#stream .thread-line').count(), 9);
       for (const href of await author.locator('#categories a, .thread-line').evaluateAll(links => links.map(a => a.href))) {
         assert.equal(new URL(href).searchParams.get('lang'), lang);
       }
@@ -250,10 +253,14 @@ async function run() {
     await author.locator('#error').waitFor();
     assert.equal(await author.inputValue('#text'),'Keep this draft');
     assert.equal(await author.locator('#previews article').count(),0);
+    await reader.goto(origin + '/forum/?lang=en&category=kitchen&new=recipe');
+    await reader.locator('#notice button').waitFor();
+    assert.ok(!(await reader.isVisible('#compose')));
+    assert.ok(await reader.locator('#new').isDisabled());
     await reader.goto(origin + '/forum/?lang=en');
     await reader.locator('#notice button').waitFor();
     assert.ok(await reader.locator('#new').isDisabled());
-    assert.equal(await reader.locator('.thread-line').count(), 8);
+    assert.equal(await reader.locator('.thread-line').count(), 9);
     await reader.click('.thread-line[data-topic="music"]');
     await reader.locator('#notice button').waitFor();
     assert.ok(await reader.locator('.body-text').isVisible());
@@ -294,7 +301,38 @@ async function run() {
     await ready(reader);
     assert.equal(await reader.textContent('#post-'+codeRow.public_id+' pre code'),snippet);
     assert.equal(await reader.locator('#previews article').count(),0);
-    assert.deepEqual(writes, [202,202,503,202]);
+    for (const [lang, heading, hint] of [['en','Submit a recipe','servings'],['zh','提交食谱','份数'],['de','Rezept einreichen','Portionen']]) {
+      await author.goto(origin + '/forum/?category=kitchen&lang=' + lang + '&new=recipe');
+      await author.locator('#compose[open]').waitFor();
+      await fits(author);
+      assert.equal(await author.textContent('#compose-title'), heading);
+      assert.equal(await author.inputValue('#category'), 'kitchen');
+      assert.ok((await author.textContent('#recipe-hint')).includes(hint));
+      assert.ok(!new URL(author.url()).searchParams.has('new'));
+      assert.equal(await author.getAttribute('#kitchen-link','href'), origin + '/emmas-kueche/?lang=' + lang);
+      assert.ok(!(await author.isVisible('#code-block')));
+      assert.ok(!(await author.isVisible('#sketch')));
+    }
+    await author.fill('#title','Apfelsalat');
+    await author.selectOption('#category','music');
+    assert.ok(!(await author.isVisible('#recipe-hint')));
+    assert.ok(await author.isVisible('#code-block'));
+    await author.selectOption('#category','kitchen');
+    assert.ok(await author.isVisible('#recipe-hint'));
+    const recipe = await submit(author, '1 Portion. 1 Apfel, 1 TL Zitronensaft. Apfel würfeln und mischen.', 'de', '', 'kitchen');
+    assert.equal(recipe.title,'Apfelsalat');
+    await reader.goto(origin + '/forum/?category=kitchen&lang=de');
+    await ready(reader);
+    assert.ok(!(await reader.textContent('#stream')).includes(recipe.title));
+    approve(recipe);
+    await reader.reload();
+    await ready(reader);
+    await reader.locator('.thread-line').filter({hasText:recipe.title}).click();
+    await ready(reader);
+    await reader.click('.reply-header button');
+    assert.ok(!(await reader.isVisible('#recipe-hint')));
+    assert.equal(await reader.inputValue('#category'), 'kitchen');
+    assert.deepEqual(writes, [202,202,503,202,202]);
     assert.deepEqual(errors, []);
     console.log('Offline forum UI passed. Three languages, 320–1440px, consent, moderation, reply, receipt privacy, outage and retry.');
   } finally {

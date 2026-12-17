@@ -1,4 +1,4 @@
-import {boards} from '/forum/words.mjs?v=1';
+import {boards} from '/forum/words.mjs?v=5';
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls='')=>{const n=document.createElement(tag); n.textContent=text;n.className=cls;return n};
 const btn=(text,handler,cls='')=>{const b=el('button',text,cls);b.onclick=handler;return b};
@@ -42,6 +42,8 @@ function decide(action,row,label){
   $('question').textContent=label+'?';
   $('warning').textContent=action==='approve'?'Dieser Beitrag wird mit dem angegebenen Nick öffentlich sichtbar.':
     'Dieser einzelne Beitrag wird endgültig gelöscht. Die Aktion kann nicht rückgängig gemacht werden.';
+  if(action==='approve'&&row.category==='kitchen'&&!row.thread)
+    $('warning').textContent='Das Rezept wird im Forum und in Emmas Küche veröffentlicht. Bitte zuerst Zutaten, Mengen und Zubereitung prüfen.';
   $('preview').textContent=[row.nick||'Gast',row.title,row.body].filter(Boolean).join('\n\n');
   $('confirm').className=action==='approve'?'primary':'danger';
   $('confirm').textContent=label;

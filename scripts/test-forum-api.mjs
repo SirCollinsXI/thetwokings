@@ -84,7 +84,8 @@ await json(await forumApi(new Request(url + '?category=all', {
 }), db, time), 400);
 
 // First write on a new binding creates the schema. Retrying does not duplicate.
-assert.deepEqual(await json(await post(input), 202), {status:'pending',receipt:input.requestId});
+// The initial topic precedes the 10/minute window for one reply and nine prompts.
+assert.deepEqual(await json(await post(input, {}, time - 61000), 202), {status:'pending',receipt:input.requestId});
 await json(await post(input), 202);
 await json(await post({...input, nick:'not the same'}), 409);
 const id = stored(input.requestId).public_id;
@@ -93,7 +94,7 @@ assert.equal(stored(input.requestId).published_at, null);
 assert.equal(count(), 1);
 assert.deepEqual(await json(await read()), {available:true,category:'music',page:1,total:0,hasMore:false,
   starter:{id:'ttk-music',replies:0,latest:null},threads:[]});
-const categories = ['languages','pc','molding','music','games','dev','ai','lounge'];
+const categories = ['languages','pc','molding','music','games','dev','ai','lounge','kitchen'];
 const starters = categories.map(category => ({category,id:'ttk-' + category,replies:0,latest:null}));
 let batches = 0;
 const overview = await json(await forumApi(new Request(url + '?category=all&page=1'), {
@@ -151,10 +152,10 @@ assert.deepEqual(await json(await read('category=all')), {
 await json(await post(ask()), 429);
 const pending = ask();
 await json(await post(pending, {}, time + 61000), 202);
-assert.equal(count(), 11);
+assert.equal(count(), 3 + categories.length);
 await json(await read('category=pc', time + (30 * day + 61) * 1000));
 assert.equal(stored(pending.requestId), undefined);
-assert.equal(count(), 10);
+assert.equal(count(), 2 + categories.length);
 sql.prepare('UPDATE forum_posts SET published_at = NULL WHERE public_id = ?').run(id);
 await json(await read(detail), 404);
 assert.deepEqual((await json(await read())).threads, []);
@@ -231,4 +232,4 @@ assert.equal(checked(removeSql, questionId).run().changes, 3);
 assert.equal(checked(previewSql, questionId).all().length, 0);
 assert.ok(stored(editorial.requestId));
 sql.close();
-console.log('Forum API passed. All eight categories, moderation, input, quota, privacy, expiry, pagination and withdrawals.');
+console.log('Forum API passed. All nine categories, moderation, input, quota, privacy, expiry, pagination and withdrawals.');

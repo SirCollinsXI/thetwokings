@@ -38,9 +38,20 @@ export const boards = {
     name: ['Lounge','Lounge','闲聊'],
     title: ['Was würdest du an einem freien Nachmittag ausprobieren?', 'What would you try on a free afternoon?', '如果有一个空闲的下午，你想尝试什么？'],
     text: ['Ein neues Hobby, eine verrückte Erfindung oder eine Idee für den nächsten Comic? Hier ist Platz für alles, was zwischen die anderen Themen fällt.', 'A new hobby, an unusual invention or an idea for the next comic? Bring anything that falls between the other categories.', '新爱好、奇妙的发明，还是下一期漫画的灵感？其他版块放不下的话题都可以聊。']
+  },
+  kitchen: {
+    name: ['Emmas Küche', 'Emma’s Kitchen', '艾玛的厨房'],
+    title: ['Welche Zutat macht dein Lieblingsgericht besonders?', 'Which ingredient makes your favourite dish special?', '哪种食材让你最爱的菜与众不同？'],
+    text: ['Verrate uns hier deinen Küchentrick. Für ein ganzes Rezept wähle „Rezept einreichen“.', 'Share a cooking tip here. For a full recipe, choose “Submit a recipe”.', '在这里分享烹饪小窍门。要分享完整食谱，请选择“提交食谱”。']
   }
 };
 export const words = {
+  recipeBook:['Zum Kochbuch','Open the cookbook','查看食谱集'],
+  recipeNew:['Rezept einreichen','Submit a recipe','提交食谱'],
+  recipeTitle:['Name des Gerichts','Dish name','菜名'],
+  recipeText:['Dein Rezept','Your recipe','你的食谱'],
+  recipeHint:['Teile dein eigenes Rezept mit Portionen, Zutaten, Mengen und Zubereitung. Nach Freigabe erscheint es im Forum und im Kochbuch.','Share your own recipe with servings, ingredients, quantities and steps. Once approved, it appears in the forum and the cookbook.','请分享自己的食谱，写明份数、食材、用量和做法。审核通过后，食谱将在论坛和食谱集中公开。'],
+  withdrawal:['So kannst du widerrufen','How to withdraw your consent','如何撤回同意'],
   home:['Startseite','Home','首页'], projects:['Projekte','Projects','项目'], forum:['Forum','Forum','论坛'], music:['Musik','Music','音乐'],
   nav:['Hauptnavigation','Main navigation','主导航'], skip:['Zum Inhalt','Skip to content','跳到正文'], lang:['Sprache','Language','语言'],
   theme:['Farbschema','Colour scheme','外观模式'],system:['System','System','跟随系统'],light:['Hell','Light','浅色'],dark:['Dunkel','Dark','深色'],

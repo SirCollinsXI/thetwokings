@@ -1,0 +1,164 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const {setTimeout: delay} = require('node:timers/promises');
+const {chromium, webkit} = require('playwright-core');
+
+const live = process.argv.includes('--live');
+const engine = process.argv.includes('--webkit') ? webkit : chromium;
+const site = live ? 'https://thetwokings.de' : 'https://kitchen.test';
+const root = site + '/emmas-kueche/?lang=de';
+const id = '1ca5806a-145f-49d5-86aa-8ee8ea945e29';
+const sample = {id, title:'<img src=x> Apfelsalat', text:'Zutaten\n<em>Ein Apfel</em>', language:'de'};
+
+async function prepare(page) {
+  await page.addInitScript(() => { sessionStorage.setItem('ttk.music.autostart','off'); });
+  page.setDefaultTimeout(7500);
+  await page.route('**/*', async route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.origin !== site || req.method() !== 'GET') return route.abort();
+    if (live) return route.continue();
+    if (url.pathname === '/api/forum') {
+      assert.equal(url.searchParams.get('category'), 'kitchen');
+      return route.fulfill({json:{available:true,category:'kitchen',threads:[sample]}});
+    }
+    const asset = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
+    if (!/^\/(emmas-kueche\/[a-z.-]+|assets\/kings\/[\w.-]+|two-kings.svg|crown.svg)$/.test(asset))
+      return route.fulfill({status:404,body:''});
+    return route.fulfill({path:path.join(__dirname,'..',asset)});
+  });
+}
+
+async function fits(page) {
+  const size = await page.evaluate(() => [document.documentElement.scrollWidth,innerWidth]);
+  assert.ok(size[0] <= size[1]+1,'Overflow at ' + size);
+}
+
+async function cook(page, dish, language) {
+  await page.locator('.dish.' + dish).click();
+  await page.locator('#recipe #cook').waitFor();
+  assert.equal(new URL(page.url()).hash, '#' + dish);
+  assert.equal(await page.locator('.method li').count(), 6);
+  assert.equal(await page.locator('#list input').count(), dish === 'baggers' ? 10 : 9);
+  await fits(page);
+  const primary = page.locator('#list b').first();
+  const grams = dish === 'baggers' ? 1500 : 400;
+  for (const n of ['.5','2','1']) {
+    await page.click('[data-scale="' + n + '"]');
+    assert.equal((await primary.textContent()).trim(), String(Number(n)*grams));
+    if (dish === 'spaghetti' && n === '.5')
+      assert.equal((await page.locator('#list b').nth(4).textContent()).trim(),'½–¾');
+  }
+  await page.locator('#list input').first().check();
+  await page.click('[data-lang="' + (language === 'zh' ? 'de' : 'zh') + '"]');
+  assert.equal(await page.locator('#list input:checked').count(), 1);
+  await page.click('[data-lang="' + language + '"]');
+  await page.click('#reset');
+  assert.equal(await page.locator('#list input:checked').count(), 0);
+  await page.click('#cook');
+  assert.ok(await page.isDisabled('#prev'));
+  await page.click('#next');
+  await page.click('#close');
+  await page.click('#cook');
+  assert.ok((await page.textContent('#counter')).endsWith('2 / 6'));
+  await page.click('#prev');
+  for (let i=0;i<6;i++) {
+    assert.equal(await page.textContent('#step-title'), await page.locator('.method h3').nth(i).textContent());
+    await fits(page);
+    await page.click('#next');
+  }
+  assert.ok(!(await page.isVisible('dialog')));
+  await page.emulateMedia({media:'print'});
+  assert.ok(await page.isVisible('#print-amount'));
+  assert.ok(!(await page.isVisible('#community')));
+  await page.emulateMedia({media:'screen'});
+  await page.click('.back');
+  await page.locator('#dishes .dish').first().waitFor();
+}
+
+async function simulated(browser) {
+  for (const [width,lang] of [[320,'de'],[390,'en'],[768,'zh'],[1280,'de']]) {
+    const page = await browser.newPage({viewport:{width,height:800},hasTouch:width < 1000});
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await prepare(page);
+    await page.goto(site + '/emmas-kueche/?lang=' + lang);
+    await page.locator('#contributions summary').waitFor();
+    await page.evaluate(() => Promise.all(Array.from(document.images,img=>img.decode())));
+    await fits(page);
+    assert.equal(await page.locator('#dishes .dish').count(),2);
+    assert.equal(await page.locator('#contributions summary').textContent(),sample.title);
+    await page.click('#contributions summary');
+    assert.equal(await page.locator('#contributions p').textContent(),sample.text);
+    assert.equal(await page.locator('#contributions img,#contributions em').count(),0);
+    assert.ok((await page.getAttribute('#contributions a','href')).endsWith('&thread=' + id));
+    assert.equal(await page.getAttribute('#submit','href'), '/forum/?category=kitchen&lang=' + lang + '&new=recipe');
+    for (const dish of ['baggers','spaghetti']) await cook(page, dish, lang);
+    await page.route('**/api/forum?*',route=>route.fulfill({json:{available:false,preview:true}}));
+    await page.goto(root + '#spaghetti');
+    await page.locator('#notice').waitFor();
+    assert.ok(!(await page.isVisible('#submit')));
+    assert.equal(await page.locator('.method li').count(),6);
+    await page.route('**/api/forum?*',route=>route.fulfill({status:503,body:'Unavailable'}));
+    await page.reload();
+    await page.locator('#notice').waitFor();
+    assert.ok(await page.isVisible('#cook'));
+    assert.equal(await page.locator('#contributions li').count(),0);
+    assert.deepEqual(errors,[]);
+    await page.close();
+    console.log('Both recipes, steps, print, quantities, safe text, preview and outage passed',width,lang);
+  }
+}
+
+// Check the public paths with GET only. Never submit to the live forum.
+async function production(browser) {
+  const deadline = Date.now()+240000;
+  for (;;) {
+    const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+    try {
+      await prepare(page);
+      await page.goto(site+'/?lang=de',{waitUntil:'domcontentloaded',timeout:12000});
+      const entry = page.locator('.kitchen-launch');
+      await entry.waitFor();
+      assert.equal(await entry.evaluate(a=>a.href),root);
+      const forum = page.waitForResponse(r=>r.url().startsWith(site+'/api/forum?category=kitchen'));
+      await entry.click();
+      const response = await forum;
+      assert.equal(response.status(),200);
+      const json = await response.json();
+      assert.equal(json.category,'kitchen');
+      assert.ok(json.available && Array.isArray(json.threads));
+      assert.equal(page.url(),root);
+      await page.locator('.dish.spaghetti').waitFor();
+      await page.evaluate(() => Promise.all(Array.from(document.images,img=>img.decode())));
+      for (const [dish,heading] of [['baggers','Fränkische Baggers'],['spaghetti','Spaghetti mit Tomaten aus dem Garten']]) {
+        await page.locator('.dish.'+dish).click();
+        await page.locator('#recipe #cook').waitFor();
+        assert.equal(await page.textContent('#recipe h1'),heading);
+        assert.equal(await page.locator('.method li').count(),6);
+        await page.click('#cook');
+        await page.click('#next');
+        assert.ok((await page.textContent('#counter')).endsWith('2 / 6'));
+        await page.click('#close');
+        await fits(page);
+        console.log('PUBLIC',page.url(),heading,'6 steps, cooking mode and illustration OK');
+        await page.click('.back');
+        await page.locator('.dish.baggers').waitFor();
+      }
+      await page.click('#submit');
+      await page.locator('#compose[open] #recipe-hint').waitFor();
+      assert.equal(await page.inputValue('#category'),'kitchen');
+      console.log('PUBLIC',site,'home link, forum API 200 and empty recipe form OK. GET only.');
+      return;
+    } catch (e) {
+      if (Date.now() >= deadline) throw e;
+      console.log('Waiting for production deployment', e.message.split('\n')[0]);
+    } finally { await page.close(); }
+    await delay(12000);
+  }
+}
+(async () => {
+  const browser = await engine.launch(engine === chromium ? {executablePath:process.env.CHROME} : {});
+  try { await (live ? production : simulated)(browser); }
+  finally { await browser.close(); }
+})().catch(err=>{console.error(err); process.exitCode = 1;});

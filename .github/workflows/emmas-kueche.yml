@@ -1,0 +1,48 @@
+name: Emmas Küche
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'emmas-kueche/**'
+      - 'forum/**'
+      - 'functions/_lib/forum.mjs'
+      - 'scripts/test-emmas-kueche.cjs'
+      - '.github/workflows/emmas-kueche.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'emmas-kueche/**'
+      - 'scripts/test-emmas-kueche.cjs'
+      - '.github/workflows/emmas-kueche.yml'
+permissions:
+  contents: read
+jobs:
+  recipes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Playwright
+        run: npm install --prefix "$RUNNER_TEMP/kitchen" --ignore-scripts --no-save --no-audit --no-fund playwright-core@1.56.1
+      - name: Kochbuch in Chromium
+        if: github.event_name == 'pull_request'
+        env:
+          NODE_PATH: ${{ runner.temp }}/kitchen/node_modules
+        run: CHROME="$(command -v google-chrome)" node scripts/test-emmas-kueche.cjs
+      - name: Kochbuch in WebKit
+        if: github.event_name == 'pull_request'
+        env:
+          NODE_PATH: ${{ runner.temp }}/kitchen/node_modules
+        run: |
+          "$RUNNER_TEMP/kitchen/node_modules/.bin/playwright-core" install --with-deps webkit
+          node scripts/test-emmas-kueche.cjs --webkit
+      - name: Startseite, Teller, Rezepte und leeres Forumformular auf der Hauptdomain
+        if: github.event_name == 'push'
+        env:
+          NODE_PATH: ${{ runner.temp }}/kitchen/node_modules
+        run: CHROME="$(command -v google-chrome)" node scripts/test-emmas-kueche.cjs --live
