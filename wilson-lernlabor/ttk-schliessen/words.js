@@ -17,6 +17,17 @@ window.TTKWords = {
   clamp:['Schließkraft','Clamp','锁模力'],
   velocity:['Tempo','Speed','速度'],
   curves:['Prozesskurven','Traces','过程曲线'],
+  trend:['Sechs vergleichbare Zyklen','Six comparable cycles','六个可比周期'],
+  trendIntro:['Drei saubere Referenzläufe stehen drei Läufen des gewählten Falls gegenüber.','Three clean reference cycles are compared with three cycles from the selected scenario.','将三个正常参考周期与所选工况的三个周期进行比较。'],
+  trendRun:['Trend prüfen','Run trend','检查趋势'],
+  trendReference:['Referenz','Reference','参考'],
+  trendCurrent:['Aktuell','Current','当前'],
+  trendTime:['Zeit','Time','时间'],
+  trendPeak:['Spitze','Peak','峰值'],
+  trendGood:['gut','good','正常'],
+  trendSlow:['Tempo fällt','speed loss','速度下降'],
+  trendStop:['Stopp','stopped','停止'],
+  trendSame:['Werkzeug, Schutzbeginn, Solltempo, Kraftgrenze und Zeitfenster bleiben gleich. Nur der Versuchsfall wechselt. Modelltrend, keine Maschinenmessung.','Mould, protection start, target speed, force limit and time window stay unchanged. Only the scenario changes. Model trend, not machine data.','模具、保护起点、目标速度、驱动力上限和时间窗口保持不变，仅实验工况改变。这是模型趋势，不是设备测量。'],
   scopeHelp:['Zieh die Messlinie durch die Kurve. Der Schnitt folgt dem gewählten Zeitpunkt.','Drag across the trace to inspect the mould at the same instant.','拖动曲线上的游标可同步查看模具。'],
   predicted:['Vorschau des Modelllaufs','Model preview','模拟预览'],
   recorded:['Messung','Measurement','测量结果'],
@@ -131,3 +142,4 @@ window.TTKWords = {
   hint3:['Runde die längste benötigte Zeit auf volle Hundertstel auf. Hier sind es {0} s.','Round the longest trial up to hundredths. Here that gives {0} s.','把最长时间向上取整到百分之一秒。本例为 {0} 秒。'],
   hint6:['Hier beginnt der erste Eingriff bereits bei {0} %. Der Start muss davor liegen.','This mould engages at {0}%. Protection must start earlier.','本模具在 {0}% 处开始接合。需要提前启动保护。']
 };
+

@@ -24,7 +24,8 @@ async function exercise(browser) {
   try {
     const html=await page.goto(route,{waitUntil:'load',timeout:18000});
     assert.equal(html.status(),200);
-    const files=['panel.css','model.js','lab.js','section.js','machine.js','scope.js','words.js','panel.js'];
+    const files=['panel.css','model.js','lab.js','section.js','machine.js','scope.js',
+      ...(published?['trend.js']:[]),'words.js','panel.js'];
     for(const file of files){
       const r=seen.get(file);
       assert.ok(r?.ok && (file.endsWith('.css')?/text\/css/:/javascript/).test(r.type),file);
@@ -39,6 +40,12 @@ async function exercise(browser) {
     assert.equal(await page.locator('#state').getAttribute('data-phase'),'clamp');
     await page.locator('#next').tap();
     assert.equal(await page.locator('#panel').getAttribute('data-step'),'2');
+    if(published){
+      await page.locator('#manual').tap();
+      await page.locator('#trendRun').tap();
+      assert.equal(await page.locator('#trendChart .trend-row').count(),6);
+      assert.equal(await page.locator('#trendChart [data-group=current][data-state=good]').count(),3);
+    }
     console.log('PASS production: correct asset types, late start, contact, clamp, next task.');
     await page.goto(route+'&view=3d',{waitUntil:'load'});
     await page.locator('#start').waitFor();
@@ -71,3 +78,4 @@ async function exercise(browser) {
     }
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
+

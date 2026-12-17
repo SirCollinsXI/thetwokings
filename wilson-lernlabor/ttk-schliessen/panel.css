@@ -111,6 +111,21 @@ input[type=range]::-moz-range-thumb{background:var(--thumb);width:var(--size);he
 #curves{font-size:1.06rem;letter-spacing:-.025em}
 #plot{min-width:0}
 #scopeNote{padding-inline:.15rem}
+#trendBox{border-top:1px solid #284650;margin:.45rem -.98rem 0;padding:1rem .98rem .9rem;background:#0d252f}
+.trend-head{align-items:flex-start;gap:1rem}
+.trend-head h3{color:#f3fbfc;margin-bottom:.18rem}
+.trend-head p,#trendNote{color:#b4cbd0;font-size:.8rem;line-height:1.4;max-width:62ch}
+#trendRun{background:#52e5c1;color:#0b252d;flex:none}
+#trendChart{display:grid;gap:.32rem;margin:.75rem 0 .58rem}
+.trend-row{display:grid;grid-template-columns:6.4rem minmax(4.5rem,1fr) minmax(4.5rem,1fr) 5.2rem;align-items:center;gap:.45rem;min-height:31px;font:600 .77rem var(--mono)}
+.trend-row.group-start[data-group=current]{border-top:1px solid #284650;padding-top:.32rem;margin-top:.04rem}
+.trend-label{color:#d8e9eb;white-space:nowrap}
+.trend-track{height:8px;background:#24414b;border-radius:8px;overflow:hidden}
+.trend-track i{display:block;height:100%;border-radius:inherit;background:#52e5c1}
+.trend-peak i{background:#ffb364}
+.trend-status{color:#72ecd1;text-align:right}
+.trend-row[data-state=slow] .trend-status,.trend-row[data-state=stop] .trend-status{color:#ffb364}
+.trend-row[data-state=stop] .trend-track i{background:#ff8b7e}
 #reference{margin-top:1rem;padding-bottom:0}
 #memory,#saveState{font-size:.87rem;color:var(--muted);margin:.36rem 0}
 .ref-buttons{gap:.36rem;flex-wrap:wrap;justify-content:start}
@@ -175,6 +190,10 @@ dt{color:var(--fg);font-weight:bold;margin-bottom:.25rem}
   .graph-head button{flex:1}
   #graph{padding:.8rem .5rem .16rem}
   #curves{padding:0 .3rem}
+  #trendBox{margin-inline:-.5rem;padding-inline:.7rem}
+  .trend-head{display:grid;grid-template-columns:1fr}
+  #trendRun{width:100%}
+  .trend-row{grid-template-columns:5.7rem minmax(3.2rem,1fr) minmax(3.2rem,1fr) 4.7rem;gap:.3rem;font-size:.7rem}
   #scopeNote,#viewHelp{font-size:.77rem}
   dl{grid-template-columns:1fr}
   .footnote{flex-direction:column;gap:.42rem}
@@ -201,3 +220,4 @@ dt{color:var(--fg);font-weight:bold;margin-bottom:.25rem}
   .dark{outline:1px solid #24414b}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
