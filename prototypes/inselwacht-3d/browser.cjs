@@ -24,8 +24,8 @@ async function gameTest(){
  const wait=s=>until(()=>history.some(x=>x.includes(s)),s);
  const snap=async name=>{
    await delay(350);
-   const img=await page.screenshot({path:'insel-'+name+'.jpg',type:'jpeg',quality:74});
-   if(name==='hoch'||name==='quer') console.log('PREVIEW-'+name+' '+img.toString('base64'));
+   const img=await page.screenshot({path:'insel-'+name+'.jpg',type:'jpeg',quality:80});
+   if(name==='hoch'||name==='quer'||name==='sieg') console.log('PREVIEW-'+name+' '+img.toString('base64'));
  };
  async function tap(id){
    const {width:w,height:h}=page.viewportSize();

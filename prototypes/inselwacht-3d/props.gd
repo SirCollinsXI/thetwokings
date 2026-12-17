@@ -27,9 +27,9 @@ func _ready():
 			var c=Vector3(x,.015,z)
 			var col=Color("82bc8a") if abs(z)>1 else Color("e5b969")
 			slab(c,Vector3(.986,.025,.986),col)
-			slab(c+Vector3.UP*.016,Vector3(.908,.03,.908),Color("589e72") if abs(z)>1 else Color("b18c56"))
+			slab(c+Vector3.UP*.016,Vector3(.908,.03,.908),Color("488565") if abs(z)>1 else Color("a17645"))
 			if abs(z)<=1:
-				arrow(c+Vector3.UP*.035,.12,Color("ffd982"))
+				arrow(c+Vector3.UP*.047,.16,Color("ffdb83"))
 	for z in range(-1,2): arrow(Vector3(-2.87,.05,z),.25,Color("ffba32"))
 	flush(grid)
 	for n in 5: arrow(Vector3(n-2,.06,0),.24,Color("fff1a0"))
@@ -42,7 +42,8 @@ func arrow(p:Vector3,s:float,c:Color):
 		var b=p+Vector3(-s,0,d*s)
 		var f=p+Vector3(-.06*s,0,0)
 		var e=p+Vector3(-s,0,.4*d*s)
-		quad(a,b,e,f,c,Vector3.UP)
+		if d==1: quad(f,e,b,a,c,Vector3.UP)
+		else: quad(a,b,e,f,c,Vector3.UP)
 
 func tri(a:Vector3,b:Vector3,d:Vector3,c:Color,normal:Vector3):
 	v.append_array([a,b,d])

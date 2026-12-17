@@ -32,7 +32,7 @@ jobs:
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/inselwacht-3d --script test.gd 2>&1 | tee test.log
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --main-pack prototypes/inselwacht-3d/insel3d.zip --quit-after 10 2>&1 | tee ready.log
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/inselwacht-3d --script scene_test.gd 2>&1 | tee -a test.log
-          ! grep -E 'SCRIPT ERROR:|^ERROR:' test.log ready.log
+          if grep -E 'SCRIPT ERROR:|^ERROR:' test.log ready.log; then exit 1; fi
           grep -q 'INSEL3D READY' ready.log
       - uses: actions/setup-node@v4
         with:

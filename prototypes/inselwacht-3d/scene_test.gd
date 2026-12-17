@@ -39,6 +39,12 @@ func test():
 		await process_frame
 		game.plan.clear()
 		game.render_blocks()
+		await gestures(size)
+		for x in range(-2,3):
+			for z in range(-2,3):
+				var t=game.camera.unproject_position(Vector3(x,.05,z))
+				check(game.hud.hit(t)=="","open tap "+str(t))
+				check(t.y<game.hud.deck*game.hud.unit,"clear of tools "+str(t))
 		key("0")
 		for z in [-1,0,1]:
 			var p=game.camera.unproject_position(Vector3(0,.05,z))
@@ -47,7 +53,7 @@ func test():
 		check(game.plan.cost()==6,"stack earth")
 		key("launch")
 		for i in 380: game._physics_process(.01667)
-		check(game.phase==game.END and not game.won and game.debris.get_child_count()>0,"loss and debris")
+		check(game.phase==game.END and not game.won and game.debris.get_child_count()>game.solids.size(),"loss and debris")
 		await process_frame
 		await process_frame
 		key("build")
@@ -74,3 +80,33 @@ func test():
 	await create_timer(1.6).timeout
 	print("Scene failures ",errors)
 	quit(1 if errors else 0)
+func drag_screen(i:int,p:Vector2):
+	var e=InputEventScreenDrag.new()
+	e.position=p
+	e.index=i
+	game._input(e)
+
+func gestures(size:Vector2):
+	var start=size*.44
+	var before=game.view
+	game.contact(0,start,true)
+	drag_screen(0,start+Vector2(42,20))
+	game.contact(0,start+Vector2(42,20),false)
+	check(before!=game.view and not game.plan.cost(),"drag changes only camera")
+	game.contact(0,start,true)
+	game.contact(1,start+Vector2(60,0),true)
+	drag_screen(1,start+Vector2(90,0))
+	game.contact(1,start+Vector2(90,0),false)
+	game.contact(0,start,false)
+	check(is_equal_approx(game.zoom,1.5) and not game.plan.cost(),"pinch changes only zoom")
+	key("view")
+	check(is_equal_approx(game.zoom,1.0) and game.view==before,"home")
+	key("help")
+	await process_frame
+	await process_frame
+	tap(start)
+	check(game.help_open and not game.plan.cost(),"modal blocks world")
+	key("close")
+	await process_frame
+	await process_frame
+	check(not game.help_open,"modal closes")

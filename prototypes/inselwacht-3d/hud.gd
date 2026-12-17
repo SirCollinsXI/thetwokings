@@ -151,7 +151,12 @@ func _draw():
 	key("help",Rect2(w-57,y+3,44,44),TILE)
 	for j in 2:
 		var action=["zoom","view"][j]
-		key(action,Rect2(w-54,h*.46-44+j*48,43,43),PANEL)
+		key(action,Rect2(w-54,(h*.46-44 if wide else (140 if g.phase==g.END else 77))+j*48,43,43),PANEL)
+	if g.phase==g.ROAR:
+		var target=g.camera.unproject_position(Vector3(-2.87,.08,g.lane))/unit
+		target.y-=22+4*sin(8*g.age)
+		poly(target,[-10,-9,10,-9,0,6],INK)
+		poly(target,[-7,-8,7,-8,0,3],SUN)
 	if g.phase==g.BUILD: build_deck()
 	else: run_deck()
 	if g.note_life>0 and not g.help_open:
