@@ -30,8 +30,8 @@
 
   // Each mission keeps its own draft and paused CPU until the tab closes.
   function draft(index, preset = BridgeGame.presets[index]) {
-    const run = BridgeGame.create(index, preset.source, preset.gates);
-    return {source:preset.source, gates:preset.gates.slice(), run, input:0, solved:false};
+    const run = BridgeGame.create(index, preset.source, preset.gates, preset.wire);
+    return {source:preset.source, gates:preset.gates.slice(), wire:run.wire, run, input:0, solved:false};
   }
   const slots = BridgeGame.presets.map((_, i) => draft(i));
   let index = 0, mode = 0, slot = slots[0], timer = 0, hint = false, inspecting = '';
@@ -40,6 +40,15 @@
   let from = 0, at = 0, destination = 0, since = 0;
   const gates = all('[data-g]'), pins = all('[data-pin]');
   const nextType = {OR:'XOR', XOR:'AND', AND:'OR'};
+  const plugs = all('[data-source]');
+  // One movable wire runs to the upper input of gate 05. The lower stays on 03.
+  const routes = [
+    'M382 169H450',
+    'M155 62H222V12H358L382 36V169H450',
+    'M315 51H382V169H450',
+    'M155 168V216H235Q245 204 255 216H360L382 194V169H450',
+    'M315 146H359L382 169H450'
+  ];
   const wires = all('[data-wire]').map(wire => {
     const pulse = wire.cloneNode();
     pulse.removeAttribute('data-wire');
@@ -70,8 +79,30 @@
     probe = row;
     drawBoard();
   }
+  function inspectFault(row) {
+    inspectRow([row.a,row.b,row.cin]);
+    document.querySelector('.schematic').scrollIntoView({block:'nearest'});
+    pins[0].focus({preventScroll:true});
+  }
   function drawTable() {
-    const rows = Circuit.check(slot.gates);
+    const rows = Circuit.check(slot.gates,slot.wire);
+    const failures = rows.filter(r => !r.ok);
+    let cursor = 0;
+    $('findFault').hidden = !failures.length;
+    $('findFault').onclick = !failures.length ? null : () => {
+      inspectFault(failures[cursor]);
+      cursor = (cursor+1) % failures.length;
+    };
+    plugs.forEach(button => {
+      const n = Number(button.dataset.source);
+      label(button,n?t('plug',pad(n)):t('unplug'));
+      button.setAttribute('aria-pressed',String(n===slot.wire));
+    });
+    set('feedInfo',slot.wire ? t('routing',pad(slot.wire)) : t('noFeed'));
+    const cable = wires[6];
+    cable.wire.setAttribute('d',routes[slot.wire]);
+    cable.pulse.setAttribute('d',routes[slot.wire]);
+    $('jack').classList.toggle('open',!slot.wire);
     const passed = rows.filter(r => r.ok).length;
     set('grade', t('grade',passed));
     $('grade').classList.toggle('good', passed === 8);
@@ -82,11 +113,7 @@
       if (!r.ok) row.className = 'bad';
       const cell = el('td','');
       const button = el('button', [r.a,r.b,r.cin].join(' '));
-      button.onclick = () => {
-        inspectRow([r.a, r.b, r.cin]);
-        $('hardware').scrollIntoView({block:'start'});
-        pins[0].focus({preventScroll:true});
-      };
+      button.onclick = () => inspectFault(r);
       cell.append(button);
       row.append(cell, el('td', r.sum+' '+r.cout), el('td',r.expectedSum+' '+r.expectedCarry), el('td',r.ok?'✓':'×'));
       body.append(row);
@@ -105,9 +132,10 @@
   }
   function drawBoard() {
     const {a,b,subtract} = example();
-    const total = Circuit.add(slot.gates,a,b,subtract);
-    const row = probe ? Circuit.bit(slot.gates,...probe) : total.bits[bit];
+    const total = Circuit.add(slot.gates,a,b,subtract,slot.wire);
+    const row = probe ? Circuit.bit(slot.gates,...probe,slot.wire) : total.bits[bit];
     const signals = [row.a,row.b,row.cin,...row.nodes];
+    signals[6] = slot.wire ? row.nodes[slot.wire-1] : 0;
     wires.forEach(({wire,pulse},i) => {
       wire.classList.toggle('on',!!signals[i]);
       pulse.style.display = signals[i] ? '' : 'none';
@@ -129,8 +157,15 @@
       button.classList.toggle('prompt',i===0 && index===0 && type!=='XOR' && mode===0);
       label(button,t('block',i+1,type,row.nodes[i],nextType[type]));
     });
+    const rowIndex = (row.a << 2) | (row.b << 1) | row.cin;
+    const tableRows = document.querySelector('#table tbody').rows;
+    for (let i=0;i<tableRows.length;i++) tableRows[i].classList.toggle('picked',i===rowIndex);
     set('probe',probe?t('manual')+' · '+probe.join(' + '):t('probe',bit));
-    set('answer','S '+row.sum+' · Cₒ '+row.cout);
+    const expected = row.a+row.b+row.cin;
+    const matches = row.sum===(expected&1) && row.cout===(expected>>1);
+    $('answer').classList.toggle('mismatch',!matches);
+    $('answer').setAttribute('aria-live',probe?'polite':'off');
+    set('answer','S '+row.sum+' · Cₒ '+row.cout+(matches?' ✓':' · '+t('compare')+' S '+(expected&1)+' · Cₒ '+(expected>>1)));
     set('how',t('how'+mode));
     set('math',(overflow || !slot.run.trace?t('sample'):t('last'))+' · '+a+(subtract?' − ':' + ')+b+' = '+total.value+' · C '+total.carry);
     set('overflow',overflow?t('backSample'):'255 + 1');
@@ -143,11 +178,17 @@
       button.classList.toggle('on',!!sum);
       label(button,t('bit',i,sum,cout));
     });
-    set('chainInfo',t('chain')+(subtract?' '+t('inverse'):''));
+    set('chainInfo',t(probe?'probeHelp':'chain')+(subtract?' '+t('inverse'):''));
     set('voltage','IN '+voltage);
     set('channels',t('conducts',voltage?'nMOS':'pMOS'));
     set('not','OUT '+(1-voltage));
   }
+  plugs.forEach(button => button.onclick = () => {
+    const source = Number(button.dataset.source);
+    if (source===slot.wire) return;
+    slot.wire = source;
+    restart(true);
+  });
   gates.forEach((node,i) => node.onclick = () => {
     slot.gates[i] = nextType[slot.gates[i]];
     restart(true);
@@ -166,22 +207,8 @@
   $('voltage').onclick = () => { voltage ^= 1; drawBoard(); };
 
   function advice() {
-    const game = slot.run;
     if (slot.error) return errorText();
-    if (index!==3 && game.won) return t('win'+index);
-    if (hint) return t('hint'+(!game.valid && index!==3?0:index),game.goal-1);
-    if (!game.valid && index!==3) {
-      if (index===0 && slot.gates.join()===BridgeGame.presets[0].gates.join())
-        return game.cpu.halted ? t('wrong',game.cpu.out&15) : t('intro0');
-      return t('invalid');
-    }
-    if (index===2) return t('intro2',game.crowns,game.goal);
-    if (index===3) return t('intro3');
-    if (game.delivered) return t('delivered');
-    if (game.sumReady) return t(game.cpu.halted?'intro1':'waiting');
-    if (game.cpu.halted) return t('need');
-    if (index===0) return t('fix');
-    return game.cpu.program.includes(0x40)?t('runAgain'):t('intro1');
+    return t(...BridgeCoach.advice(slot.run,hint));
   }
   function guidance() {
     const won = index!==3 && slot.run.won;
@@ -275,11 +302,11 @@
     stop();
     slot.error = null;
     try {
-      slot.run = BridgeGame.create(index,slot.source,slot.gates);
+      slot.run = BridgeGame.create(index,slot.source,slot.gates,slot.wire);
     } catch (e) {
       if (!e.code || !words[e.code]) throw e;
       slot.error = e;
-      slot.run = BridgeGame.create(index,BridgeGame.presets[index].source,slot.gates);
+      slot.run = BridgeGame.create(index,BridgeGame.presets[index].source,slot.gates,slot.wire);
     }
     hint = false;
     if (!edit) {
@@ -300,10 +327,8 @@
     if (slot.error || slot.run.cpu.halted) return;
     const last = slot.run.trace;
     BridgeGame.tick(slot.run,slot.input);
-    if (slot.run.trace!==last && !overflow) {
-      probe = null;
-      drawBoard();
-    }
+    // A selected test row stays visible until a bit, reset or another lesson is selected.
+    if (slot.run.trace!==last && !overflow) drawBoard();
     if (slot.run.cpu.halted) stop();
     updateCPU();
   }
@@ -343,6 +368,18 @@
   $('hint').onclick = () => { hint = !hint; guidance(); };
 
 
+  // The keyboard path follows the visible order, including when a phone rotates.
+  const narrow = matchMedia('(max-width:800px)');
+  function orderPanels() {
+    const parent = $('hardware').parentNode;
+    const first = narrow.matches && index!==0 ? $('machine') : $('hardware');
+    if (parent.firstElementChild!==first) {
+      // Move the panel without focus to preserve the cursor in an active editor.
+      if (first.contains(document.activeElement)) parent.appendChild(parent.firstElementChild);
+      else parent.insertBefore(first,parent.firstElementChild);
+    }
+  }
+  narrow.addEventListener ? narrow.addEventListener('change',orderPanels) : narrow.addListener(orderPanels);
   function selectMission(i) {
     stop();
     index = i;
@@ -352,6 +389,7 @@
     bit = 0;
     probe = null;
     $('lab').dataset.mission = i;
+    orderPanels();
     $('code').value = slot.source;
     $('code').scrollTop = 0;
     from = at = destination = slot.run.cpu.out & 15;
@@ -376,7 +414,7 @@
     if (!slot.run.won || index===3) return;
     // Carry a working design into an untouched mission. Preserve earlier experiments.
     const dest = slots[index+1];
-    if (index<2 && !dest.visited) slots[index+1] = draft(index+1,{source:dest.source,gates:slot.gates});
+    if (index<2 && !dest.visited) slots[index+1] = draft(index+1,{source:dest.source,gates:slot.gates,wire:slot.wire});
     selectMission(index+1);
     all('[data-m]')[index].focus();
     $('missions').scrollIntoView({block:'nearest'});
@@ -400,11 +438,11 @@
   const key = 'ttk-jarvis-blocks-v1';
   function changed(i) {
     const preset = BridgeGame.presets[i];
-    return slots[i].source!==preset.source || slots[i].gates.join()!==preset.gates.join();
+    return slots[i].wire!==4 || slots[i].source!==preset.source || slots[i].gates.join()!==preset.gates.join();
   }
-  function sandbox(source,gates) {
+  function sandbox(source,gates,wire) {
     if (typeof source!=='string' || source.length>1600 || !Array.isArray(gates)) throw new Error('source');
-    const copy = draft(3,{source,gates});
+    const copy = draft(3,{source,gates,wire});
     if (changed(3) && !confirm(t('replace'))) return false;
     slots[3] = copy;
     selectMission(3);
@@ -415,11 +453,11 @@
     slots[index] = draft(index);
     selectMission(index);
   };
-  $('copy').onclick = () => { if (sandbox(slot.source,slot.gates)) $('code').focus(); };
+  $('copy').onclick = () => { if (sandbox(slot.source,slot.gates,slot.wire)) $('code').focus(); };
   $('save').onclick = () => {
     try {
       if (localStorage.getItem(key)!==null && !confirm(t('overwrite'))) return;
-      localStorage.setItem(key,JSON.stringify({source:slot.source,gates:slot.gates}));
+      localStorage.setItem(key,JSON.stringify({source:slot.source,gates:slot.gates,wire:slot.wire}));
       set('receipt',t('saved'));
     } catch (_) { set('receipt',t('failed')); }
   };
@@ -435,7 +473,7 @@
       const raw = localStorage.getItem(key);
       if (raw===null) { set('receipt',t('cleared')); return; }
       const saved = JSON.parse(raw);
-      if (sandbox(saved.source,saved.gates)) set('receipt',t('loadedSave'));
+      if (sandbox(saved.source,saved.gates,saved.wire)) set('receipt',t('loadedSave'));
     } catch (_) { set('receipt',t('failed')); }
   };
 

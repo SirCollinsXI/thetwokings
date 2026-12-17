@@ -100,6 +100,8 @@ table{width:100%;border-collapse:collapse;text-align:center;margin-bottom:12px;f
 th,td{border-bottom:1px solid var(--line);padding:3px}
 td button{font:inherit;min-height:38px}
 td:last-child{color:var(--green)}
+tr.picked{background:var(--tint)}
+tr.picked button{border-color:var(--green)}
 .bad td:last-child,#error{color:var(--bad)}
 .inverter{margin-bottom:12px}
 #island{display:block;width:100%;height:auto;image-rendering:pixelated}
@@ -117,7 +119,7 @@ td:last-child{color:var(--green)}
 #steer input{flex:1;accent-color:var(--green)}
 #steer label{width:50px}
 #run{flex:1;background:var(--mint);color:#09221b;border-color:#58bd98}
-#reset{font-size:1.25rem}
+#reset{font-size:1.25rem;min-width:40px}
 #tick{color:var(--green);margin:12px 0 17px;border-bottom:1px solid var(--line);padding-bottom:10px}
 #length{color:var(--muted)}
 .editor{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:7px 0;background:#102222;border-radius:10px}
@@ -143,7 +145,6 @@ footer a{white-space:nowrap;font-weight:bold}
 @media(max-width:800px){
   .wrap{width:min(94%,610px)}
   .workbench{grid-template-columns:1fr}
-  #lab:not([data-mission="0"]) #machine{grid-row:1}
   .intro{padding:19px 0 13px}.modes{width:100%}.modes button{flex:1}
   #missions{grid-template-columns:1fr 1fr;gap:5px}
   #missions button{min-height:43px}
@@ -199,4 +200,35 @@ header select{margin-left:18px}
   #guide button{margin-left:6px}
   .intro h1{font-size:clamp(1.9rem,8vw,2.4rem)}
   .inverter{gap:4px;font-size:.81rem}
+}
+
+/* The upper input of 05 is a patch lead. The other seven nets stay fixed. */
+.wires .cable{stroke:#a18b64;stroke-width:3.6}
+.wires .cable.on{stroke:var(--gold)}
+.wires .cable.pulse{stroke:#fff9dd}
+#jack{fill:#1b332f;stroke:var(--gold);stroke-width:3}
+#jack.open{stroke:#d69e78;fill:#0c1e19}
+.testline{padding:9px 5px;gap:4px}
+#answer.mismatch{color:var(--gold)}
+.patch,.readout{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.patch{border-top:1px solid #8eaca93b;padding:10px 5px 0}
+#feed{color:#eefaf1;font-weight:700;font-size:.92rem;padding:4px 0}
+#plugs{display:grid;grid-template-columns:repeat(4,44px) auto;gap:5px}
+#plugs button{background:#1b3433;border:1px solid #52736d;color:#dcf4ea;padding:0 10px;font:700 .88rem var(--mono);min-height:44px}
+#plugs [aria-pressed=true]{background:var(--gold);color:#322106;border-color:var(--gold);box-shadow:inset 0 -3px 0 #d9a551}
+#plugs button:focus-visible,#findFault:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.readout{padding:0 5px 6px;min-height:46px;color:#c2d5ce;font-size:.85rem}
+#feedInfo{padding:5px 0}
+#findFault{color:var(--gold);border:0;background:transparent;padding:0 3px;font-size:.85rem;text-decoration:underline;text-underline-offset:.2em}
+@media(max-width:980px){
+  .patch{padding:6px 0 0}
+  #plugs{width:100%;grid-template-columns:repeat(4,1fr) 1.65fr}
+  #plugs button{padding:0 3px}
+  .readout{padding:2px 0 7px;font-size:.8rem}
+}
+@media(max-width:490px){
+  #probe,#answer{font-size:.76rem}
+  #plugs{gap:4px}
+  .readout{min-height:36px}
+  #findFault{min-height:38px}
 }

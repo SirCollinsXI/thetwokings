@@ -16,22 +16,31 @@ const Circuit = (cpu => {
     }
   }
 
-  function bit(gates, a, b, cin) {
+  function validateWire(wire) {
+    if (!Number.isInteger(wire) || wire < 0 || wire > 4) invalid('WIRE');
+  }
+
+  function bit(gates, a, b, cin, wire = 4) {
+    validateWire(wire);
     if (!Array.isArray(gates) || gates.length !== 5) invalid('GATE');
     if ((a !== 0 && a !== 1) || (b !== 0 && b !== 1) || (cin !== 0 && cin !== 1)) invalid('BIT');
     const first = gate(gates[0], a, b);
     const sum = gate(gates[1], first, cin);
     const generated = gate(gates[2], a, b);
     const propagated = gate(gates[3], first, cin);
-    const cout = gate(gates[4], generated, propagated);
-    return {a, b, cin, nodes: [first, sum, generated, propagated, cout], sum, cout};
+    // Gate 05 always reads 03 on one pin. The other accepts outputs 01–04.
+    // An open socket reads low in this model, and old builds default to 04.
+    const nodes = [first, sum, generated, propagated];
+    const cout = gate(gates[4], generated, wire === 0 ? 0 : nodes[wire - 1]);
+    nodes.push(cout);
+    return {a, b, cin, nodes, sum, cout};
   }
 
-  function check(gates) {
+  function check(gates, wire = 4) {
     // Compare outputs, not labels. Even XOR works for the last gate when
     // generated and propagated cannot both be high.
     return Array.from({length: 8}, (_, i) => {
-      const row = bit(gates, i >> 2, (i >> 1) & 1, i & 1);
+      const row = bit(gates, i >> 2, (i >> 1) & 1, i & 1, wire);
       const total = row.a + row.b + row.cin;
       const expectedSum = total & 1, expectedCarry = total >> 1;
       const ok = row.sum === expectedSum && row.cout === expectedCarry;
@@ -39,14 +48,14 @@ const Circuit = (cpu => {
     });
   }
 
-  function add(gates, a, b, subtract = false) {
+  function add(gates, a, b, subtract = false, wire = 4) {
     if (!Number.isInteger(a) || a < 0 || a > 255 ||
         !Number.isInteger(b) || b < 0 || b > 255) invalid('BYTE');
     const invert = subtract ? 1 : 0;
     const bits = [];
     let value = 0, carry = invert;
     for (let i = 0; i < 8; i++) {
-      const stage = bit(gates, (a >> i) & 1, ((b >> i) & 1) ^ invert, carry);
+      const stage = bit(gates, (a >> i) & 1, ((b >> i) & 1) ^ invert, carry, wire);
       bits.push(stage);
       value |= stage.sum << i;
       carry = stage.cout;
@@ -54,13 +63,14 @@ const Circuit = (cpu => {
     return {value, carry, bits};
   }
 
-  function tick(state, gates, input = 0) {
+  function tick(state, gates, input = 0, wire = 4) {
+    validateWire(wire);
     // Replace only the ADD/SUB execution phase. The original CPU still handles
     // instruction fetch, decode, branches, I/O, halt and all other commands.
     if (state.halted || state.phase !== 2 || (state.opcode !== 2 && state.opcode !== 3)) {
       return cpu.tick(state, input);
     }
-    const result = add(gates, state.acc, state.operand, state.opcode === 3);
+    const result = add(gates, state.acc, state.operand, state.opcode === 3, wire);
     state.acc = result.value;
     state.carry = result.carry;
     state.zero = Number(state.acc === 0);

@@ -22,7 +22,7 @@ const BridgeGame = (() => {
     preset('LDI 8\nOUT\nSUB 1\nJNZ 1\nOUT\nHLT')
   ]);
 
-  function create(index, source, gates) {
+  function create(index, source, gates, wire = 4) {
     if (!Number.isInteger(index) || !presets[index]) throw new RangeError('Mission');
     if (source === undefined) source = presets[index].source;
     if (gates === undefined) gates = presets[index].gates;
@@ -30,9 +30,9 @@ const BridgeGame = (() => {
     if (index === 2 && (bytes.length !== huntBytes.length || huntBytes.some((b, i) => bytes[i] !== b))) {
       throw Object.assign(new Error('TTK-8 PROGRAM'), {code: 'PROGRAM', line: 1});
     }
-    const valid = circuit.check(gates).every(row => row.ok);
+    const valid = circuit.check(gates, wire).every(row => row.ok);
     return {
-      cpu: cpu.create(bytes), gates: Object.freeze(gates.slice()), index, valid,
+      cpu: cpu.create(bytes), gates: Object.freeze(gates.slice()), wire, index, valid,
       goal: index === 2 ? targets[0] : 8, won: false, crowns: 0, trace: null,
       sumReady: false, delivered: false
     };
@@ -42,7 +42,7 @@ const BridgeGame = (() => {
     const s = game.cpu;
     if (s.halted) return game;
     const execute = s.phase === 2, a = s.acc;
-    circuit.tick(s, game.gates, input);
+    circuit.tick(s, game.gates, input, game.wire);
     if (!execute) return game;
 
     const op = s.opcode;

@@ -6,14 +6,15 @@
   <meta name="robots" content="noindex">
   <title>Blockwerkstatt · TTK-8 | TheTwoKings</title>
   <link rel="icon" href="/crown.svg?v=2">
-  <link rel="stylesheet" href="lab.css?v=1">
+  <link rel="stylesheet" href="lab.css?v=2">
   <script defer src="../core.js?v=1"></script>
   <script defer src="../strings.js?v=3"></script>
-  <script defer src="circuit.js?v=1"></script>
-  <script defer src="game.js?v=1"></script>
-  <script defer src="labels.js?v=1"></script>
+  <script defer src="circuit.js?v=2"></script>
+  <script defer src="game.js?v=2"></script>
+  <script defer src="labels.js?v=2"></script>
   <script defer src="coast.js?v=1"></script>
-  <script defer src="lab.js?v=1"></script>
+  <script defer src="coach.js?v=1"></script>
+  <script defer src="lab.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -59,9 +60,10 @@
                 <path data-wire="3" d="M155 62H222V41H315 M222 62V136H315"/>
                 <path data-wire="4" d="M315 51H563"/>
                 <path data-wire="5" d="M155 168H205L226 189H450"/>
-                <path data-wire="6" d="M315 146H378L401 169H450"/>
+                <path class="cable" data-wire="6" d="M315 146H359L382 169H450"/>
                 <path data-wire="7" d="M450 179H563"/>
               </g>
+              <circle id="jack" cx="382" cy="169" r="6"/>
               <g class="joins"><circle cx="80" cy="34" r="4"/><circle cx="60" cy="121" r="4"/>
                 <circle cx="245" cy="156" r="4"/><circle cx="222" cy="62" r="4"/></g>
             </svg>
@@ -77,6 +79,15 @@
             <span class="pin" id="carry" style="--x:94%;--y:66.3%">Cₒ <b></b></span>
           </div>
           <div class="testline"><span id="probe"></span><strong id="answer"></strong></div>
+          <div class="patch">
+            <span id="feed" data-t="feed"></span>
+            <div id="plugs" role="group" aria-labelledby="feed" aria-describedby="feedInfo">
+              <button data-source="1">01</button><button data-source="2">02</button>
+              <button data-source="3">03</button><button data-source="4">04</button>
+              <button data-source="0" data-t="openWire"></button>
+            </div>
+          </div>
+          <div class="readout"><span id="feedInfo" role="status"></span><button id="findFault" hidden data-t="findFault"></button></div>
         </div>
         <div class="pad">
           <button id="jump" data-t="jump"></button>
