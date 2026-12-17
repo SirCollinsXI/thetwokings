@@ -1,4 +1,4 @@
-name: Inselwacht · Godot-Webtest
+name: Inselwacht · Godot-Webtest und Android
 on:
   pull_request:
     branches: [main]
@@ -54,4 +54,21 @@ jobs:
         with:
           name: insel-bilder
           path: insel-*.png
+          retention-days: 7
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: prototypes/inselwacht
+      - name: Eigenständiger Android-Testbuild für ARM64
+        working-directory: prototypes/inselwacht
+        run: bash android-ci.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Inselwacht-Android-Test
+          path: ${{ runner.temp }}/Inselwacht.apk
+          if-no-files-found: error
           retention-days: 7
