@@ -7,8 +7,8 @@
   <meta name="description" content="Fränkische Baggers und Spaghetti mit Tomaten aus dem Garten. Koche Schritt für Schritt mit und teile dein eigenes Rezept.">
   <link rel="canonical" href="https://thetwokings.de/emmas-kueche/">
   <link rel="icon" href="/crown.svg?v=2">
-  <link rel="stylesheet" href="./kitchen.css?v=photo-1">
-  <script type="module" src="./kitchen.js?v=photo-1"></script>
+  <link rel="stylesheet" href="./kitchen.css?v=table-3">
+  <script type="module" src="./kitchen.js?v=table-3"></script>
 </head>
 <body>
   <header>
@@ -30,6 +30,7 @@
       <noscript>Bitte aktiviere JavaScript für den Kochmodus. <a href="/forum/?category=kitchen">Zum Rezeptforum</a></noscript>
     </section>
     <article id="recipe" hidden></article>
+    <p id="credit"></p>
     <section id="community">
       <div class="callout">
         <div>
@@ -51,6 +52,8 @@
       <h2 id="step-title"></h2>
       <p id="step-text"></p>
     </div>
+    <div id="step-extra"></div>
+    <details id="step-help" hidden><summary></summary><div></div></details>
     <details id="step-list"><summary></summary><ul></ul></details>
     <div class="controls"><button id="prev" type="button"></button><button id="next" type="button" class="action"></button></div>
   </dialog>

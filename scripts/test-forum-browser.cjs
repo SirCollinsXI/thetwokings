@@ -31,13 +31,16 @@ const db = {
 const assets = new Set([
   '/forum/index.html', '/forum/forum.mjs', '/forum/words.mjs', '/forum/style.css',
   '/forum/recipe-photo.mjs', '/emmas-kueche/index.html', '/emmas-kueche/kitchen.css',
-  '/emmas-kueche/kitchen.js', '/emmas-kueche/recipes.js',
+  '/emmas-kueche/kitchen.js', '/emmas-kueche/recipes.js', '/emmas-kueche/moments.js',
   '/emmas-kueche/baggers.svg', '/emmas-kueche/spaghetti.svg',
+  '/emmas-kueche/baggers.webp', '/emmas-kueche/spaghetti.webp',
+  '/emmas-kueche/tuch.webp', '/emmas-kueche/probe.webp', '/emmas-kueche/teller.webp',
+  '/emmas-kueche/zwiebel.webp', '/emmas-kueche/tomaten.webp', '/emmas-kueche/wasser.webp',
   '/homepage-preview.css', '/homepage-dark.css', '/homepage-theme.js', '/kings.css',
   '/two-kings.svg', '/crown.svg', '/assets/kings/icons.svg',
   '/music/catalog.js', '/music/overlay.js', '/music/playback.js', '/music/overlay.css'
 ]);
-const mime = {'.css':'text/css', '.svg':'image/svg+xml', '.js':'text/javascript',
+const mime = {'.css':'text/css', '.svg':'image/svg+xml', '.webp':'image/webp', '.js':'text/javascript',
   '.mjs':'text/javascript', '.html':'text/html', '.woff':'font/woff', '.woff2':'font/woff2'};
 const reads = [], writes = [], errors = [];
 let offline = false, origin;

@@ -36,21 +36,54 @@ nav button { padding:.5rem; border-color:transparent; font-size:.88rem }
 #dishes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(1rem,2.3vw,2rem) }
 .dish { display:flex; flex-direction:column; text-decoration:none; font-weight:400; border-radius:1.5rem;
   background:#fffef8; border:1px solid var(--line); box-shadow:0 6px 0 #463b1510; overflow:hidden }
-.baggers { --check:#49725224; --base:#e6ecd9; --accent:var(--green) }
-.spaghetti { --check:#b5483021; --base:#fae3ce; --accent:var(--tomato) }
-.cloth {
-  background:linear-gradient(to bottom,var(--check) 50%,transparent 50%) 0 0/24px 24px,
-    linear-gradient(to right,var(--check) 50%,transparent 50%) 0 0/24px 24px,var(--base);
-  position:relative; display:grid; place-items:center;
-}
-.plate { display:block; width:100%; height:auto; filter:drop-shadow(.2rem .55rem .35rem #45281330) }
-.dish .cloth { height:clamp(9rem,15.2vw,12rem) }
-.dish .plate { width:clamp(11.6rem,19.5vw,15.4rem); position:absolute; top:.25rem }
+.baggers { --base:#e6ecd9; --accent:var(--green) }
+.spaghetti { --base:#fae3ce; --accent:var(--tomato) }
+/* Only the covers use the retouched photographs. */
+.cloth { position:relative; overflow:hidden; background:var(--base); aspect-ratio:3/2 }
+.plate { display:block; object-fit:cover; width:100%; height:100% }
+.plate.drawing { object-fit:contain; padding:.45rem }
+.dish .cloth { aspect-ratio:2/1 }
+.blurb { padding:clamp(1.2rem,2.4vw,2rem); display:flex; flex-direction:column; align-items:start; flex:1 }
+#credit { margin:1.3rem auto; max-width:76ch; font-size:.84rem; text-align:center; color:var(--muted) }
+#moments { margin:0 0 2.7rem; border-block:1px solid var(--line); padding:1.3rem 0 1rem }
+.scene-head,.scene-nav,.options { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem }
+.scene-head { justify-content:space-between; margin-bottom:1.1rem; gap:.9rem }
+.scene-head h2 { font:italic 400 clamp(1.8rem,3vw,2.45rem)/1.2 Fraunces,var(--title) }
+.scene-nav { gap:.4rem }
+.scene-nav button { padding:.48rem .95rem }
+.observation { display:grid; grid-template-columns: minmax(0,39%) minmax(0,1fr); align-items:center; gap:clamp(1.1rem,3.8vw,3rem) }
+.observation.text-only { grid-template-columns:1fr }
+.detail { display:block; position:relative; overflow:hidden; width:100%; aspect-ratio:1.5; border:0; border-radius:1rem; padding:0; background:var(--cream); cursor:zoom-in }
+.detail img { display:block; width:100%; height:100%; object-fit:cover }
+.detail span { position:absolute; bottom:.75rem; right:.75rem; width:2.5rem; border-radius:50%; font:1.8rem/2.5rem DM,sans-serif; background:var(--paper); color:var(--ink) }
+.detail[aria-pressed=true] { cursor:zoom-out }
+.detail[aria-pressed=true] img { transform:scale(1.8) }
+.decision h3 { font-size:clamp(1.45rem,2.4vw,2.05rem); line-height:1.12 }
+.decision p { margin:.6rem 0 1rem; color:var(--muted); max-width:52ch }
+.options button { border-color:#928e79; font-size:.95rem; padding:.45rem .8rem; line-height:1.28 }
+.answer:not(:empty) { margin-top:.85rem; padding:.8rem 1rem; background:#e5efdc; color:#1b3c2a; border-radius:.6rem; border-left:.25rem solid var(--green) }
+#to-step { display:block; margin:.5rem 0 0 auto; padding:.5rem; border:0; color:var(--tomato); text-decoration:underline }
+#step-help { margin-top:.9rem; border-top:1px solid var(--line) }
+#step-help summary { color:var(--tomato); cursor:pointer; padding:.8rem 0; font-weight:700 }
+#step-help .observation { grid-template-columns:minmax(0,1fr); gap:.8rem; margin-bottom:.9rem }
+#step-help .detail { aspect-ratio:2.2; max-height:12rem }
+#step-help h3 { font-size:1.3rem; margin-bottom:.6rem }
+#step-help .options { gap:.35rem }
+dialog .controls { position:sticky; bottom:0; background:var(--paper); padding:.65rem 0; z-index:1; border-top:1px solid var(--line) }
 @media(prefers-reduced-motion:no-preference) {
-  .dish .plate { transition:transform .28s ease }
-  .dish:is(:hover,:focus-visible) .plate { transform:rotate(-5deg) scale(1.035) }
+  .dish .plate,.detail img { transition:transform .35s ease }
+  .dish:is(:hover,:focus-visible) .plate { transform:scale(1.04) }
+  #scene-body .observation,.answer:not(:empty) { animation:arrive .24s ease-out }
 }
-.blurb { padding:clamp(3.2rem,5.25vw,4.4rem) clamp(1.25rem,2.4vw,2rem) 1.35rem; display:flex; flex-direction:column; align-items:start; flex:1 }
+@keyframes arrive { from { opacity:.4; transform:translateY(.35rem) } to { opacity:1; transform:none } }
+@media (max-width:48rem) {
+  .observation { grid-template-columns:minmax(0,1fr); gap:1rem }
+  .detail { aspect-ratio:1.9; max-height:17rem }
+  .scene-nav { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.28rem }
+  .scene-nav button { font-size:clamp(.8rem,3.6vw,.98rem); padding:.48rem .18rem; border-radius:.7rem; height:100%; line-height:1.2; hyphens:auto }
+  .options button { flex:auto }
+}
+@media print { #moments,#credit { display:none!important } }
 .blurb h2 { margin:.38em 0; font-size:clamp(1.7rem,2.65vw,2.4rem) }
 .dish:is(:hover,:focus-visible) .read { text-decoration:underline }
 .blurb .eyebrow,.read { color:var(--accent) }
@@ -77,8 +110,8 @@ nav button { padding:.5rem; border-color:transparent; font-size:.88rem }
 footer { border-top:1px solid var(--line); padding:.75rem 0 1.3rem }
 .back { color:var(--green); text-decoration:none; margin:.4rem 0 }
 .lead,.columns { display:grid; align-items:center; gap:clamp(1.4rem,4vw,4rem) }
-.lead { grid-template-columns:minmax(0,1fr) 32%; margin:.5rem 0 2.2rem }
-.lead .cloth { border-radius:1.45rem; padding:3% }
+.lead { grid-template-columns:minmax(0,1fr) 45%; margin:.5rem 0 2.2rem }
+.lead .cloth { border-radius:1.45rem }
 .lead h1 { margin:.2em 0 }
 .lead .timing { margin:.8rem 0 }
 .actions { margin-top:1.25rem }
@@ -112,16 +145,12 @@ dialog::backdrop { background:#182c22bf }
 .controls { margin-top:1.2rem }
 @media(max-width:48rem) {
   .columns,#dishes { grid-template-columns:minmax(0,1fr) }
-  .dish { display:grid; grid-template-columns:29% 1fr; overflow:hidden }
-  .dish .cloth { height:auto; min-height:min(28vw,14rem) }
-  .dish .plate { width:113%; top:auto; left:-5% }
   .blurb { padding:1.35rem 1rem 1.35rem 1.6rem }
   .blurb h2 { font-size:clamp(1.35rem,5.6vw,1.9rem) }
   .description { display:none }
   .read { padding-top:.7rem }
   .lead { grid-template-columns:1fr; gap:1rem }
-  .lead .cloth { order:-1; padding:0; height:9.5rem; margin-bottom:.5rem }
-  .lead .plate { width:11rem; position:absolute }
+  .lead .cloth { order:-1; aspect-ratio:1.95; max-height:17rem }
   .callout .action { width:100% }
   .pantry h2,.method h2 { font-size:2rem }
   #community { margin-top:2rem; padding-top:1.5rem }
@@ -154,4 +183,23 @@ dialog::backdrop { background:#182c22bf }
   .method h3 { font-size:12pt }
   h2 { font-size:16pt!important }
   aside { break-inside:avoid; padding:5pt }
+}
+
+#moment-title,#list-title { scroll-margin-top:1.2rem }
+.shortcut { margin:.7rem .4rem 0 0; color:var(--green); border-color:#819881; border-radius:.8rem; font-size:.94rem }
+.long-life { margin:1rem 0 0; background:#763021; padding:1.1rem 1.25rem; border-radius:1rem; color:#fff5de }
+.long-life strong { display:block; font:italic 400 clamp(1.34rem,2.4vw,1.9rem)/1.18 Fraunces,var(--title); color:#ffdd98; margin-bottom:.45rem }
+.long-life summary { font-weight:700; padding:.75rem 0 .45rem; cursor:pointer; color:#fff2ce; min-height:44px }
+.long-life svg { display:block; width:min(100%,19rem); margin:0 auto .65rem }
+@media(prefers-reduced-motion:no-preference) {
+  .long-life details[open] path:first-child { stroke-dasharray:1; animation:strand 1.35s ease-in-out }
+}
+@keyframes strand { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
+.pan-clock { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; background:var(--cream); padding:.8rem; border-radius:1rem; margin-top:.7rem }
+.pan-clock button { background:var(--paper); border-color:#938874 }
+.pan-clock [role=timer] { font:700 1.8rem/1.1 DM,system-ui,sans-serif; font-variant-numeric:tabular-nums }
+.pan-clock [role=status] { font-size:.96rem }
+@media print {
+  .shortcut,.long-life details { display:none }
+  .long-life,.long-life strong { color:black; font-size:10pt; padding:0; margin:.2rem 0; background:white }
 }
