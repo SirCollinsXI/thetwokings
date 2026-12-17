@@ -24,8 +24,7 @@ async function gameTest(){
  const wait=s=>until(()=>history.some(x=>x.includes(s)),s);
  const snap=async name=>{
    await delay(350);
-   const img=await page.screenshot({path:'insel-'+name+'.jpg',type:'jpeg',quality:80});
-   if(name==='hoch'||name==='quer'||name==='sieg') console.log('PREVIEW-'+name+' '+img.toString('base64'));
+   await page.screenshot({path:'insel-'+name+'.jpg',type:'jpeg',quality:80});
  };
  async function tap(id){
    const {width:w,height:h}=page.viewportSize();
@@ -42,6 +41,7 @@ async function gameTest(){
    await until(()=>coord && coord.aspect<.55,'portrait');
    await snap('hoch');
    await tap('help');await tap([.5,.65]);await tap('audio');
+   await tap('zoom'); await snap('draufsicht'); await tap('view');
    await tap('0'); await wall();
    await tap('launch');
    await wait('INSEL3D ATTACK 6');
@@ -65,3 +65,4 @@ async function gameTest(){
  } finally {await browser.close();}
 }
 gameTest().catch(err=>{console.error(err);process.exitCode=1;});
+

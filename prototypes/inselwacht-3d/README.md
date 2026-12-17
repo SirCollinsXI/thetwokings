@@ -7,7 +7,7 @@ Baue mit 30 Talern eine Verteidigung zwischen dem Rex und dem Ei. Drei goldene W
 ## Bedienung
 
 - Tippen oder klicken setzt einen Block. Auf denselben Block tippen erhöht den Stapel bis auf vier Lagen. Abbau erstattet den obersten Block. Der gebogene Pfeil macht auch das Leeren rückgängig.
-- Ziehen dreht und neigt die Kamera. Zwei Finger, Mausrad oder Lupe zoomen. Mit dem Fadenkreuz zurück zur Übersicht.
+- Ziehen dreht und neigt die Kamera. Zwei Finger oder das Mausrad zoomen. Die Lupe zeigt beim Bauen das Feld von oben. Das Fadenkreuz bringt dich zurück zur Übersicht.
 - Angriff testet den Entwurf. Das Tempo lässt sich bis zum Ende umschalten. Zeitlupe startet einen neuen Lauf mit gleichem Bauplan. Umbauen stellt die Mauer wieder her.
 - 1 bis 4 wählen Werkzeug oder Material, Z macht eine Aktion rückgängig, R setzt die Kamera zurück. Die Leertaste startet und beendet einen Versuch.
 - Der Bestwert gilt bis zum Neuladen. Kein Spielkonto, keine Datenbank, kein importierter Spielstand.

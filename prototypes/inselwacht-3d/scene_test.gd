@@ -28,7 +28,7 @@ func test():
 	root.add_child(screen)
 	game=load("res://main.tscn").instantiate()
 	screen.add_child(game)
-	for size in [Vector2i(390,844),Vector2i(844,390),Vector2i(320,568),Vector2i(768,1024)]:
+	for size in [Vector2i(390,844),Vector2i(844,390),Vector2i(320,568),Vector2i(768,1024),Vector2i(667,375),Vector2i(412,915),Vector2i(1024,768)]:
 		screen.size=size
 		await process_frame
 		await process_frame
@@ -45,6 +45,13 @@ func test():
 				var t=game.camera.unproject_position(Vector3(x,.05,z))
 				check(game.hud.hit(t)=="","open tap "+str(t))
 				check(t.y<game.hud.deck*game.hud.unit,"clear of tools "+str(t))
+		key("zoom")
+		check(game.overhead,"overhead view")
+		for x in range(-2,3):
+			for z in range(-2,3):
+				var t=game.camera.unproject_position(Vector3(x,.05,z))
+				check(game.hud.hit(t)=="" and t.y<game.hud.deck*game.hud.unit and t.y>60*game.hud.unit,"top view tap "+str(t))
+		key("view")
 		key("0")
 		for z in [-1,0,1]:
 			var p=game.camera.unproject_position(Vector3(0,.05,z))
@@ -76,7 +83,22 @@ func test():
 		check(game.slow,"replay")
 		for i in 370: game._physics_process(.01667)
 		check(game.phase==game.END and game.won and not game.slow,"replay outcome")
-		print("Touch ",size," ",game.plan.cost()," ",game.won)
+		game.reset_round()
+		game.plan.clear()
+		game.render_blocks()
+		await process_frame
+		await process_frame
+		key("1")
+		for z in [-1,1]:
+			tap(game.camera.unproject_position(Vector3(1,.05,z)))
+		for z in [-1,0,1]:
+			var q=game.camera.unproject_position(Vector3(0,.05,z))
+			key("1")
+			tap(q)
+			if z==0: key("2")
+			tap(q)
+		check(game.plan.cost()==26 and game.plan.forecast().win,"mixed wall under 27")
+		print("Touch ",size," ",game.plan.cost()," ",game.plan.forecast().win)
 	await create_timer(1.6).timeout
 	print("Scene failures ",errors)
 	quit(1 if errors else 0)

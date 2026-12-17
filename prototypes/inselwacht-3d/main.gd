@@ -32,6 +32,7 @@ var shake=0.0
 var view=Vector2.ZERO
 var zoom=1.0
 var focus=0.0
+var overhead=false
 var size=Vector2.ZERO
 var visible_blocks={}
 var solids={}
@@ -100,12 +101,13 @@ func resized():
 	points.clear()
 	drag=false
 	hud.layout(size)
-	if phase==BUILD: home()
+	if phase==BUILD or overhead: home()
 	position_camera()
 	if diagnostic: get_tree().create_timer(.35).timeout.connect(ui_map)
 
 func home():
-	view=Vector2(.32,.54) if hud.wide else Vector2(.64,.77)
+	overhead=false
+	view=Vector2(.32,.54) if hud.wide else Vector2(.47,.84)
 	zoom=1.0
 	if not hud.wide and size.x/size.y>.85: view=Vector2(.38,.60)
 
@@ -117,12 +119,17 @@ func position_camera():
 	var span=maxf(12.85,aspect*7.7) if hud.wide else maxf(11.9,aspect*10.8)
 	span*=lerpf(1,.875,focus)/zoom
 	var dist=20.0 if aspect>=.8 else 25.0
+	if overhead:
+		pivot=Vector3.ZERO
+		span=maxf(6.7,aspect*(8.4 if hud.wide else 9.2))
+		dist=32.0
 	camera.keep_aspect=Camera3D.KEEP_WIDTH
 	camera.fov=rad_to_deg(2*atan(span/(2*dist)))
 	camera.position=pivot+dir*dist
 	camera.look_at(pivot)
 	# Keep the tabletop clear of the control strip.
-	var shift=span/aspect*(-.014 if hud.wide else .01)
+	var shift=span/aspect*((-.014+.079*focus) if hud.wide else .01)
+	if overhead: shift=-span/aspect*.038
 	camera.position+=camera.basis.y*shift
 	if shake>.001:
 		camera.position+=camera.basis.y*shake*sin(clock*61)+camera.basis.x*shake*.65*cos(clock*43)
@@ -171,6 +178,7 @@ func reset_round():
 	hud.queue_redraw()
 
 func launch(replay=false):
+	if overhead or zoom>1.3: home()
 	reset_round()
 	rng.seed=1234
 	phase=ROAR
@@ -429,7 +437,13 @@ func act(a:String):
 			note_life=0
 			sound.play("undo")
 		"view": home()
-		"zoom": zoom=1.0 if zoom>=1.28 else 1.64
+		"zoom":
+			if overhead or zoom>=1.28: home()
+			elif phase==BUILD:
+				overhead=true
+				view=Vector2(0,1.52)
+				zoom=1.64
+			else: zoom=1.64
 		"audio":
 			muted=not muted
 			AudioServer.set_bus_mute(0,muted)
@@ -465,11 +479,13 @@ func motion(i:int,p:Vector2):
 	var old=points[i]
 	points[i]=p
 	if points.size()==2:
+		overhead=false
 		var other=points[points.keys()[0] if points.keys()[0]!=i else points.keys()[1]]
 		zoom=clampf(zoom*p.distance_to(other)/maxf(1,old.distance_to(other)),.75,2.25)
 		hud.queue_redraw()
 	elif pressed=="" and (drag or p.distance_to(down)>8*hud.unit):
 		drag=true
+		overhead=false
 		view.x-=(p.x-old.x)*.009/hud.unit
 		view.y=clampf(view.y+(p.y-old.y)*.006/hud.unit,.23,1.48)
 	position_camera()
@@ -481,6 +497,7 @@ func _input(e):
 	elif e is InputEventMouseButton:
 		if e.button_index==MOUSE_BUTTON_LEFT: contact(-1,e.position,e.pressed)
 		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			overhead=false
 			zoom=clampf(zoom*(1.1 if e.button_index==MOUSE_BUTTON_WHEEL_UP else .91),.75,2.25)
 			hud.queue_redraw()
 	elif e is InputEventMouseMotion: motion(-1,e.position)

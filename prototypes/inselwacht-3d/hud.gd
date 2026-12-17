@@ -196,6 +196,7 @@ func build_deck():
 	if g.note_life<=0 and (g.plan.cost()==0 or not wide):
 		var s="Tippen zum Bauen   ·   Ziehen zum Drehen"
 		if g.plan.cost()>0: s="Auf den Block tippen zum Stapeln"
+		if g.overhead: s="Draufsicht   ·   Tippen zum Stapeln"
 		if g.tool==3: s="Tippe zum Abbauen auf einen Turm"
 		box(Rect2(w/2-145,deck-36,290,29),Color("0c2c37dc"),14)
 		txt(s,w/2,deck-21,13,LIGHT,true,false,278)
@@ -213,14 +214,14 @@ func run_deck():
 		key("slow",Rect2(x+6,y+6,width*.46-9,48),SUN if g.slow else TILE,"Tempo ×0,35" if g.slow else "Tempo ×1",15)
 		key("build",Rect2(x+width*.46+2,y+6,width*.54-8,48),TILE,"Zum Bauplan",15)
 	if complete:
-		var yy=68 if not wide else 10
-		var b=minf(344,w-20 if not wide else w-380)
+		var yy=68 if not wide else h-135
+		var b=minf(344,w-20)
 		panel(Rect2(w/2-b/2,yy,b,58))
 		var msg=("Ei gerettet!   ·   %d Taler"%g.plan.cost()) if g.won else "Der Rex ist durch!"
 		txt(msg,w/2,yy+17,18,GREEN if g.won else SUN)
 		txt(g.report,w/2,yy+39,13,LIGHT,true,false,b-12)
 	elif not wide or w>700:
-		var yy=70 if not wide else 15
+		var yy=70 if not wide else h-114
 		box(Rect2(w/2-95,yy,190,35),PANEL,16)
 		txt(g.status,w/2,yy+17,15,SUN)
 
@@ -240,7 +241,7 @@ func instructions():
 		"fangen einen Teil des Stoßes ab.",
 		"Tippen baut, erneutes Tippen stapelt.",
 		"Ziehen dreht, zwei Finger zoomen.",
-		"Das Fadenkreuz setzt die Kamera zurück."
+		"Lupe für Draufsicht, Fadenkreuz für Reset."
 	]
 	for i in 8: txt(lines[i],w/2,y+63+i*20+(8 if i>=3 else 0)+(8 if i>=5 else 0),15,LIGHT,true,false,width-16)
 	key("close",Rect2(x+14,y+245,width-28,47),GREEN,"Verstanden",16)
