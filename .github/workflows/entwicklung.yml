@@ -9,6 +9,7 @@ on:
       - 'homepage-preview.html'
       - 'homepage-preview.js'
       - 'scripts/test-entwicklung.cjs'
+      - 'scripts/test-entwicklung-mobile.cjs'
       - '.github/workflows/entwicklung.yml'
 permissions:
   contents: read
@@ -45,6 +46,13 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/entwicklung/ >/dev/null
           node scripts/test-entwicklung.cjs "${{ matrix.engine }}"
+      - name: Mobiler Einstieg mit Musikleiste und Godot-Webstart
+        if: matrix.engine == 'chromium' && github.repository == 'SirCollinsXI/thetwokings' && github.head_ref == 'feature/entwicklung' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          NODE_PATH: ${{ runner.temp }}/devtest/node_modules
+        run: |
+          node scripts/test-entwicklung.cjs links
+          node scripts/test-entwicklung-mobile.cjs preview
       - uses: actions/upload-artifact@v4
         if: always() && matrix.engine == 'chromium'
         with:
@@ -52,6 +60,3 @@ jobs:
           path: dev-*.png
           retention-days: 7
           if-no-files-found: warn
-      - name: Öffentliche Vorschauen und aktuelle Auslieferung prüfen
-        if: ${{ !cancelled() && matrix.engine == 'chromium' && github.repository == 'SirCollinsXI/thetwokings' && github.head_ref == 'feature/entwicklung' && github.event.pull_request.head.repo.full_name == github.repository }}
-        run: node scripts/test-entwicklung.cjs links

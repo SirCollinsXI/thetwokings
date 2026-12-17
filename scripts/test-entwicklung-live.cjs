@@ -11,6 +11,9 @@ function add(file, path = '/' + file.replace(/index\.html$/, '')) {
 }
 
 add('entwicklung/index.html');
+add('entwicklung/start.css','/entwicklung/start.css?v=1');
+add('kings.js','/kings.js?v=3');
+add('homepage-preview.js','/homepage-preview.js?v=development-2');
 for (const name of ['app.js', 'katalog.js', 'style.css']) {
   // Check exactly the cache key loaded by this revision of the catalogue.
   const source = hub.match(new RegExp('(?:src|href)="(' + name.replace('.', '[.]') + '(?:[?]v=[a-zA-Z0-9._-]+)?)"'));

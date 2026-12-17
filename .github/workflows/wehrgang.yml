@@ -1,0 +1,77 @@
+name: Inselwacht 3D · Wehrgang
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'prototypes/wehrgang/**'
+      - '.github/workflows/wehrgang.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            prototypes/wehrgang
+            das-wehr
+      - name: Quellpaket abgleichen
+        working-directory: prototypes/wehrgang
+        run: |
+          node tilt_test.cjs
+          python3 pack.py
+          git diff --exit-code -- wehrgang.zip
+      - name: Modell und Quellpaket mit Godot 4.7.2
+        run: |
+          set -o pipefail
+          curl --fail --location --retry 2 -o godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum --check
+          unzip -q godot.zip
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/wehrgang --script test.gd 2>&1 | tee test.log
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --main-pack prototypes/wehrgang/wehrgang.zip --quit-after 10 2>&1 | tee ready.log
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/wehrgang --script scene_test.gd 2>&1 | tee -a test.log
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/wehrgang --script blueprint_test.gd 2>&1 | tee -a test.log
+          if grep -E 'SCRIPT ERROR:|^ERROR:' test.log ready.log; then exit 1; fi
+          grep -q 'WEHRGANG READY' ready.log
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Chromium installieren
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wacht" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          "$RUNNER_TEMP/wacht/node_modules/.bin/playwright-core" install --only-shell chromium
+      - name: Touch im Hoch- und Querformat mit Autodach und Kippbrücke
+        env:
+          NODE_PATH: ${{ runner.temp }}/wacht/node_modules
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 >"$RUNNER_TEMP/wehrgang.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/prototypes/wehrgang/ >/dev/null
+          node prototypes/wehrgang/browser.cjs
+      - name: Vorschau gegen das geprüfte Paket abgleichen
+        if: github.repository == 'SirCollinsXI/thetwokings' && github.head_ref == 'prototype/wehrgang' && github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: prototypes/wehrgang
+        run: |
+          site="https://prototype-wehrgang.wuesten-bogen-app.pages.dev/prototypes/wehrgang/"
+          for wait in 1 2 3 4 5 6 7 8 9; do
+            if curl -fsS --max-time 10 "$site" | cmp -s index.html - &&
+               curl -fsS --max-time 10 "${site}tilt.js" | cmp -s tilt.js - &&
+               curl -fsS --max-time 12 "${site}wehrgang.zip" | cmp -s wehrgang.zip -; then
+              echo 'PASS Pages HTML + Spielpaket'
+              exit 0
+            fi
+            sleep 7
+          done
+          echo '::error::Cloudflare-Bereitstellung noch nicht bestätigt'
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wehrgang-bilder
+          path: wehrgang-*.jpg
+          retention-days: 7
+          if-no-files-found: warn

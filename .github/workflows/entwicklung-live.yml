@@ -6,6 +6,7 @@ on:
       - 'entwicklung/**'
       - 'prototypes/wehrgang/**'
       - 'scripts/test-entwicklung-live.cjs'
+      - 'scripts/test-entwicklung-mobile.cjs'
       - '.github/workflows/entwicklung-live.yml'
 permissions:
   contents: read
@@ -36,3 +37,18 @@ jobs:
           node-version: '22'
       - name: Menü, Entwicklung, Labore und Spielpakete auf thetwokings.de prüfen
         run: node scripts/test-entwicklung-live.cjs
+
+      - name: Vom mobilen Menü zum laufenden Godot-Spiel
+        env:
+          NODE_PATH: ${{ runner.temp }}/devtest/node_modules
+        run: |
+          npm install --prefix "$RUNNER_TEMP/devtest" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          "$RUNNER_TEMP/devtest/node_modules/.bin/playwright-core" install --only-shell chromium
+          node scripts/test-entwicklung-mobile.cjs live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: entwicklung-live-bilder
+          path: dev-handy-*.png
+          retention-days: 7
+          if-no-files-found: ignore
