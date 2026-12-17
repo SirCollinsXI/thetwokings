@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Wilde Blutlinien · Dino-Ritt</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f4f4df;background:radial-gradient(ellipse at top,#234447,#102727 82%);min-height:100vh;font:16px/1.35 system-ui,sans-serif}
+main{width:min(100%,760px);margin:auto;padding:clamp(10px,2.4vw,22px) 12px max(16px,env(safe-area-inset-bottom))}
+header, .bar, .status, footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{margin-bottom:14px}
+small{font-size:11px;letter-spacing:1.6px;color:#99cfb6;font-weight:700}
+h1{font-size:clamp(24px,4vw,34px);margin:0;letter-spacing:-.7px}
+button,select{min-height:48px;color:inherit;background:#284849;border:1px solid #61827a;font:600 clamp(14px,2.7vw,16px)/1.2 system-ui,sans-serif;border-radius:11px;padding:8px 10px;touch-action:manipulation;cursor:pointer}
+button:active{background:#43625d}
+button:focus-visible,select:focus-visible{outline:3px solid #ffd47c;outline-offset:2px}
+button:disabled,select:disabled{opacity:.55;cursor:default}
+.bar select{width:43%;font-size:15px}
+.bar b{font-size:14px;display:block;color:#ffdd91}
+.bar span{font-size:12px;color:#bee1d4}
+.bar div{text-align:right}
+.scene{margin:12px 0 0;background:#153535;overflow:hidden;border-radius:18px;border:1px solid #527371}
+svg{display:block;width:100%;height:auto}
+#track{transition:transform .19s linear}
+.status{padding:10px 12px;font-size:14px}
+progress{width:26%;height:13px;accent-color:#e7ad54}
+#task{font-weight:750;font-size:clamp(17px,3vw,21px);margin:12px 0 8px;min-height:1.4em}
+.actions,.movement{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.movement{grid-template-columns:1fr .85fr 1fr;margin-top:8px}
+.movement button{min-height:58px;font-size:16px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button.next{background:#ffcb78;color:#203a36;border-color:#ffe8b3}
+button.next:active{background:#e8a94d}
+#note{margin:9px 0;color:#bbdbcb;font-size:14px;min-height:2.7em}
+footer{border-top:1px solid #44645e;padding-top:10px}
+footer button{flex:1;background:transparent;font-size:14px;border-color:#4b6a65}
+#help{font-size:12px;color:#aacbc0;margin:10px 0}
+@media(max-width:370px){.actions button,.movement button,.bar select{padding-inline:3px;font-size:13px}header{margin-bottom:7px}.status{font-size:12px}.bar span{font-size:11px}}
+@media(orientation:landscape) and (max-height:510px) and (min-width:620px){
+ main{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;width:min(100%,940px)}
+ header{grid-column:1;grid-row:1;margin:0}.bar{grid-column:1;grid-row:2}.scene{grid-column:1;grid-row:3/6;margin-top:4px;align-self:start}
+ #panel{grid-column:2;grid-row:1/4}footer{grid-column:2;grid-row:4}#help{grid-column:2;grid-row:5}
+ .actions button,.movement button{padding-inline:3px;font-size:13px}#task{margin-top:0}
+}
+@media(prefers-reduced-motion:reduce){#track{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><small>WILDE BLUTLINIEN</small><h1 data-i="title">Der Küstenritt</h1></div>
+ <select id="lang" aria-label="Sprache · Language · 语言"><option value="de">Deutsch</option><option value="en">English</option><option value="zh">中文</option></select>
+</header>
+<div class="bar">
+ <select id="animal" aria-label="Dino"><option value="triceratops" data-i="triceratops">Triceratops</option><option value="raptor" data-i="raptor">Raptor</option><option value="trex" data-i="trex">T. rex</option></select>
+ <div><span data-i="trust"></span><b id="trust"></b></div>
+ <div><span data-i="speed"></span><b id="speed"></b></div>
+</div>
+<div class="scene">
+<svg viewBox="0 0 700 340" role="img" id="scene" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8bccc9"/><stop offset="1" stop-color="#f9e3af"/></linearGradient>
+  <linearGradient id="water" x2="0" y2="1"><stop stop-color="#51b8ba"/><stop offset="1" stop-color="#187991"/></linearGradient>
+  <g id="tree"><path fill="#465f44" d="M-5 0 0-98 9 0Z"/><path fill="#237061" d="M0-115-29-58-15-61-40-18 37-21 17-64 28-60Z"/><path fill="#539364" d="M0-115-29-58-8-65-25-38 0-53Z"/></g>
+  <g id="grass"><path fill="#356d51" d="M0 0-12-12-3-7-2-19 4-5 12-10 8 0Z"/></g>
+ </defs>
+ <rect width="700" height="220" fill="url(#sky)"/>
+ <circle fill="#fff1ba" cx="492" cy="71" r="44"/>
+ <path fill="#fff9dc" d="M65 56Q72 44 91 47Q102 16 132 34Q152 27 161 46Q192 47 196 56ZM299 80Q309 68 326 73Q353 42 378 71Q396 64 411 80Z"/>
+ <path fill="#83a698" d="M0 141 87 76 150 122 236 52 345 152 420 110 537 167 651 78 700 112V201H0Z"/>
+ <path fill="#557e71" d="M0 161 130 127 202 154 294 113 351 130 399 116 510 176 628 143 700 159V202H0Z"/>
+ <rect y="177" width="700" height="163" fill="url(#water)"/>
+ <path d="M183 190h33m16 0h110m43 12h52m167-15h53m-23 23h41m-7 32h20m-72 47h32m8 0h27m-145 24h52m12-6h36" stroke="#adf0db" stroke-width="5" stroke-linecap="round"/>
+ <path fill="#4a8b61" d="M0 140Q105 180 214 197T453 194L512 220 0 275Z"/>
+ <use href="#tree" transform="translate(24 201) scale(1.6)"/><use href="#tree" transform="translate(200 201) scale(.8)"/>
+ <use href="#tree" transform="translate(241 216) scale(.64)"/><use href="#tree" transform="translate(462 222) scale(.7)"/>
+ <path fill="#95643f" d="M0 236H640L621 269 624 304 572 320 560 340H0Z"/>
+ <path fill="#604e43" d="M210 340H560L572 320 624 304 621 269 590 292 557 290 544 312 476 307Z"/>
+ <path fill="#6eac56" d="M0 208Q235 230 392 213Q531 203 633 220L650 237 610 255 553 252 489 265 257 251 177 265 0 251Z"/>
+ <path fill="#d9b670" d="M0 237Q243 219 512 232L622 236 599 245 440 243 234 242 0 250Z"/>
+ <path fill="#98513a" d="M55 221V149L109 113 165 149V221Z"/>
+ <path fill="#6c3835" d="M43 149 108 96 178 149 169 158 109 118 49 160Z"/>
+ <path fill="#e69a4a" d="M43 143 108 90 178 143 173 149 108 102 46 149Z"/>
+ <path fill="#422e2d" stroke="#ffdda0" stroke-width="6" d="M83 223V166H137V223M66 159V222M155 159V222"/>
+ <circle cx="109" cy="141" r="10" fill="#ffdd94"/>
+ <path d="M530 220V96" stroke="#604331" stroke-width="8"/><circle cx="530" cy="95" r="7" fill="#fff1b1"/>
+ <path id="flag" fill="#d84e38" d="M534 101Q557 92 586 102L626 109 597 122 622 142Q599 145 571 137L534 137Z"/>
+ <path fill="none" stroke="#fff1b1" stroke-width="6" d="m546 118 10 10 18-21"/>
+ <use href="#grass" x="48" y="214"/><use href="#grass" x="310" y="224"/><use href="#grass" x="612" y="230"/>
+ <use href="#grass" x="426" y="252"/><use href="#grass" x="229" y="247"/>
+ <g font-family="system-ui,sans-serif" font-size="24" font-weight="800" text-anchor="middle" fill="#fff4cc">
+  <text x="110" y="300" id="home"></text><text x="516" y="296" id="beacon"></text>
+ </g>
+ <g id="track">
+  <ellipse rx="64" ry="7" cy="0" fill="#4a432d" opacity=".38"/>
+  <g id="facing" stroke="#253f36" stroke-linejoin="round" stroke-width="3">
+   <g id="triceratops">
+    <path d="M-35-23V-3H-18L-21-26M13-27V-3H30L26-33" fill="#245648"/>
+    <path fill="#519475" d="M-80-48Q-55-39-45-50Q-16-73 26-51L48-28 32-19 32-1H14L10-21Q0-17-24-21L-27-1H-46L-40-29Q-63-31-80-48Z"/>
+    <path fill="#f3b256" d="M34-31Q5-55 18-75Q22-89 33-80Q47-88 50-74Q66-74 55-51L58-37Z"/>
+    <path fill="#80b287" d="M32-62Q55-72 64-45L77-38 64-23 39-26 26-41Z"/>
+    <path fill="#fff0c1" d="M44-64 74-82 56-55ZM29-61 49-83 42-58ZM66-42 77-56 76-37Z"/>
+    <path d="m-41-48 12 11 4-16m15 3 6 12 7-14" fill="#377459" stroke="none"/>
+    <circle cx="49" cy="-45" r="4" fill="#172f2f" stroke="#fff9c7" stroke-width="2"/>
+   </g>
+   <g id="raptor">
+    <path fill="#82523d" d="M-6-38 24-20 11-7 29-1H2L7-19-20-35Z"/>
+    <path fill="#dd8349" d="M-92-59Q-51-45-22-56Q10-57 29-61L36-85 61-89 83-77 79-68 46-66Q44-40 22-37L12-39-9-33-19-19-31-9-16-1H-47L-27-24-29-41Q-62-42-92-59Z"/>
+    <path fill="#427b74" d="M32-84 10-103 40-94 32-102 55-90Z"/>
+    <path fill="none" stroke="#713b31" stroke-width="5" d="m21-49 14 13 13-7m-74-7 12 6m5-9 10 6"/>
+    <circle cx="53" cy="-79" r="4" fill="#112e2e" stroke="#fff6bb" stroke-width="2"/>
+   </g>
+   <g id="trex">
+    <path fill="#3b5062" d="M-8-38 26-22 14-9 34-1H5L10-19-27-26Z"/>
+    <path fill="#7494a3" d="M-91-69Q-55-41-28-63L7-60Q26-62 29-89L42-103 75-99 86-84 85-70 53-77 74-66 69-60 44-62Q35-29 1-27L-18-15-22-8-6-1H-40L-32-24-39-41Q-74-42-91-69Z"/>
+    <path fill="#f9ebc8" d="m56-76 6 7 3-5 6 8 4-6 3 7 4-5" stroke-width="1"/>
+    <path stroke="#3b5062" stroke-width="5" fill="none" d="m17-50 12 11 12-5m-71-14 9 10m-1-12 8 9"/>
+    <circle cx="54" cy="-90" r="5" fill="#142830" stroke="#fff6bb" stroke-width="2"/>
+   </g>
+   <path id="saddle" d="M-25-65Q-13-59 8-65L11-45H-25Z" fill="#a14c2b" stroke="#ffdb8d"/>
+   <g id="rider">
+    <path fill="#ed733b" d="M-9-85-41-93-29-83-47-77-10-79Z"/>
+    <path d="M-19-65-14-86H0L7-68 1-62Z" fill="#f7c24f"/>
+    <circle cx="-5" cy="-96" r="13" fill="#f8c393"/>
+    <path d="M-20-95Q-22-114-5-114Q7-114 9-101L14-98Z" fill="#374c54"/>
+    <path d="M-12-65 3-60-6-41" fill="none" stroke="#233d52" stroke-width="9"/>
+   </g>
+  </g>
+ </g>
+</svg>
+<div class="status"><span id="mode"></span><span id="energy"></span><progress id="stamina" max="100" value="100" aria-label="Ausdauer"></progress></div>
+</div>
+<div id="panel">
+ <div id="task" role="status"></div>
+ <div class="actions">
+  <button id="groom" data-i="groom"></button><button id="equip" data-i="equip"></button><button id="mount"></button>
+ </div>
+ <div class="movement">
+  <button id="back"></button><button id="rest" data-i="rest"></button><button id="forward"></button>
+ </div>
+ <div id="note" aria-live="polite"></div>
+</div>
+<footer><button id="save" data-i="save"></button><button id="load" data-i="load"></button><button id="reset" data-i="reset"></button></footer>
+<div id="help" data-i="help"></div>
+</main>
+<script id="core">
+'use strict';
+const Riding = (() => {
+  const profiles = {
+    triceratops: {trust:60, speed:4},
+    raptor: {trust:65, speed:8},
+    trex: {trust:85, speed:5}
+  };
+  const key = 'ttk.coast-ride.v1';
+  const flag = 30, coast = 35;
+  function make(kind='triceratops') {
+    if (!Object.hasOwn(profiles, kind)) throw Error('kind');
+    return {v:1,kind,x:0,trust:55,stamina:100,saddle:false,mounted:false,visited:false,done:false};
+  }
+  function valid(s) {
+    const int = n => Number.isInteger(n) && n>=0 && n<=100;
+    return s && s.v===1 && typeof s.kind==='string' && Object.hasOwn(profiles,s.kind)
+      && int(s.x) && s.x<=coast && int(s.trust) && s.trust>=55 && int(s.stamina)
+      && ['saddle','mounted','visited','done'].every(k=>typeof s[k]==='boolean')
+      && (!(s.mounted || s.x || s.visited) || (s.saddle && s.trust>=profiles[s.kind].trust))
+      && (s.visited || s.x<flag)
+      && s.done===(s.visited && !s.x && !s.mounted);
+  }
+  function step(s,a) {
+    if(!valid(s)) throw Error('state');
+    const p=profiles[s.kind];
+    const yes=(patch,event)=>({state:{...s,...patch},event});
+    const no=event=>({state:s,event});
+    if(s.done) return no('win');
+    switch(a) {
+      case 'groom': return s.mounted?no('off'):yes({trust:Math.min(s.trust+5,100)},'groomed');
+      case 'equip': return s.mounted?no('off'):yes({saddle:true},'equipped');
+      case 'rest': return yes({stamina:Math.min(100,s.stamina+25)},'rested');
+      case 'mount':
+        if(s.mounted) return no('off');
+        if(s.trust<p.trust) return no('moreTrust');
+        if(!s.saddle) return no('noSaddle');
+        if(s.stamina<10) return no('tired');
+        return yes({mounted:true},'ride');
+      case 'dismount': {
+        if(!s.mounted) return no('on');
+        const done=s.x===0 && s.visited;
+        return yes({mounted:false,done},done?'win':'off');
+      }
+      case 'forward':
+      case 'back': {
+        if(!s.mounted) return no('on');
+        const x=Math.min(coast,Math.max(0,s.x+(a==='forward'?1:-1)*p.speed));
+        if(x===s.x) return no(x===coast?'water':'barn');
+        if(s.stamina<4) return no('tired');
+        const visited=s.visited || x>=flag;
+        return yes({x,visited,stamina:s.stamina-4},x===coast?'water':!s.visited && visited?'found':x===0?'barn':'ride');
+      }
+      default: throw Error('action');
+    }
+  }
+  function save(s) {
+    if(!valid(s)) throw Error('state');
+    return JSON.stringify(s,Object.keys(make()));
+  }
+  function load(raw) { return JSON.parse(save(JSON.parse(raw))); }
+  return {profiles,key,make,step,save,load,valid,flag,coast};
+})();
+</script>
+<script>
+'use strict';
+const copy={
+de:{
+ title:'Der Küstenritt',triceratops:'Triceratops',raptor:'Raptor',trex:'T. rex',trust:'Vertrauen',speed:'Schrittlänge',home:'Stall',beacon:'Fahne',
+ energy:'Ausdauer',foot:'Zu Fuß',mounted:'Im Sattel',groom:'Pflegen',equip:'Satteln',equipped:'Gesattelt',mount:'Aufsteigen',dismount:'Absteigen',rest:'Pause',
+ back:'← Links',forward:'Rechts →',save:'Speichern',load:'Laden',reset:'Neustart',
+ moreTrust:'Pflege deinen Dino, bis er dir vertraut.',noSaddle:'Lege den Dinosattel an.',on:'Steig auf deinen Dino.',out:'Reite nach rechts zur Fahne.',return:'Reite nach links zum Stall.',finish:'Steig am Stall ab.',win:'Geschafft! Ihr seid zurück am Stall.',
+ ready:'Zur Fahne und zurück. Pflegen gibt +5 Vertrauen.',ride:'Halte eine Richtung zum Reiten gedrückt.',water:'Hier beginnt das Wasser. Dein Dino bleibt an Land.',found:'Fahne erreicht! Jetzt zurück.',barn:'Du bist am Stall.',rested:'Ausdauer aufgefüllt.',tired:'Zeit für eine Pause.',off:'Du bist abgestiegen.',groomed:'Dein Dino fasst Vertrauen.',
+ saved:'In diesem Browser gespeichert.',loaded:'Spielstand geladen.',error:'Speichern nicht möglich.',missing:'Kein gültiger Spielstand verfügbar.',again:'Mit Neustart kannst du ein anderes Tier ausprobieren.',
+ help:'A/D oder Pfeiltasten zum Reiten, E zum Auf- und Absteigen. Ein eigener lokaler Speicherplatz für diesen Ritt. Alle Werte sind Spielwerte.'
+},
+en:{
+ title:'The coastal ride',triceratops:'Triceratops',raptor:'Raptor',trex:'T. rex',trust:'Trust',speed:'Stride',home:'Stable',beacon:'Flag',
+ energy:'Stamina',foot:'On foot',mounted:'Mounted',groom:'Groom',equip:'Saddle',equipped:'Saddled',mount:'Mount',dismount:'Dismount',rest:'Rest',
+ back:'← Left',forward:'Right →',save:'Save',load:'Load',reset:'Restart',
+ moreTrust:'Care for your dino to earn trust.',noSaddle:'Fit the saddle.',on:'Mount your dino.',out:'Ride right to the flag.',return:'Ride left to the stable.',finish:'Dismount at the stable.',win:'You made it back to the stable!',
+ ready:'Ride to the flag and back. Grooming adds 5 trust.',ride:'Hold a direction to ride.',water:'Water ahead! Your dino stops on land.',found:'Flag reached! Head back.',barn:'You are at the stable.',rested:'Stamina restored.',tired:'Time for a rest.',off:'You dismounted.',groomed:'Your dino is learning to trust you.',
+ saved:'Saved in this browser.',loaded:'Save loaded.',error:'Unable to save.',missing:'No valid save found.',again:'Restart to try another dino.',
+ help:'A/D or arrows to ride, E to mount or dismount. This ride has its own local save slot. All values are fictional.'
+},
+zh:{
+ title:'海岸骑行',triceratops:'三角龙',raptor:'迅猛龙',trex:'霸王龙',trust:'信任',speed:'步幅',home:'兽舍',beacon:'旗帜',
+ energy:'体力',foot:'步行',mounted:'骑乘',groom:'照料',equip:'装鞍',equipped:'已装鞍',mount:'骑上',dismount:'下来',rest:'休息',
+ back:'← 向左',forward:'向右 →',save:'保存',load:'读取',reset:'重新开始',
+ moreTrust:'照料恐龙，赢得信任。',noSaddle:'给恐龙装上鞍。',on:'骑上恐龙。',out:'向右骑到旗帜处。',return:'向左骑回兽舍。',finish:'在兽舍下坐骑。',win:'成功！你们回到了兽舍。',
+ ready:'骑到旗帜处再返回。每次照料增加 5 点信任。',ride:'按住方向键骑行。',water:'前方是水域，恐龙会停在岸边。',found:'到达旗帜！现在返回。',barn:'已到兽舍。',rested:'体力已恢复。',tired:'该休息了。',off:'已下坐骑。',groomed:'恐龙更信任你了。',
+ saved:'已保存到此浏览器。',loaded:'存档已读取。',error:'无法保存。',missing:'没有有效存档。',again:'重新开始可以尝试另一种恐龙。',
+ help:'按 A/D 或方向键骑行，按 E 上下坐骑。本次骑行使用独立本地存档。所有数值均为虚构游戏参数。'
+}};
+const $=id=>document.getElementById(id);
+let s=Riding.make(), msg='ready',dir=1,timer, active=null;
+function render(){
+  const lang=$('lang').value, t=copy[lang], p=Riding.profiles[s.kind];
+  document.documentElement.lang=lang==='zh'?'zh-Hans':lang;
+  document.querySelectorAll('[data-i]').forEach(n=>n.textContent=t[n.dataset.i]);
+  $('animal').value=s.kind;
+  $('animal').disabled=s.mounted || (!s.done && (s.visited || s.x>0));
+  $('trust').textContent=s.trust+' / '+p.trust;
+  $('speed').textContent=p.speed;
+  $('home').textContent=t.home;
+  $('beacon').textContent=(s.visited?'✓ ':'')+t.beacon;
+  $('flag').setAttribute('fill',s.visited?'#14715e':'#d84e38');
+  $('mode').textContent=s.mounted?t.mounted:t.foot;
+  $('energy').textContent=t.energy+' '+s.stamina+'%';
+  $('stamina').value=s.stamina;
+  $('stamina').setAttribute('aria-label',t.energy);
+  $('track').style.transform='translate('+(110+s.x*13.9)+'px,238px)';
+  $('facing').setAttribute('transform','scale('+dir+' 1)');
+  for(const kind of Object.keys(Riding.profiles)) $(kind).style.display=s.kind===kind?'':'none';
+  $('rider').style.display=s.mounted?'':'none';
+  $('saddle').style.display=s.saddle?'':'none';
+  $('scene').setAttribute('aria-label',t[s.kind]+' · '+t.home+' '+s.x+' · '+t.beacon+' '+Riding.flag);
+  $('mount').textContent=s.mounted?t.dismount:t.mount;
+  $('equip').textContent=s.saddle?t.equipped:t.equip;
+  $('forward').textContent=t.forward;
+  $('back').textContent=t.back;
+  const [task,next]=s.done?['win','reset']:s.trust<p.trust?['moreTrust','groom']:!s.saddle?['noSaddle','equip']:
+    s.mounted && s.visited && s.x===0?['finish','mount']:s.stamina<(s.mounted?4:10)?['tired','rest']:
+    !s.mounted?['on','mount']:s.visited?['return','back']:['out','forward'];
+  $('task').textContent=t[task];
+  $('note').textContent=t[msg==='win'?'again':msg];
+  for(const id of ['mount','groom','equip','back','forward','rest','reset']){
+    $(id).classList.toggle('next',id===next);
+    $(id).disabled=(s.done && id!=='reset') || (id==='equip' && (s.saddle||s.mounted)) ||
+     (id==='groom' && (s.mounted||s.trust===100)) || (id==='rest' && s.stamina===100) ||
+     ((id==='back'||id==='forward')&&!s.mounted);
+  }
+}
+function stop(){clearInterval(timer);active=null;}
+function act(a){
+  if(a==='forward'||a==='back') dir=a==='forward'?1:-1;
+  const r=Riding.step(s,a);
+  s=r.state;msg=r.event;
+  if(['found','water','barn','tired','win'].includes(msg))stop();
+  render();
+}
+function reset(){stop(); s=Riding.make($('animal').value);dir=1;msg='ready';render();}
+$('animal').onchange=reset;
+$('reset').onclick=reset;
+$('lang').onchange=render;
+for(const id of ['groom','equip','mount','rest']) $(id).onclick=()=>{stop();act(id==='mount'&&s.mounted?'dismount':id);};
+for(const a of ['back','forward']){
+  const el=$(a);
+  el.onpointerdown=e=>{
+    if(!e.isPrimary || e.button!==0) return;
+    stop();el.setPointerCapture(e.pointerId);active=e.pointerId;
+    act(a);
+    if(active!==null)timer=setInterval(()=>act(a),235);
+  };
+  el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>{if(active===e.pointerId)stop();};
+  el.onclick=e=>{if(e.detail===0)act(a);};
+}
+window.addEventListener('blur',stop);
+document.addEventListener('visibilitychange',stop);
+window.addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT'||e.metaKey||e.altKey||e.ctrlKey||s.done)return;
+  const key=e.key.toLowerCase(),a=({a:'back',d:'forward',arrowleft:'back',arrowright:'forward',e:s.mounted?'dismount':'mount'})[key];
+  if(!a || (key==='e' && e.repeat))return;
+  e.preventDefault();stop();act(a);
+});
+$('save').onclick=()=>{stop();try{localStorage.setItem(Riding.key,Riding.save(s));msg='saved';}catch{msg='error';}render();};
+$('load').onclick=()=>{stop();try{s=Riding.load(localStorage.getItem(Riding.key));dir=s.visited?-1:1;msg='loaded';}catch{msg='missing';}render();};
+render();
+</script>
+</body>
+</html>
