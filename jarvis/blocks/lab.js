@@ -208,7 +208,7 @@
 
   function advice() {
     if (slot.error) return errorText();
-    return t(...BridgeCoach.advice(slot.run,hint));
+    return t(...BridgeGame.advice(slot.run,hint));
   }
   function guidance() {
     const won = index!==3 && slot.run.won;
