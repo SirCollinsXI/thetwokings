@@ -31,7 +31,8 @@ export/android/debug_keystore_user = "androiddebugkey"
 export/android/debug_keystore_pass = "android"
 EOF
 "./$editor" --headless --path "$project" --import
-"./$editor" --headless --path "$project" --export-debug Android "$RUNNER_TEMP/Inselwacht.apk"
+"./$editor" --headless --path "$project" --export-debug Android "$RUNNER_TEMP/Inselwacht.apk" 2>&1 | tee export.log
+if grep -E "^ERROR:|^SCRIPT ERROR:" export.log; then exit 1; fi
 tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
 "$tools" verify --verbose "$RUNNER_TEMP/Inselwacht.apk"
 "${tools%/*}/aapt" dump badging "$RUNNER_TEMP/Inselwacht.apk" > metadata.txt
