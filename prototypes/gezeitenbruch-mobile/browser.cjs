@@ -3,6 +3,7 @@
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
+const {readFileSync}=require('node:fs');
 const engine=process.argv[2];
 assert.ok(['chromium','webkit'].includes(engine));
 const url=pathToFileURL(path.join(__dirname,'Gezeitenbruch.html')).href;
@@ -61,6 +62,41 @@ async function cross(){
     paired,won:world.phase==='won',all:visited.size===path.length,delivered:world.p.parcel,
     result:!document.getElementById('panel').hidden&&document.getElementById('result').textContent
   };
+}
+// Only this draft has this Cloudflare branch alias. Do not follow redirects
+// or execute a stale page while the new build is being published.
+async function preview(browser){
+  const address='https://prototype-gezeitenbruch-mobi.wuesten-bogen-app.pages.dev/prototypes/gezeitenbruch-mobile/Gezeitenbruch';
+  const expected=readFileSync(path.join(__dirname,'Gezeitenbruch.html'));
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'});
+  const errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  await page.addInitScript(clock);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.route('**/*',async route=>{
+    const request=route.request();
+    if(request.url()!==address||request.resourceType()!=='document')return route.abort();
+    for(let i=0;i<5;i++){
+      if(i)await new Promise(resolve=>setTimeout(resolve,10000));
+      try{
+        const response=await route.fetch({maxRedirects:0,timeout:8000});
+        if(response.ok()&&expected.equals(await response.body()))return route.fulfill({response});
+        console.log('Waiting for matching Pages HTML, HTTP',response.status());
+      }catch{console.log('Pages preview unavailable, attempt',i+1)}
+    }
+    return route.abort();
+  });
+  await page.goto(address,{timeout:95000});
+  await page.locator('#high').tap();
+  assert.ok(await page.evaluate(()=>world.high));
+  assert.deepEqual(await page.evaluate(cross),{
+    paired:true,won:true,all:true,delivered:true,result:'Paket zugestellt!'
+  });
+  await page.locator('#race').tap();
+  assert.ok(await page.evaluate(()=>world.opponent===deliveries[1]&&!!world.opponent));
+  assert.deepEqual(errors,[]);
+  console.log('Pages preview PASS',address,'identical HTML, Flut, shadow start');
+  await page.close();
 }
 async function run(){
   const browser=await require('playwright-core')[engine].launch({headless:true});
@@ -164,6 +200,8 @@ async function run(){
       console.log(engine,width+'x'+height,high?'Flut → Ebbe':'Ebbe → Flut','PASS');
       await page.close();
     }
+    if(engine==='chromium'&&process.env.GITHUB_HEAD_REF==='prototype/gezeitenbruch-mobile'&&
+       process.env.GITHUB_REPOSITORY?.toLowerCase()==='sircollinsxi/thetwokings')await preview(browser);
   }finally{await browser.close()}
 }
 run().catch(err=>{console.error(err);process.exitCode=1});
