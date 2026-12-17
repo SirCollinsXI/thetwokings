@@ -7,7 +7,7 @@ const dt=new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short',t
 function message(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error)}
 function lock(){
   $('cards').replaceChildren();$('panel').hidden=true;$('logout').hidden=true;$('gate').hidden=false;
-  $('decision').close();$('preview').textContent='';choice=null;
+  $('decision').close();clearDecision();
   $('setup').hidden=true;$('command').textContent='';$('fingerprint').textContent='';
 }
 async function call(action,data={}){
@@ -37,25 +37,77 @@ $('copy').onclick=async()=>{
   catch{$('copy').textContent='Bitte Befehl manuell kopieren'}
 };
 $('logout').onclick=()=>run(async()=>{await call('logout');lock();message('Gerätefreigabe aufgehoben.')});
+function clearDecision(){
+  choice=null;
+  $('preview').textContent='';
+  $('photo-preview').replaceChildren();
+  $('photo-status').textContent='';
+  $('review-check').hidden=true;
+  $('photo-reviewed').checked=false;
+  $('confirm').disabled=true;
+}
+async function showPhoto(pending,title){
+  $('photo-status').textContent='Gerichtsfoto wird geladen …';
+  try{
+    const {jpeg}=await call('photo',{id:pending.id});
+    if(choice!==pending)return;
+    const image=new Image();
+    image.alt='Eingereichtes Foto zu „'+title+'“';
+    image.src='data:image/jpeg;base64,'+jpeg;
+    await image.decode();
+    if(choice!==pending)return;
+    if(image.naturalWidth!==960||image.naturalHeight!==720)throw new Error();
+    $('photo-preview').replaceChildren(image);
+    $('photo-status').textContent='';
+    if(pending.action==='approve'){
+      pending.loaded=true;
+      $('review-check').hidden=false;
+    }
+  }catch(error){
+    if(choice!==pending)return;
+    if(error.message==='401'){
+      lock();message('Die Sitzung ist abgelaufen. Bitte den Zugang prüfen.',true);
+      return;
+    }
+    $('photo-status').textContent='Foto nicht verfügbar. Bitte den aktuellen Stand neu laden.';
+  }
+}
 function decide(action,row,label){
-  choice={action,id:row.id,label};
+  clearDecision();
+  choice={action,id:row.id,photo:row.photo,loaded:false};
   $('question').textContent=label+'?';
   $('warning').textContent=action==='approve'?'Dieser Beitrag wird mit dem angegebenen Nick öffentlich sichtbar.':
     'Dieser einzelne Beitrag wird endgültig gelöscht. Die Aktion kann nicht rückgängig gemacht werden.';
   if(action==='approve'&&row.category==='kitchen'&&!row.thread)
-    $('warning').textContent='Das Rezept wird im Forum und in Emmas Küche veröffentlicht. Bitte zuerst Zutaten, Mengen und Zubereitung prüfen.';
+    $('warning').textContent=(row.photo?'Rezept und Foto werden':'Das Rezept wird')+' im Forum und in Emmas Küche veröffentlicht. Bitte zuerst Zutaten, Mengen und Zubereitung prüfen.';
+  else if(action==='removePhoto')
+    $('warning').textContent='Das Foto wird endgültig gelöscht. Rezept, Antworten und Freigabestatus bleiben erhalten.';
+  else if(row.photo)
+    $('warning').textContent='Rezept und Foto werden endgültig gelöscht. Die Aktion kann nicht rückgängig gemacht werden.';
   $('preview').textContent=[row.nick||'Gast',row.title,row.body].filter(Boolean).join('\n\n');
   $('confirm').className=action==='approve'?'primary':'danger';
   $('confirm').textContent=label;
+  $('confirm').disabled=action==='approve'&&row.photo;
   $('decision').showModal();
+  $('decision').scrollTop=0;
+  if(row.photo)showPhoto(choice,row.title);
 }
 $('cancel').onclick=()=>$('decision').close();
-$('decision').onclose=()=>{$('preview').textContent='';choice=null};
+$('decision').onclose=()=>{if(!$('decision').open)clearDecision()};
+$('photo-reviewed').onchange=()=>{
+  $('confirm').disabled=!(choice?.loaded&&$('photo-reviewed').checked);
+};
 $('confirm').onclick=()=>{
-  if(!choice||busy)return;
-  const {action,id}=choice;
+  if(!choice||busy||$('confirm').disabled)return;
+  const {action,id,photo,loaded}=choice;
+  const data={id};
+  if(action==='approve'&&photo){
+    if(!loaded||!$('photo-reviewed').checked)return;
+    data.photoReviewed=true;
+  }
   $('decision').close();
-  run(async()=>{await call(action,{id});await refresh(action==='approve'?'Freigegeben. ':action==='reject'?'Abgelehnt. ':'Entfernt. ')});
+  const note={approve:'Freigegeben. ',reject:'Abgelehnt. ',remove:'Entfernt. ',removePhoto:'Foto entfernt. '};
+  run(async()=>{await call(action,data);await refresh(note[action])});
 };
 async function translate(button,out,row,body){
   button.disabled=true;out.hidden=false;out.textContent='Übersetzung wird vorbereitet …';
@@ -93,15 +145,18 @@ function card(row){
   n.id='item-'+row.id;
   meta.append(el('strong',board.name[0]),el('span',row.language.toUpperCase()),el('b',row.nick||'Gast'),
     el('span',dt.format((row.published||row.submitted)*1000)+' Uhr'));
+  if(row.photo)meta.append(el('strong','Mit Gerichtsfoto'));
   const subject=row.title||row.parent||board.title[0];
   const body=el('p',row.body,'body');body.lang=row.language;body.dir='auto';
   const actions=el('div','','buttons'),out=el('blockquote','');out.hidden=true;
   n.append(meta,el('h2',(row.thread?'Antwort auf „'+subject+'“':subject)),body,out,actions);
   if(!live){
-    if(row.eligible)actions.append(btn('Freigeben',()=>decide('approve',row,'Freigeben'),'primary'));
+    if(row.eligible)actions.append(btn(row.photo?'Rezept und Foto prüfen':'Freigeben',
+      ()=>decide('approve',row,row.photo?'Rezept und Foto freigeben':'Freigeben'),'primary'));
     else n.append(el('p','Ursprüngliches Thema nicht verfügbar.'));
     actions.append(btn('Ablehnen',()=>decide('reject',row,'Ablehnen'),'danger'));
   }
+  if(row.photo)actions.append(btn('Nur Foto entfernen',()=>decide('removePhoto',row,'Nur Foto entfernen'),'danger'));
   if(row.language!=='de'){
     const b=btn('Auf Deutsch',()=>translate(b,out,row,body));actions.append(b);
   }

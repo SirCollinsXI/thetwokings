@@ -11,7 +11,7 @@ const words = {
   subtitle: ['Was kochen wir heute?', 'What shall we cook today?', '今天做什么好吃的？'],
   table: ['Am gemeinsamen Tisch', 'Around the table', '围坐一桌'],
   invitation: ['Was ist dein Lieblingsgericht?', 'What’s your favourite dish?', '你最喜欢哪道菜？'],
-  explain: ['Schreib dein Rezept ins Forum. Nach der Freigabe erscheint es auch hier.', 'Post your recipe in the forum. Once approved, it will appear here too.', '在论坛分享你的食谱，审核通过后也会在这里展示。'],
+  explain: ['Teile dein Rezept auf Wunsch mit einem eigenen Foto. Nach der Freigabe erscheint es auch hier.', 'Share your recipe and, if you like, a photo you took of your dish. It will appear here after review.', '分享你的食谱，还可以附上自己拍摄的菜品照片。审核通过后也会在这里展示。'],
   submit: ['Eigenes Rezept einreichen', 'Submit a recipe', '提交食谱'],
   discuss: ['Im Forum öffnen', 'Open in forum', '在论坛中打开'],
   forum: ['Alle Rezepte im Forum', 'All recipes in the forum', '论坛里的所有食谱'],
@@ -56,6 +56,15 @@ function renderCommunity() {
     const title = document.createElement('summary');
     const body = document.createElement('p');
     title.textContent = item.title;
+    if (item.photo === true) {
+      const image = new Image(960,720);
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.alt = item.title;
+      image.addEventListener('error', () => image.remove(), {once:true});
+      image.src = '/api/forum?photo=' + encodeURIComponent(item.id);
+      title.prepend(image);
+    }
     body.textContent = item.text;
     for (const element of [title, body]) {
       element.dir = 'auto';

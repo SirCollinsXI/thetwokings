@@ -4,7 +4,8 @@ const {readFileSync} = require('node:fs');
 const {createServer} = require('node:http');
 const {extname, join} = require('node:path');
 const {DatabaseSync} = require('node:sqlite');
-const {chromium} = require('playwright-core');
+const {chromium, webkit} = require('playwright-core');
+const useWebKit = process.argv.includes('--webkit');
 
 // No deployed site or production binding. Exercise the Pages handler with real
 // browser requests, two separate visitors and a disposable SQLite database.
@@ -29,6 +30,9 @@ const db = {
 };
 const assets = new Set([
   '/forum/index.html', '/forum/forum.mjs', '/forum/words.mjs', '/forum/style.css',
+  '/forum/recipe-photo.mjs', '/emmas-kueche/index.html', '/emmas-kueche/kitchen.css',
+  '/emmas-kueche/kitchen.js', '/emmas-kueche/recipes.js',
+  '/emmas-kueche/baggers.svg', '/emmas-kueche/spaghetti.svg',
   '/homepage-preview.css', '/homepage-dark.css', '/homepage-theme.js', '/kings.css',
   '/two-kings.svg', '/crown.svg', '/assets/kings/icons.svg',
   '/music/catalog.js', '/music/overlay.js', '/music/playback.js', '/music/overlay.css'
@@ -47,13 +51,14 @@ async function serve(req, res, onRequest) {
     const request = new Request(url, {method:req.method, headers:req.headers,
       body:req.method === 'POST' ? Buffer.concat(chunks) : undefined});
     const result = await onRequest({request, env:offline ? {} : {PUBLIC_TRACES_DB:db}});
-    const content = await result.text();
+    const image = result.headers.get('content-type')?.startsWith('image/');
+    const content = image ? Buffer.from(await result.arrayBuffer()) : await result.text();
     if (req.method === 'POST') writes.push(result.status);
-    else reads.push(url.href + ' ' + content);
+    else reads.push(url.href + ' ' + (image ? '[image]' : content));
     res.writeHead(result.status, Object.fromEntries(result.headers)).end(content);
     return;
   }
-  const path = url.pathname === '/forum/' ? '/forum/index.html' : url.pathname;
+  const path = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
   if (req.method !== 'GET' || !(assets.has(path) || /^\/assets\/kings\/[\w-]+\.woff2?$/.test(path))) {
     res.writeHead(404).end();
     return;
@@ -91,7 +96,7 @@ async function ready(page) {
   await fits(page);
 }
 
-async function submit(page, text, lang, parent = '', category = 'music') {
+async function submit(page, text, lang, parent = '', category = 'music', withPhoto = false) {
   assert.equal(await page.inputValue('#original'), lang);
   assert.equal(await page.locator('#title').isVisible(), !parent);
   await page.fill('#text', text);
@@ -102,6 +107,14 @@ async function submit(page, text, lang, parent = '', category = 'music') {
   assert.equal(writes.length, before, 'Consent must precede submission');
   assert.ok(await page.locator('#form').isVisible());
   await consent.check();
+  if (withPhoto) {
+    const rights = page.locator('#photo-consent');
+    assert.ok(await rights.evaluate(el => !el.checked && el.validity.valueMissing));
+    await page.click('#send');
+    assert.equal(writes.length, before, 'General consent cannot authorize the photo');
+    assert.ok(await page.locator('#form').isVisible());
+    await rights.check();
+  }
   await page.click('#send');
   await page.locator('#receipt').waitFor();
   await fits(page);
@@ -141,6 +154,124 @@ function approve(row) {
     .run(row.public_id).changes, 1);
 }
 
+// Exercise the actual browser encoders using only a synthetic two-colour PNG
+// and the loopback Pages handler. The selected left crop should be red.
+async function recipePhoto(browser) {
+  const author = await visitor(browser, 320);
+  const reader = await visitor(browser, 390);
+  const kitchen = origin + '/emmas-kueche/?lang=de';
+  const compose = origin + '/forum/?category=kitchen&lang=de&new=recipe';
+  const start = writes.length;
+  const posts = [];
+  author.on('request', req => {
+    if (req.method() === 'POST' && req.url() === origin + '/api/forum') posts.push(req.postDataJSON());
+  });
+  await author.goto(compose);
+  await author.locator('#compose[open] #photo-controls').waitFor();
+  const png = await author.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280;
+    canvas.height = 800;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#d84517';
+    ctx.fillRect(0,0,640,800);
+    ctx.fillStyle = '#1450bb';
+    ctx.fillRect(640,0,640,800);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  const file = {name:'synthetic-dish.png', mimeType:'image/png', buffer:Buffer.from(png,'base64')};
+  async function pick() {
+    await author.setInputFiles('#recipe-file', file);
+    await author.locator('#photo-preview').waitFor();
+    assert.ok(!(await author.isChecked('#photo-consent')));
+    await fits(author);
+  }
+  await pick();
+  await author.check('#photo-consent');
+  await author.click('#photo-remove');
+  await author.locator('#photo-preview').waitFor({state:'hidden'});
+  assert.ok(!(await author.isChecked('#photo-consent')));
+  assert.equal(writes.length,start,'Picking and removing a photo must stay local');
+  await author.fill('#title','Rezept ohne Bild');
+  const plain = await submit(author,'Eine Birne waschen und aufschneiden.','de','','kitchen');
+  assert.ok(!Object.hasOwn(posts[0],'photo'));
+  approve(plain);
+
+  await author.goto(compose);
+  await author.locator('#compose[open] #photo-controls').waitFor();
+  await pick();
+  await author.check('#photo-consent');
+  await author.selectOption('#category','music');
+  assert.ok(!(await author.isVisible('#photo-controls')));
+  await author.selectOption('#category','kitchen');
+  assert.ok(!(await author.isVisible('#photo-preview')));
+  await pick();
+  await author.check('#photo-consent');
+  for (const [id,value] of [['photo-zoom',200],['photo-x',0]]) {
+    await author.locator('#' + id).evaluate((input,value) => {
+      input.value = String(value);
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    },value);
+  }
+  assert.ok(!(await author.isChecked('#photo-consent')),'A changed crop needs renewed consent');
+  await author.waitForFunction(() => {
+    const ctx = document.getElementById('photo-preview').getContext('2d');
+    const [r,,b] = ctx.getImageData(720,360,1,1).data;
+    return r > b + 100;
+  });
+  assert.equal(writes.length,start+1);
+  await author.fill('#title','Tomatensalat mit Bild');
+  const recipe = await submit(author,'Eine Portion. Zwei Tomaten würfeln und salzen.','de','','kitchen',true);
+  assert.deepEqual(writes.slice(start),[202,202]);
+  assert.deepEqual(Object.keys(posts[1].photo).sort(),['consent','jpeg']);
+  const {jpeg,consent} = posts[1].photo;
+  assert.equal(consent,true);
+  assert.ok(!JSON.stringify(posts[1]).includes(file.name));
+  const bytes = Buffer.from(jpeg,'base64');
+  assert.ok(bytes.length > 0 && bytes.length <= 180000);
+  assert.equal(bytes.readUInt16BE(0),0xffd8);
+  assert.ok(!(await author.evaluate(() => JSON.stringify([localStorage,sessionStorage]))).includes(jpeg));
+  const privateImage = author.locator('#previews article img');
+  await privateImage.waitFor();
+  assert.ok((await privateImage.getAttribute('src')).startsWith('data:image/jpeg;base64,'));
+  const photoURL = origin + '/api/forum?photo=' + recipe.public_id;
+  assert.equal((await reader.request.get(photoURL,{maxRedirects:0})).status(),404);
+  await reader.goto(kitchen);
+  const detail = reader.locator('#contributions details').filter({hasText:recipe.title});
+  const plainDetail = reader.locator('#contributions details').filter({hasText:plain.title});
+  await plainDetail.waitFor();
+  await plainDetail.locator('summary').click();
+  assert.equal(await plainDetail.locator('img').count(),0);
+  assert.equal(await detail.count(),0,'Pending recipe cannot appear in the cookbook');
+  assert.ok(!reads.some(s => s.includes(recipe.title) || s.includes(jpeg) || s.includes(recipe.request_key)));
+
+  async function checkImage(img) {
+    await img.scrollIntoViewIfNeeded();
+    await img.waitFor();
+    assert.equal(await img.evaluate(el=>el.src),photoURL);
+    assert.deepEqual(await img.evaluate(async el => {
+      await el.decode();
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.drawImage(el,720,360,1,1,0,0,1,1);
+      const [r,,b] = ctx.getImageData(0,0,1,1).data;
+      return [el.naturalWidth,el.naturalHeight,r > b + 100];
+    }),[960,720,true]);
+    await fits(reader);
+  }
+  approve(recipe);
+  await reader.reload();
+  await detail.locator('summary').click();
+  await checkImage(detail.locator('img'));
+  await detail.locator('a').click();
+  await ready(reader);
+  await checkImage(reader.locator('#post-' + recipe.public_id + ' img'));
+  await reader.click('.reply-header button');
+  assert.ok(!(await reader.isVisible('#photo-controls')));
+  assert.ok(!reads.some(s => s.includes(recipe.request_key) || s.includes(jpeg)));
+  console.log('Recipe photo passed in ' + browser.browserType().name() +
+    '. Local preview, removal, text only, separate consent, pending privacy and 960x720 JPEG in cookbook and thread.');
+}
+
 async function run() {
   const {onRequest} = await import('../functions/api/forum.js');
   const server = createServer((req, res) => serve(req, res, onRequest).catch(error => {
@@ -152,7 +283,12 @@ async function run() {
   origin = 'http://127.0.0.1:' + server.address().port;
   let browser;
   try {
-    browser = await chromium.launch({executablePath:process.env.CHROME});
+    browser = useWebKit ? await webkit.launch() : await chromium.launch({executablePath:process.env.CHROME});
+    if (useWebKit) {
+      await recipePhoto(browser);
+      assert.deepEqual(errors, []);
+      return;
+    }
     const author = await visitor(browser, 320);
     const reader = await visitor(browser, 390);
     await author.goto(origin + '/forum/?lang=de');
@@ -333,6 +469,7 @@ async function run() {
     assert.ok(!(await reader.isVisible('#recipe-hint')));
     assert.equal(await reader.inputValue('#category'), 'kitchen');
     assert.deepEqual(writes, [202,202,503,202,202]);
+    await recipePhoto(browser);
     assert.deepEqual(errors, []);
     console.log('Offline forum UI passed. Three languages, 320–1440px, consent, moderation, reply, receipt privacy, outage and retry.');
   } finally {

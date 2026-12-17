@@ -10,12 +10,12 @@
   <link id="home-dark-palette" rel="stylesheet" href="/homepage-dark.css?v=ansicht-1" media="(prefers-color-scheme: dark)">
   <script src="/homepage-theme.js?v=ansicht-1"></script>
   <link rel="stylesheet" href="/kings.css?v=kitchen-1">
-  <link rel="stylesheet" href="/forum/style.css?v=4">
+  <link rel="stylesheet" href="/forum/style.css?v=6">
   <link rel="stylesheet" href="/music/overlay.css?v=restlicht-06">
   <script src="/music/catalog.js?v=restlicht-06" defer></script>
   <script src="/music/playback.js?v=restlicht-06" defer></script>
   <script src="/music/overlay.js?v=restlicht-06" defer></script>
-  <script type="module" src="/forum/forum.mjs?v=5"></script>
+  <script type="module" src="/forum/forum.mjs?v=6"></script>
 </head>
 <body>
   <a class="skip" href="#content" data-i="skip">Zum Inhalt</a>
@@ -111,6 +111,26 @@
           <p class="note" id="code-hint" data-i="codeHint"></p>
         </div>
         <a class="text-link" id="sketch" href="/forum/skizze/" target="_blank" rel="noopener noreferrer" data-i="sketch">Skizzenblock öffnen · lokal, ohne Upload ↗</a>
+        <fieldset id="photo-controls" hidden disabled>
+          <legend data-i="photoTitle">Foto deines Gerichts (freiwillig)</legend>
+          <p class="note" data-i="photoHint" id="photo-hint"></p>
+          <div class="photo-tools">
+            <label for="recipe-file" class="photo-picker">
+              <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span id="photo-choose" data-i="photoChoose">Foto auswählen</span>
+              <input id="recipe-file" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-hint photo-status">
+            </label>
+            <button type="button" class="text-link" id="photo-remove" data-i="photoRemove" hidden>Foto entfernen</button>
+          </div>
+          <p id="photo-status" role="status" tabindex="-1"></p>
+          <div id="photo-editor" hidden>
+            <canvas id="photo-preview" role="img" width="960" height="720" data-label="photoCrop"></canvas>
+            <label><span data-i="photoZoom">Zoom</span><input id="photo-zoom" type="range" min="100" max="200" value="100"></label>
+            <label><span data-i="photoX">Horizontal</span><input id="photo-x" type="range" min="0" max="100" value="50"></label>
+            <label><span data-i="photoY">Vertikal</span><input id="photo-y" type="range" min="0" max="100" value="50"></label>
+            <label class="consent"><input type="checkbox" id="photo-consent"><span data-i="photoConsent"></span></label>
+          </div>
+        </fieldset>
         <div class="form-pair">
           <label><span data-i="nick">Pseudonym (freiwillig)</span><input id="nick" type="text" maxlength="24"></label>
           <label><span data-i="original">Sprache des Beitrags</span>
