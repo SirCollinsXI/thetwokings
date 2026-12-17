@@ -15,7 +15,7 @@ async function run() {
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
       console.log(message.type(), message.text().slice(0, 500));
-      if (/SCRIPT ERROR|^ERROR:|RuntimeError|Parse Error/.test(message.text())) {
+      if (/SCRIPT ERROR|^ERROR:|RuntimeError|SyntaxError|Parse Error/.test(message.text())) {
         errors.push(message.text());
       }
     });
