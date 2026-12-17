@@ -22,6 +22,7 @@
     libraryTitle:["The Library of Intelligence","The Library of Intelligence","智慧图书馆"],
     libraryText:["Eine geprüfte Sammlung von Versuchen, Irrwegen und Lösungen. Quellen und Versionsstände würden zeigen, wie ein Ergebnis zustande kam und was noch unklar ist.","A reviewed collection of experiments, mistakes and solutions. Sources and versions would show how each result was reached and what remains uncertain.","收录经过审核的实验、失败经验与解决方案。通过资料来源和版本记录说明结论的由来和仍待厘清的问题。"],
     libraryLink:["Preisradar als Beispiel ansehen","Explore the price tracker example","查看价格追踪示例"],
+    development:['Entwicklung','Under Development','开发中'],
     skip:['Zur Suche','Skip to search','跳到搜索'], home:['Startseite','Home','首页'],
     collection:['Sammlung','Collection','作品集'], title:['Das Archiv','The archive','档案馆'],
     summary:['Entdecke die ersten Songs und Comics, stöbere in der PC-Werkstatt oder spiel eine Runde im klassischen Game Hub.','Rediscover early tracks and comics, explore the PC workshop or play a round in the classic Game Hub.','重温早期歌曲与漫画，逛逛电脑工作室，或在经典游戏中心玩上一局。'],

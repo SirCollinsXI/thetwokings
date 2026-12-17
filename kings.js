@@ -10,7 +10,11 @@
   // Move the existing links so bookmarks, translations and focus order agree.
   function fit() {
     menu.open = false;
-    if (narrow.matches) more.prepend(lab,learn);
+    if (narrow.matches) {
+      more.prepend(lab,learn);
+      const dev = more.querySelector('[data-copy="developmentLabel"]');
+      if (dev) more.prepend(dev);
+    }
     else menu.before(lab,learn);
     nav.classList.add('nav-ready');
   }
@@ -29,3 +33,4 @@
     if (!menu.contains(event.target)) menu.open = false;
   });
 })();
+

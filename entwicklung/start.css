@@ -1,0 +1,13 @@
+.nav-more div a[data-copy="developmentLabel"] { color:#f3c778; font-weight:750 }
+#spiele .dev-start { display:flex; align-items:center; gap:clamp(1rem,3vw,2rem); margin:0 0 1.4rem; padding:clamp(.85rem,2vw,1.3rem); color:#f8f6e8; background:#0f3234; border-radius:1.15rem; overflow:hidden }
+#spiele .dev-start img { width:32%; max-width:20rem; height:auto; border-radius:.8rem }
+#spiele .dev-start strong { display:block; font-size:clamp(1.2rem,2vw,1.65rem); line-height:1.2; margin-bottom:.35rem; letter-spacing:-.03em }
+#spiele .dev-start span { color:#d5e9e5; line-height:1.45 }
+#spiele .dev-choices { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem 1rem; margin-top:.8rem }
+#spiele .dev-choices a { display:inline-flex; align-items:center; min-height:44px; color:#aff0dd; text-underline-offset:.25em; font-weight:700; font-size:1rem }
+#spiele .dev-choices a:first-child { padding:.55rem 1rem; color:#182623; background:#ffcf77; border-radius:2rem; text-decoration:none }
+#spiele .dev-choices a:is(:hover,:focus-visible) { outline:2px solid #fff; outline-offset:3px; border-radius:.65rem }
+@media(max-width:40rem) {
+  #spiele .dev-start { align-items:stretch; flex-direction:column }
+  #spiele .dev-start img { width:100%; max-width:none; max-height:11rem; object-fit:cover }
+}

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="320" viewBox="0 0 640 320">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f16f67"/><stop offset="1" stop-color="#ffe992"/></linearGradient>
+ <g id="wind" fill="#284c56">
+  <path d="M-1 0h2l2 105h-6Z"/>
+  <path id="blade" d="M-1 0l-2-15 5-35V0Z"/>
+  <use xlink:href="#blade" transform="rotate(120)"/><use xlink:href="#blade" transform="rotate(-120)"/>
+  <circle r="4" fill="#fbf4cc" stroke="#284c56" stroke-width="2"/>
+ </g>
+ <g id="tree"><path d="M0 0v-24" stroke="#214148" stroke-width="4"/><path fill="#28554b" d="M0-51Q-28-10 0-12Q28-10 0-51"/><path d="M0-51Q28-10 0-12" fill="#376951"/></g>
+ <g id="car">
+  <rect x="-18" y="-10" width="36" height="13" rx="3" fill="#132f40"/>
+  <path fill="#f4674d" d="M-21-2v-11l7-10h28l7 10v11Z"/>
+  <path fill="#274553" d="M-14-14l3-7h22l3 7Z"/>
+  <path stroke="#fff3c9" stroke-width="4" d="M-19-9h8M11-9h8"/>
+ </g>
+ <path id="glint" fill="#fffadc" d="M0-16l3 13 9 3-9 3-3 13-3-13-9-3 9-3Z"/>
+</defs>
+<path fill="url(#sky)" d="M0 0h640v180H0Z"/>
+<circle cx="310" cy="127" r="95" fill="#ffdb83"/><circle cx="310" cy="127" r="79" fill="#fff3b1"/>
+<path fill="#ffedc2" d="M0 54h57q21-24 41-4h30l20 9H0ZM387 81h39q19-19 31 0h25l31 7H369ZM128 103h129v5H128ZM489 40h36q20-29 51-7h64v11H495Z"/>
+<path fill="#d68569" d="M0 109l49-25 64 18 42-19 103 43 47-8 38 6 67-19 42 13 65-42 70 17 53-18v94H0Z"/>
+<path fill="#7f8e71" d="M0 144l99-15 64-20 85 25 53 4 25-8 63 8 98-21 153-9v75H0Z"/>
+<use xlink:href="#wind" x="172" y="55"/><use xlink:href="#wind" transform="translate(243 91)scale(.62)"/><use xlink:href="#wind" transform="translate(52 93)scale(.7)"/>
+<path fill="#609762" d="M0 117q118 1 314 39 186-49 326-24v188H0Z"/>
+<use xlink:href="#tree" x="604" y="153"/><use xlink:href="#tree" x="455" y="151"/>
+<path fill="#913c38" d="M486 104h86l8 40h-94Z"/>
+<path fill="#e7633d" d="M478 103l28-28 31 28v41h-59Z"/>
+<path fill="#233e46" d="M469 104l36-34h49l37 37h-55l-31-30-28 27Zm26 40v-26q10-14 21 0v26Zm50-27h11v13h-11Zm19 0h11v13h-11Z"/>
+<path fill="none" stroke="#ffedbc" stroke-width="4" d="M477 103l28-27 31 28v40m-59-41v41"/>
+<path fill="#263943" d="M502 72V61q-9-1-12-10l-6-4q10-4 14 4 11 2 10-9l-3-3 6-2 2-4 2 5 6 3-5 2q2 15-10 18v11Z"/>
+<path fill="#bdc354" d="M0 139Q103 120 265 159T640 125v195H0Z"/>
+<path fill="#eff08c" d="M0 153q111-20 220-1Q56 142 0 177Zm375 15 265-29v11Zm24 15 241-22v18Z"/>
+<path fill="#293d4d" stroke="#fff0b8" stroke-width="5" d="M-10 130Q180 134 319 208Q460 134 650 130v22Q422 188 412 327H225Q215 188-10 152Z"/>
+<g fill="none" stroke="#f8d16c" stroke-width="5" stroke-dasharray="27 16">
+ <path d="M319 320v-79Q221 160 0 141M319 241Q417 160 640 141"/>
+</g>
+<path fill="#4a824a" d="M0 201q156 16 214 119H0Zm640 4q-147 5-205 115h205Z"/>
+<path fill="#214b46" d="M0 256l20 24 11-27 23 43 21-14 53 38H0ZM523 320l30-31-3 20 19-9 16-28 6 21 49-41v68Z"/>
+<use xlink:href="#car" transform="translate(30 145)scale(.62)"/><use xlink:href="#car" transform="translate(66 152)scale(.78)"/><use xlink:href="#car" x="111" y="165"/>
+<g transform="translate(166 211)rotate(-32)" stroke="#173040" stroke-width="7" stroke-linejoin="round">
+ <path fill="#fff5c3" d="M-22-47l10-17h24l10 17v13h-44Z"/>
+ <path fill="#f46547" d="M-14-59l4-34h20l4 34Z"/>
+ <path fill="#ffcd32" d="M-29-43h58l10 101h-78Z"/>
+ <path fill="#f9932e" stroke="none" d="M14-39h12l9 93H22Z"/>
+ <path d="M-34 40h68"/>
+ <path fill="#214452" stroke="none" d="M0-29Q-35 16 0 23Q35 16 0-29Z"/>
+ <path stroke="#fffac6" stroke-width="5" fill="none" d="M-10 3q0 11 10 11M-20-32l-3 60"/>
+</g>
+<g transform="translate(502 200)rotate(39)" stroke="#173040" stroke-width="7" stroke-linejoin="round">
+ <path fill="#ffba23" d="M-13 2a41 41 0 1 1 26 0v40h19v16H18v10h14v18h-45ZM0-53a15 15 0 1 0 .1 0Z" fill-rule="evenodd"/>
+ <path fill="none" stroke="#fff3a1" stroke-width="6" d="M-31-38a31 31 0 0 1 50-25M-4 1v76"/>
+</g>
+<use xlink:href="#glint" x="551" y="148"/><use xlink:href="#glint" x="435" y="211"/><use xlink:href="#glint" transform="translate(565 173)scale(.5)"/><use xlink:href="#glint" transform="translate(205 143)scale(.8)"/>
+</svg>
