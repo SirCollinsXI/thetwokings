@@ -1,0 +1,73 @@
+name: Dino-Ritt · Balance und Küstenritt
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'prototypes/dino-ritt/**'
+      - '.github/workflows/dino-ritt.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'prototypes/dino-ritt/**'
+      - '.github/workflows/dino-ritt.yml'
+permissions:
+  contents: read
+jobs:
+  balance:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            prototypes/dino-ritt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Spielregeln, Sensor und Speicherkompatibilität
+        run: node --test prototypes/dino-ritt/*.test.cjs
+      - name: Testbrowser bereitstellen
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ride" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          "$RUNNER_TEMP/ride/node_modules/.bin/playwright-core" install --with-deps ${{ matrix.engine }}
+      - name: Simulation mit Touch und Bewegungssensor
+        if: github.event_name == 'pull_request'
+        env:
+          NODE_PATH: ${{ runner.temp }}/ride/node_modules
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 > "$RUNNER_TEMP/http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/prototypes/dino-ritt/ >/dev/null
+          node prototypes/dino-ritt/browser.cjs ${{ matrix.engine }}
+      - name: Ausgelieferte Version auf TTK prüfen
+        if: github.event_name == 'push' && github.repository == 'SirCollinsXI/thetwokings'
+        env:
+          NODE_PATH: ${{ runner.temp }}/ride/node_modules
+          BASE_URL: https://thetwokings.de/prototypes/dino-ritt/
+        run: |
+          cd prototypes/dino-ritt
+          for i in {1..18}; do
+            if curl --silent --fail --max-time 10 "${BASE_URL}game.js?v=1" | cmp -s game.js - &&
+               curl --silent --fail --max-time 10 "${BASE_URL}?balance=1&lang=de" | grep -q 'id="rideCanvas"'; then
+              break
+            fi
+            sleep 7
+          done
+          for f in balance.js balance.css game.js i18n.js sensor.js coast.js dino.js; do
+            curl -fsS --max-time 15 "${BASE_URL}${f}?v=1" | cmp "$f" -
+          done
+          cd ../..
+          node prototypes/dino-ritt/browser.cjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ritt-bilder-${{ matrix.engine }}
+          path: dino-ritt-*.png
+          retention-days: 7
+          if-no-files-found: warn

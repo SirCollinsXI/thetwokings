@@ -133,10 +133,12 @@ window.ttkDevelopment = (() => {
     },
     {
       id:'dino-ritt', group:'brainstorming', icon:'dino', kind:'sketch', title:['Dino-Ritt','Dino ride','骑乘恐龙'],
-      keywords:'Reiten Reittier Triceratops Raptor Rex Sattel',
-      summary:['Pflegen, satteln, aufsteigen. Wie unterschiedlich sollten sich drei Dinos beim Reiten anfühlen?', 'Groom, saddle, ride. How different should three dinosaur mounts feel?', '照料、备鞍、骑乘。三种恐龙骑起来应该有什么不同？'],
-      try:['Reite zur Flagge und wieder zum Stall. Steige ab und versuche dieselbe Strecke mit einem anderen Tier.', 'Ride to the flag, return and dismount. Try the same route with a different animal.', '骑到旗帜再返回兽栏。下坐骑后换另一只走同一条路线。'],
-      url:'/prototypes/dino-ritt/', action:'test'
+      keywords:'Reiten Reittier Triceratops Raptor Rex Sattel Sattelfest Handy neigen Kippfunktion Balance Sensor Wind Leuchtturm tilt',
+      summary:['Schaffst du es im Sattel bis zum Leuchtturm? Balanciere auf drei Dinos mit dem Handy oder zwei Tasten.', 'Ride to the lighthouse. Stay in the saddle on three different dinos using tilt or buttons.', '骑恐龙奔向灯塔，倾斜手机或用按键在三种坐骑上保持平衡。'],
+      try:['Beginne mit dem Triceratops. Wähle „Handy neigen“, halte das Handy kurz ruhig und lehne dich gegen die Böen. Bleibt der Zeiger im grünen Feld, winkt eine Krone je Abschnitt.', 'Start on the Triceratops. Choose Tilt phone, hold still, then lean into gusts. Keep the marker in the green for up to three crowns.', '先试试三角龙，选择倾斜手机，稳定片刻后迎风倾斜。指针停留在绿色区域可赢得皇冠。'],
+      url:'/prototypes/dino-ritt/?balance=1', action:'play',
+      links:[['/prototypes/dino-ritt/', ['Küstenritt · Pflegen, satteln und reiten','Coastal ride · Groom, saddle and ride','海岸骑行 · 照料、备鞍、骑乘']]]
+
     },
     {
       id:'seekarte', group:'brainstorming', icon:'map', kind:'classic', title:['Die Seekarte · Minispiele','The sea chart · Minigames','海图 · 小游戏'],
@@ -183,7 +185,7 @@ window.ttkDevelopment = (() => {
         ['/entwicklung/zuchtlabor/', ['Zuchtlabor · Kalb und Herdbuch','Breeding lab · Calf and herd book','育种实验 · 牛犊与系谱册']],
         [farm+'hof/', ['3D-Hof · Zucht am Deich','3D farm · Breeding by the dyke','3D 牧场 · 堤边育种']],
         [farm, ['Holstein · Erste Kartenprobe','Holstein · Early card study','荷斯坦牛 · 早期卡片原型']],
-        ['/prototypes/dino-ritt/', ['Dino-Ritt · 2D-Küstentest','Dino ride · 2D coastal test','骑乘恐龙 · 2D 海岸试验']]
+        ['/prototypes/dino-ritt/?balance=1', ['Dino-Ritt · Auf dem Dino balancieren','Dino ride · Balance in the saddle','骑乘恐龙 · 保持平衡']]
       ],
       references:[
         ["https://www.rind-schwein.de/brs-rind/exterieur-zucht.html", "BRS · Exterieur"],
