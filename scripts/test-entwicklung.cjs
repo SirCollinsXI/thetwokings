@@ -160,8 +160,9 @@ async function devices(browser, width, height) {
     assert.equal(await visible.count(),ids.length);
     await hit('#surprise');
     await dialog.waitFor();
-    assert(await el('#detail a[href*=".pages.dev/"], #detail a[href*="/seekarte"]').count(),
-      'Surprise must lead to a playable project');
+    const playable = await el('.project a.launch.primary').evaluateAll(nodes=>nodes.map(a=>a.href));
+    const surpriseTarget = await el('#detail a.launch.primary').getAttribute('href');
+    assert(playable.includes(surpriseTarget),'Surprise must lead to a playable project');
     await hit('#close');
     await closed();
     await hit('#theme');
