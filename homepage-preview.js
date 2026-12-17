@@ -35,6 +35,7 @@ const copy = {
     '5 + 3 怎么能帮恐龙过桥？你来控制虚拟 8 位处理器的时钟，在电路图上逐条跟踪指令。'
   ],
   jarvisOpen: ['Simulator starten', 'Start the simulator', '启动模拟器'],
+  developmentLabel: ['Entwicklung', 'Under Development', '开发中'],
   archiveLabel: ['Projektarchiv', 'Project archive', '项目档案'],
   pcArchive: ['Alle PC-Projekte im Archiv', 'All PC projects in the archive', '查看档案中的所有电脑项目'],
   prototype: ['Prototyp', 'Prototype', '原型'],

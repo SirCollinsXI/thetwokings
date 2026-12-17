@@ -83,3 +83,11 @@ footer a:last-child{margin-right:0}
 .ideas article a{display:inline-block;text-decoration:underline;text-underline-offset:.2em}
 .ideas details p{padding:0 0 .75rem}
 @media(max-width:410px){.ideas-top nav{display:none}.ideas-top .modes{margin-left:auto}}
+
+/* Keep all three destinations reachable on narrow displays. */
+@media(max-width:760px) {
+  .archive-top {height:auto;flex-wrap:wrap;padding-top:10px}
+  .archive-top .modes {margin-left:auto}
+  .archive-top nav {order:3;flex:0 0 100%;justify-content:space-between;font-size:.88rem}
+  .archive-top nav a,.archive-top nav a:first-child {margin:0;display:inline-flex;align-items:center;min-height:44px}
+}
