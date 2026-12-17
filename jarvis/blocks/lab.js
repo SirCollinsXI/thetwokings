@@ -31,7 +31,7 @@
   // Each mission keeps its own draft and paused CPU until the tab closes.
   function draft(index, preset = BridgeGame.presets[index]) {
     const run = BridgeGame.create(index, preset.source, preset.gates, preset.wire);
-    return {source:preset.source, gates:preset.gates.slice(), wire:run.wire, run, input:0, solved:false};
+    return {source:preset.source, gates:preset.gates.slice(), wire:run.wire, run, samples:[], input:0, solved:false};
   }
   const slots = BridgeGame.presets.map((_, i) => draft(i));
   let index = 0, mode = 0, slot = slots[0], timer = 0, hint = false, inspecting = '';
@@ -228,6 +228,7 @@
     return slot.error ? t('line',slot.error.line,t(slot.error.code)) : '';
   }
   function updateCPU() {
+    if (liveBit) showCell();
     const {cpu,goal,crowns} = slot.run;
     const pos = cpu.out & 15;
     const exec = cpu.cycles && cpu.phase===0;
@@ -301,6 +302,7 @@
   function restart(edit=false) {
     stop();
     slot.error = null;
+    slot.samples = [];
     try {
       slot.run = BridgeGame.create(index,slot.source,slot.gates,slot.wire);
     } catch (e) {
@@ -326,7 +328,10 @@
   function step() {
     if (slot.error || slot.run.cpu.halted) return;
     const last = slot.run.trace;
+    const {cpu} = slot.run;
+    const data = probeBit(cpu.acc), enable = Circuit.outEnable(cpu);
     BridgeGame.tick(slot.run,slot.input);
+    sample(slot.samples,cpu.cycles,data,enable,probeBit(cpu.out));
     // A selected test row stays visible until a bit, reset or another lesson is selected.
     if (slot.run.trace!==last && !overflow) drawBoard();
     if (slot.run.cpu.halted) stop();
@@ -477,9 +482,102 @@
     } catch (_) { set('receipt',t('failed')); }
   };
 
+  // Manual cells use a separate clock. The probe samples bit 3 (weight 8)
+  // of the current mission, with D/WE before the edge and Q after it.
+  function newBit() {
+    return {d:1, we:1, q:0, cycles:0, task:0, samples:[]};
+  }
+  let cell = newBit(), liveBit = false;
+  const bitRows = Array.from($('bitTrace').rows);
+  for (const [r,row] of bitRows.entries()) {
+    for (let i=0; i<6; i++) {
+      const col = el(r?'td':'th','·');
+      if (!r) col.scope = 'col';
+      row.append(col);
+    }
+  }
+  const probeBit = byte => (byte >>> 3) & 1;
+  function sample(samples, cycles, d, we, q) {
+    samples.push([cycles,d,we,q]);
+    if (samples.length>6) samples.shift();
+  }
+  function showSamples(samples) {
+    const last = samples[samples.length-1];
+    set('bitResult',last ? t(last[2]?'bitWrite':'bitHold',last[3]) : t('ready'));
+    for (let i=0; i<6; i++) {
+      const point = samples[i];
+      bitRows.forEach((row,r) => {
+        const col = row.cells[i+1];
+        const value = point ? String(point[r]) : '·';
+        col.textContent = value;
+        if (!r) col.setAttribute('aria-label',point?t('count')+' '+value:'–');
+        col.className = !point?'vacant':point===last?'latest':'';
+        if (!r && value.length>4) col.classList.add('wideTick');
+        if (r && point) {
+          col.dataset.v = value;
+          if (i && samples[i-1][r]!==point[r]) col.classList.add('turn');
+        } else delete col.dataset.v;
+      });
+    }
+  }
+  function showCell() {
+    const cpu = slot.run.cpu;
+    const d = liveBit ? probeBit(cpu.acc) : cell.d;
+    const we = liveBit ? Circuit.outEnable(cpu) : cell.we;
+    const q = liveBit ? probeBit(cpu.out) : cell.q;
+    for (const [id,on] of [['bitD',d],['bitWE',we]]) {
+      const btn = $(id);
+      btn.disabled = liveBit;
+      btn.setAttribute('aria-pressed',String(!!on));
+      btn.querySelector('b').textContent = on;
+    }
+    $('bitLive').setAttribute('aria-pressed',String(liveBit));
+    $('bitManual').setAttribute('aria-pressed',String(!liveBit));
+    $('bitQ').parentNode.classList.toggle('lit',!!q);
+    set('bitQ',String(q));
+    set('bitSource',t(liveBit?'bitSource':'bitDemo'));
+    set('bitCount',t('count')+' '+pad(liveBit?cpu.cycles:cell.cycles));
+    set('bitClock',t(liveBit?'bitCpuClock':'bitClock'));
+    set('bitReset',t(liveBit?'bitCpuReset':'bitReset'));
+    $('bitClock').disabled = liveBit && (!!slot.error || cpu.halted);
+    $('bitBus').hidden = !liveBit || !!slot.error;
+    if (liveBit && !slot.error) {
+      set('bitBus','A '+cpu.acc+' → OUT '+cpu.out+' · '+t('tile',cpu.out & 15,slot.run.goal));
+    }
+    let task = ['bitFirst','bitSecond','bitThird','bitDone'][cell.task];
+    if (liveBit) {
+      const wrote = cpu.phase===0 && cpu.opcode===4;
+      task = slot.error?'bitError':cpu.halted?'bitHalt':we?'bitWait':wrote?'bitWritten':'bitFollow';
+    }
+    set('bitTask',t(task,cpu.halted?q:d));
+    showSamples(liveBit?slot.samples:cell.samples);
+  }
+  $('bitD').onclick = () => { cell.d ^= 1; showCell(); };
+  $('bitWE').onclick = () => { cell.we ^= 1; showCell(); };
+  $('bitManual').onclick = () => { liveBit=false; showCell(); };
+  $('bitLive').onclick = () => { liveBit=true; showCell(); };
+  $('bitReset').onclick = () => {
+    if (liveBit) return restart();
+    cell = newBit();
+    showCell();
+  };
+  $('bitClock').onclick = () => {
+    if (liveBit) { stop(); step(); return; }
+    const {q,d,we} = cell;
+    cell.q = Circuit.clockBit(q,d,we);
+    sample(cell.samples,++cell.cycles,d,we,cell.q);
+    if (cell.task<3) {
+      if (!cell.q) cell.task = cell.task===2 && q && we ? 3 : 0;
+      else if (!cell.task) cell.task = 1;
+      else if (!d && !we) cell.task = 2;
+    }
+    showCell();
+  };
+
   function localize() {
     const locale = locales[lang];
     document.documentElement.lang = locale==='zh'?'zh-Hans':locale;
+    if (!liveBit) showCell();
     document.title = t('work')+' · TTK-8 | TheTwoKings';
     $('lang').value = locale;
     $('home').href = '/?lang='+locale+'#werkstatt';
@@ -515,6 +613,8 @@
   selectMission(0);
   localize();
   setMode(0);
+  // A direct link brings the experiment to the top without moving the editor.
+  if (location.hash==='#speicher') $('lab').prepend($('speicher'));
   $('lab').hidden = false;
   $('loading').hidden = true;
 })();

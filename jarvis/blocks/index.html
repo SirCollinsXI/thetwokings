@@ -6,14 +6,14 @@
   <meta name="robots" content="noindex">
   <title>Blockwerkstatt · TTK-8 | TheTwoKings</title>
   <link rel="icon" href="/crown.svg?v=2">
-  <link rel="stylesheet" href="lab.css?v=2">
+  <link rel="stylesheet" href="lab.css?v=3">
   <script defer src="../core.js?v=1"></script>
   <script defer src="../strings.js?v=3"></script>
-  <script defer src="circuit.js?v=2"></script>
+  <script defer src="circuit.js?v=3"></script>
   <script defer src="game.js?v=3"></script>
-  <script defer src="labels.js?v=2"></script>
+  <script defer src="labels.js?v=3"></script>
   <script defer src="coast.js?v=1"></script>
-  <script defer src="lab.js?v=3"></script>
+  <script defer src="lab.js?v=4"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -23,7 +23,7 @@
 </div></header>
 <main class="wrap">
   <div class="intro">
-    <div><p class="tag">JARVIS <span></span> TTK-8 <span></span> <b data-t="proto">Prototyp</b></p>
+    <div><p class="tag">JARVIS <span></span> TTK-8 <span></span> <b data-t="proto">Prototyp</b> <a href="#speicher" id="bitLink" data-t="bitLink">Speicherbit ↓</a></p>
       <h1><span data-t="work">Blockwerkstatt</span><em>.</em></h1></div>
     <div class="modes" role="group" id="modes">
       <button data-mode="0" data-t="explore" aria-pressed="true" disabled>Entdecker</button>
@@ -106,7 +106,7 @@
           </details>
         </div>
       </section>
-      <section id="machine">
+      <section id="machine" tabindex="-1">
         <div class="bar"><h2 data-t="bridge"></h2><strong id="location"></strong></div>
         <canvas id="island" width="336" height="126" role="img"></canvas>
         <div class="pad">
@@ -144,6 +144,47 @@
         </div>
       </section>
     </div>
+    <section id="speicher" aria-labelledby="bitTitle" tabindex="-1">
+      <div class="bar">
+        <h2 id="bitTitle" data-t="bitTitle"></h2>
+        <div class="bitModes" role="group" aria-labelledby="bitTitle">
+          <button id="bitManual" data-t="bitManual" aria-pressed="true"></button>
+          <button id="bitLive" data-t="bitLive" aria-pressed="false"></button>
+        </div>
+      </div>
+      <div class="bitLab">
+        <div class="bitBoard">
+          <div class="bitRow"><span id="bitSource"></span><b id="bitCount"></b></div>
+          <div class="bitNet">
+            <button id="bitD"><span>D</span><b>1</b><small data-t="bitData"></small></button>
+            <button id="bitWE"><span>WE</span><b>1</b><small data-t="bitEnable"></small></button>
+            <div class="bitChip" aria-hidden="true">
+              <svg viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="3">
+                <path d="M2 23H21V5H43V23H62"/><path d="M15 12L21 5L27 12"/>
+              </svg>
+              <strong>1 BIT</strong>
+            </div>
+            <div class="bitOut"><span>Q</span><b id="bitQ">0</b><small data-t="bitStored"></small></div>
+          </div>
+          <div class="bitActions">
+            <button id="bitClock"></button><button id="bitReset"></button>
+          </div>
+        </div>
+        <div class="bitScope">
+          <div class="bitRow"><h3 data-t="bitTrace"></h3><span id="bitResult"></span></div>
+          <table id="bitTrace" aria-describedby="bitLegend">
+            <thead><tr><th scope="row">↑</th></tr></thead>
+            <tbody><tr><th scope="row">D</th></tr><tr><th scope="row">WE</th></tr><tr><th scope="row">Q</th></tr></tbody>
+          </table>
+          <p id="bitBus" hidden></p>
+          <p id="bitLegend" data-t="bitLegend"></p>
+        </div>
+      </div>
+      <div class="bitHelp">
+        <p id="bitTask" role="status" aria-atomic="true"></p>
+        <a href="#machine" data-t="bitBack"></a>
+      </div>
+    </section>
     <footer><span data-t="note"></span><a id="back" href="../">← TTK-8</a></footer>
   </div>
 </main>

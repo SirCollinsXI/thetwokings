@@ -33,12 +33,47 @@ Repariere zuerst Block 01, sodass die Reihe XOR, XOR, AND, AND, OR lautet. Lass 
 
 Diese Auswahl verändert sämtliche acht Bitstellen. Ein offener Eingang ist im Modell logisch 0. Das Einzelsignal aus „Fehler zeigen“ bleibt für den Vergleich sichtbar, bis du ein Bit auswählst oder die Ansicht zurücksetzt.
 
+## Ein Bit Gedächtnis
+
+[Direkt zum Speicherbit](./index.html?lang=de#speicher). Die beiden Ansichten verwenden dasselbe Modell eines D-Flipflops mit Schreibfreigabe. Ein Druck auf den Taktknopf entspricht einer steigenden Flanke. Beim Umschalten von D oder WE allein bleibt Q erhalten.
+
+| Versuch | D vor ↑ | WE vor ↑ | Q nach ↑ |
+| --- | ---: | ---: | ---: |
+| „Selbst schalten“ öffnen und „Speichertakt“ drücken | 1 | 1 | 1 |
+| WE und D ausschalten und takten | 0 | 0 | 1 |
+| Nur WE einschalten und erneut takten | 0 | 1 | 0 |
+
+Die Anzeige zeigt die letzten sechs Flanken. Der Eingang D und die Schreibfreigabe WE auf der Platine gelten für den **nächsten** Takt. Der Verlauf zeigt für jede Flanke D und WE direkt davor und den gespeicherten Wert Q direkt danach. Der Handversuch und sein Neustart verändern das Programm nicht.
+
+### Am TTK-8
+
+Repariere für den folgenden Versuch zuerst Block 01 in der ersten Mission. Wähle „Am TTK-8“ und gehe mit „CPU-Takt“ durch das aktuelle Programm. D ist Bit 3 des Registers A, Q ist Bit 3 von OUT. Von rechts ab 0 gezählt hat dieses Bit den Wert 8. Die acht Zellen des Ausgaberegisters übernehmen den Wert von A gemeinsam, wenn der Prozessor OUT ausführt. Sonst halten sie ihren alten Wert.
+
+| Nach Takt | A | OUT | Beobachtung |
+| ---: | ---: | ---: | --- |
+| 6 | 8 | 0 | D ist 1. Der Dino wartet, Q ist noch 0. |
+| 8 | 8 | 0 | OUT ist entschlüsselt. WE ist 1, Q ist weiterhin 0. |
+| 9 | 8 | 8 | OUT hat geschrieben. Q ist 1 und der Dino geht auf Feld 8. WE ist wieder 0. |
+| 12 | 8 | 8 | HLT hält den Prozessor an. Die Ausgabe bleibt erhalten. |
+
+Im freien Spiel mit diesem Programm testen, ob die Position erhalten bleibt, obwohl A bereits wieder 0 ist.
+
+```asm
+LDI 8
+OUT
+LDI 0
+OUT
+HLT
+```
+
+Der Dino bleibt von Takt 6 bis einschließlich Takt 11 auf Feld 8. In Takt 9 enthält A bereits 0. Erst der zweite OUT-Befehl in Takt 12 holt den Dino auf Feld 0 zurück. „CPU-Reset“ setzt den Zustand der aktuellen Mission zurück. Das unabhängige Handexperiment bleibt dabei erhalten. Beim Neuladen verschwinden beide Taktverläufe. Der Speicherplatz für Code und Schaltung bleibt unverändert.
+
 ## Was wird simuliert?
 
 - Der Assembler, die Register, der Befehlsabruf und das Steuerwerk stammen aus dem [TTK-8](../TTK8.md). Für ADD und SUB läuft die Ausführung durch alle fünf gewählten Gatter pro Bit. Bei SUB wird der zweite Operand invertiert und der erste Übertrag auf 1 gesetzt.
 - Die Wahrheitstabelle prüft Summe und Übertrag gegen die acht Sollwerte. Bei der korrekten Verdrahtung sind am letzten Gatter OR und XOR gleichwertig, weil die beiden Übertragspfade bei korrekten vorherigen Gattern nie gleichzeitig 1 sind. Eine einzige passende Summe reicht als Test nicht aus.
 - A, B und Cᵢ am Schaltbild dienen zum Prüfen eines einzelnen Bits. Die Schalter ändern den Rechenzustand des Prozessors nicht. Die 8-Bit-Zeile zeigt den letzten Rechenschritt oder eine markierte Testrechnung. Beim Test 255 + 1 muss jedes Bit einen Übertrag liefern, das Registerergebnis ist 0 und C ist 1.
-- Der CMOS-Inverter ist ein separates vereinfachtes Schaltermodell. Die Taktwahl steuert die Wiedergabe im Browser. Die Werkstatt modelliert keine physikalischen Verzögerungen. Für einen vollständigen Bau im Spiel fehlen noch frei verlegbare Leitungen, Speicher-, Takt- und Steuerblöcke sowie die 3D-Welt.
+- Der CMOS-Inverter ist ein separates vereinfachtes Schaltermodell. Die Taktwahl steuert die Wiedergabe im Browser. Die Werkstatt modelliert keine physikalischen Verzögerungen. Für einen vollständigen Bau im Spiel fehlen noch frei verlegbare Leitungen, ein frei adressierbarer Speicher, Takt- und Steuerblöcke sowie die 3D-Welt.
 - Jede Mission hält ihren eigenen Entwurf im Tab. Ein Wechsel der Lerntiefe oder der Sprache erhält den Maschinenzustand. Beim Bearbeiten wird die Ausführung zurückgesetzt. Nur »Speichern« schreibt Code, Gatter und Leitung dieses Entwurfs in den lokalen Platz `ttk-jarvis-blocks-v1`. Alte Entwürfe ohne Feld `wire` verwenden den bisherigen Anschluss 04. Ungültige Werte werden abgewiesen, bevor ein Entwurf im freien Spiel überschrieben wird. Die Hinweise laufen im Browser und benötigen keinen KI-Dienst.
 
 ## Prüfweg

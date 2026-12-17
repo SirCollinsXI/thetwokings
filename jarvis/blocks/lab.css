@@ -232,3 +232,76 @@ header select{margin-left:18px}
   .readout{min-height:36px}
   #findFault{min-height:38px}
 }
+
+/* One memory cell and six rising edges, sampled in the same clock domain. */
+#bitLink{display:inline-flex;align-items:center;margin-left:10px;min-height:38px;letter-spacing:0;text-decoration:underline;text-underline-offset:4px}
+#speicher{scroll-margin:10px;margin:16px 0 0}
+#speicher:first-child{margin:0 0 16px}
+#speicher .bar{flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.bitModes,.bitActions,.bitRow,.bitHelp{display:flex;align-items:center;justify-content:space-between}
+.bitModes{border:1px solid var(--line);border-radius:11px;padding:3px}
+.bitModes button{border:0;min-height:40px;font-size:.87rem}
+.bitModes [aria-pressed=true]{background:var(--tint);color:var(--green)}
+.bitLab{display:grid;grid-template-columns:1.15fr 1fr}
+.bitBoard,.bitScope{min-width:0;padding:17px 20px}
+.bitBoard{background:radial-gradient(#40605c80 1px,transparent 1.3px) center/18px 18px,linear-gradient(125deg,#142c2c,#0d1d1e);color:#eaf4ef}
+.bitRow{font:700 .82rem/1.5 var(--mono);flex-wrap:wrap;gap:6px}
+#bitResult{color:var(--green)}
+#bitSource{color:var(--mint)}
+#bitCount{color:var(--gold)}
+.bitNet{display:grid;align-items:center;grid-template-columns:32% 24% 28%;justify-content:space-between;grid-template-rows:1fr 1fr;row-gap:10px;margin:14px 0 17px}
+.bitNet button,.bitOut,.bitChip{position:relative;font:700 1rem var(--mono);background:#193433;border-radius:10px;border:1px solid #607d77;color:#d0dfdc}
+.bitNet button{display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;min-height:58px;padding:5px 0;opacity:1}
+.bitNet button[aria-pressed=true],.bitOut.lit{background:#1b493d;border-color:var(--mint);color:var(--mint)}
+.bitChip::before,.bitChip::after,.bitOut::before{content:"";position:absolute;right:100%;width:calc(33.34% + 5px);height:3px;background:#627b77;top:calc(50% - 33px);pointer-events:none}
+.bitChip::after{top:calc(50% + 30px)}
+#bitD[aria-pressed=true] ~ .bitChip::before,#bitWE[aria-pressed=true] ~ .bitChip::after,.bitOut.lit::before{background:var(--mint)}
+#bitWE{grid-column:1;grid-row:2}
+.bitChip,.bitOut{grid-row:1/3;display:grid;place-items:center;min-height:104px}
+.bitChip{grid-column:2;background:#ffd384;color:#2c2313;border:2px solid #ffe4a3;box-shadow:0 5px 0 #b6853b;padding:12px 0;font-size:.96rem}
+.bitChip svg{width:63%;max-width:65px}
+.bitOut{grid-column:3;padding:6px 0}
+.bitOut::before{top:50%;width:calc(28.58% + 3px)}
+.bitNet b{font-size:1.25rem}
+.bitNet small{grid-column:1/-1;font:700 .79rem DM,Arial,sans-serif}
+#bitQ{font:700 2.45rem/1 var(--mono)}
+.bitActions button{background:#193433;color:#eaf4ef;border-color:#587771;min-height:46px}
+.bitBoard :focus-visible{outline-color:#fff}
+#bitClock{flex:1;background:var(--mint);color:#0d2621;margin-right:8px;border-color:var(--mint)}
+#bitTrace{table-layout:fixed;margin:12px 0;font-size:.84rem;font-variant-numeric:tabular-nums}
+#bitTrace th,#bitTrace td{height:36px;color:var(--text);padding:0;position:relative;border:0;border-left:1px solid var(--line)}
+#bitTrace th:first-child{text-align:left;color:var(--muted);border:0;width:31px}
+#bitTrace thead th{height:28px;color:var(--muted);overflow-wrap:anywhere}
+#bitTrace thead th.wideTick{font-size:.67rem}
+#bitTrace .latest{background:var(--tint)}
+#bitTrace .vacant{color:var(--line)}
+#bitTrace td[data-v]::before{content:"";position:absolute;top:29px;height:2px;left:-1px;right:0;background:var(--green)}
+#bitTrace td[data-v="1"]::before{top:5px}
+#bitTrace td.turn::after{content:"";position:absolute;left:-1px;top:5px;height:26px;width:2px;background:var(--green)}
+#bitBus{font:700 .82rem/1.5 var(--mono);color:var(--green);margin-bottom:5px}
+#bitLegend{color:var(--muted);font-size:.87rem}
+.bitHelp{padding:10px 20px;background:var(--tint);gap:10px;font-size:.94rem}
+.bitHelp a{flex-shrink:0;color:var(--green);font-weight:bold;padding:11px 0}
+#bitTask{max-width:82ch}
+@media(max-width:800px){
+  .bitLab{grid-template-columns:1fr}
+  .bitBoard,.bitScope,.bitHelp{padding:12px 14px}
+  .bitHelp{flex-wrap:wrap;gap:2px}
+  .bitHelp a{margin-left:auto}
+}
+@media(max-width:490px){
+  .tag{font-size:.68rem;letter-spacing:0;white-space:nowrap}
+  .tag span{width:9px;margin:0 6px}
+  #bitLink{margin-left:9px}
+  .bitModes{width:100%;margin-top:5px}
+  .bitModes button{flex:1;padding:0 3px}
+  .bitNet{margin:10px 0 13px}
+  .bitNet small{font-size:clamp(.65rem,3vw,.73rem)}
+  .bitNet .bitChip{font-size:.79rem}
+  .bitActions button{font-size:.82rem;padding:0 7px}
+  #bitTrace{font-size:.78rem;margin:5px 0}
+  #bitTrace th:first-child{width:24px}
+  .bitRow,.bitRow h3{font-size:.77rem;letter-spacing:0}
+  .bitHelp{font-size:.88rem}
+  #bitLegend{font-size:.81rem}
+}
