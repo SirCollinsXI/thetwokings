@@ -34,6 +34,21 @@ async function fits(page) {
   assert.ok(size[0] <= size[1]+1,'Overflow at ' + size);
 }
 
+async function checkBaggers(page, scale, language) {
+  const [squeezed, withEgg] = {'.5':[275,340], '1':[550,680], '2':[1100,1360]}[scale];
+  const labels = {
+    de:['gewogen','hochgerechnet','feucht und krümelig','vor dem Mehl'],
+    en:['measured','scaled estimate','moist and crumbly','before adding flour'],
+    zh:['实测','按比例估算','微湿松散','加面粉前']
+  }[language];
+  const steps = await page.locator('.method li p').allTextContents();
+  for (const [i, grams] of [[3,squeezed],[4,withEgg]]) {
+    assert.ok(steps[i].includes(labels[i-1]));
+    assert.ok(steps[i].includes(grams + (language === 'zh' ? ' 克' : ' g')));
+    assert.ok(steps[i].includes(labels[scale === '1' ? 0 : 1]));
+  }
+}
+
 async function cook(page, dish, language) {
   await page.locator('.dish.' + dish).click();
   await page.locator('#recipe #cook').waitFor();
@@ -46,6 +61,7 @@ async function cook(page, dish, language) {
   for (const n of ['.5','2','1']) {
     await page.click('[data-scale="' + n + '"]');
     assert.equal((await primary.textContent()).trim(), String(Number(n)*grams));
+    if (dish === 'baggers') await checkBaggers(page,n,language);
     if (dish === 'spaghetti' && n === '.5')
       assert.equal((await page.locator('#list b').nth(4).textContent()).trim(),'½–¾');
   }
@@ -69,12 +85,14 @@ async function cook(page, dish, language) {
   await page.click('#prev');
   for (let i=0;i<6;i++) {
     assert.equal(await page.textContent('#step-title'), await page.locator('.method h3').nth(i).textContent());
+    assert.equal(await page.textContent('#step-text'), await page.locator('.method li p').nth(i).textContent());
     await fits(page);
     await page.click('#next');
   }
   assert.ok(!(await page.isVisible('dialog')));
   await page.emulateMedia({media:'print'});
   assert.ok(await page.isVisible('#print-amount'));
+  if (dish === 'baggers') await checkBaggers(page,'2',language);
   assert.ok(!(await page.isVisible('#community')));
   await page.emulateMedia({media:'screen'});
   await page.click('.back');
@@ -145,6 +163,15 @@ async function production(browser) {
         await page.click('#cook');
         await page.click('#next');
         assert.ok((await page.textContent('#counter')).endsWith('2 / 6'));
+        if (dish === 'baggers') {
+          await checkBaggers(page,'1','de');
+          await page.click('#next');
+          await page.click('#next');
+          assert.match(await page.textContent('#step-text'),/550 g \(gewogen\)/);
+          await page.click('#next');
+          assert.match(await page.textContent('#step-text'),/680 g \(gewogen\)/);
+          console.log('PUBLIC Baggers 550 g after squeezing, 680 g after egg before flour, checked in steps 4 and 5');
+        }
         await page.click('#close');
         await fits(page);
         console.log('PUBLIC',page.url(),heading,'6 steps, cooking mode and illustration OK');

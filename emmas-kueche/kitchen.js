@@ -101,6 +101,19 @@ function scaleAmount(qty, scale) {
   }).join('–') + ' ';
 }
 
+function stepText(index) {
+  const recipe = recipes[selected];
+  const body = t(recipe.steps[index])[1];
+  const weight = recipe.weights?.[index + 1];
+  if (!weight) return body;
+  const scale = states.get(selected).scale;
+  const grams = weight.grams * scale;
+  const value = scale === 1
+    ? t([`${grams} g (gewogen)`, `${grams} g (measured)`, `${grams} 克（实测）`])
+    : t([`ca. ${grams} g (hochgerechnet)`, `about ${grams} g (scaled estimate)`, `约 ${grams} 克（按比例估算）`]);
+  return body + ' ' + t(weight.label) + ' · ' + value;
+}
+
 function fillQuantities() {
   const state = states.get(selected);
   const items = recipes[selected].ingredients;
@@ -116,6 +129,7 @@ function fillQuantities() {
     el.nextElementSibling.textContent = label;
   });
   const serving = $('batch-note');
+  document.querySelectorAll('.method li p').forEach((el, i) => { el.textContent = stepText(i); });
   serving.textContent = selected === 'spaghetti' ? t(['Für rund ', 'Serves about ', '约 ']) +
     scaleAmount([3,4],state.scale).trim() + t([' Portionen','',' 人份']) : '';
   $('count').textContent = state.checked.size + ' / ' + items.length;
@@ -127,7 +141,8 @@ function showStep() {
   const steps = recipes[selected].steps;
   const index = states.get(selected).step;
   $('counter').textContent = say('step') + ' ' + (index + 1) + ' / ' + steps.length;
-  [$('step-title').textContent, $('step-text').textContent] = t(steps[index]);
+  $('step-title').textContent = t(steps[index])[0];
+  $('step-text').textContent = stepText(index);
   $('prev').textContent = '← ' + say('prev');
   $('prev').disabled = index === 0;
   $('next').textContent = index === steps.length - 1 ? say('done') + ' ✓' : say('next') + ' →';
@@ -204,10 +219,7 @@ function showRecipe() {
       </section>
       <section class="method">
         <h2>${say('prep')}</h2>
-        <ol>${recipe.steps.map(step => {
-          const [name,body] = t(step);
-          return `<li><h3>${name}</h3><p>${body}</p></li>`;
-        }).join('')}</ol>
+        <ol>${recipe.steps.map(step => `<li><h3>${t(step)[0]}</h3><p></p></li>`).join('')}</ol>
         <aside><strong>${say('tip')}</strong> ${t(recipe.tip)}</aside>
       </section>
     </div>`;
