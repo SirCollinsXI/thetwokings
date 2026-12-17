@@ -1,4 +1,4 @@
-import {moments} from './moments.js?v=table-1';
+import {moments} from './moments.js?v=table-2';
 import {recipes} from './recipes.js';
 
 const $ = id => document.getElementById(id);
@@ -113,6 +113,14 @@ function scaleAmount(qty, scale) {
 
 function stepText(index) {
   const recipe = recipes[selected];
+  const state = states.get(selected);
+  if (selected === 'spaghetti' && index === 2 && state.replies[0] === 1) {
+    return t([
+      'Deine Zwiebel ist schon braun. Falls noch nicht geschehen, gib Knoblauch, Tomaten und Soße direkt zusammen dazu. Überspring das weitere Anbraten.',
+      'Your onion is already brown. If you haven’t yet, add the garlic, tomatoes and sauce together now. Skip further frying.',
+      '你的洋葱已经焦黄。如果还没放蒜、番茄和酱，现在就一起加进去，省去继续翻炒的步骤。'
+    ]);
+  }
   const body = t(recipe.steps[index])[1];
   const weight = recipe.weights?.[index + 1];
   if (!weight) return body;
@@ -157,6 +165,7 @@ function showStep() {
   $('prev').textContent = '← ' + say('prev');
   $('prev').disabled = index === 0;
   $('next').textContent = index === steps.length - 1 ? say('done') + ' ✓' : say('next') + ' →';
+  stepExtras(index);
   showHelp(index + 1);
   const items = recipes[selected].used[index];
   const list = $('step-list');
@@ -262,6 +271,9 @@ function guidance(index, compact=false) {
     button.onclick = () => {
       states.get(selected).replies[index] = Number(button.dataset.choice);
       updateAdvice(index);
+      if (selected === 'spaghetti' && index === 0) {
+        document.querySelectorAll('.method li p')[2].textContent = stepText(2);
+      }
     };
   }
   return box;
@@ -290,6 +302,81 @@ function showHelp(step) {
     updateAdvice(i);
   });
   panel.hidden = !target.childElementCount;
+}
+
+function longLife() {
+  const title = t(['Lange Nudeln, langes Leben!', 'Long noodles, long life!', '面条长，寿命长！']);
+  const rule = t(['Auf keinen Fall die Spaghetti schneiden oder brechen! Stell sie ganz in den Topf und lass die weichen Enden langsam ins Wasser gleiten.',
+    'Never cut or snap the spaghetti! Stand it whole in the pot and ease it into the water as it softens.',
+    '面条千万别剪，也别折！整把放入锅里，等下端变软，再慢慢把面条滑入水中。']);
+  const story = t(['In China wünschen lange Nudeln zum Geburtstag ein langes Leben. Heute schicken wir diesen Wunsch mit einer ganzen Spaghetti aus Italien an deinen Tisch.',
+    'In China, a bowl of birthday noodles carries a wish for a long life. Today a strand of Italian spaghetti brings that wish to your table.',
+    '生日吃长寿面，寄托着健康长寿的心愿。今天就让一根长长的意大利面，把这份祝福送到你的餐桌上。']);
+  return `<div class="long-life">
+    <strong>${title}</strong>${rule}
+    <details>
+      <summary><span lang="zh-Hans">长寿面</span> · chángshòu miàn</summary>
+      <svg viewBox="0 0 310 78" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="4">
+        <path stroke="#ffda8b" pathLength="1" d="M8 37C47 68 45 4 83 16S136 73 156 39S123 8 103 34S62 72 56 48S98 5 145 41S192 9 216 15S203 53 239 50Q288 45 259 36T249 50"/>
+        <path stroke="#ffeed2" fill="#cd562f" d="M206 47h94q-9 24-47 24t-47-24z"/>
+        <path stroke="#ffeed2" d="M249 37l43-29m-36 32 41-25"/>
+      </svg>
+      <div>${story}</div>
+    </details>
+  </div>`;
+}
+
+// Single visual timer for the first check. A deadline avoids accumulating interval drift.
+let deadline = 0, tick = 0;
+function clearCheck() {
+  clearInterval(tick);
+  deadline = 0;
+}
+function panClock() {
+  const box = document.createElement('div');
+  box.className = 'pan-clock';
+  box.innerHTML = `<button type="button" id="pan-toggle"></button><span id="pan-time" role="timer"></span>
+    <div id="pan-message" role="status"></div>`;
+  const button = box.querySelector('button');
+  const message = box.querySelector('[role=status]');
+  const time = box.querySelector('[role=timer]');
+  const show = () => {
+    const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    time.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2,'0');
+    if (!left) {
+      clearCheck();
+      button.textContent = t(['Noch mal starten','Restart','重新计时']);
+      message.textContent = t(['Jetzt die Unterseite prüfen. Erst wenden, wenn sie goldbraun ist.', 'Check underneath now. Flip only when golden brown.', '现在看一下底面，煎至金黄再翻面。']);
+    }
+  };
+  function idle() {
+    clearCheck();
+    time.textContent = '3:00';
+    button.textContent = t(['Bratkontrolle starten','Start frying timer','开始计时']);
+    message.textContent = t(['Sichtbare Erinnerung ohne Ton. Läuft nur in diesem Schritt. Bleib an der Pfanne.', 'Visual reminder only while this step is open. Stay with the pan.', '仅在此步骤打开时显示，无声音提醒。请留在锅旁。']);
+  }
+  idle();
+  button.onclick = () => {
+    if (deadline) return idle();
+    deadline = Date.now() + 180000;
+    button.textContent = t(['Abbrechen','Cancel','取消']);
+    show();
+    tick = setInterval(show, 250);
+  };
+  return box;
+}
+dialog.addEventListener('close',clearCheck);
+
+function stepExtras(index) {
+  clearCheck();
+  const extra = $('step-extra');
+  extra.replaceChildren();
+  if (selected === 'spaghetti' && index === 3) extra.innerHTML = longLife();
+  if (selected === 'baggers' && index === 5) extra.appendChild(panClock());
+}
+function jumpTo(element) {
+  element.focus({preventScroll:true});
+  element.scrollIntoView({block:'start'});
 }
 
 function startCooking() {
@@ -324,13 +411,13 @@ function showRecipe() {
         <h1 tabindex="-1">${t(recipe.title)}</h1>
         <p class="timing">${say('original')} · ${t(recipe.time)} · ${t(recipe.note)}</p>
         <p>${t(recipe.intro)}</p>
-        <div class="actions"><button id="cook" class="action">${say('cook')} →</button><button id="print">${say('print')}</button></div>
+        <div class="actions"><button id="cook" class="action">${say('cook')} →</button><button id="to-list">${say('ingredients')} ↓</button><button id="print">${say('print')}</button></div>
       </div>
       <div class="cloth">${dishImage(selected)}</div>
     </div>
     <section id="moments" aria-labelledby="moment-title">
       <div class="scene-head">
-        <h2 id="moment-title">${word('eyes')}</h2>
+        <h2 id="moment-title" tabindex="-1">${word('eyes')}</h2>
         <div class="scene-nav" role="group" aria-label="${word('photos')}">
           ${moments[selected].map((item,i)=>`<button type="button" data-scene="${i}">${t(item.label)}</button>`).join('')}
         </div>
@@ -340,7 +427,7 @@ function showRecipe() {
     </section>
     <div class="columns">
       <section class="pantry">
-        <h2>${say('ingredients')} <small id="count" aria-live="polite"></small></h2>
+        <h2 tabindex="-1" id="list-title">${say('ingredients')} <small id="count" aria-live="polite"></small></h2>
         <div id="amounts" role="group" aria-label="${say('batch')}">
           <span>${say('batch')}</span>
           <button data-scale=".5">½×</button><button data-scale="1">1×</button><button data-scale="2">2×</button>
@@ -352,7 +439,11 @@ function showRecipe() {
       </section>
       <section class="method">
         <h2>${say('prep')}</h2>
-        <ol>${recipe.steps.map(step => `<li><h3>${t(step)[0]}</h3><p></p></li>`).join('')}</ol>
+        <ol>${recipe.steps.map((step,n) => `<li><h3>${t(step)[0]}</h3><p></p>
+          ${selected === 'spaghetti' && n === 3 ? longLife() : ''}
+          ${moments[selected].map((item,i) => item.step === n+1 ?
+            `<button class="shortcut" data-show="${i}">${t(item.label)} · ${word('choose')} ↑</button>` : '').join('')}
+        </li>`).join('')}</ol>
         <aside><strong>${say('tip')}</strong> ${t(recipe.tip)}</aside>
       </section>
     </div>`;
@@ -372,6 +463,13 @@ function showRecipe() {
     fillQuantities();
     $('list').querySelector('input').focus({preventScroll:true});
   };
+  $('to-list').onclick = () => jumpTo($('list-title'));
+  for (const button of $('recipe').querySelectorAll('[data-show]')) {
+    button.onclick = () => {
+      setScene(Number(button.dataset.show));
+      jumpTo($('moment-title'));
+    };
+  }
   $('print').onclick = () => window.print();
   useFallbacks($('recipe'));
   $('cook').onclick = startCooking;

@@ -116,8 +116,64 @@ async function checkMoments(page, dish, lang, touch) {
     await fits(page);
   }
   assert.equal(scenes.size,3);
+  await checkSecondPass(page,dish,lang,touch);
   console.log(live ? 'PUBLIC' : 'Simulated', dish, lang, touch ? 'touch' : 'keyboard',
     'WebP cover, three scenes, advice, cooking shortcuts and state OK');
+}
+
+async function checkSecondPass(page,dish,lang,touch) {
+  const press = button => touch ? button.tap() : button.press('Enter');
+  await press(page.locator('#to-list'));
+  assert.ok(await page.locator('#list-title').evaluate(el=>el === document.activeElement));
+  assert.equal(await page.locator('.method [data-show]').count(),3);
+  await press(page.locator('.method [data-show="0"]'));
+  assert.ok(await page.locator('#moment-title').evaluate(el=>el === document.activeElement));
+  const magnifier = page.locator('#moments .detail');
+  await press(magnifier);
+  assert.equal(await magnifier.getAttribute('aria-pressed'),'true');
+  await press(magnifier);
+  assert.equal(await magnifier.getAttribute('aria-pressed'),'false');
+  if (dish === 'spaghetti') {
+    const heading = {de:'Lange Nudeln, langes Leben!',en:'Long noodles, long life!',zh:'面条长，寿命长！'}[lang];
+    assert.equal(await page.locator('.method .long-life strong').innerText(),heading);
+    const step = page.locator('.method li p').nth(2);
+    const initial = await step.innerText();
+    await press(page.locator('#moments [data-choice="1"]'));
+    assert.notEqual(await step.innerText(),initial);
+    await press(page.locator('#to-step'));
+    await press(page.locator('#next'));
+    assert.equal(await page.locator('#step-text').innerText(),await step.innerText());
+    await press(page.locator('#next'));
+    assert.equal(await page.locator('dialog .long-life strong').innerText(),heading);
+    await press(page.locator('dialog .long-life summary'));
+    assert.ok(await page.locator('dialog .long-life svg').isVisible());
+    await press(page.locator('#close'));
+    await press(page.locator('#moments [data-choice="0"]'));
+    assert.equal(await step.innerText(),initial);
+    await press(page.locator('.method [data-show="2"]'));
+    await press(page.locator('#moments [data-choice="0"]'));
+    for (const [scale,amount] of [['.5',2],['1',4],['2',8]]) {
+      await press(page.locator('[data-scale="' + scale + '"]'));
+      assert.ok((await page.locator('#moments [role=status]').innerText()).includes(String(amount)));
+    }
+  } else {
+    assert.equal(await page.locator('.method .long-life').count(),0);
+    await press(page.locator('.method [data-show="1"]'));
+    await press(page.locator('#to-step'));
+    await press(page.locator('#pan-toggle'));
+    assert.match(await page.locator('#pan-time').innerText(),/^(3:00|2:5\d)$/);
+    if (!live && page.viewportSize().width === 320) {
+      await page.clock.fastForward(181000);
+      assert.equal(await page.locator('#pan-time').innerText(),'0:00');
+      assert.match(await page.locator('#pan-message').innerText(),/Unterseite/);
+      await press(page.locator('#pan-toggle'));
+    }
+    await press(page.locator('#pan-toggle'));
+    assert.equal(await page.locator('#pan-time').innerText(),'3:00');
+    await press(page.locator('#close'));
+  }
+  await fits(page);
+  console.log(live ? 'PUBLIC' : 'Simulated',dish,lang,'shortcuts, photo zoom and', dish === 'baggers' ? 'pan timer OK' : 'onion guidance, long noodles and scaled water OK');
 }
 
 async function checkBaggers(page, scale, language) {
@@ -193,6 +249,7 @@ async function simulated(browser) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await prepare(page);
+    if (width === 320) await page.clock.install();
     await page.goto(site + '/emmas-kueche/?lang=' + lang);
     await page.locator('#contributions summary').waitFor();
     await page.evaluate(() => Promise.all(Array.from(document.images,img=>img.decode())));
@@ -220,7 +277,8 @@ async function simulated(browser) {
       await page.goto(root);
       for (const dish of ['baggers','spaghetti']) {
         const cover = page.locator('.dish.' + dish + ' img.plate');
-        await cover.scrollIntoViewIfNeeded();
+        await page.locator("#book").waitFor();
+        await cover.waitFor();
         await page.waitForFunction(id => document.querySelector('.dish.' + id + ' img.plate')?.src.includes(id + '.svg'),dish);
         await cover.evaluate(img=>img.decode());
         await page.locator('.dish.' + dish).click();
