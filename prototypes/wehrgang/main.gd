@@ -1,4 +1,8 @@
 extends Node3D
+const Blueprint=preload("res://blueprint.gd")
+var challenge=preload("res://challenges.gd").new()
+var tilt=preload("res://tilt.gd").new()
+var future=[]
 const Plan=preload("res://plan.gd")
 const VAN_START=3.55
 const VAN_END=-3.55
@@ -120,7 +124,15 @@ func _ready():
 	initial=plan.snapshot()
 	resized()
 	reset(true)
+	var shared=Blueprint.restore_link(plan)
+	if shared!="":
+		high_cost=plan.cost()
+		refresh()
+		say(shared)
 	print("WEHRGANG READY")
+
+func _exit_tree():
+	tilt.close()
 
 func dye(c):
 	var mat=StandardMaterial3D.new()
@@ -197,6 +209,7 @@ func refresh():
 	cue.visible=not busy and not won and not fired and not parked and not crossed and not delivered and tool<4 and plan.blocks==initial[0]
 	for node in markers.get_children(): node.free()
 	if won or busy: return
+	if tool==5: show_landing()
 	if not crossed:
 		var route=plan.route(parked)
 		for p in route:
@@ -205,10 +218,36 @@ func refresh():
 			dot.position=p+Vector3.UP*.047
 			markers.add_child(dot)
 
+# Preview each eligible pivot using the actual settle and clearance rules.
+# Nothing on this layer collides with taps or modifies the real plan.
+func show_landing():
+	var preview=Plan.new()
+	var solid=dye(Color("23dfcc"))
+	var blocked=dye(Color("ff743d"))
+	for v in plan.blocks:
+		if v.y!=3 or v.x==0: continue
+		preview.restore(plan.snapshot())
+		var result=preview.tip(Vector2i(v.x,v.z),parked)
+		if result.has("error"): continue
+		var free=preview.obstruction(VAN_START,VAN_END)==null
+		for i in range(1,result.parts.size()):
+			var q=result.parts[i][1]
+			var h=preview.top(Vector2i(q.x,q.z))
+			for j in 4:
+				var outline=MeshInstance3D.new()
+				var mesh=BoxMesh.new()
+				mesh.size=Vector3(.80,.064,.066) if j%2==0 else Vector3(.066,.064,.80)
+				mesh.material=solid if free else blocked
+				outline.mesh=mesh
+				outline.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				outline.position=Vector3(q.x,h+.073,q.z)+[Vector3.FORWARD,Vector3.LEFT,Vector3.BACK,Vector3.RIGHT][j]*.37
+				markers.add_child(outline)
+
 func snapshot():
-	return [plan.snapshot(),parked,delivered,crossed,fired,survived,high_cost,backup]
+	return [plan.snapshot(),parked,delivered,crossed,fired,survived,high_cost,backup,challenge.walk]
 
 func remember(state):
+	future.clear()
 	if history.size()>=70: history.pop_front()
 	history.append(state)
 
@@ -221,6 +260,9 @@ func reset(fresh=false):
 	if fresh or backup.is_empty(): plan.restore(initial)
 	else: plan.restore(backup)
 	history.clear()
+	future.clear()
+	challenge.walk=""
+	challenge.menu=false
 	backup=[]
 	parked=false
 	crossed=false
@@ -258,7 +300,17 @@ func undo():
 	if history.is_empty():
 		say("Noch kein Schritt zum Zurücknehmen.")
 		return
-	var state=history.pop_back()
+	future.append(snapshot())
+	restore_step(history.pop_back())
+
+func redo():
+	if future.is_empty():
+		say("Kein Schritt zum Wiederholen.")
+		return
+	history.append(snapshot())
+	restore_step(future.pop_back())
+
+func restore_step(state):
 	plan.restore(state[0])
 	parked=state[1]
 	delivered=state[2]
@@ -267,6 +319,7 @@ func undo():
 	survived=state[5]
 	high_cost=state[6]
 	backup=state[7]
+	challenge.walk=state[8]
 	stop_motion()
 	align_figures()
 	refresh()
@@ -274,6 +327,8 @@ func undo():
 	say(hint())
 
 func hint():
+	var guide=challenge.hint(self)
+	if guide!="": return guide
 	if crossed:
 		if plan.obstruction(actors.van.position.z,VAN_END)!=null: return "Wanderer drüben! Mach die Fahrbahn frei."
 		return "Wanderer drüben! Jetzt Durchfahrt."
@@ -335,6 +390,7 @@ func begin_walk():
 		else: say("Kein Weg. Er schafft zwei Stufen pro Schritt.")
 		return
 	prepare(snapshot())
+	challenge.record_path(plan,path)
 	start("walk",{"path":path,"edge":0},"Über das Dach!" if plan.used_roof else "Der Wanderer ist unterwegs.")
 
 func begin_van(id):
@@ -542,7 +598,8 @@ func ping(p,win):
 	flash_time=.8
 
 func _physics_process(dt):
-	if help_open: return
+	tilt.tick(self,dt)
+	if help_open or challenge.menu: return
 	if cue.visible: cue.scale=Vector3.ONE*(.92+.08*cos(4.0*time))
 	var delta=dt*(.34 if slow else 1.0)
 	time+=delta
@@ -567,7 +624,21 @@ func _physics_process(dt):
 func act(a:String):
 	if a=="bar" or (help_open and a not in ["help","close"]): return
 	if diagnostic: print("WEHRGANG ",a)
+	if challenge.menu:
+		if a in ["m0","m1","m2","m3"]:
+			var n=int(a.substr(1))
+			if n!=challenge.mode:
+				challenge.mode=n
+				reset(true)
+			challenge.menu=false
+		elif a=="cancel": challenge.menu=false
+		hud.queue_redraw()
+		return
 	match a:
+		"missions":
+			if not busy: challenge.menu=true
+		"share":
+			if not busy: say(Blueprint.share(plan))
 		"help","close": help_open=not help_open
 		"audio":
 			muted=not muted
@@ -596,8 +667,9 @@ func act(a:String):
 				"0","1","2","3","4","5":
 					tool=int(a)
 					refresh()
-					say(["Erde hält als Stufe, über Luft fällt sie.","Stein verbindet sich beim Kippen.","Eisen übersteht den Kanonentreffer.","Holz ist leicht und trägt als Steg.","Tippe einen Stapel zum Abtragen an.","Turm mit 4 oder 5 Blöcken antippen."][tool])
+					say(["Erde hält als Stufe, über Luft fällt sie.","Stein verbindet sich beim Kippen.","Eisen übersteht den Kanonentreffer.","Holz ist leicht und trägt als Steg.","Tippe einen Stapel zum Abtragen an.","Tippe den Turm. Türkis trägt, Orange blockiert."][tool])
 				"undo": undo()
+				"redo": redo()
 				"clear":
 					remember(snapshot())
 					plan.blocks.clear()
@@ -628,10 +700,10 @@ func contact(i:int,p:Vector2,b:bool,cancelled=false):
 		var a=hud.hit(p)
 		if a!=pressed: return
 		if a!="": act(a)
-		elif not busy and not won: place(p)
+		elif not busy and not won and not help_open and not challenge.menu: place(p)
 
 func motion(i:int,p:Vector2):
-	if not points.has(i) or help_open: return
+	if not points.has(i) or help_open or challenge.menu: return
 	var old=points[i]
 	points[i]=p
 	if points.size()==2:
@@ -653,19 +725,21 @@ func _input(e):
 	elif e is InputEventScreenDrag: motion(e.index,e.position)
 	elif e is InputEventMouseButton:
 		if e.button_index==MOUSE_BUTTON_LEFT: contact(-1,e.position,e.pressed)
-		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		elif e.pressed and not challenge.menu and not help_open and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			overhead=false
 			zoom=clampf(zoom*(1.1 if e.button_index==MOUSE_BUTTON_WHEEL_UP else .91),.75,2.25)
 			hud.queue_redraw()
 	elif e is InputEventMouseMotion: motion(-1,e.position)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if help_open: act("close")
-
+		elif challenge.menu: act("cancel")
 		elif e.keycode==KEY_R: act("view")
 		elif e.keycode==KEY_SPACE: act("slow" if busy else "walk")
 		elif e.keycode==KEY_P: act("park")
 		elif e.keycode==KEY_D: act("drive")
 		elif e.keycode==KEY_F: act("fire")
 		elif e.keycode==KEY_Z: act("undo")
+		elif e.keycode==KEY_Y: act("redo")
+		elif e.keycode==KEY_M: act("missions")
 		elif e.keycode==KEY_ESCAPE: act("reset")
 		elif e.keycode>=KEY_1 and e.keycode<=KEY_6: act(str(e.keycode-KEY_1))

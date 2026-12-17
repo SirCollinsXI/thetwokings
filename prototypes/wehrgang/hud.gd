@@ -109,6 +109,14 @@ func glyph(id:String,p:Vector2,c:Color):
 		"undo":
 			draw_arc(p+Vector2(0,2),9,-2.16,2.1,21,c,2.6,true)
 			poly(p,[-11,-4,-2,-3,-5,-12],c)
+		"redo":
+			draw_arc(p+Vector2(0,2),9,1.04,5.30,21,c,2.6,true)
+			poly(p,[11,-4,2,-3,5,-12],c)
+		"share":
+			draw_line(p+Vector2(-7,0),p+Vector2(8,-9),c,2.5,true)
+			draw_line(p+Vector2(-7,0),p+Vector2(8,9),c,2.5,true)
+			for offset in [Vector2(-8,0),Vector2(8,-9),Vector2(8,9)]:
+				draw_circle(p+offset,4,c)
 		"clear":
 			box(Rect2(p.x-7,p.y-6,14,16),c,3)
 			draw_line(p+Vector2(-10,-8),p+Vector2(10,-8),c,2)
@@ -145,6 +153,8 @@ func key(id:String,r:Rect2,fill=TILE,caption="",size_px=15):
 	box(r,fill,10)
 	var c=INK if fill in [SUN,GREEN,LIGHT,TERRACOTTA] else LIGHT
 	var pos=r.get_center()
+	if (id=="undo" and g.history.is_empty()) or (id=="redo" and g.future.is_empty()):
+		c=Color("71979c")
 	if caption.is_empty():
 		glyph(id,pos,c)
 	else:
@@ -175,13 +185,20 @@ func _draw():
 	elif g.busy: playback()
 	else: build_deck()
 	if g.help_open: instructions()
+	elif g.challenge.menu: missions()
 
 func header():
 	var left=8.0
 	panel(Rect2(left,6,171,50))
 	logo(Vector2(left+25,31))
-	txt("INSELWACHT",left+50,22,15,LIGHT,false)
-	txt("02   Wehrgang",left+50,40,13,SUN,false)
+	txt("02  WEHRGANG",left+49,22,14,LIGHT,false,true,114)
+	if not g.busy:
+		actions["missions"]=Rect2(left,6,171,50)
+		var mode=g.challenge.mode
+		txt(g.challenge.TITLES[mode] if mode else "Missionen",left+49,40,13,SUN,false,true,99)
+		poly(Vector2(left+155,41),[-5,-3,5,-3,0,3],SUN)
+	else:
+		txt("INSELWACHT",left+49,40,12,SUN,false)
 	var x=w-(267 if wide else 169)
 	panel(Rect2(x,6,w-x-8,50))
 	coin(Vector2(x+17,31),10)
@@ -194,10 +211,17 @@ func header():
 	key("zoom",Rect2(bx,by,44,44),SUN if g.overhead else TILE)
 	key("view",Rect2(bx+47,by,44,44))
 	if not g.busy and not g.won:
-		panel(Rect2(8,61,181,50))
+		panel(Rect2(8,61,146 if wide else 234,50))
 		key("undo",Rect2(12,64,44,44))
-		key("clear",Rect2(59,64,44,44))
-		key("reset",Rect2(106,64,79,44),TILE,"Bauplan",14)
+		key("redo",Rect2(58,64,44,44))
+		key("clear",Rect2(104,64,44,44))
+		if wide:
+			panel(Rect2(184,6,146,50))
+			key("reset",Rect2(188,9,88,44),TILE,"Bauplan",14)
+			key("share",Rect2(280,9,44,44))
+		else:
+			key("reset",Rect2(150,64,44,44),TILE,"Plan",14)
+			key("share",Rect2(196,64,44,44))
 
 func build_deck():
 	var width=minf(870 if wide else 470,w-12)
@@ -262,14 +286,44 @@ func crown(p:Vector2,c:Color):
 func finish():
 	var width=minf(w-16,407)
 	var x=(w-width)/2.0
-	var y=h-140
-	panel(Rect2(x,y,width,132))
-	txt("Beide im Ziel!",x+16,y+25,22,GREEN,false,true,width-162)
+	var guided=g.challenge.mode!=0
+	var complete=g.challenge.passed(g)
+	var extra=22 if guided else 0
+	var y=h-140-extra
+	panel(Rect2(x,y,width,132+extra))
+	var title="Aufgabe gelöst!" if complete and guided else "Beide im Ziel!"
+	txt(title,x+16,y+25,22,GREEN,false,true,width-162)
 	for j in 3:
 		crown(Vector2(x+width-108+j*39,y+26),SUN if j<g.stars else Color("49636d"))
-	txt(g.message,w/2,y+58,15,LIGHT,true,true,width-20)
-	key("retry",Rect2(x+7,y+76,width*.45-9,49),TILE,"Neu starten",15)
-	key("reset",Rect2(x+width*.45+2,y+76,width*.55-9,49),GREEN,"Zum Bauplan",16)
+	if guided:
+		txt(g.challenge.result(g),w/2,y+55,15,GREEN if complete else SUN,true,true,width-20)
+	txt(g.message,w/2,y+58+extra,15,LIGHT,true,true,width-20)
+	var bw=(width-70)/2.0
+	key("retry",Rect2(x+7,h-64,bw,49),TILE,"Neu starten",15)
+	key("reset",Rect2(x+bw+11,h-64,bw,49),GREEN,"Zum Bauplan",16)
+	key("share",Rect2(x+width-55,h-64,48,49))
+
+func missions():
+	actions.clear()
+	draw_rect(Rect2(0,0,w,h),Color("031920a9"))
+	var width=minf(w-16,436)
+	var x=(w-width)/2.0
+	var y=(h-334)/2.0
+	panel(Rect2(x,y,width,334))
+	txt("Missionen",x+16,y+21,21,SUN,false)
+	txt("Ein Wechsel startet eine neue Runde.",x+16,y+44,14,LIGHT,false,false,width-32)
+	for i in 4:
+		var r=Rect2(x+10,y+62+i*53,width-20,49)
+		var active=i==g.challenge.mode
+		var col=SUN if active else GREEN
+		actions["m"+str(i)]=r
+		box(r,Color("3b514f") if active else TILE,10)
+		var p=r.position
+		draw_circle(p+Vector2(23,24),14,col)
+		txt(str(i) if i else "∞",p.x+23,p.y+24,15 if i else 18,INK)
+		txt(g.challenge.TITLES[i],p.x+47,p.y+14,16,col,false,true,r.size.x-56)
+		txt(g.challenge.TASKS[i],p.x+47,p.y+34,13,LIGHT,false,false,r.size.x-56)
+	key("cancel",Rect2(x+10,y+276,width-20,48),TILE,"Zurück zum Spiel",15)
 
 func instructions():
 	actions.clear()
@@ -289,7 +343,7 @@ func instructions():
 		"Kippbrücke",
 		"Links fünf hoch bauen, rechts zwei. Die oberen",
 		"drei links aus Holz, Stein oder Eisen stapeln.",
-		"„Kippen“ wählen und links antippen.",
+		"„Kippen“ wählen. Antippen oder Handy neigen.",
 		"Extra-Kronen für höchstens 10 Taler und für",
 		"einen Schuss vor der ersten Bewegung.",
 		"Der Treffer kommt links. Nur Eisen hält stand."
@@ -305,7 +359,7 @@ func hit(p:Vector2) -> String:
 	var at=p/unit
 	for a in actions:
 		if actions[a].has_point(at): return a
-	if g.help_open: return "bar"
+	if g.help_open or g.challenge.menu: return "bar"
 	for r in shields:
 		if r.has_point(at): return "bar"
 	return ""

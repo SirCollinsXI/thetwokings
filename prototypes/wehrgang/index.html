@@ -13,9 +13,14 @@ h2{font-size:clamp(17px,5vw,25px);color:#ffd36b;margin:0 0 16px}main{text-align:
 main[hidden]{display:none}h1{font-size:clamp(34px,10vw,76px);margin:0;text-shadow:0 5px #0e3244;letter-spacing:-.04em}
 button{color:#14374c;background:#ffd36b;box-shadow:0 5px #bc5b38;padding:16px;border:0;border-radius:12px;font:inherit;cursor:pointer}
 small{display:block;color:#a8e7d5;letter-spacing:.2em}
+#wehrgang-tilt{position:fixed;touch-action:manipulation;padding:2px 6px;line-height:1.08;box-shadow:0 3px #09233366;background:#102c37;color:#ffda78;border:1px solid #ffd36b;border-radius:12px}
+#wehrgang-tilt[aria-pressed=true]{background:#7ce3b0;color:#102c37;border-color:#102c37}
+#wehrgang-tilt:disabled{opacity:.94;border-color:transparent;color:#e3fcff;pointer-events:none}
 </style>
 <canvas id="canvas" tabindex="0" aria-label="Inselwacht 3D. Der Wehrgang. Tippen baut, Ziehen dreht, zwei Finger zoomen."></canvas>
 <main><small>THE TWO KINGS &nbsp; / &nbsp; 02</small><h1>Inselwacht 3D</h1><h2>Der Wehrgang</h2><p role="status">Die Insel taucht auf …</p><button hidden>Noch einmal laden</button></main>
+<button type="button" id="wehrgang-tilt" aria-pressed="false" aria-live="polite" hidden>Handy neigen</button>
+<script src="tilt.js"></script>
 <script>
 // Only the shared, pinned Godot runtime. No V53 game files or progress.
 window.fetchDinoAsset = async (file, options) => {
@@ -38,7 +43,7 @@ function fit(){
 new ResizeObserver(fit).observe(canvas);
 fit();
 canvas.oncontextmenu = e => e.preventDefault();
-const retry = document.querySelector('button');
+const retry = document.querySelector('main button');
 retry.onclick = () => location.reload();
 function fail(error) {
   console.error(error);

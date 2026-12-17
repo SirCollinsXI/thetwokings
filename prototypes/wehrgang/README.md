@@ -1,6 +1,6 @@
 # Inselwacht 3D · Der Wehrgang
 
-[Browserprobe öffnen](https://prototype-wehrgang.wuesten-bogen-app.pages.dev/prototypes/wehrgang/)
+[Browserprobe öffnen](https://thetwokings.de/prototypes/wehrgang/)
 
 Der Wanderer will vom blauen Turm zur roten Fahne. Die Post muss unter der Verbindung hindurch oder vorher schon am anderen Ende der Straße ankommen. Beide Ziele zählen, die Reihenfolge ist frei.
 
@@ -9,7 +9,15 @@ Der Wanderer will vom blauen Turm zur roten Fahne. Die Post muss unter der Verbi
 - Tippen baut oder stapelt. Mit einem Finger die Kamera drehen, mit zwei Fingern zoomen. Das Raster zeigt die Stapelhöhen von oben. Das Fadenkreuz stellt die Ausgangsansicht wieder her. Das Fragezeichen zeigt die Regeln.
 - 24 Taler stehen zur Verfügung. Erde kostet 1, Stein und Holz je 2, Eisen 4. Abbau erstattet den Preis. Durch Beschuss verlorenes Material bleibt verbraucht.
 - Der Pfeil nimmt Schritte zurück, auch den Schuss und die Fahrt. „Zum Bauplan“ holt nach dem Versuch den Stand vor der ersten Bewegung oder dem Beschuss zurück. Beim Neuladen beginnt ein neuer Versuch. Kein Konto, keine Speicherung auf einem Server.
-- Auf dem Rechner sind Ziehen und Mausrad möglich. 1 bis 6 wählen die Werkzeuge. P rangiert, D fährt durch, Leertaste startet den Wanderer oder schaltet bei Bewegung die Zeitlupe um. F feuert, Z macht rückgängig und R setzt die Sicht zurück.
+- Auf dem Rechner sind Ziehen und Mausrad möglich. 1 bis 6 wählen die Werkzeuge. P rangiert, D fährt durch, Leertaste startet den Wanderer oder schaltet bei Bewegung die Zeitlupe um. F feuert, Z macht rückgängig, Y wiederholt den Schritt, M öffnet die Missionen und R setzt die Sicht zurück.
+
+## Freies Spiel und geführte Missionen
+
+Das Menü oben links bietet freies Bauen und drei zusätzliche Ziele. Ein Wechsel startet eine frische Runde. Die Prüfung wertet den tatsächlichen Weg des Wanderers aus. Ein geparktes Auto unter einer benutzten Brücke zählt deshalb als Brückenweg. Selbst wenn ein Sonderziel offen bleibt, behältst du den normalen Sieg für beide Figuren.
+
+- [Zum Neigungstest mit fertigem Turm](https://thetwokings.de/prototypes/wehrgang/#plan=AABYEiHqKyN6mV). „Kippen“ auswählen. Die Umrisse zeigen die Landung. Türkis heißt, dass die Straße frei bleibt. Orange warnt vor einem Hindernis. Ein Tipp auf den Turm genügt.
+- Optional auf „Handy neigen“ tippen, Sensorzugriff erlauben und das Gerät kurz ruhig halten. Erst nach dem Pfeil um etwa 20 Grad in die angezeigte Richtung neigen und einen Augenblick halten. Nach dem Kippen endet die Messung. Erneutes Tippen auf die Sensortaste bricht ab. Die Werte werden nur während der Aktion lokal ausgewertet. Bei mehreren Türmen hat pro Richtung der Turm an der Hauptquerung Vorrang. Die direkte Auswahl per Finger bleibt möglich.
+- Über das Teilen-Symbol lässt sich der aktuelle Aufbau als kurzer Link mitnehmen. Der Link enthält Blöcke, Verbindungen und Materialverlust im URL-Fragment. Bei einem neuen Versuch stehen die Figuren wieder am Start. Die Auswertung beginnt von vorn. Beim Öffnen prüft das Spiel die Prüfsumme, Abmessungen, Materialien, Verbindungen, Stützen und das Budget. [Start mit zwei Dachstufen](https://thetwokings.de/prototypes/wehrgang/#plan=AABYBojX) und [Start mit fertigem Steg](https://thetwokings.de/prototypes/wehrgang/#plan=AABYEiHrHzH6ds).
 
 ## Drei Experimente
 
@@ -32,6 +40,8 @@ Das Projekt lässt sich mit Godot 4.7.2 öffnen. Im Ordner laufen die Prüfungen
 ```sh
 godot --headless --path . --script test.gd
 godot --headless --path . --script scene_test.gd
+godot --headless --path . --script blueprint_test.gd
+node tilt_test.cjs
 python3 pack.py
 godot --headless --main-pack wehrgang.zip --quit-after 10
 ```

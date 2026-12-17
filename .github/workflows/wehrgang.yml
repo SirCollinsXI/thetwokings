@@ -21,6 +21,7 @@ jobs:
       - name: Quellpaket abgleichen
         working-directory: prototypes/wehrgang
         run: |
+          node tilt_test.cjs
           python3 pack.py
           git diff --exit-code -- wehrgang.zip
       - name: Modell und Quellpaket mit Godot 4.7.2
@@ -32,6 +33,7 @@ jobs:
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/wehrgang --script test.gd 2>&1 | tee test.log
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --main-pack prototypes/wehrgang/wehrgang.zip --quit-after 10 2>&1 | tee ready.log
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/wehrgang --script scene_test.gd 2>&1 | tee -a test.log
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/wehrgang --script blueprint_test.gd 2>&1 | tee -a test.log
           if grep -E 'SCRIPT ERROR:|^ERROR:' test.log ready.log; then exit 1; fi
           grep -q 'WEHRGANG READY' ready.log
       - uses: actions/setup-node@v4
@@ -57,6 +59,7 @@ jobs:
           site="https://prototype-wehrgang.wuesten-bogen-app.pages.dev/prototypes/wehrgang/"
           for wait in 1 2 3 4 5 6 7 8 9; do
             if curl -fsS --max-time 10 "$site" | cmp -s index.html - &&
+               curl -fsS --max-time 10 "${site}tilt.js" | cmp -s tilt.js - &&
                curl -fsS --max-time 12 "${site}wehrgang.zip" | cmp -s wehrgang.zip -; then
               echo 'PASS Pages HTML + Spielpaket'
               exit 0

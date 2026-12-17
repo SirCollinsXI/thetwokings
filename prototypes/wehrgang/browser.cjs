@@ -60,16 +60,33 @@ async function run() {
   }
 
   try {
+    await page.addInitScript(()=>{
+      Object.defineProperty(window,'DeviceOrientationEvent',{value:class extends Event {
+        static requestPermission(){ return Promise.resolve('granted'); }
+      }});
+    });
     await page.goto('http://127.0.0.1:8080/prototypes/wehrgang/?qa=1');
     await until(()=>events.includes('READY') && map?.aspect<.55,'Hochformat');
     await page.locator('main').waitFor({state:'hidden',timeout:12000});
     await image('01-insel');
+    await tap('missions','missions','m1');
+    await image('10-ziele');
+    await tap('m1','m1','help');
     await tap('help','help','close');
     await image('02-hilfe');
     await tap('close','close','zoom');
     await tap('zoom','zoom','p1,0');
     await tap('0');
     await tap('p1,0','PLACED 1 0','view');
+    await tap('undo');
+    await tap('redo');
+    await tap('share','share',null);
+    const link=page.locator('#wehrgang-link');
+    await link.waitFor({timeout:8000});
+    const plan=new URL(await link.inputValue());
+    if(plan.hash!=='#plan=AABYBojX'||plan.search) throw Error('Bauplan-Link '+plan.href);
+    await image('11-plan');
+    await page.getByRole('button',{name:'Fertig',exact:true}).tap();
     await image('03-raster');
     await tap('view');
     await tap('park','DONE park','walk');
@@ -80,6 +97,8 @@ async function run() {
     console.log('PASS Hochformat · Autodach, Wanderer, Durchfahrt');
 
     await tap('retry','retry','zoom');
+    await tap('missions','missions','m2');
+    await tap('m2','m2','zoom');
     await page.setViewportSize(landscape);
     await until(()=>map.aspect>2 && map.zoom,'Querformat');
     await tap('zoom','zoom','p-1,0');
@@ -95,6 +114,9 @@ async function run() {
     await image('08-sieg-bruecke');
     await tap('retry','retry','zoom');
     await tap('zoom','zoom','p-1,0');
+    await tap('missions','missions','m3');
+    await tap('m3','m3','zoom');
+    await tap('zoom','zoom','p-1,0');
     await tap('2');
     await tap('p-1,0','PLACED -1 0','0');
     await tap('0');
@@ -107,6 +129,35 @@ async function run() {
     await image('09-eisen');
     const awards=events.filter(e=>e.startsWith('WON ')).join(',');
     if(awards!=='WON 2,WON 2,WON 3') throw Error('Unerwartete Kronen '+awards);
+    const testURL=new URL(page.url());
+    testURL.hash='plan=AABYEiHqKyN6mV';
+    const seq=events.length;
+    await page.setViewportSize(portrait);
+    await page.goto('about:blank');
+    map=null;
+    await page.goto(testURL.href);
+    await until(()=>events.slice(seq).includes('READY') && map?.['5'],'Geteilter Turm');
+    await page.locator('main').waitFor({state:'hidden',timeout:12000});
+    await tap('5');
+    const btn=page.locator('#wehrgang-tilt');
+    await page.locator('#wehrgang-tilt[data-state="ready"]:enabled').waitFor({timeout:5000});
+    await image('12-neigen');
+    await btn.tap();
+    await page.locator('#wehrgang-tilt[data-state="calibrate"]').waitFor({timeout:5000});
+    const simulate=degrees=>page.evaluate(async deg=>{
+      const a=(screen.orientation?.angle||0)*Math.PI/180;
+      for(let j=0;j<17;j++){
+        const e=new Event('deviceorientation');
+        Object.assign(e,{beta:Math.sin(a)*deg,gamma:Math.cos(a)*deg});
+        window.dispatchEvent(e);
+        await new Promise(resolve=>setTimeout(resolve,45));
+      }
+    },degrees);
+    await simulate(0);
+    if(await btn.getAttribute('data-state')!=='armed') throw Error('Kalibrierung');
+    await simulate(26);
+    await until(()=>events.slice(seq).includes('DONE tip'),'Kippen per simuliertem Sensor');
+    console.log('PASS Bauplan und simulierte Neigung');
     console.log('PASS Beschuss · Eisenschutz und drei Kronen');
     if(errors.length) throw Error(errors.join('\n'));
     console.log('PASS Querformat · Kippbrücke, Durchfahrt, Wanderer');
