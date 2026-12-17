@@ -1,0 +1,34 @@
+name: Gezeitenbruch · mobiles Hafenlevel
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'prototypes/gezeitenbruch-mobile/**'
+      - '.github/workflows/gezeitenbruch-mobile.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Simulation
+        run: node prototypes/gezeitenbruch-mobile/test.cjs
+      - name: Playwright
+        run: npm install --prefix "$RUNNER_TEMP/gb" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Browser installieren
+        run: '"$RUNNER_TEMP/gb/node_modules/.bin/playwright-core" install --with-deps ${{ matrix.engine }}'
+      - name: Beide Wege im Browser
+        env:
+          NODE_PATH: ${{ runner.temp }}/gb/node_modules
+        run: node prototypes/gezeitenbruch-mobile/browser.cjs "${{ matrix.engine }}"
