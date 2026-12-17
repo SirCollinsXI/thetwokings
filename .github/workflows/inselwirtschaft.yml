@@ -1,0 +1,55 @@
+name: Inselwirtschaft · Godot-Webtest
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'prototypes/inselwirtschaft/**'
+      - '.github/workflows/inselwirtschaft.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            prototypes/inselwirtschaft
+            das-wehr
+      - name: Quellpaket abgleichen
+        working-directory: prototypes/inselwirtschaft
+        run: |
+          python3 pack.py
+          git diff --exit-code -- dorf.zip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Chromium installieren
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dorf" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          "$RUNNER_TEMP/dorf/node_modules/.bin/playwright-core" install --only-shell chromium
+      - name: Webstart und Eingaben im Querformat
+        env:
+          NODE_PATH: ${{ runner.temp }}/dorf/node_modules
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/prototypes/inselwirtschaft/ >/dev/null
+          node prototypes/inselwirtschaft/browser.cjs
+      - name: HTML und Paket mit der Branch-Vorschau vergleichen
+        if: github.head_ref == 'prototype/inselwirtschaft' && github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: prototypes/inselwirtschaft
+        run: |
+          preview=https://prototype-inselwirtschaft.wuesten-bogen-app.pages.dev/prototypes/inselwirtschaft/
+          for pass in 1 2 3 4; do
+            if curl -fsS --max-time 10 "$preview" | cmp -s index.html - &&
+               curl -fsS --max-time 10 "${preview}dorf.zip" | cmp -s dorf.zip -; then
+              echo "HTML und Godot-Paket stimmen mit der Vorschau überein."
+              exit 0
+            fi
+            sleep 7
+          done
+          echo "::warning::Die aktuelle Branch-Vorschau konnte noch nicht bestätigt werden."
