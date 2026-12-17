@@ -1,5 +1,6 @@
 'use strict';
 require('./test-wilson-werkzeugschliessen-model.cjs');
+require('./test-wilson-werkzeugschliessen-trend.cjs');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const fs=require('node:fs');
@@ -18,7 +19,7 @@ for(const [key,translations] of Object.entries(words)){
 }
 const page=read('../werkzeugschliessen.html');
 for(const m of page.matchAll(/data-i="([^"]+)"/g))assert(words[m[1]],m[1]);
-for(const id of ['model','lab','section','machine','scope','words','panel']){
+for(const id of ['model','lab','section','machine','scope','trend','words','panel']){
   assert(page.includes('ttk-schliessen/'+id+'.js'));
   new vm.Script(read(id+'.js'));
 }
@@ -50,3 +51,4 @@ for (const input of [null,{}, {version:1,settings:{}},{version:1,settings:{...L.
   assert.equal(L.validate(input),null);
 }
 console.log('PASS: all six lessons with 72 initial positions, reference validation, localisation and syntax');
+

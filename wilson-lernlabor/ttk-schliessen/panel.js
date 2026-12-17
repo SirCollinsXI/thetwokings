@@ -5,7 +5,7 @@
   const all = selector => [...document.querySelectorAll(selector)];
   const set = (id, value) => { $(id).textContent = value; };
   const last = items => items[items.length - 1];
-  const M = window.TTKModel, Lab = window.TTKLab;
+  const M = window.TTKModel, Lab = window.TTKLab, Trend = window.TTKTrend;
   const qs = new URLSearchParams(location.search);
   if (qs.get('embed')==='1' && window.parent!==window) {
     $('back').addEventListener('click',event=>{
@@ -23,7 +23,7 @@
   if (qs.get('embed')==='1' && window.parent!==window) {
     $('returnLab').onclick=e=>{ e.preventDefault(); $('back').click(); };
   }
-  if (!getComputedStyle(document.documentElement).getPropertyValue('--mint').trim()) return;
+  if (!M || !Lab || !Trend || !getComputedStyle(document.documentElement).getPropertyValue('--mint').trim()) return;
   const text = (key, ...args) => key ? window.TTKWords[key][languages.indexOf(lang)].replace(/\{(\d+)\}/g, (_,i)=>args[i]) : '';
   const number = (n,d=0) => n.toFixed(d).replace('.',lang === 'de' ? ',' : '.');
   const sec = cs => number(cs/100,2)+' s';
@@ -42,7 +42,7 @@
   try { saved = Lab.validate(JSON.parse(localStorage.getItem(storage))); } catch { /* Optional, private mode. */ }
   let machine, in3d = false, missingGL = false;
   let step = 1, settings = Lab.lesson(1), result, run, sample, channel = 'speed';
-  let pausedLesson, freeSettings, tested = false, finished = false, showTip = false;
+  let pausedLesson, freeSettings, tested = false, finished = false, showTip = false, trendData = null;
   let playing = false, position = 0, rate = 1, frame = 0, lastFrame;
   const isFree = ()=>step==='free';
 
@@ -174,6 +174,37 @@
   function create(tag,props={}) {
     return Object.assign(document.createElement(tag),props);
   }
+  function clearTrend() {
+    trendData=null;
+    $('trendChart').replaceChildren();
+  }
+  function renderTrend() {
+    $('trendBox').hidden=!isFree();
+    const chart=$('trendChart');
+    chart.replaceChildren();
+    if (!isFree() || !trendData) return;
+    for (const item of trendData.rows) {
+      const state=item.outcome!=='closed'?'stop':item.slowed?'slow':'good';
+      const row=create('div',{className:'trend-row'+(item.variant===0?' group-start':'')});
+      row.dataset.group=item.group;
+      row.dataset.state=state;
+      row.dataset.outcome=item.outcome;
+      row.dataset.clamp=String(item.clamp);
+      const label=create('span',{className:'trend-label',
+        textContent:text(item.group==='reference'?'trendReference':'trendCurrent')+' '+(item.variant+1)});
+      const time=create('span',{className:'trend-track trend-time'});
+      const peak=create('span',{className:'trend-track trend-peak'});
+      time.append(create('i'));
+      peak.append(create('i'));
+      time.firstChild.style.width=(100*item.time/trendData.maxTime).toFixed(1)+'%';
+      peak.firstChild.style.width=(100*item.peak/trendData.maxPeak).toFixed(1)+'%';
+      const status=create('span',{className:'trend-status',textContent:text('trend'+state[0].toUpperCase()+state.slice(1))});
+      row.title=text('trendTime')+' '+number(item.time,3)+' s · '+text('trendPeak')+' '+number(item.peak);
+      row.setAttribute('aria-label',label.textContent+' · '+row.title+' · '+status.textContent);
+      row.append(label,time,peak,status);
+      chart.append(row);
+    }
+  }
   function buildFields() {
     $('fields').replaceChildren();
     for (const k of slots[step]) {
@@ -183,7 +214,7 @@
         const select=create('select',{id:k});
         for (const value of fields[k]) select.append(create('option',{value,textContent:text(value)}));
         select.value=settings[k];
-        select.onchange=()=>{ settings[k]=select.value; saveMessage=''; preview(); };
+        select.onchange=()=>{ settings[k]=select.value; saveMessage=''; clearTrend(); preview(); };
         group.append(label,select);
         continue;
       }
@@ -196,7 +227,7 @@
         settings[k]=input.valueAsNumber;
         output.textContent=size(k,settings[k]);
         input.setAttribute('aria-valuetext',output.textContent);
-        fill(input); saveMessage=''; preview();
+        fill(input); saveMessage=''; clearTrend(); preview();
       };
       input.oninput=change;
       const nudge=delta=>{
@@ -311,12 +342,14 @@
     set('question',text(isFree()?'free':'q'+step));
     set('instruction',text(isFree()?'ifree':'i'+step));
     buildFields();
+    renderTrend();
   }
   function enter(next,preset) {
     step=next;
     settings=preset ? {...preset} : Lab.lesson(step,settings);
     channel='speed';
     saveMessage='';
+    clearTrend();
     labels(); preview();
   }
   function changeMode(free) {
@@ -347,6 +380,7 @@
   $('whole').onclick=()=>view(true);
   $('homeCamera').onclick=()=>machine?.reset();
   $('run').onclick=test;
+  $('trendRun').onclick=()=>{ trendData=Trend.series(settings); renderTrend(); };
   $('learn').onclick=()=>changeMode(false);
   $('manual').onclick=()=>changeMode(true);
   $('restart').onclick=()=>{ enter(isFree()?'free':1); };
@@ -392,3 +426,4 @@
   translate(); enter(1); view(qs.get('view')==='3d');
   document.body.dataset.ready='true';
 })();
+

@@ -122,6 +122,9 @@ async function exercise(browser, width, height, lang) {
     for (const [id, value] of [['speed',40], ['start',67], ['timeout',90], ['force',40]]) {
       await range(id, value);
     }
+    await press('#trendRun');
+    assert.equal(await el('#trendChart .trend-row').count(),6);
+    assert.equal(await el('#trendChart [data-group=current][data-state=good]').count(),3);
     await press('#run');
     await check({ outcome: 'closed', travel: 100, clamp: 100 });
     await press('#saveRef');
@@ -129,6 +132,8 @@ async function exercise(browser, width, height, lang) {
     await press('#loadRef');
     assert.equal(await el('#force').inputValue(), '40');
     await el('#scenario').selectOption('obstacle');
+    await press('#trendRun');
+    assert.equal(await el('#trendChart [data-group=current][data-state=stop][data-clamp="0"]').count(),3);
     await press('#run');
     await check({ outcome: 'blocked', travel: 92, clamp: 0 });
     for (const curve of ['drive', 'clamp', 'speed']) {
@@ -163,10 +168,10 @@ async function exercise(browser, width, height, lang) {
     for (const [width, height] of [[320, 640], [390, 844], [1280, 800]]) {
       for (const lang of ['de', 'en', 'zh']) await exercise(browser, width, height, lang);
     }
-    for (const missing of ['panel.css','model.js']) {
+    for (const missing of ['panel.css','model.js','trend.js']) {
       const page = await browser.newPage();
       const base = 'https://simulation.invalid/';
-      const assets = ['panel.css','model.js','lab.js','section.js','machine.js','scope.js','words.js','panel.js'];
+      const assets = ['panel.css','model.js','lab.js','section.js','machine.js','scope.js','trend.js','words.js','panel.js'];
       let omit = true;
       await page.route('**/*', route=>{
         const u = new URL(route.request().url());
@@ -187,3 +192,4 @@ async function exercise(browser, width, height, lang) {
     }
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
+

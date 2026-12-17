@@ -12,14 +12,15 @@
     #loading a {display:inline-block;padding:.85em;margin:1em .5em 0 0;background:#70e2c5;color:#0b252d;border-radius:.5em}
     #loading p {margin:1em 0}
   </style>
-  <link rel="stylesheet" href="./ttk-schliessen/panel.css?v=m01-021">
-  <script defer src="./ttk-schliessen/model.js?v=m01-021"></script>
-  <script defer src="./ttk-schliessen/lab.js?v=m01-021"></script>
-  <script defer src="./ttk-schliessen/section.js?v=m01-021"></script>
-  <script defer src="./ttk-schliessen/machine.js?v=m01-021"></script>
-  <script defer src="./ttk-schliessen/scope.js?v=m01-021"></script>
-  <script defer src="./ttk-schliessen/words.js?v=m01-021"></script>
-  <script defer src="./ttk-schliessen/panel.js?v=m01-021"></script>
+  <link rel="stylesheet" href="./ttk-schliessen/panel.css?v=m01-030">
+  <script defer src="./ttk-schliessen/model.js?v=m01-030"></script>
+  <script defer src="./ttk-schliessen/lab.js?v=m01-030"></script>
+  <script defer src="./ttk-schliessen/section.js?v=m01-030"></script>
+  <script defer src="./ttk-schliessen/machine.js?v=m01-030"></script>
+  <script defer src="./ttk-schliessen/scope.js?v=m01-030"></script>
+  <script defer src="./ttk-schliessen/trend.js?v=m01-030"></script>
+  <script defer src="./ttk-schliessen/words.js?v=m01-030"></script>
+  <script defer src="./ttk-schliessen/panel.js?v=m01-030"></script>
 </head>
 <body>
   <div id="loading" role="status">
@@ -124,6 +125,17 @@
         </div>
         <div id="plot"></div>
         <p id="scopeNote"></p>
+        <div id="trendBox" hidden>
+          <div class="row trend-head">
+            <div>
+              <h3 data-i="trend"></h3>
+              <p data-i="trendIntro"></p>
+            </div>
+            <button id="trendRun" data-i="trendRun"></button>
+          </div>
+          <div id="trendChart" aria-live="polite"></div>
+          <p id="trendNote" data-i="trendSame"></p>
+        </div>
       </section>
     </div>
     <section class="info">
@@ -131,8 +143,9 @@
         <summary data-i="why"></summary>
         <dl id="terms"></dl>
       </details>
-      <div class="footnote"><span>TTK M01 · 0.2.1</span> <span data-i="note"></span></div>
+      <div class="footnote"><span>TTK M01 · 0.3</span> <span data-i="note"></span></div>
     </section>
   </main>
 </body>
 </html>
+
