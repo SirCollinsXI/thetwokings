@@ -39,3 +39,17 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/prototypes/inselwirtschaft/ >/dev/null
           node prototypes/inselwirtschaft/browser.cjs
+      - name: HTML und Paket mit der Branch-Vorschau vergleichen
+        if: github.head_ref == 'prototype/inselwirtschaft' && github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: prototypes/inselwirtschaft
+        run: |
+          preview=https://prototype-inselwirtschaft.wuesten-bogen-app.pages.dev/prototypes/inselwirtschaft/
+          for pass in 1 2 3 4; do
+            if curl -fsS --max-time 10 "$preview" | cmp -s index.html - &&
+               curl -fsS --max-time 10 "${preview}dorf.zip" | cmp -s dorf.zip -; then
+              echo "HTML und Godot-Paket stimmen mit der Vorschau überein."
+              exit 0
+            fi
+            sleep 7
+          done
+          echo "::warning::Die aktuelle Branch-Vorschau konnte noch nicht bestätigt werden."

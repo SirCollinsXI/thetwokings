@@ -22,6 +22,6 @@ python3 pack.py
 godot --headless --main-pack dorf.zip --fixed-fps 2 --quit-after 80
 ```
 
-Der Test prüft die Materialbilanz nach jedem Takt, beide Helferwechsel, angehaltene Fahrten, Wiederaufbau, erschöpfte Lager und die sechs Schaltflächen mit synthetischen Mausereignissen. Für die Webvorschau nach Änderungen `dorf.zip` mit `python3 pack.py` erneut erstellen. Es enthält nur die vier Laufzeitdateien im Klartext.
+Der Test prüft die Materialbilanz nach jedem Takt, beide Helferwechsel, angehaltene Fahrten, Wiederaufbau, erschöpfte Lager und die sechs Schaltflächen mit synthetischen Mausereignissen. Für die Webvorschau nach Änderungen `dorf.zip` mit `python3 pack.py` erneut erstellen. Es enthält die vier Laufzeitdateien und den leeren Godot-Klassenindex im Klartext.
 
 Der Pull-Request-Test gleicht das ZIP mit den Quellen ab und prüft Pause, Schiffssteuerung, Einzelschritt und Neustart in Chromium mit simuliertem Touch im Querformat. Für einen lokalen Lauf den Repository-Stamm über `python3 -m http.server 8080 --bind 127.0.0.1` bereitstellen. In einem zweiten Terminal mit installiertem Playwright Core und Chromium `node prototypes/inselwirtschaft/browser.cjs` starten. Ein Test auf einem echten Smartphone steht separat aus.
