@@ -6,14 +6,14 @@ Der Wanderer will vom blauen Turm zur roten Fahne. Die Post muss unter der Verbi
 
 ## Handy
 
-- Tippen baut oder stapelt. Mit einem Finger die Kamera drehen, mit zwei Fingern zoomen. Raster für präzises Bauen, Fadenkreuz für die Ausgangsansicht. Das Fragezeichen zeigt die Regeln.
+- Tippen baut oder stapelt. Mit einem Finger die Kamera drehen, mit zwei Fingern zoomen. Das Raster zeigt die Stapelhöhen von oben. Das Fadenkreuz stellt die Ausgangsansicht wieder her. Das Fragezeichen zeigt die Regeln.
 - 24 Taler stehen zur Verfügung. Erde kostet 1, Stein und Holz je 2, Eisen 4. Abbau erstattet den Preis. Durch Beschuss verlorenes Material bleibt verbraucht.
 - Der Pfeil nimmt Schritte zurück, auch den Schuss und die Fahrt. „Zum Bauplan“ holt nach dem Versuch den Stand vor der ersten Bewegung oder dem Beschuss zurück. Beim Neuladen beginnt ein neuer Versuch. Kein Konto, keine Speicherung auf einem Server.
 - Auf dem Rechner sind Ziehen und Mausrad möglich. 1 bis 6 wählen die Werkzeuge. P rangiert, D fährt durch, Leertaste startet den Wanderer oder schaltet bei Bewegung die Zeitlupe um. F feuert, Z macht rückgängig und R setzt die Sicht zurück.
 
 ## Drei Experimente
 
-1. **Autodach.** Neben dem blauen Turm liegt schon Erde. Setze gegenüber neben dem roten Turm einen weiteren Block, direkt rechts von der Straße. Drücke „Parken“, dann „Wanderer“, dann „Postauto“. Versuche es in anderer Reihenfolge. Die gelben Punkte zeigen einen gefundenen Weg.
+1. **Autodach.** Neben dem blauen Turm liegt schon Erde. Setze gegenüber neben dem roten Turm einen weiteren Block, direkt rechts von der Straße. Drücke „Parken“, dann „Wanderer“, dann „Durchfahrt“. Versuche es in anderer Reihenfolge. Die gelben Punkte zeigen einen gefundenen Weg.
 2. **Kippbrücke.** Setze auf die vorhandene Erde vier Steine. Wähle „Kippen“ und tippe den Stapel an. Die unteren beiden Lagen bleiben stehen. Der Rest kippt zur Straße. Halten die oberen drei Blöcke zusammen, ergibt sich ein begehbarer Steg. Der gleiche Aufbau aus loser Erde versperrt die Straße.
 3. **Belastungsprobe.** Beschieße die soeben gebaute Brücke vor dem ersten Start. Welche Stelle fehlt? Gehe zum Bauplan zurück und versuche es mit einer zweiten Stütze, die vor dem Kippen auf der anderen Seite der Straße gebaut wurde. Oder wähle Eisen an der Trefferstelle.
 

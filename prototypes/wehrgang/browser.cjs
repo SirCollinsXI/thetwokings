@@ -93,7 +93,21 @@ async function run() {
     await tap('drive','DONE drive','walk');
     await finish('walk');
     await image('08-sieg-bruecke');
-    if(events.filter(e=>e.startsWith('WON ')).length!==2) throw Error('Genau zwei Siege erwartet.');
+    await tap('retry','retry','zoom');
+    await tap('zoom','zoom','p-1,0');
+    await tap('2');
+    await tap('p-1,0','PLACED -1 0','0');
+    await tap('0');
+    await tap('p1,0','PLACED 1 0','view');
+    await tap('view');
+    await tap('fire','DONE fire','park');
+    await tap('park','DONE park','walk');
+    await tap('walk','DONE walk','drive');
+    await finish('drive');
+    await image('09-eisen');
+    const awards=events.filter(e=>e.startsWith('WON ')).join(',');
+    if(awards!=='WON 2,WON 2,WON 3') throw Error('Unerwartete Kronen '+awards);
+    console.log('PASS Beschuss · Eisenschutz und drei Kronen');
     if(errors.length) throw Error(errors.join('\n'));
     console.log('PASS Querformat · Kippbrücke, Durchfahrt, Wanderer');
   } catch(error) {

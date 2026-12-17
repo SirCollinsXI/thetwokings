@@ -162,6 +162,14 @@ func _draw():
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE*unit)
 	actions.clear()
 	shields.clear()
+	if g.overhead and not g.busy and not g.won and not g.help_open:
+		# A number on the upper face stays readable even when roofs align.
+		for v in g.plan.blocks:
+			if g.plan.blocks.has(v+Vector3i.UP): continue
+			var at=g.camera.unproject_position(Vector3(v)+Vector3.UP*1.04)/unit
+			if at.y<57 or at.y>deck-10: continue
+			draw_circle(at,10,INK)
+			txt(str(v.y+1),at.x,at.y,14,LIGHT)
 	header()
 	if g.won: finish()
 	elif g.busy: playback()

@@ -49,6 +49,7 @@ var overhead=false
 var zoom=1.0
 var diagnostic=false
 var flash_time=0.0
+var cue=Node3D.new()
 var rng=RandomNumberGenerator.new()
 
 func _ready():
@@ -67,19 +68,19 @@ func _ready():
 	env.background_color=Color("78d0e6")
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("e1f3ff")
-	env.ambient_light_energy=.55
+	env.ambient_light_energy=.49
 	world.environment=env
 	add_child(world)
 	var sun=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-52,-36,0)
-	sun.light_energy=.78
+	sun.light_energy=.66
 	sun.light_color=Color("fff2d6")
 	sun.shadow_enabled=true
 	sun.shadow_opacity=.49
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance=36
 	add_child(sun)
-	for node in [land,props,actors,sound,markers,ball,effects,hud]: add_child(node)
+	for node in [land,props,actors,sound,markers,cue,ball,effects,hud]: add_child(node)
 	var sphere=SphereMesh.new()
 	sphere.radius=.185
 	sphere.height=.37
@@ -87,6 +88,27 @@ func _ready():
 	ball.mesh=sphere
 	mark_mesh.size=Vector3(.20,.04,.16)
 	mark_mesh.material=dye(Color("fff28b"))
+	# Opening hint. It marks a possible next step, never a required location.
+	for i in 2:
+		var frame=MeshInstance3D.new()
+		var shape=BoxMesh.new()
+		shape.size=Vector3(.83-i*.13,.044,.83-i*.13)
+		shape.material=dye(Color("125768") if not i else Color("ffc74a"))
+		frame.mesh=shape
+		frame.position.y=.045+i*.026
+		frame.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cue.add_child(frame)
+	for i in 2:
+		var bar=MeshInstance3D.new()
+		var shape=BoxMesh.new()
+		shape.material=dye(Color("163c49"))
+		shape.size=Vector3(.41,.03,.095)
+		bar.mesh=shape
+		bar.rotation.y=i*PI/2
+		bar.position.y=.118
+		bar.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cue.add_child(bar)
+	cue.position=Vector3(1,0,0)
 	var floor_body=StaticBody3D.new()
 	var box=BoxShape3D.new()
 	box.size=Vector3(10,.5,8)
@@ -172,6 +194,7 @@ func say(s):
 
 func refresh():
 	render_blocks()
+	cue.visible=not busy and not won and not fired and not parked and not crossed and not delivered and tool<4 and plan.blocks==initial[0]
 	for node in markers.get_children(): node.free()
 	if won or busy: return
 	if not crossed:
@@ -253,7 +276,7 @@ func undo():
 func hint():
 	if crossed:
 		if plan.obstruction(actors.van.position.z,VAN_END)!=null: return "Wanderer drüben! Mach die Fahrbahn frei."
-		return "Wanderer drüben! Jetzt das Postauto."
+		return "Wanderer drüben! Jetzt Durchfahrt."
 	if not plan.route(parked).is_empty():
 		if plan.used_roof: return "Das Dach trägt. Starte den Wanderer!"
 		return "Der Weg zur Fahne ist frei. Wanderer starten!"
@@ -262,7 +285,7 @@ func hint():
 	if plan.top(plan.LEFT)>=4 or plan.top(plan.RIGHT)>=4: return "Probiere Kippen und tippe den Turm an."
 	if parked: return "Baue links und rechts am Dach eine Stufe."
 	if plan.top(plan.LEFT)>0 and plan.top(plan.RIGHT)>0: return "Parke das Auto in der Mitte fürs Dach."
-	if not plan.top(plan.RIGHT): return "Setze rechts am roten Turm einen Block."
+	if not plan.top(plan.RIGHT): return "Tippe aufs gelbe Plus oder bau deinen Weg." if cue.visible else "Rechts am Turm fehlt noch eine Stufe."
 	return "Setze am blauen Turm eine Stufe."
 
 func place(p:Vector2):
@@ -350,9 +373,10 @@ func start(id,data,caption):
 	t=0.0
 	busy=true
 	markers.hide()
+	cue.hide()
 	if id=="tip":
-		info["indices"]=[]
-		for part in info.parts: info.indices.append(nodes[part[0]].get_index())
+		info["meshes"]=[]
+		for part in info.parts: info.meshes.append(nodes[part[0]])
 	if overhead: home()
 	position_camera()
 	say(caption)
@@ -370,7 +394,7 @@ func finish():
 		actors.hiker.rotation.y=PI
 		sound.play("win")
 		ping(actors.hiker.position+Vector3.UP*1.35,true)
-		var next="Alle drei Kronen!" if stars==3 else "Bonus für Beschuss vor dem Start." if not survived else "Bonus für höchstens 10 Taler."
+		var next="Alle drei Kronen!" if stars==3 else "Schuss vor dem Start für die 3. Krone." if stars==2 and not survived else "Für mehr Kronen mit 10 Talern siegen."
 		say("%d Taler · "%high_cost+next)
 		print("WEHRGANG WON ",stars)
 	elif id=="fire":
@@ -466,7 +490,7 @@ func step_tip(delta):
 			for part in info.parts: nodes.erase(part[0])
 			for i in info.parts.size():
 				var part=info.parts[i]
-				nodes[part[1]]=props.tile.get_child(info.indices[i])
+				nodes[part[1]]=info.meshes[i]
 			info["landed"]=t
 			start_fall(info.standing)
 	else:
@@ -519,6 +543,7 @@ func ping(p,win):
 
 func _physics_process(dt):
 	if help_open: return
+	if cue.visible: cue.scale=Vector3.ONE*(.92+.08*cos(4.0*time))
 	var delta=dt*(.34 if slow else 1.0)
 	time+=delta
 	t+=delta
@@ -555,7 +580,9 @@ func act(a:String):
 				view=Vector2(0,PI*.499)
 		"view": home()
 		"reset":
-			if backup.is_empty() and not busy and not won:
+			if motion_id=="tip":
+				undo()
+			elif backup.is_empty() and not busy and not won:
 				remember(snapshot())
 				plan.restore(initial)
 				refresh()
@@ -568,6 +595,7 @@ func act(a:String):
 			match a:
 				"0","1","2","3","4","5":
 					tool=int(a)
+					refresh()
 					say(["Erde hält als Stufe, über Luft fällt sie.","Stein verbindet sich beim Kippen.","Eisen übersteht den Kanonentreffer.","Holz ist leicht und trägt als Steg.","Tippe einen Stapel zum Abtragen an.","Turm mit 4 oder 5 Blöcken antippen."][tool])
 				"undo": undo()
 				"clear":
@@ -613,6 +641,7 @@ func motion(i:int,p:Vector2):
 		hud.queue_redraw()
 	elif pressed=="" and (drag or p.distance_to(down)>8*hud.unit):
 		drag=true
+		if overhead: hud.queue_redraw()
 		overhead=false
 		view.x-=(p.x-old.x)*.009/hud.unit
 		view.y=clampf(view.y+(p.y-old.y)*.006/hud.unit,.23,1.48)
