@@ -119,8 +119,40 @@ async function run(){
       const result=await page.evaluate(cross);
       assert.deepEqual(result,{paired:true,won:true,all:true,delivered:true,result:'Paket zugestellt!'});
       assert.match(await page.locator('#logbook').textContent(),high?/Ebbe.*Goldschal/:/Flut.*Goldschal/);
+      // Check the optional race UI even on short screens before a rematch.
+      await page.setViewportSize(high?{width:568,height:320}:{width:320,height:568});
+      assert.ok(await page.evaluate(()=>{
+        const panel=document.getElementById('panel').getBoundingClientRect();
+        return [...document.querySelectorAll('article button')].every(b=>{
+          const r=b.getBoundingClientRect();
+          return r.width>=44&&r.height>=40&&r.left>=panel.left&&r.right<=panel.right&&
+            r.top>=panel.top&&r.bottom<=panel.bottom;
+        });
+      }),'Clipped finish actions');
+      await page.setViewportSize({width,height});
+      await tap('#race');
+      assert.ok(await page.evaluate(()=>{
+        const start=world.t;
+        for(let i=0;i<45;i++)advance();
+        return world.opponent===deliveries[Number(world.high)]&&world.line.steps===0&&
+          world.t===start&&!document.getElementById('pace').hidden;
+      }));
+      await tap('[data-key="jump"]');
+      assert.ok(await page.evaluate(()=>{
+        for(let i=0;i<35;i++)advance();
+        return shadow(world).x>world.p.x+30&&world.p.y<116;
+      }));
+      await tap('#pause');
+      assert.equal(await page.locator('#race').textContent(),'Solo weiter');
+      await tap('#restart');
+      assert.equal(await page.evaluate(()=>!!world.opponent&&world.phase==='ready'),true);
+      const race=await page.evaluate(cross);
+      assert.match(race.result,/^Ziel · /);
+      assert.deepEqual({...race,result:result.result},result);
+      assert.equal(await page.evaluate(()=>[1,3,4].every(n=>world.line.splits[n]>0)),true);
       await tap('#other');
       assert.equal(await page.evaluate(()=>world.high),!high);
+      assert.equal(await page.evaluate(()=>world.opponent===null),true);
       assert.deepEqual(await page.evaluate(cross),result);
       assert.match(await page.locator('#logbook').textContent(),/Beide Routen.*Goldschal/);
       await tap('#resume');

@@ -31,18 +31,21 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-acti
 #track i{position:absolute;width:7px;height:7px;top:50%;transform:translate(-50%,-50%) rotate(45deg);background:var(--ink);border:1px solid var(--sun)}
 #track i.collected{background:var(--sun);border-color:var(--ink)}
 #progress{height:100%;background:var(--sea)}
+#pace{position:absolute;bottom:7px;transform:translateX(-50%);border:5px solid transparent;border-top:6px solid var(--paper);border-bottom:0}
+#target.race{color:var(--sun)}
 footer{justify-content:space-between;gap:clamp(9px,2vw,24px);padding:3px 1.5% 7px}
 footer button{touch-action:none;flex:1;max-width:145px;height:clamp(70px,13dvh,106px);font:900 34px/1 system-ui;border-radius:20px;-webkit-touch-callout:none}
 footer .gold{margin-left:auto;max-width:195px;flex:1.4;font:bold clamp(15px,4.2vw,22px) monospace}
 footer .gold b{font:900 26px/1 system-ui}
 footer small{color:#abd2df;font-size:14px;flex:1;text-align:center;line-height:1.5}
-#panel{position:absolute;inset:0;background:#071e2ba6;display:grid;place-content:center;padding:6px;text-align:center}
+#panel{position:absolute;inset:0;background:#071e2ba6;display:grid;place-content:safe center;padding:6px;text-align:center;overflow:auto}
 #panel[hidden]{display:none}
 #logbook{display:block;color:var(--sea);font-size:.92em;margin-top:6px}
 article{background:#122e40;outline:3px solid var(--ink);border:3px solid var(--sea);padding:clamp(10px,3vmin,24px);box-shadow:7px 7px #091d2d}
 h2{color:var(--sun);font-size:clamp(18px,5vmin,28px);margin:0}
 p{margin:10px 0 16px}
-article .row{justify-content:center}
+article .row{justify-content:center;flex-wrap:wrap}
+#race{border-color:var(--paper)}
 @media(max-width:680px),(pointer:coarse){footer small{display:none}}
 @media(max-width:370px){button{padding:0 7px}nav,header,.row{gap:4px}#message{font-size:12px}#stamps{margin-right:0}footer{padding:2px 0 5px}}
 @media(orientation:portrait) and (min-height:660px){main{gap:14px;padding-top:max(14px,env(safe-area-inset-top))}}
@@ -73,11 +76,12 @@ article .row{justify-content:center}
   <canvas aria-label="Paket nach rechts zum Leuchtturm bringen. Pfeiltasten oder A und D bewegen, Leertaste springt."></canvas>
   <div id="panel" hidden><article aria-live="polite">
    <h2 id="result"></h2><p><span id="score"></span><span id="logbook"></span></p>
-   <div class="row"><button id="resume" class="mint"></button><button id="other" class="gold"></button></div>
+   <div class="row"><button id="resume" class="mint"></button><button id="other" class="gold"></button>
+    <button id="race" hidden></button></div>
   </article></div>
  </div>
- <div id="track" aria-hidden="true"><div id="progress"></div><i id="m0"></i><i id="m1"></i><i id="m2"></i></div>
- <div id="message"><span>Paket → Leuchtturm</span><span id="hint" role="status"></span></div>
+ <div id="track" aria-hidden="true"><div id="progress"></div><i id="m0"></i><i id="m1"></i><i id="m2"></i><b id="pace" hidden></b></div>
+ <div id="message"><span id="target">Paket → Leuchtturm</span><span id="hint" role="status"></span></div>
  <footer>
   <button class="mint" data-key="left" aria-label="Nach links">◀</button>
   <button class="mint" data-key="right" aria-label="Nach rechts">▶</button>
@@ -91,7 +95,7 @@ article .row{justify-content:center}
 const STEP = 1/120, START = 31, GOAL = 1618;
 const clamp = (x,lo,hi) => Math.max(lo,Math.min(x,hi));
 const segment = (x,w,y,kind='dock') => ({x,w,y,kind,dx:0,dy:0});
-function harbour(high){
+function harbour(high,opponent=null){
   const land = [
     [-120,246,116],[478,100,106],[606,68,90],[708,86,115],
     [1176,89,103],[1290,70,87],[1392,48,104],[1472,54,82],[1556,274,66]
@@ -106,12 +110,21 @@ function harbour(high){
     [153,33,132],[218,34,122],[287,32,132],[348,40,138],[416,34,125],
     [819,30,136],[881,31,123],[948,25,131],[997,33,139],[1060,31,123],[1122,28,132]
   ].map(([x,w,y])=>segment(x,w,y,'post'));
-  return {
+  const s={
     high, land,path, platforms:[...land,...path],t:0,water:high?123:166,clock:0,
     phase:'ready', checkpoint:0,dips:0,fall:0,buffer:0,grace:0,
+    opponent,line:{xy:new Int16Array(7200),stride:4,steps:0,splits:[]},
     p:{x:START,y:116,vx:0,vy:0,on:land[0],face:1,parcel:false},
     marks:[[304,high?75:104],[1014,high?73:107],[1498,55]].map(([x,y])=>({x,y,got:false}))
   };
+  s.line.xy[0]=START;s.line.xy[1]=s.p.y;
+  // Replay the exact first wave and crate velocities. Preserve platform references.
+  if(opponent&&high){
+    const start=opponent.line.start;
+    s.t=start.t;s.water=start.water;
+    start.path.forEach((b,i)=>Object.assign(path[i],b));
+  }
+  return s;
 }
 function floatBody(b,s,dt){
   const x=b.x, y=b.y, loaded=s.p.on===b;
@@ -143,6 +156,10 @@ function respawn(s){
 function tick(s,direction,jump){
   if(s.phase==='paused'||s.phase==='won')return;
   const p=s.p, dt=STEP;
+  if(s.phase==='ready'){
+    if(s.opponent&&!direction&&!jump)return;
+    if(s.high&&(direction||jump))s.line.start={t:s.t,water:s.water,path:s.path.map(b=>({...b}))};
+  }
   if(direction || jump)s.phase='run';
   s.t+=dt;
   if(s.phase==='run')s.clock+=dt;
@@ -184,6 +201,30 @@ function tick(s,direction,jump){
     m.got=true;m.at=s.t;
   }
   if(p.parcel && p.x>=GOAL && p.on===s.land[8])s.phase='won';
+}
+// Record only positions, not inputs. At 30 Hz this covers two minutes. Halve
+// the sample rate on long runs to bound memory without losing the beginning.
+function step(s,direction,jump){
+  if(s.phase==='paused'||s.phase==='won')return;
+  tick(s,direction,jump);
+  if(s.phase==='ready')return;
+  const line=s.line;
+  if(s.checkpoint&&!line.splits[s.checkpoint])line.splits[s.checkpoint]=s.clock;
+  if(++line.steps%line.stride)return;
+  const xy=line.xy;
+  let i=2*line.steps/line.stride;
+  if(i>=xy.length){
+    for(let j=0;j<xy.length/2;j+=2){xy[j]=xy[j*2];xy[j+1]=xy[j*2+1]}
+    line.stride*=2;i/=2;
+  }
+  xy[i]=Math.round(s.p.x)*s.p.face;
+  xy[i+1]=s.fall?0:Math.round(s.p.y);
+}
+function shadow(s){
+  const {xy,stride,steps}=s.opponent.line;
+  if(s.line.steps>=steps)return {x:GOAL,y:0};
+  const i=2*Math.floor(s.line.steps/stride);
+  return {x:Math.abs(xy[i]),y:xy[i+1],face:Math.sign(xy[i])};
 }
 </script>
 <script>
@@ -458,6 +499,19 @@ function courier(p,t,won){
   if(p.parcel && !won){g.translate(-11,-14);g.scale(.7,.7);parcel(0,0)}
   g.restore();
 }
+function drawShadow(s){
+  if(!s.opponent||still||s.phase==='won')return;
+  const {x,y,face}=shadow(s);
+  // Keep the courier legible at a tie. Never paint over the landing edge.
+  if(!y||x<camera-10||x>camera+W+10||
+    (Math.abs(s.p.x-x)<15&&Math.abs(s.p.y-y)<25))return;
+  g.save();g.translate(x,y);g.scale(face,1);g.globalAlpha=.6;
+  box(-5,-28,10,3,cream);box(-7,-25,14,4,foam);box(6,-23,3,2,cream);
+  box(-6,-21,12,6,cream);box(2,-20,2,3,ink);
+  box(-11,-15,17,3,foam);box(-5,-12,10,7,cream);
+  box(-5,-5,4,3,foam);box(2,-5,4,3,foam);
+  g.restore();
+}
 function draw(s){
   const t=still?0:s.t, p=s.p;
   g.save();g.translate(0,offset);
@@ -469,6 +523,7 @@ function draw(s){
     else if(b.kind==='ferry'){boat(b,t);signal(b)}
     else dock(b);
   }
+  drawShadow(s);
   visitors(s,t);
   if(camera<136){
     box(95,94,4,22,ink);box(85,86,24,16,ink);box(87,88,20,12,sand);
@@ -522,6 +577,17 @@ function format(t){
   return [Math.floor(t/60),Math.floor(t)%60].map(n=>String(n).padStart(2,'0')).join(':');
 }
 function precise(t){return format(t)+','+String(Math.floor(t*100)%100).padStart(2,'0')}
+function gap(a,b){
+  const delta=Math.floor(a*100)-Math.floor(b*100);
+  if(!delta)return 'Gleichauf';
+  return (Math.abs(delta)/100).toFixed(2).replace('.',',')+' s '+(delta<0?'vorn':'zurück');
+}
+function target(s){
+  if(!s.opponent)return 'Paket → Leuchtturm';
+  const a=s.line.splits[s.checkpoint],b=s.opponent.line.splits[s.checkpoint];
+  if(a&&b&&s.clock-a<2.2)return gap(a,b);
+  return 'Schatten '+format(s.opponent.time);
+}
 function hint(s){
   if(s.phase==='won')return 'Zugestellt!';
   if(s.phase==='paused')return 'Pause';
@@ -540,6 +606,10 @@ function show(id,value){
 }
 function hud(){
   const s=world;
+  show('target',target(s));
+  $('target').classList.toggle('race',!!s.opponent);
+  $('pace').hidden=!s.opponent||s.phase==='won';
+  if(!$('pace').hidden)$('pace').style.left=clamp(100*(shadow(s).x-START)/(GOAL-START),0,100).toFixed(1)+'%';
   show('time',format(s.clock));show('hint',hint(s));
   const n=stampCount(s);
   if(s.displayed!==n){
@@ -562,7 +632,7 @@ function panel(){
   $('pause').disabled=won;
   if(!won&&!paused)return;
   release();
-  show('result',won?'Paket zugestellt!':'Pause');
+  show('result',won?(s.opponent?'Ziel · '+gap(s.clock,s.opponent.time):'Paket zugestellt!'):'Pause');
   show('score',won?precise(s.clock)+' · '+stampCount(s)+'/3 Marken · '+s.dips+'× nass':'Paket zum Leuchtturm →');
   const best=deliveries[Number(s.high)];
   const other=s.high?'Ebbe':'Flut';
@@ -570,18 +640,20 @@ function panel(){
     ' · '+(s.high?'Flut':'Ebbe')+'-Bestzeit '+precise(best.time) : 'Ebbe + Flut → Goldschal');
   show('resume',won?'Nochmal':'Weiter');
   show('other',s.high?'Ebbe testen':'Flut testen');
+  $('race').hidden=!won&&!s.opponent;
+  show('race',won?'Gegen Schatten':'Solo weiter');
 }
 function deliver(s){
   const i=Number(s.high),best=deliveries[i];
-  if(!best||s.clock<best.time)deliveries[i]={time:s.clock};
+  if(!best||s.clock<best.time)deliveries[i]={time:s.clock,line:s.line};
   release();
   celebration=still?FINISH:0;
   $('pause').disabled=true;
   if(still)panel();
 }
-function start(high){
+function start(high,race=false){
   celebration=0;
-  release();world=harbour(high);debt=0;last=0;camera=0;
+  release();world=harbour(high,race?deliveries[Number(high)]:null);debt=0;last=0;camera=0;
   $('low').setAttribute('aria-pressed',String(!high));
   $('high').setAttribute('aria-pressed',String(high));
   panel();hud();draw(world);
@@ -616,7 +688,7 @@ for(const b of controls){
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return;
   if(e.code==='Escape'&&!e.repeat){pause();return}
-  if(e.code==='KeyR'&&!e.repeat){start(world.high);return}
+  if(e.code==='KeyR'&&!e.repeat){restart();return}
   if(world.phase==='paused'||world.phase==='won'||!keys[e.code])return;
   e.preventDefault();if(e.repeat)return;
   if(keys[e.code]==='jump')queued=true;
@@ -628,7 +700,12 @@ window.addEventListener('blur',interrupt);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
 $('resume').onclick=()=>world.phase==='won'?start(world.high):pause();
 $('other').onclick=()=>start(!world.high);
-$('restart').onclick=()=>start(world.high);
+$('race').onclick=()=>{
+  if(world.phase==='won')start(world.high,true);
+  else if(world.phase==='paused'){world.opponent=null;pause();view()}
+};
+function restart(){start(world.high,!!world.opponent)}
+$('restart').onclick=restart;
 $('pause').onclick=pause;
 $('low').onclick=()=>start(false);
 $('high').onclick=()=>start(true);
@@ -641,7 +718,7 @@ function frame(now){
     debt+=last?Math.min(.08,(now-last)/1000):0;
     const axis=Number(pressed('right'))-Number(pressed('left'));
     while(debt>=STEP){
-      tick(world,axis,queued);queued=false;debt-=STEP;
+      step(world,axis,queued);queued=false;debt-=STEP;
       if(world.phase==='won'){deliver(world);break}
     }
     view();

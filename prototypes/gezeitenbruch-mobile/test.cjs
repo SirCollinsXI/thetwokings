@@ -7,11 +7,13 @@ const assert=require('node:assert/strict');
 const html=readFileSync(path.join(__dirname,'Gezeitenbruch.html'),'utf8');
 const scripts=Array.from(html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g),m=>m[1]);
 assert.equal(scripts.length,3);
-const {harbour,tick,STEP,GOAL}=vm.runInNewContext(scripts[0]+';({harbour,tick,STEP,GOAL})');
+const {harbour,step:tick,shadow,STEP,GOAL}=vm.runInNewContext(scripts[0]+';({harbour,step,shadow,STEP,GOAL})');
 const centre=b=>b.x+b.w/2;
-function play(high,delay=0,hunt=false){
-  const s=harbour(high),p=s.p;
+function play(high,delay=0,hunt=false,best=null){
+  const s=harbour(high,best),p=s.p;
   for(let i=0;i<delay;i++)tick(s,0,false);
+  assert.equal(s.line.steps,0);
+  if(best&&high)assert.equal(s.t,best.line.start.t);
   const path=s.platforms.slice().sort((a,b)=>a.x-b.x);
   const seen=new Set(), boardings=[];
   let jumps=0,stopped=0;
@@ -36,6 +38,12 @@ function play(high,delay=0,hunt=false){
     }
     if(hunt&&!b&&s.path[4].travel>0&&s.path[4].travel<5)direction=0;
     tick(s,direction,jump);
+    if(best&&s.phase!=='won'&&s.line.steps%best.line.stride===0){
+      const ghost=shadow(s);
+      assert.equal(ghost.x,Math.round(p.x));
+      assert.equal(ghost.y,Math.round(p.y));
+      assert.equal(ghost.face,p.face);
+    }
     assert.equal(s.dips,0,'Missed landing at x='+p.x+' delay='+delay+' high='+high);
   }
   assert.equal(s.phase,'won');
@@ -58,6 +66,36 @@ for(const high of [false,true]){
 }
 // All optional stamps are attainable on both routes using input alone.
 for(const high of [false,true])assert.ok(play(high,0,high).marks.every(m=>m.got));
+// Identical controls after different idle times must match the old trajectory,
+// including the moving crates. Neither route may modify the reference run.
+for(const high of [false,true]){
+  const best=play(high,147);
+  const original=Array.from(best.line.xy);
+  const race=play(high,503,false,best);
+  assert.equal(race.clock,best.clock);
+  for(const flag of [1,3,4]){
+    assert.ok(race.line.splits[flag]>0);
+    assert.equal(race.line.splits[flag],best.line.splits[flag]);
+  }
+  assert.deepEqual(Array.from(best.line.xy),original);
+  assert.equal(shadow(race).x,GOAL);
+}
+// Five minutes without movement after a jump, including two compactions.
+{
+  const s=harbour(false);
+  for(let i=0;i<16;i++)tick(s,0,i===0);
+  const firstHeight=Math.round(s.p.y);
+  assert.ok(firstHeight<116);
+  for(let i=16;i<300/STEP;i++)tick(s,0,false);
+  assert.equal(s.line.stride,16);
+  assert.equal(s.line.xy.byteLength,14400);
+  const race=harbour(false,s);
+  for(const step of [0,16,24000,35999]){
+    race.line.steps=step;
+    assert.equal(shadow(race).x,31);
+    assert.equal(shadow(race).y,step===16?firstHeight:116);
+  }
+}
 // Walking off the first quay should give a short grace period for a late jump.
 {
   const s=harbour(false);
@@ -104,7 +142,10 @@ for(const high of [false,true])assert.ok(play(high,0,high).marks.every(m=>m.got)
   s.path[4].travel=5.5;
   for(let i=0;i<110&&!s.fall;i++)tick(s,1,false);
   assert.equal(s.dips,1);
+  const race=harbour(true,s);
+  race.line.steps=s.line.steps+8;
   for(let i=0;i<80;i++)tick(s,0,false);
+  assert.equal(shadow(race).y,0,'Hide the shadow during a fall');
   assert.equal(s.p.on,b);
   assert.equal(s.p.parcel,true);
   assert.equal(s.path[4].x,s.path[4].home);
@@ -171,6 +212,23 @@ for(const high of [false,true])assert.ok(play(high,0,high).marks.every(m=>m.got)
   assert.ok(!byId('panel').hidden);
   assert.equal(run('world.clock'),36.75);
   assert.match(byId('logbook').textContent,/Flut.*00:36,75/);
+  assert.equal(byId('race').hidden,false);
+  byId('race').onclick();
+  assert.ok(run('world.opponent===deliveries[0] && world.phase==="ready"'));
+  right.send('pointerdown',14);run('frame(100);frame(150)');
+  byId('pause').onclick();
+  const saved=run('world.line.steps');
+  run('frame(300)');assert.equal(run('world.line.steps'),saved);
+  assert.equal(byId('race').textContent,'Solo weiter');
+  byId('race').onclick();
+  assert.ok(run('!world.opponent&&world.phase==="run"'));
+  assert.equal(run('world.line.steps'),saved);
+  assert.ok(byId('pace').hidden);
+  assert.equal(run('gap(31,32.25)'),'1,25 s vorn');
+  assert.equal(run('gap(40,39.5)'),'0,50 s zurück');
+  assert.equal(run('gap(40,40)'),'Gleichauf');
+  byId('restart').onclick();arrive(36.75);
+  run('frame(590);frame(850);frame(1100)');
   byId('resume').onclick();arrive(39);
   assert.equal(run('bothTides()'),false);
   assert.equal(run('deliveries[0].time'),36.75);
@@ -184,4 +242,4 @@ for(const high of [false,true])assert.ok(play(high,0,high).marks.every(m=>m.got)
   byId('other').onclick();assert.ok(run('bothTides()&&!world.high'));
   assert.ok(run('world.marks.every(m=>!m.got)'));
 }
-console.log('PASS: 22 crossings, all stamps, jump timing, load, respawn, thumb slide, finish, double delivery');
+console.log('PASS: 26 crossings, both shadow races, splits, bounded memory, stamps, jump timing, load, respawn, thumb slide, finish, double delivery');

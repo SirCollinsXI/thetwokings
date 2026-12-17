@@ -22,6 +22,16 @@ Die Richtung halten und mit dem zweiten Finger springen. Der erste Daumen kann d
 * Beim Einwurf hält die Zeit sofort an. Das Paket fliegt zur Postbox und der Leuchtturm leuchtet auf. Mit reduzierter Bewegung erscheint die Zielkarte sofort. Ein Neustart ist auch während der Animation möglich.
 * Die Zielkarte zeigt die Bestzeit für diesen Weg. Wer bei Ebbe und bei Flut zustellt, trägt den Goldschal. Zweimal dieselbe Route zählt nur einmal. Die drei Marken bleiben eine freiwillige Herausforderung.
 
+## Mit dem eigenen Schatten um die Wette
+
+Nach der Zustellung startet **Gegen Schatten** ein Rennen gegen die eigene Bestzeit auf diesem Weg. **Nochmal** bleibt eine ganz normale Fahrt. Die erste Runde hat keine zusätzlichen Tasten.
+
+1. Erst mit der ersten Bewegung startet der Schatten. Bei Flut beginnen Welle und Kisten in derselben Lage und mit derselben Geschwindigkeit wie beim Bestlauf. Die Fähre reagiert weiterhin nur auf den Spieler.
+2. Der helle Kurier zeigt den Bestlauf. Bei Überlappung oder reduzierter Bewegung verschwindet er. Ein weißer Pfeil an der Fortschrittsleiste zeigt seine Position auch außerhalb des Bilds.
+3. Die drei Fähnchen vergleichen die Zeiten beim ersten Erreichen des jeweiligen Kais. Ein Sturz löscht keine Zwischenzeit. Das Ziel zeigt den Vorsprung oder Rückstand zur bisherigen Bestzeit.
+4. **↻** wiederholt das Rennen. **Pause → Solo weiter** blendet den Schatten ohne Neustart aus. Ein Routenwechsel beendet das Rennen.
+5. Je Lauf belegt die Positionsspur 14.400 Bytes im Arbeitsspeicher. Sie startet mit 30 Messpunkten pro Spielsekunde. Nach zwei Minuten halbiert sich die Abtastrate, bei Bedarf wiederholt. Pro Weg bleibt nur der schnellste abgeschlossene Lauf bis zum Neuladen erhalten. Es gibt keine Übertragung.
+
 ## Messstand
 
 | Prüfung | Ergebnis |
@@ -31,6 +41,7 @@ Die Richtung halten und mit dem zweiten Finger springen. Der erste Daumen kann d
 | Sprungfenster, Sprungpuffer, Kistenlast, Strömung und Wiederaufsetzen | In der Simulation bestanden. Der Test vergleicht eine belastete und eine unbelastete Kiste und prüft das Zurücksetzen der Fähre. |
 | Gleichzeitiges Laufen und Springen, Abbruch, Fokusverlust, Pause und Neustart | In Node mit nachgebildeten Eingaben und vereinfachter Browseroberfläche bestanden, einschließlich Daumenwechsel zwischen den Richtungstasten bei gehaltenem Sprung. |
 | Alle Marken, Ziel und zweite Route | Zwei weitere simulierte Fahrten haben jeweils alle Marken erreicht. Die Zielsequenz wurde in Node getrennt mit vorgegebenen Zielsituationen geprüft. Zeitstopp, schneller Neustart, reduzierte Bewegung, Beibehaltung der besseren Zeit und Freischaltung nach beiden Routen bestanden. |
+| Schattenrennen | Vier zusätzliche vollständige Fahrten, insgesamt 26. Bei gleichen Eingaben stimmen die Positionen aller Messpunkte, die drei Zwischenzeiten und die Zielzeit je Route trotz unterschiedlicher Wartezeit am Start überein. Fünf simulierte Minuten mit zweimaligem Verdichten der Spur, Sturz, Pause und Solo-Wechsel bestanden. |
 | Chromium und WebKit | Für den konkreten Commit gilt der jeweilige PR-Prüflauf „Gezeitenbruch · mobiles Hafenlevel“. Die Datei allein belegt keinen erfolgreichen Browserlauf. |
 | iPhone mit Safari, Android mit Chrome | Beide Geräteprüfungen stehen aus. |
 
@@ -38,7 +49,7 @@ Die Richtung halten und mit dem zweiten Finger springen. Der erste Daumen kann d
 
 Mit installiertem `playwright-core@1.56.1` und passenden Browsern im Modulpfad des Tests nacheinander `node browser.cjs chromium` und `node browser.cjs webkit` ausführen. Der Workflow installiert das Paket separat im temporären Verzeichnis.
 
-Die Prüfung lädt die lokale HTML-Datei und unterbindet HTTP-Aufrufe. Sie prüft Zeichenfläche und Tastenpositionen bei 390 × 844 und 844 × 390 CSS-Pixeln. Beide Formate durchlaufen beide Wege in jeweils anderer Reihenfolge. Ein einzelner Sprung erfolgt über Playwright-Touch. Bei den vollständigen Durchläufen erzeugt der Test gleichzeitige Pointer-Ereignisse und taktet die Browserbilder mit einer simulierten Uhr. Er verändert weder Position noch Spielstand. Geprüft werden der Richtungswechsel mit gehaltenem Sprung, die Markenleiste, der Zeitstopp, die Zielanimation, der Goldschal, der Neustart, das Zurücksetzen beim Neuladen und Fehler im Seitenskript. Diese Prüfung misst weder Bildrate noch Eingabeverzögerung auf echter Hardware.
+Die Prüfung lädt die lokale HTML-Datei und unterbindet HTTP-Aufrufe. Sie prüft Zeichenfläche und Tastenpositionen bei 390 × 844 und 844 × 390 CSS-Pixeln sowie die Zieltasten bei 320 × 568 und 568 × 320. Beide Hauptformate durchlaufen beide Wege in jeweils anderer Reihenfolge. Auf der ersten Route wird zusätzlich gegen den Schatten gefahren. Ein einzelner Sprung erfolgt über Playwright-Touch. Bei den vollständigen Durchläufen erzeugt der Test gleichzeitige Pointer-Ereignisse und taktet die Browserbilder mit einer simulierten Uhr. Er verändert weder Position noch Spielstand. Geprüft werden der Richtungswechsel mit gehaltenem Sprung, die Markenleiste, der Zeitstopp, die Zielanimation, der Goldschal, der Neustart, das Zurücksetzen beim Neuladen und Fehler im Seitenskript. Diese Prüfung misst weder Bildrate noch Eingabeverzögerung auf echter Hardware.
 
 ## Abnahme auf echten Handys
 
@@ -49,6 +60,6 @@ Je Gerät Modell, Betriebssystem und Browserversion festhalten. Beide Wege in Ho
 3. Behält die Figur ihre Position auf Kiste und Fähre? Bleiben die Bilder bei Fahrt und Absprung flüssig?
 4. Lässt sich mit einem Daumen die Richtung wechseln, während der andere auf Sprung bleibt? Versteht man das Signal am Bug und den Sprung zur Marke?
 5. Nach einem Sturz, einem App-Wechsel und einem Neustart dürfen keine Tasten hängen bleiben.
-6. Beobachten, ob die Person nach der Zustellung freiwillig erneut startet oder den anderen Weg ausprobiert.
+6. Beobachten, ob die Person freiwillig erneut startet, gegen den Schatten antritt oder den anderen Weg ausprobiert. Im Rennen prüfen, ob der helle Kurier hilft und die Zwischenzeiten verständlich sind.
 
 Weitere Level und eine Store-Fassung bleiben bis zu diesen Tests offen.
