@@ -266,7 +266,11 @@ dt{color:var(--fg);font-weight:bold;margin-bottom:.25rem}
 .console-actions{display:flex;gap:.5rem}
 .console-actions button{flex:1}
 #cycle{background:var(--mint);color:#0b252d}
-#openSetup{color:#b4d7de;width:100%}
+#cover{margin-top:.4rem;font:bold .8rem/1.35 var(--mono);letter-spacing:-.02em}
+#stationBack,.destinations button{color:#b4d7de}
+#stationBack{width:100%;font-size:.86rem;background:#173943}
+.destinations button{text-align:left}
+#openStation{flex-shrink:0}
 @media(max-width:900px){
   .controlled{grid-template-areas:"control" "panel" "station" "graph";grid-template-rows:auto}
 }
@@ -282,7 +286,7 @@ dt{color:var(--fg);font-weight:bold;margin-bottom:.25rem}
   .channel{font-size:.76rem}
   .channel b{font-size:.85rem}
   .lane svg{height:68px}
-  .timeline,#control #openSetup{font-size:.75rem}
+  .timeline,#control .destinations button,#cover{font-size:.75rem}
   #finding{padding:.6rem;margin:.52rem 0}
   #finding h3{font-size:.94rem}
   #finding p{font-size:.81rem}

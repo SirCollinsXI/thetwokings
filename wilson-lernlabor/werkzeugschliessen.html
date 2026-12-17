@@ -61,7 +61,7 @@
       <section id="control" class="box dark" aria-labelledby="controlTitle" hidden>
         <div class="row console-top">
           <div>
-            <span class="eyebrow" data-i="modelOnly"></span>
+            <span class="eyebrow" id="modelOnly" data-i="modelOnly"></span>
             <h2 id="controlTitle" data-i="guard"></h2>
           </div>
           <button id="borderline" data-i="borderline"></button>
@@ -97,12 +97,16 @@
         <div id="finding" role="status">
           <h3 id="diagnosis"></h3>
           <p id="reason"></p>
+          <div id="cover"></div>
         </div>
         <div class="console-actions">
           <button id="cycle"></button>
           <button id="locate"></button>
         </div>
-        <button id="openSetup"></button>
+        <div class="row destinations">
+          <button id="openSetup"></button>
+          <button id="openStation" data-i="stationView"></button>
+        </div>
       </section>
       <section id="station" class="dark box" aria-labelledby="slice">
         <div class="station-head">
@@ -130,6 +134,7 @@
           <output id="clock" for="position"></output>
           <button id="rate">1×</button>
         </div>
+        <button id="stationBack" hidden></button>
       </section>
       <aside class="box paper" id="panel" aria-labelledby="question">
         <div class="row cap">

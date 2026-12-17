@@ -154,7 +154,7 @@
 
   // Use only completed or partially observed protection intervals. The last
   // interval can end mid-step, or hold the same position until a timeout.
-  function protection(result) {
+  function protection(result, baseline) {
     const points = result.samples.filter(p => p.phase === 'protected');
     if (!points.length) return null;
     const start = points[0].t;
@@ -162,7 +162,19 @@
     const loss = points.find(p => p.demand !== null && p.v < p.target);
     const block = points.find(p => p.demand === null);
     const peak = points.reduce((a,b) => b.demand > a.demand ? b : a);
-    return { points, start, end, loss, block, peak };
+    // Compare at equal travel and speed command, even when the current
+    // cycle times out before a reference peak. A jam has no numeric demand.
+    let drag;
+    if (baseline) {
+      const byTravel = new Map(baseline.samples.filter(p=>p.phase==='protected').map(p=>[p.x,p]));
+      for (const p of points) {
+        const clean = byTravel.get(p.x);
+        if (!clean || clean.target!==p.target || p.demand==null || clean.demand==null) continue;
+        const extra = p.demand-clean.demand;
+        if (extra > (drag?.extra ?? 0)) drag = { point:p, normal:clean.demand, extra };
+      }
+    }
+    return { points, start, end, loss, block, peak, drag };
   }
 
   return Object.freeze({ run, reference, at, protection });

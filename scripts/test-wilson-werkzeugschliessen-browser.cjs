@@ -162,6 +162,9 @@ async function exercise(browser, width, height, lang) {
     const metric = async id => Number((await el('#'+id).textContent()).replace(',','.'));
     const finding = () => el('#finding').getAttribute('data-event');
     assert.equal(await finding(),'under');
+    assert.match(await el('#cover').textContent(),/2\/3/);
+    await press('#openStation');
+    await press('#stationBack');
     assert.equal(await el('#guardTrace').getAttribute('aria-valuenow'),'250');
     assert.equal(await metric('need'),40);
     assert.equal(await metric('used'),39);
@@ -174,6 +177,7 @@ async function exercise(browser, width, height, lang) {
     }
     await press('#adjust-force button:last-child');
     assert.equal(await finding(),'matched');
+    assert.match(await el('#cover').textContent(),/3\/3/);
     assert.equal(await metric('usedV'),40);
     assert.equal(await el('#guardTrace rect').count(),0);
     await press('#adjust-force button:first-child');
@@ -211,6 +215,14 @@ async function exercise(browser, width, height, lang) {
     assert.equal(await el('#need').textContent(),'—');
     await press('#cycle');
     await check({travel:92,outcome:'blocked',clamp:0});
+    await el('#tool').selectOption('slide');
+    assert.ok(await el('#start').isVisible());
+    assert.equal(await finding(),'late');
+    await range('start',53);
+    assert.equal(await finding(),'jam');
+    await range('force',45);
+    assert.match(await el('#reason').textContent(),/46/);
+    assert.match(await el('#reason').textContent(),/92/);
     await press('#learn');
     await check({step:'1'});
     console.log(context, 'PASS: dual scope, synchronised controller, first loss, edge cases.');
@@ -228,6 +240,22 @@ async function exercise(browser, width, height, lang) {
     for (const [width, height] of [[320, 640], [390, 844], [1280, 800]]) {
       for (const lang of ['de', 'en', 'zh']) await exercise(browser, width, height, lang);
     }
+    // Real-time playback: pause on the marked sample, then resume there.
+    const real = await browser.newPage({ reducedMotion:'no-preference' });
+    await real.goto(url.href+'?lang=en&mode=control');
+    await real.locator('#cycle').click();
+    await real.locator('#locate').click();
+    assert.equal(await real.locator('#cycle').textContent(),'Resume');
+    const clock = await real.evaluate(async()=>{
+      const cycle=document.getElementById('cycle');
+      const read=()=>parseFloat(document.getElementById('clock').textContent);
+      const before=read();
+      cycle.click();
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      return [before,read()];
+    });
+    assert.ok(clock[0]>1 && clock[1]>=clock[0],JSON.stringify(clock));
+    await real.close();
     for (const missing of ['panel.css','model.js','trend.js']) {
       const page = await browser.newPage();
       const base = 'https://simulation.invalid/';

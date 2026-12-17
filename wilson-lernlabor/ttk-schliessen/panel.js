@@ -118,7 +118,7 @@
     $('playIcon').setAttribute('d',playing?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4L20 12L7 20Z');
     set('rate',String(rate).replace('.',lang==='de'?',':'.')+'×');
     $('run').disabled=playing;
-    set('cycle', text(playing?'pause':'run'));
+    set('cycle',text(playing?'pause':tested && !finished?'resume':'run'));
   }
   function stop() {
     cancelAnimationFrame(frame);
@@ -136,7 +136,7 @@
     position=last(run.samples).t;
     paint(M.at(run,position));
     finished=true;
-    feedback();
+    controls(); feedback();
   }
   function animate(now) {
     if (!playing) return;
@@ -158,7 +158,7 @@
     trace(); paint(run.samples[0]); feedback(); play();
   }
   function preview() {
-    stop(); tested=false; finished=false; showTip=false;
+    tested=false; finished=false; showTip=false; stop();
     result=Lab.trial(step,settings);
     run=Lab.view(step,result);
     trace();
@@ -226,34 +226,39 @@
 
   function controller() {
     selectField(activeField);
-    const span=M.protection(run);
+    const span=M.protection(run,result.ref.runs[settings.variant]);
+    set('modelOnly',text(tested?'modelRun':'modelOnly'));
     bookmark=span && (span.loss || span.block || span.peak);
     guard.plot(span,bookmark,settings.force,text,number);
     if (sample) guard.cursor(sample);
     const status= $('finding');
     const blocked=run.outcome==='blocked';
     const timedOut=run.outcome==='timeout';
-    const drag=settings.scenario==='wear' && span && span.peak.demand>result.ref.minForce;
+    const drag=span?.drag;
     const event=!span ? 'late' : blocked ? 'jam' : span.loss ? 'under' :
       timedOut ? 'timeLimit' : drag ? 'masked' : 'matched';
     status.dataset.event=event;
     let reason='';
     if (!span) reason=text('lateBody',run.entry);
-    else if (blocked) reason=text('good4');
     else if (span.loss) {
       const p=span.loss;
       reason=text('lossAt',Math.round((p.t-span.start)*1000),p.x,p.demand,p.drive,
         number(p.target,1),number(p.v,1));
       if (timedOut) reason+=' '+text('timeLimit')+'.';
     } else if (timedOut) reason=text('timeOnly');
-    else if (!drag) reason=text('fullSpeed',span.peak.demand,settings.force);
-    if (drag) reason+=' '+text('dragCheck',span.peak.demand,result.ref.minForce);
+    else if (!drag && !blocked) reason=text('fullSpeed',span.peak.demand,settings.force);
+    if (blocked) reason+=' '+text('good4');
+    if (drag) reason+=' '+text('dragCheck',drag.point.x,drag.normal,drag.point.demand);
+    $('cover').hidden=!span;
+    const passed=result.batch.filter(cycle=>cycle.outcome==='closed' && !cycle.slowed).length;
+    set('cover',text('fullTravel',passed));
     set('diagnosis',text(event));
     set('reason',reason);
     $('locate').hidden=!span;
     set('locate',text(span?.loss?'findLoss':span?.block?'findBlock':'findPeak'));
     set('openSetup',text(settings.tool)+' · '+text(settings.scenario)+'  ↓');
     set('toControl','↑  '+text('guard'));
+    set('stationBack','↑  '+text('guard'));
   }
 
   function buildFields() {
@@ -269,7 +274,11 @@
         const select=create('select',{id:k});
         for (const value of fields[k]) select.append(create('option',{value,textContent:text(value)}));
         select.value=settings[k];
-        select.onchange=()=>{ settings[k]=select.value; saveMessage=''; clearTrend(); preview(); };
+        select.onchange=()=>{
+          settings[k]=select.value;
+          if (k==='tool') activeField='start';
+          saveMessage=''; clearTrend(); preview();
+        };
         group.append(label,select);
         continue;
       }
@@ -387,7 +396,7 @@
     });
   }
   function labels() {
-    $('control').hidden=$('toControl').hidden=!isFree();
+    $('control').hidden=$('stationBack').hidden=$('toControl').hidden=!isFree();
     $('control').parentElement.classList.toggle('controlled',isFree());
     $('learn').setAttribute('aria-pressed',String(!isFree()));
     $('manual').setAttribute('aria-pressed',String(isFree()));
@@ -435,9 +444,14 @@
   for (const b of all('[data-curve]')) b.onclick=()=>{ channel=b.dataset.curve; trace(); };
   for (const b of all('[data-parameter]')) b.onclick=()=>selectField(b.dataset.parameter);
   $('locate').onclick=()=>{ if (bookmark) seek(bookmark.t); };
-  $('cycle').onclick=()=>{ if (playing) stop(); else test(); };
+  $('cycle').onclick=()=>{
+    if (playing) stop();
+    else if (tested && !finished) play();
+    else test();
+  };
   $('openSetup').onclick=()=>{ $('tool').focus(); $('panel').scrollIntoView({block:'start'}); };
-  $('toControl').onclick=()=>{ $(activeField).focus(); $('control').scrollIntoView({block:'start'}); };
+  $('openStation').onclick=()=>{ $('slice').focus(); $('station').scrollIntoView({block:'start'}); };
+  $('stationBack').onclick=$('toControl').onclick=()=>{ $(activeField).focus(); $('control').scrollIntoView({block:'start'}); };
   function borderline() {
     const example=Lab.lesson('free');
     example.force=M.reference(example).minForce-1;
@@ -452,7 +466,7 @@
   $('trendRun').onclick=()=>{ trendData=Trend.series(settings); renderTrend(); };
   $('learn').onclick=()=>changeMode(false);
   $('manual').onclick=()=>changeMode(true);
-  $('restart').onclick=()=>{ enter(isFree()?'free':1); };
+  $('restart').onclick=()=>{ activeField='force'; enter(isFree()?'free':1); };
   $('hint').onclick=()=>{ showTip=true; feedback(); };
   $('next').onclick=()=>{
     if (!(finished && result.pass)) return;
@@ -460,7 +474,7 @@
       freeSettings={...settings};
       changeMode(true);
     } else enter(step+1);
-    if (matchMedia('(max-width:900px)').matches) $('station').scrollIntoView({block:'start'});
+    if (matchMedia('(max-width:900px)').matches) $(isFree()?'control':'station').scrollIntoView({block:'start'});
   };
   $('saveRef').onclick=()=>{
     if (!finished || !Lab.canSave(settings,run)) return;

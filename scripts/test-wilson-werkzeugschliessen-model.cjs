@@ -163,6 +163,18 @@ assert.equal(protection(run({...demo,timeout:1})).loss,undefined);
 const worn = protection(run({...demo,scenario:'wear',force:100}));
 assert.equal(worn.loss,undefined);
 assert.equal(worn.peak.demand,70);
+// Truncation before the peak must not mask extra drag at equal travel.
+const referenceThree = reference(demo).runs[2];
+const shortWear = protection(run({...demo,scenario:'wear',force:100,timeout:13}),referenceThree);
+assert.equal(shortWear.drag.point.x,72);
+assert.equal(shortWear.drag.normal,27);
+assert.equal(shortWear.drag.point.demand,32);
+assert.equal(shortWear.drag.extra,5);
+assert.equal(protection(run(demo),referenceThree).drag,undefined);
+assert.equal(protection(run({...demo,scenario:'obstacle'}),referenceThree).drag,undefined);
+const dual = protection(run({...demo,scenario:'obstacle'}));
+assert.equal(dual.loss.x,77);
+assert.equal(dual.block.x,92);
 
 // Sweep every valid integer start/speed pair. The reference must be just
 // sufficient for all three good cycles, including the 5.00 s boundary.
