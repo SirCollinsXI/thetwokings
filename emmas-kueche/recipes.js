@@ -1,6 +1,7 @@
 // Each ingredient stores the original batch amount (or range), followed by DE, EN and ZH.
 export const recipes = {
   baggers: {
+    used: [[6,7,8],[0,1],[0,1],[],[2,3,4],[5,9]],
     title: ['Fränkische Baggers', 'Franconian potato pancakes', '法兰克尼亚土豆饼'],
     label: ['Aus der Pfanne', 'From the skillet', '平底锅美味'],
     time: ['ca. 1 Std. Vorbereitung', 'about 1 hr prep', '准备约 1 小时'],
@@ -56,6 +57,7 @@ export const recipes = {
     ]
   },
   spaghetti: {
+    used: [[2,3,5],[2,4],[3,5,1],[0],[7,6],[8]],
     title: ['Spaghetti mit Tomaten aus dem Garten', 'Spaghetti with garden tomatoes', '自家番茄意大利面'],
     label: ['Aus dem Garten', 'From the garden', '菜园鲜味'],
     time: ['25–30 Min.', '25–30 min', '25–30 分钟'],
@@ -99,7 +101,7 @@ export const recipes = {
         ['Cook the sauce and pasta', 'Simmer the sauce gently for about 10 minutes, lightly crushing the soft tomatoes. Meanwhile cook the spaghetti al dente in salted water according to the packet.'],
         ['同时煮酱和面', '酱汁小火煮约 10 分钟，把变软的番茄轻轻压碎。同时按包装说明用盐水把意面煮到有嚼劲。']
       ], [
-        ['Nudelwasser aufheben', 'Vor dem Abgießen eine Tasse Kochwasser abschöpfen. Die in der Zutatenliste angegebene Menge in die Soße rühren. Die gefrorenen Kräuter die letzten 2–3 Minuten mitköcheln lassen. Probieren und bei Bedarf salzen.'],
+        ['Nudelwasser aufheben', 'Vor dem Abgießen eine Tasse Kochwasser abschöpfen. Mit der abgemessenen Menge die Soße lockern. Die gefrorenen Kräuter die letzten 2–3 Minuten mitköcheln lassen. Probieren und bei Bedarf salzen.'],
         ['Save the pasta water', 'Reserve a cup of cooking water before draining. Stir the amount listed in the ingredients into the sauce. Simmer with the frozen herbs for the last 2–3 minutes. Taste and add salt if needed.'],
         ['留一杯煮面水', '沥面之前舀出一杯煮面水，按食材表的用量先加一部分到酱汁里。最后 2–3 分钟加入冷冻香草同煮，尝过后再酌量加盐。']
       ], [

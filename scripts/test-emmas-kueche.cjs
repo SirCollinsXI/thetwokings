@@ -55,8 +55,13 @@ async function cook(page, dish, language) {
   await page.click('[data-lang="' + language + '"]');
   await page.click('#reset');
   assert.equal(await page.locator('#list input:checked').count(), 0);
+  await page.click('[data-scale="2"]');
   await page.click('#cook');
   assert.ok(await page.isDisabled('#prev'));
+  await page.click('#step-list summary');
+  assert.equal(await page.locator('#step-list li').first().textContent(),
+    await page.locator('#list label').nth(dish === 'baggers' ? 6 : 2).textContent());
+  await page.click('#step-list summary');
   await page.click('#next');
   await page.click('#close');
   await page.click('#cook');
@@ -95,7 +100,7 @@ async function simulated(browser) {
     assert.equal(await page.getAttribute('#submit','href'), '/forum/?category=kitchen&lang=' + lang + '&new=recipe');
     for (const dish of ['baggers','spaghetti']) await cook(page, dish, lang);
     await page.route('**/api/forum?*',route=>route.fulfill({json:{available:false,preview:true}}));
-    await page.goto(root + '#spaghetti');
+    await page.goto(root + '&preview=1#spaghetti');
     await page.locator('#notice').waitFor();
     assert.ok(!(await page.isVisible('#submit')));
     assert.equal(await page.locator('.method li').count(),6);
@@ -121,9 +126,10 @@ async function production(browser) {
       const entry = page.locator('.kitchen-launch');
       await entry.waitFor();
       assert.equal(await entry.evaluate(a=>a.href),root);
-      const forum = page.waitForResponse(r=>r.url().startsWith(site+'/api/forum?category=kitchen'));
-      await entry.click();
-      const response = await forum;
+      const [response] = await Promise.all([
+        page.waitForResponse(r=>r.url().startsWith(site+'/api/forum?category=kitchen')),
+        entry.click()
+      ]);
       assert.equal(response.status(),200);
       const json = await response.json();
       assert.equal(json.category,'kitchen');

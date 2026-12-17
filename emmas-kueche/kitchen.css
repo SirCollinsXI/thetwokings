@@ -100,11 +100,14 @@ dialog::backdrop { background:#182c22bf }
 #counter { line-height:46px }
 #step-title { clear:both; margin:.5rem 0 1rem }
 #step-text { font-size:clamp(1.14rem,2.2vw,1.45rem); line-height:1.55 }
-.controls { margin-top:1.5rem }
+#step-list { margin-top:1rem; border-block:1px solid var(--line) }
+#step-list summary { cursor:pointer; padding:.75rem 0; font-weight:700; color:var(--green) }
+#step-list ul { padding:0 0 .8rem 1.3rem }
+.controls { margin-top:1.2rem }
 @media(max-width:48rem) {
   .columns,#dishes { grid-template-columns:minmax(0,1fr) }
   .dish { display:grid; grid-template-columns:29% 1fr; overflow:hidden }
-  .dish .cloth { height:auto }
+  .dish .cloth { height:auto; min-height:min(28vw,14rem) }
   .dish .plate { width:113%; top:auto; left:-5% }
   .blurb { padding:1.35rem 1rem 1.35rem 1.6rem }
   .blurb h2 { font-size:clamp(1.35rem,5.6vw,1.9rem) }

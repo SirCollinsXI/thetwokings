@@ -131,9 +131,15 @@ function showStep() {
   $('prev').textContent = '← ' + say('prev');
   $('prev').disabled = index === 0;
   $('next').textContent = index === steps.length - 1 ? say('done') + ' ✓' : say('next') + ' →';
-  if (selected === 'spaghetti' && index === 4) {
-    $('step-text').textContent += ' ' + $('list').children[7].textContent + '.';
-  }
+  const items = recipes[selected].used[index];
+  const list = $('step-list');
+  list.hidden = items.length === 0;
+  list.querySelector('summary').textContent = say('ingredients') + ' · ' + items.length;
+  list.querySelector('ul').replaceChildren(...items.map(i => {
+    const row = document.createElement('li');
+    row.textContent = $('list').children[i].textContent;
+    return row;
+  }));
   dialog.scrollTop = 0;
 }
 $('next').onclick = () => {
@@ -222,7 +228,7 @@ function showRecipe() {
     $('list').querySelector('input').focus({preventScroll:true});
   };
   $('print').onclick = () => window.print();
-  $('cook').onclick = () => { showStep(); dialog.showModal(); $('next').focus(); };
+  $('cook').onclick = () => { $('step-list').open = false; showStep(); dialog.showModal(); $('next').focus(); };
   fillQuantities();
 }
 
