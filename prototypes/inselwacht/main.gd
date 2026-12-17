@@ -28,7 +28,6 @@ var particles := []
 var drop := {}
 var shake := 0.0
 var actor_clock := 0.0
-var last_point := Vector2.ZERO
 var view := Vector2.ZERO
 var W := 390.0
 var H := 844.0
@@ -52,13 +51,13 @@ func _ready() -> void:
 	_restore()
 	model.select(model.unlocked)
 	layout()
-	print("INSEL READY")
+	print("INSEL READY ", model.level+1)
 
 func _restore() -> void:
 	if not FileAccess.file_exists(SAVE): return
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
 	if not data is Dictionary or not data.get("offen") is float: return
-	if not data.offen >= 0 or data.offen >= Game.LEVELS.size(): return
+	if data.offen < 0 or data.offen >= Game.LEVELS.size(): return
 	model.unlocked = int(data.offen)
 	if data.get("rekord") is Dictionary:
 		for i in model.unlocked+1:
@@ -103,7 +102,7 @@ func layout() -> void:
 	W = view.x/zoom
 	H = view.y/zoom
 	ground = H - (111 if wide else 247)
-	u = minf(W/13.1,(ground-80)/5.65)
+	u = minf(W/13.1,(ground-80)/(6.35 if model.level==11 else 5.65))
 	left = W*.5 - u*2.5
 
 func _input(e: InputEvent) -> void:
@@ -125,7 +124,6 @@ func _input(e: InputEvent) -> void:
 			if e.keycode == KEY_M: act("mat%d" % ((model.material+1) % (model.access()+1)))
 
 func tap(p: Vector2) -> void:
-	last_point = p
 	for key in buttons:
 		if buttons[key].has_point(p):
 			act(key)
@@ -160,10 +158,17 @@ func act(key: String) -> void:
 		if key.begins_with("lvl"):
 			var n := key.substr(3).to_int()
 			if n <= model.unlocked:
-				if n != model.level: model.select(n)
+				if n != model.level:
+					model.select(n)
+					layout()
 				else: model.rebuild()
 				clean()
 				panel = false
+		return
+	if key == "retry":
+		clean()
+		model.begin()
+		tone(290,.14)
 		return
 	if key == "edit":
 		model.rebuild()
@@ -176,7 +181,9 @@ func act(key: String) -> void:
 		if model.phase == Game.RUN: return
 		clean()
 		if model.phase == Game.WON:
-			if model.level+1 < Game.LEVELS.size(): model.select(model.level+1)
+			if model.level+1 < Game.LEVELS.size():
+				model.select(model.level+1)
+				layout()
 			else: panel = true
 		elif model.phase == Game.LOST: model.rebuild()
 		else:
@@ -301,12 +308,17 @@ func block(pos: Vector2, width: float, mat: int, damage := 0.0) -> void:
 func egg(x: float) -> void:
 	var p := Vector2(x,ground)
 	draw_set_transform(p,0,Vector2.ONE*u/16)
-	var rows := [3,5,7,9,10,10,11,11,10,9,7]
+	var rows := [3,5,7,8,9,10,10,10,9,8,6]
 	for i in rows.size():
 		var length: float = rows[i]
 		var y := -23+i*2
 		draw_rect(Rect2(-length,y-1,length*2,4),INK)
-		draw_rect(Rect2(1-length,y,length*2-2,2),Color("fff1bf"))
+	for i in rows.size():
+		var length: float = rows[i]
+		var y := -23+i*2
+		draw_rect(Rect2(1-length,y,length*2-2,2), Color("fff1bf"))
+		draw_rect(Rect2(length-3,y,2,2),Color("efbf88"))
+		if i >= 2 and i < 6: draw_rect(Rect2(2-length,y,2,2),Color.WHITE)
 	for dot in [Vector2(-3,-19),Vector2(2,-14),Vector2(-6,-10),Vector2(4,-6)]:
 		draw_rect(Rect2(dot,Vector2(4,4)),Color("289c91"))
 	draw_rect(Rect2(-13,-3,26,3),Color("854139"))
@@ -331,22 +343,31 @@ func _draw() -> void:
 				block(pos,u,stack[row],model.wear[c][row])
 			elif active:
 				var guide := model.level == 0 and c==2 and row < 3 and not erase
-				var shade := Color(1,.84,.30,.34+.1*sin(clock*4)) if guide else Color(.04,.18,.25,.22)
+				var shade := Color(.81,.48,.06,.55+.1*sin(clock*4)) if guide else Color(.04,.18,.25,.22)
 				draw_rect(Rect2(pos,Vector2.ONE*u).grow(-1),shade)
 				draw_rect(Rect2(pos,Vector2.ONE*u).grow(-1),GOLD if guide else Color(1,.99,.84,.64),false,1.7)
 				if row == stack.size() and not erase:
 					label(Rect2(pos,Vector2.ONE*u),"+",23,GOLD if guide else MILK)
 	if model.level != 8:
 		egg(left+u*(2.5 if model.level==9 else 6.6))
-	if active and model.actor=="Floß":
-		for i in range(1,28):
-			var p := model.shot_point(model.shot_duration*float(i)/28)
-			draw_circle(base+Vector2(p.x,-p.y)*u,2.3,INK)
-			draw_circle(base+Vector2(p.x,-p.y)*u,1.45,MILK)
+	if active:
+		var arcs := []
+		for i in model.sequence().size():
+			if not model.sequence()[i] in ["Leicht","Schwer"]: continue
+			var duration := model.flight(i)
+			if arcs.has(duration): continue
+			arcs.append(duration)
+			var color := CORAL if model.sequence()[i] == "Schwer" else MILK
+			for j in range(1,28):
+				var point := model.shot_point(duration*float(j)/28,duration)
+				var spot := base+Vector2(point.x,-point.y)*u
+				draw_circle(spot,2.4,INK)
+				draw_circle(spot,1.55,color)
 	var ax := model.x
 	var unit := u
 	if model.actor == "Floß":
-		ax -= clampf(model.shot_delay,0,.52)*.9
+		# Sail in, hold the firing point, then drift back on recoil.
+		ax -= clampf(model.shot_delay,0,.52)*.26 + minf(.52,model.shot_age)*.34
 		if model.shot_delay <= 0 and model.pause <= 0:
 			for i in range(6,-1,-1):
 				var pp := model.shot_point(maxf(0,model.shot_age-i*.014))
@@ -356,6 +377,8 @@ func _draw() -> void:
 				if i==0: draw_circle(pt-Vector2.ONE*radius*.25,radius*.32,DIM)
 	elif model.level==8: unit *= .52
 	elif active and model.actor!="Mensch": ax = -.52
+	if model.actor != "Floß" and model.actor != "Mensch" and model.level != 8:
+		unit *= clampf(1.0-(maxf(0,absf(ax-2.5)-3.0)*.20),.77,1.0)
 	var foot := base+Vector2(ax,-model.y)*u
 	if model.actor!="Floß": draw_rect(Rect2(foot-Vector2(1.28*unit if model.direction==1 else 0,2),Vector2(unit*1.28,3)),Color(0,0,0,.27))
 	paint_actor(model.actor,foot,unit,actor_clock,model.phase==Game.RUN and model.pause<=0,model.direction,model.contact/.23)
@@ -378,10 +401,12 @@ func hud() -> void:
 	label(Rect2(cx+18,10,75,50),"%d / %d" % [model.budget()-model.cost(),model.budget()],17,GOLD)
 	if not wide:
 		var tip := "Tippe 3× in die goldene Spalte" if model.level==0 and model.cost()==0 else "Tippe ins Raster oder auf eine Spalte"
+		if model.level == 0 and model.cost() > 0: tip = "Jeder Tipp setzt einen Block oben drauf"
+		if model.sequence().size() > 1: tip = "   ›   ".join(model.sequence())
 		if model.level == 8: tip = "Ausbruch nach links, dann nach rechts"
 		if model.level == 9: tip = "Angriff von links, dann von rechts"
 		if model.phase == Game.RUN: tip = "Angriff %d von %d" % [model.wave+1,model.sequence().size()]
-		if model.phase == Game.WON: tip = "Geschafft!   ·   Rekord %d Münzen" % model.best[str(model.level)]
+		if model.phase == Game.WON: tip = "Geschafft!   ·   Rekord %d Taler" % model.best[str(model.level)]
 		if model.phase == Game.LOST: tip = "Durchbruch! Dein Bauplan bleibt erhalten."
 		label(Rect2(start,62,size,31),tip,17,INK)
 	var bottom := H-59
@@ -389,9 +414,10 @@ func hud() -> void:
 	var active := model.phase == Game.BUILD
 	var accent := MINT if active or model.phase == Game.WON else (CORAL if model.phase==Game.LOST else GOLD)
 	var text := model.message
+	if active and erase: text = "Abbau aktiv. Zum Bauen Material antippen."
 	if not active and model.phase != Game.RUN:
 		text = ("Gehalten!  " if model.phase==Game.WON and model.added>0 else "") + text
-	if active and model.level == 0 and model.cost() == 0 and wide: text = "Tippe 3× in die goldene Spalte. Er klettert nur zwei hoch."
+	if active and not erase and model.level == 0 and model.cost() == 0 and wide: text = "Tippe 3× in die goldene Spalte. Er klettert nur zwei hoch."
 	var r := Rect2(start,msg_y,size,34 if wide else 41)
 	draw_rect(r,Color(.06,.17,.26,.92))
 	label(r,text,17 if wide else 16,accent)
@@ -400,13 +426,19 @@ func hud() -> void:
 			var info := "%d von %d Angriffen   ·   %d Blöcke verloren" % [model.wave+1,model.sequence().size(),model.broken]
 			if model.phase == Game.WON: info = "Kosten %d   ·   Bestwert %d   ·   Verlust %d" % [model.cost(),model.best[str(model.level)],model.broken]
 			label(Rect2(start,ground+76,size,40),info,17)
-			label(Rect2(start,ground+122,size,42),"Tippe oben auf Level, um alte Mauern neu zu bauen.",14,DIM)
+			var note := "Oben auf Level tippen für alte Mauern, Ton und Speichern."
+			if model.phase == Game.LOST: note = "Beim Ändern bekommst du den unbeschädigten Bauplan."
+			if model.phase == Game.RUN: note = "   ›   ".join(model.sequence().slice(model.wave))
+			label(Rect2(start,ground+122,size,42),note,14,DIM)
 		if model.phase == Game.RUN:
 			button("edit",Rect2(start,bottom,size*.5,52),"Zurück zum Bau")
 			button("speed",Rect2(start+size*.5,bottom,size*.5,52),"Normaltempo" if slow else "Zeitlupe",GOLD,INK)
 		else:
-			button("edit",Rect2(start,bottom,size*.42,52),"Neu bauen")
-			var prompt := "Verbessern"
+			if model.phase == Game.LOST:
+				button("retry",Rect2(start,bottom,size*.42,52),"Nochmal ansehen")
+			else:
+				button("edit",Rect2(start,bottom,size*.42,52),"Billiger bauen")
+			var prompt := "Mauer ändern"
 			if model.phase == Game.WON: prompt = "Weiter" if model.level < Game.LEVELS.size()-1 else "Level wählen"
 			button("go",Rect2(start+size*.42,bottom,size*.58,52),prompt,GOLD,INK,20)
 		return
@@ -434,7 +466,7 @@ func hud() -> void:
 	button("erase",Rect2(start+3*step,by,step,52 if wide else 60),"Abbau",CORAL if erase else TEAL,INK if erase else MILK,16)
 	var mx := start+step*4 if wide else start
 	var avail := start+size-mx
-	button("undo",Rect2(mx,bottom,avail*.25,52),"Zurück",TEAL,MILK,16)
+	button("undo",Rect2(mx,bottom,avail*.25,52),"Rückgängig",TEAL,MILK,16)
 	button("clear",Rect2(mx+avail*.25,bottom,avail*.22,52),"Leeren",TEAL,MILK,16)
 	button("go",Rect2(mx+avail*.47,bottom,avail*.53,52),"Mauer testen",GOLD,INK,19)
 

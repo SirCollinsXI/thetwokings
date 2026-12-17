@@ -44,16 +44,18 @@ func _init() -> void:
 	simulate(g,0,["e","eee"],false,"staircase")
 	var solutions := [
 		["","","eee"], ["ee","ee"], ["ss","ss"], ["si","si"],
-		["sss","sss"], ["","","","si","si"], ["sii","sii","si"], ["si","si","","sii","sii"],
+		["sss","sss"], ["","","","si","si"], ["sii","sii","si"], ["ei","ei","","eees","eees"],
 		["ee","ee","","ss","ss"], ["ss","ss","","si","si"],
-		["si","si","","ssi","ssi"], ["si","si","","ssi","ssi"]
+		["si","si","","ssi","ssi"], ["ei","ei","","eessi","eessi"]
 	]
 	for i in Game.LEVELS.size():
-		if g.unlocked < i: g.unlocked = i
+		check(g.unlocked == i,"campaign advancement")
 		simulate(g,i,[],false,"empty fails "+str(i+1))
 		if i >= 1 and i <= 3: simulate(g,i,["ee"],false,"thin earth falls")
 		if i == 2: simulate(g,i,["ee","ee"],false,"trike pushes through")
 		if i == 3: simulate(g,i,["ss","ss"],false,"rex breaks rock")
+		if i in [7,11]:
+			simulate(g,i,["ei","ei","","eee","eee"],false,"arc clears standard layout")
 		if i in [8,9]:
 			check(not g.build(2), "occupied middle")
 			simulate(g,i,["si","si"],false,"opposite side open")

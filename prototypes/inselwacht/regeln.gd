@@ -11,17 +11,17 @@ const HIGH := 5
 const WIDTH := 5
 const LEVELS := [
 	["Der Wanderer",4,["Mensch"],"Er klettert zwei hoch. Bau drei übereinander."],
-	["Stachelrücken",6,["Stego"],"Der Stego schiebt Erde weg. Stütze seitlich ab."],
+	["Stachelrücken",6,["Stego"],"Stego! Bau zwei hoch und stütze seitlich ab."],
 	["Drei Hörner",10,["Trike"],"Stein ist schwerer. Setz ihn auf Stoßhöhe."],
 	["König der Insel",16,["Rex"],"Der Rex rennt. Verstärke den Kern mit Eisen."],
 	["Das Kanonenfloß",20,["Leicht"],"Fang die Kugel vor dem Ei ab."],
 	["Schwere Ladung",24,["Schwer"],"Flacher Schuss. Schütze den Sockel."],
 	["Vier Breitseiten",28,["Leicht","Leicht","Schwer","Schwer"],"Zweimal hoch, zweimal flach. Schäden bleiben."],
-	["Gegenfeuer",32,["Schwer","Schwer","Leicht","Leicht"],"Erst flach, dann hoch. Stütze die obere Reihe."],
+	["Gegenfeuer",32,["Schwer","Schwer","Leicht","Leicht"],"Zwei flach, zwei im Bogen. Bau vier hoch!"],
 	["Der Ausbruch",36,["Stego","Trike"],"Halte beide im Gehege. Links und rechts bauen!"],
 	["Nest in Gefahr",40,["Trike","Rex"],"Das Ei in der Mitte braucht zwei Schutzwände."],
 	["Landgang",44,["Schwer","Leicht","Trike","Rex"],"Erst die Kanonen, dann kommen die Dinos."],
-	["Vulkannacht",48,["Rex","Leicht","Schwer","Schwer","Leicht","Rex"],"Sechs Angriffe. Was hält bis zum Schluss?"]
+	["Vulkannacht",48,["Rex","Leicht","Schwer","Schwer","Leicht","Rex"],"Der fünfte Angriff fliegt über vier Reihen."]
 ]
 const BUILD := 0
 const RUN := 1
@@ -138,6 +138,13 @@ func begin() -> void:
 func sequence() -> Array:
 	return LEVELS[level][2]
 
+func flight(i: int) -> float:
+	if sequence()[i] == "Schwer": return .83
+	# Late high shots punish reuse of a uniformly low wall.
+	if level == 11 and i == 4: return 1.87
+	if level == 7: return 1.65
+	return 1.36
+
 func _start_wave() -> void:
 	var kind: String = sequence()[wave]
 	actor = "Floß" if kind in ["Leicht","Schwer"] else kind
@@ -155,16 +162,16 @@ func _start_wave() -> void:
 	shot_age = 0
 	shot_delay = .52
 	if actor == "Floß":
-		shot_duration = .83 if kind == "Schwer" else 1.36
+		shot_duration = flight(wave)
 		power = (410.0 if kind == "Schwer" else 145.0) * (target - origin) / shot_duration
 	else:
 		power = ACTOR_KG[actor] * SPEED[actor]
 	message = "Angriff %d/%d   ·   %s" % [wave+1, sequence().size(),kind]
 
-func shot_point(age: float) -> Vector2:
+func shot_point(age: float, duration := shot_duration) -> Vector2:
 	# Solve v_y for the target. Gravity and recoil timing from the island raft.
-	var u := clampf(age / shot_duration, 0, 1)
-	return Vector2(lerpf(origin,target,u),lerpf(1.45,1.05,u) + 5.5 * shot_duration * shot_duration * u * (1.0-u))
+	var u := clampf(age / duration, 0, 1)
+	return Vector2(lerpf(origin,target,u),lerpf(1.45,1.05,u) + 5.5 * duration * duration * u * (1.0-u))
 
 func threshold(c: int, row: int) -> float:
 	var p: Vector3 = PROPS[field[c][row]]
@@ -214,9 +221,9 @@ func _finish(success: bool) -> void:
 		var old := budget()
 		unlocked += 1
 		added = budget()-old
-	message = "Gehalten!   %d Münzen verbaut." % cost()
+	message = "Gehalten!   %d Taler verbaut." % cost()
 	if added:
-		message = "+%d Münzen für alle Level" % added
+		message = "+%d Taler für alle Level" % added
 		if unlocked == 2: message += "   ·   Stein frei!"
 		if unlocked == 3: message += "   ·   Eisen frei!"
 

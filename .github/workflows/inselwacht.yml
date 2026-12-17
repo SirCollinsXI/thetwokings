@@ -49,6 +49,20 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/prototypes/inselwacht/ >/dev/null
           node prototypes/inselwacht/browser.cjs
+      - name: Vorschau gegen das geprüfte Paket abgleichen
+        if: github.head_ref == 'prototype/inselwacht-vulkaninsel' && github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: prototypes/inselwacht
+        run: |
+          site="https://prototype-inselwacht-vulkani.wuesten-bogen-app.pages.dev/prototypes/inselwacht/"
+          for wait in 1 2 3 4 5 6 7 8 9; do
+            if curl -fsS --max-time 10 "$site" | cmp -s index.html - &&
+               curl -fsS --max-time 12 "${site}insel.zip" | cmp -s insel.zip -; then
+              echo 'PASS Pages HTML + Spielpaket'
+              exit 0
+            fi
+            sleep 7
+          done
+          echo '::warning::Cloudflare-Bereitstellung noch nicht bestätigt'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

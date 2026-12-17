@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright-core');
-const fs = require('node:fs');
+
 const { setTimeout: delay } = require('node:timers/promises');
 
 async function run() {
@@ -27,7 +27,7 @@ async function run() {
   const tap = async (x,y) => {await page.touchscreen.tap(x,y);await delay(200)};
   try {
     await page.goto('http://127.0.0.1:8080/prototypes/inselwacht/');
-    await wait('INSEL READY');
+    await wait('INSEL READY 1');
     await page.locator('main').waitFor({state:'hidden',timeout:12000});
     await delay(600);
     await page.screenshot({path:'insel-1.png'});
@@ -43,10 +43,34 @@ async function run() {
     await tap(707,357);
     await wait('INSEL TEST 2 4');
     await wait('INSEL RESULT 2 2');
+    // Opt into progress storage in this fresh test context. Reload on a smaller screen.
+    await tap(82,36);
+    await tap(560,280);
+    await delay(2400);
+    messages.length=0;
+    await page.setViewportSize({width:320,height:568});
+    await page.reload();
+    await wait('INSEL READY 3');
+    await delay(600);
+    await page.screenshot({path:'insel-3.png'});
+    // Return to the wanderer, select unlocked stone, fail with two and improve.
+    await tap(42,27);
+    await tap(55,155);
+    await tap(121,494);
+    await tap(160,333);
+    await tap(160,333);
+    await tap(229,541);
+    await wait('INSEL TEST 1 4');
+    await wait('INSEL RESULT 1 3');
+    await tap(229,541);
+    await tap(160,333);
+    await tap(229,541);
+    await wait('INSEL TEST 1 6');
+    await wait('INSEL RESULT 1 2');
     assert.deepEqual(errors,[]);
     console.log('PASS Touch · Wandern und Stego · Hoch- und Querformat');
   } finally {
-    fs.writeFileSync('insel-log.txt',messages.join('\n').slice(-4000));
+
     await browser.close();
   }
 }
