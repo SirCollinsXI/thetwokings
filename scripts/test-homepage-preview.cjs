@@ -53,23 +53,23 @@ async function reportLines(page) {
 
 async function testStudy(browser) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  const chart = '#spiele a[href*="seekarte"]';
+  const chart = ['footer [data-copy="archiveLabel"]', '#cards a[href*="seekarte"]'];
   const launch = id => '[data-free-game="' + id + '"]';
   const paths = [
-    ['A', 'en', [chart, '#dino-probe summary', '[data-trial-net="3"]'], 'Goal reached · Yes'],
+    ['A', 'en', [...chart, '#dino-probe summary', '[data-trial-net="3"]'], 'Goal reached · Yes'],
     ['A', 'en', ['#dino-insel .island-play'], 'Goal reached · Yes'],
-    ['A', 'de', ['#navigation a[href="#spiele"]', chart, launch('wuestenbogen')], 'Ziel erreicht · Ja'],
-    ['A', 'zh', [chart, launch('inselpfad')], '是否达成目标 · 是'],
-    ['A', 'zh', [chart, launch('piratenjagd')], '是否达成目标 · 是'],
-    ['A', 'de', [chart, launch('trex')], 'Ziel erreicht · Ja'],
-    ['A', 'en', [chart, launch('klassischer-game-hub'), '#card-bogen'], 'Goal reached · Yes'],
-    ['A', 'de', [chart, launch('dosenkai')], 'Ziel erreicht · Ja'],
-    ['A', 'en', [chart, launch('aussenriff')], 'Goal reached · Yes'],
+    ['A', 'de', ['#navigation a[href="#spiele"]', ...chart, launch('wuestenbogen')], 'Ziel erreicht · Ja'],
+    ['A', 'zh', [...chart, launch('inselpfad')], '是否达成目标 · 是'],
+    ['A', 'zh', [...chart, launch('piratenjagd')], '是否达成目标 · 是'],
+    ['A', 'de', [...chart, launch('trex')], 'Ziel erreicht · Ja'],
+    ['A', 'en', [...chart, launch('klassischer-game-hub'), '#card-bogen'], 'Goal reached · Yes'],
+    ['A', 'de', [...chart, launch('dosenkai')], 'Ziel erreicht · Ja'],
+    ['A', 'en', [...chart, launch('aussenriff')], 'Goal reached · Yes'],
     ['B', 'en', ['#comics [data-copy="comicArchive"]', 'a[href*="monster-saga"].button'], 'Goal reached · Yes'],
     ['B', 'zh', ['#comics .project-link'], '是否达成目标 · 是'],
     ['C', 'en', ['#projekte a[data-link-language="home-only"]'], 'Goal reached · Yes'],
     ['D', 'de', ['#werkstatt [data-copy="pcOpen"]'], 'Ziel erreicht · Ja'],
-    ['D', 'en', [chart, launch('piratenjagd')], 'Goal reached · No'],
+    ['D', 'en', [...chart, launch('piratenjagd')], 'Goal reached · No'],
   ];
   for (const [task, lang, selectors, outcome] of paths) {
     await openStudy(page, { runde: '2', aufgabe: task, lang });
@@ -82,7 +82,7 @@ async function testStudy(browser) {
 
   await openStudy(page, { runde: '2', aufgabe: 'A', lang: 'en' });
   await startStudy(page);
-  await page.frameLocator('#site').locator(chart).click();
+  for (const selector of chart) await page.frameLocator('#site').locator(selector).click();
   await page.frameLocator('#site').locator('#freispiel').waitFor();
   const chartFrame = page.frames().find(frame => /^\/seekarte(?:\.html)?$/.test(new URL(frame.url()).pathname));
   await chartFrame.waitForLoadState('load');
@@ -275,7 +275,18 @@ async function testCounter(page) {
 
 async function testCollection(page, lang) {
   const homepage = page.url();
-  await page.locator('#spiele a[href*="seekarte"]').click();
+  await page.locator('footer [data-copy="archiveLabel"]').click();
+  await page.waitForURL(url => url.pathname === '/archiv/' && url.searchParams.get('lang') === lang);
+  const chart = page.locator('#cards a[href*="seekarte"]');
+  await chart.waitFor();
+  assert.equal(await chart.count(), 1);
+  assert.equal(await chart.getAttribute('data-topic'), 'classic');
+  assert.equal(await chart.locator('h2').innerText(), { de:'Die wandernde Fahrrinne', en:'The Shifting Channel', zh:'流动的航道' }[lang]);
+  await page.locator('[data-filter=classic]').click();
+  await page.locator('#search').fill({ de: 'Die wandernde Fahrrinne', en: 'sea chart', zh: '航海图' }[lang]);
+  assert.equal(await page.locator('#cards .card:visible').count(), 1);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await chart.click();
   // The catalogue is static HTML. Its pins are inserted after all links and labels have been localized.
   await page.locator('#pin-post').waitFor({ state: 'attached' });
   assert.equal((await page.locator('html').getAttribute('lang')).split('-')[0], lang);
@@ -315,6 +326,22 @@ async function testCollection(page, lang) {
   const dino = { de: 'Gefangen auf Feld 3', en: 'Caught in lane 3', zh: '第 3 格' };
   assert((await page.locator('#dino-result').innerText()).includes(dino[lang]));
   if (lang === 'de' && new URL(homepage).pathname === '/') {
+    // Open the original URL with progress from both supported stores in this isolated test browser.
+    await page.evaluate(() => {
+      localStorage.setItem('ttk-seekarte-v1.post', '1');
+      sessionStorage.setItem('ttk-seekarte-v1.dock', '1');
+    });
+    const direct = await page.goto(new URL('/seekarte.html?lang=de#station-reef', preview).href);
+    assert.equal(direct.status(), 200);
+    assert.equal(new URL(page.url()).hash, '#station-reef');
+    await page.locator('#station-reef[data-state="ready"]').waitFor();
+    assert.deepEqual(await page.evaluate(() => window.TTKSeaMap.getProgress()), ['post','dock']);
+    await page.goto(new URL('/?lang=en#home-chart-name', preview).href, { waitUntil: 'commit' });
+    await page.waitForURL(url => /^\/seekarte(?:\.html)?$/.test(url.pathname)
+      && url.hash === '#freispiel' && url.searchParams.get('lang') === 'en');
+    await page.locator('#pin-post').waitFor({ state:'attached' });
+    assert.deepEqual(await page.evaluate(() => window.TTKSeaMap.getProgress()), ['post','dock']);
+    console.log('Sea chart in Classics, old .html link, former homepage bookmark and saved route verified on', preview.origin);
     // These bookmarks predate the chart. The redirect alias must still lead to a playable page.
     for (const [path, marker] of [['/bogen', '#gameCanvas'], ['/trex', '#netType'], ['/wuestenbogen', '#gameCanvas'],
       ['/piratenjagd', '#game'], ['/inselpfad', '#board'], ['/dino', '#game'],
@@ -630,6 +657,8 @@ async function checkIdeaArchive(browser) {
     await page.goto(new URL('/archiv/?lang=de', preview).href);
     const results = page.locator('#cards .card:visible');
     assert(await results.count() >= 11);
+    const icon = path => page.locator('#cards a[href*="' + path + '"] svg.thumb').innerHTML();
+    assert.notEqual(await icon('seekarte'), await icon('preisradar'), 'Map and price history have distinct icons');
     await page.locator('#search').fill('Think Tank');
     assert.equal(await results.count(), 1);
     await results.click();
@@ -772,20 +801,20 @@ async function testMissingGameTranslation(browser) {
     await page.route(url => url.pathname === '/homepage-preview.js', async route => {
       const response = await route.fetch();
       const original = await response.text();
-      const body = original.replace(/\bseaMapLaunch\s*:/, 'missingTranslationForTest:');
+      const body = original.replace(/\bislandLaunch\s*:/, 'missingTranslationForTest:');
       intercepted = body !== original;
       await route.fulfill({ response, body });
     });
     await page.goto(new URL('/?lang=zh', preview).href, { waitUntil: 'domcontentloaded' });
-    assert.ok(intercepted, 'Exercise a missing chart-link translation');
+    assert.ok(intercepted, 'Exercise a missing island-link translation');
     for (const [lang] of [games[2], games[1], games[0]]) {
       await page.locator('button[data-lang="' + lang + '"]').click();
       await checkWilson(page, lang, true, 'homepage');
       assert.equal(new URL(page.url()).searchParams.get('lang'), lang);
-      const chart = page.locator('#spiele a[href*="seekarte"]');
-      const target = new URL(await chart.getAttribute('href'), page.url());
+      const island = page.locator('#dino-insel [data-copy="islandLaunch"]');
+      const target = new URL(await island.getAttribute('href'), page.url());
       assert.equal(target.searchParams.get('lang'), lang);
-      assert((await chart.innerText()).trim(), 'Fallback chart link must be readable');
+      assert((await island.innerText()).trim(), 'Fallback island link must be readable');
     }
     assert.deepEqual(errors, [], 'A missing game translation must leave the rest of the homepage interactive');
   } finally {
@@ -837,12 +866,10 @@ async function run() {
         if (source === 'homepage') await screenshotHomepage(page, lang);
         const section = page.locator('#spiele');
         if (redesigned) {
-          const entry = section.locator('a[href*="seekarte"]');
-          assert.equal(await entry.count(), 1);
-          assert(await entry.isVisible());
-          assert.equal(new URL(await entry.getAttribute('href'), page.url()).searchParams.get('lang'), lang);
+          assert.equal(await page.locator('a[href*="seekarte"], .home-chart, [data-copy^="seaMap"], img[src*="fahrrinne"]').count(), 0);
+          assert.equal(await page.locator('#arbeiten > li').count(), 3);
+          assert(await section.locator('#wehr .wehr-play').isVisible());
           assert.equal(await section.locator('a[href*="wuestenbogen"], a[href*="piratenjagd"], a[href*="inselpfad"], #bogen-probe, #dino-probe').count(), 0);
-          assert.equal(await page.locator('#wehr .home-chart, .home-chart #wehr').count(), 0, 'The 3D game has its own entry');
         } else {
           for (const [label, file] of [[bow, 'wuestenbogen'], [pirate, 'piratenjagd']]) {
             const link = section.locator('.playable-games').getByRole('link', { name: label, exact: true });

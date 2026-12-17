@@ -45,7 +45,7 @@ main, .project, .rail { min-width: 0; }
 .intro-copy > p:not(.label) { color: var(--muted); margin-block-start: .8rem; max-width: 51ch; font-size: clamp(1rem, 1.1vw, 1.14rem); }
 .intro .label { margin-bottom: .65rem; color: var(--muted); font-size: .75rem; font-weight: 700; letter-spacing: .085em; text-transform: uppercase; }
 .area-nav { margin-block: clamp(1.2rem, 2.7vw, 2.2rem); }
-.area-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); list-style: none; gap: 1px; margin: 0; padding: 1px; background: var(--line); }
+.area-grid { display: grid; grid-template-columns: minmax(0, 1fr); list-style: none; gap: 1px; margin: 0; padding: 1px; background: var(--line); }
 .area-grid a { display: grid; align-content: start; height: 100%; gap: .25rem; padding: .8rem; color: var(--text); background: var(--panel); text-decoration: none; }
 .area-grid a:hover, .area-grid a:focus-visible { background: #eaf0e5; position: relative; z-index: 1; }
 .area-grid strong { font-size: 1.04rem; line-height: 1.2; letter-spacing: -.025em; }
@@ -117,8 +117,8 @@ main, .project, .rail { min-width: 0; }
   #lernen .wilson-example-words b { font-size: clamp(1.6rem, 2.5vw, 2.2rem); }
   .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (min-width: 52rem) {
-  .area-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (min-width: 38rem) {
+  .area-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 68rem) {
   .section-layout { grid-template-columns: minmax(0, 1fr) minmax(15rem, 21%); }
@@ -401,23 +401,6 @@ h1, h2, .brand {
   .brand img { width: 1.52rem; height: 1.52rem; }
   .languages button { min-width: 2rem; padding-inline: .32rem; }
 }
-
-.home-chart {
-  position: relative;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center;
-  gap: clamp(1rem, 3vw, 2rem); margin-block: 1rem 2rem; padding: clamp(1rem, 2.6vw, 2rem);
-  color: #f3f5e9; background: linear-gradient(120deg, #16363a, #102c37 75%); border-radius: .85rem;
-}
-.home-chart h3 { margin: .35rem 0 .65rem; font-size: clamp(1.65rem, 3vw, 2.8rem); line-height: 1.08; letter-spacing: -.035em; }
-.home-chart p { color: #e2ece7; line-height: 1.55; }
-.home-chart .label { color: #d3ddad; }
-.home-chart img { width: 100%; height: auto; display: block; border-radius: .45rem; }
-.home-chart .island-play { display: inline-flex; align-items: center; min-height: 44px; margin-block-start: .5rem; padding-inline: 1rem; border-radius: .35rem; background: #e9d596; color: #183036; font-weight: 700; }
-@media (max-width: 46rem) { .home-chart { grid-template-columns: 1fr; } }
-
-.home-chart .island-play::after { content: ''; position: absolute; inset: 0; border-radius: .85rem; }
-.home-chart:focus-within { outline: 3px solid var(--text); outline-offset: 3px; }
-.home-chart:hover .island-play { text-decoration: underline; text-underline-offset: .15em; }
 
 /* Restlicht: independent music spotlight. */
 .music-spotlight{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);align-items:center;gap:clamp(1rem,3vw,2.4rem);margin-block-start:clamp(1rem,2.5vw,2rem);padding:clamp(1rem,3vw,2rem);background:#201b22;color:#fff7ed;border:1px solid #55404b;border-radius:.85rem;min-width:0}

@@ -226,13 +226,16 @@ async function desktop(browser) {
     await frame.locator('[data-lang="en"]').click();
     await page.waitForFunction(() => document.querySelector('#ttk-page-frame').contentDocument.documentElement.lang === 'en');
     await continuous(page, 'homepage language switch');
-    await frame.locator('#projekte a[href*="seekarte"]').click();
+    await frame.locator('footer [data-copy="archiveLabel"]').click();
+    frame = await waitForRoute(page, /^\/archiv\/$/);
+    await continuous(page, 'homepage → project archive');
+    await frame.locator('#cards a[href*="seekarte"]').click();
     frame = await waitForRoute(page, /^\/seekarte(?:\.html)?$/);
     assert.equal(new URL(frame.url()).searchParams.get('lang'), 'en');
-    await continuous(page, 'homepage → sea chart');
+    await continuous(page, 'project archive → sea chart');
 
     await page.evaluate(() => history.back());
-    frame = await waitForRoute(page, /^\/(?:index(?:\.html)?)?$/);
+    frame = await waitForRoute(page, /^\/archiv\/$/);
     await continuous(page, 'cross-page browser Back');
     await page.evaluate(() => history.forward());
     frame = await waitForRoute(page, /^\/seekarte(?:\.html)?$/);
@@ -436,7 +439,10 @@ async function mobile(browser, width) {
   try {
     let frame = await begin(page, width === 320 ? 'zh' : 'de');
     await compactLayout(page, width);
-    await frame.locator('#projekte a[href*="seekarte"]').click();
+    await frame.locator('footer [data-copy="archiveLabel"]').click();
+    frame = await waitForRoute(page, /^\/archiv\/$/);
+    await continuous(page, 'homepage → project archive');
+    await frame.locator('#cards a[href*="seekarte"]').click();
     frame = await waitForRoute(page, /^\/seekarte(?:\.html)?$/);
     await continuous(page, width + 'px mobile page change');
     await compactLayout(page, width);

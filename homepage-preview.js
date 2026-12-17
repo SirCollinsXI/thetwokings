@@ -5,11 +5,7 @@ const copy = {
   chartHome: ["Mein Lernverlauf", "My learning activity", "我的学习记录"],
   labResidence: ["Verweilzeit simulieren", "Simulate residence time", "模拟物料停留时间"],
   artGallery: ["Sam, Piet und Klaus · Artworks ansehen", "Sam, Piet and Klaus · View artworks", "Sam、Piet 和克劳斯 · 欣赏原画"],
-  seaMapName: ["Die wandernde Fahrrinne", "The shifting channel", "变迁的航道"],
-  seaMapText: ["Alle Minispiele haben hier ihren Hafen. Wähle dein Spiel direkt oder starte die Expedition mit einem Brief zum Leuchtturm.", "Every minigame has a port here. Pick a game or start the expedition by taking a letter to the lighthouse.", "每个小游戏都有自己的港口。你可以直接选一个游戏，也可以从给灯塔送信开始探险。"],
-  seaMapLaunch: ["Seekarte öffnen", "Open the sea chart", "打开海图"],
   scanImport: ["Windows-Scan & lokaler Import", "Windows scan & local import", "Windows 扫描与本地导入"],
-  seaSection: ["Minispielsammlung", "Minigame collection", "小游戏合集"],
   skip: ['Zum Inhalt', 'Skip to content', '跳转到正文'],
   nav: ['Hauptnavigation', 'Main navigation', '主导航'],
   labNav: ['3D-Lernlabor', '3D Learning Lab', '3D 学习实验室'],
@@ -245,6 +241,7 @@ const originPage = isPreview ? 'homepage-preview' : 'homepage';
 
 // Bookmarks to the former game cards and inline trials now open their place on the sea chart.
 const gameBookmarks = {
+  'home-chart-name': 'freispiel',
   'tide-name': 'hafen-post', 'tide-rule': 'hafen-post', 'tide-start': 'hafen-post',
   'wuestenbogen-play': 'hafen-bogen', 'wuestenbogen-hint': 'hafen-bogen',
   'bogen-probe': 'bogen-probe', 'trial-aim': 'bogen-probe', 'trial-shoot': 'bogen-probe', 'bow-result': 'bogen-probe',
