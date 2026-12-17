@@ -30,6 +30,8 @@
   const size = (key,value) => key==='timeout' ? sec(value) : number(value)+(key==='start'?' %':'');
   const section = window.TTKSection.mount($('sectionView'));
   const scope = window.TTKScope.mount($('plot'), t=>seek(t));
+  const guard = window.TTKScope.mountGuard($('guardTrace'), t=>seek(t));
+  let activeField = 'force', bookmark = null;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const storage = 'ttk.m01.reference.v1';
   const fields = {
@@ -86,6 +88,7 @@
     sample=p;
     (in3d?machine:section).render(p, settings, lang);
     scope.cursor(p);
+    if (isFree()) guard.cursor(p);
     $('state').dataset.phase=p.phase;
     set('state',text(p.phase==='clamp'?'clampPhase':p.phase));
     set('travel',number(p.x,1)+' %');
@@ -105,6 +108,7 @@
   function trace() {
     for (const b of all('[data-curve]')) b.setAttribute('aria-pressed',String(channel===b.dataset.curve));
     scope.plot(run,settings,recorded(),lang,channel);
+    if (isFree()) controller();
     if (sample) scope.cursor(sample);
     set('scopeNote',text(tested?'recorded':'predicted')+' · '+text('scopeHelp'));
   }
@@ -114,6 +118,7 @@
     $('playIcon').setAttribute('d',playing?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4L20 12L7 20Z');
     set('rate',String(rate).replace('.',lang==='de'?',':'.')+'×');
     $('run').disabled=playing;
+    set('cycle', text(playing?'pause':'run'));
   }
   function stop() {
     cancelAnimationFrame(frame);
@@ -157,7 +162,10 @@
     result=Lab.trial(step,settings);
     run=Lab.view(step,result);
     trace();
-    if (step===1 || step===6 || isFree()) {
+    if (isFree() && bookmark && activeField!=='start') {
+      position=bookmark.t;
+      paint(bookmark);
+    } else if (step===1 || step===6 || isFree()) {
       // The setup view is a static clearance check at the chosen mark.
       position=Math.min(run.entry,settings.start)/80;
       paint({x:settings.start,t:position,phase:'setup',drive:0,clamp:0,target:0,v:0});
@@ -205,11 +213,58 @@
       chart.append(row);
     }
   }
+  function selectField(key) {
+    activeField=key;
+    for (const b of all('[data-parameter]')) {
+      const field=b.dataset.parameter;
+      b.querySelector('b').textContent=size(field,settings[field]);
+      b.setAttribute('aria-pressed',String(field===key));
+      b.setAttribute('aria-controls','adjust-'+field);
+      $('adjust-'+field).hidden=field!==key;
+    }
+  }
+
+  function controller() {
+    selectField(activeField);
+    const span=M.protection(run);
+    bookmark=span && (span.loss || span.block || span.peak);
+    guard.plot(span,bookmark,settings.force,text,number);
+    if (sample) guard.cursor(sample);
+    const status= $('finding');
+    const blocked=run.outcome==='blocked';
+    const timedOut=run.outcome==='timeout';
+    const drag=settings.scenario==='wear' && span && span.peak.demand>result.ref.minForce;
+    const event=!span ? 'late' : blocked ? 'jam' : span.loss ? 'under' :
+      timedOut ? 'timeLimit' : drag ? 'masked' : 'matched';
+    status.dataset.event=event;
+    let reason='';
+    if (!span) reason=text('lateBody',run.entry);
+    else if (blocked) reason=text('good4');
+    else if (span.loss) {
+      const p=span.loss;
+      reason=text('lossAt',Math.round((p.t-span.start)*1000),p.x,p.demand,p.drive,
+        number(p.target,1),number(p.v,1));
+      if (timedOut) reason+=' '+text('timeLimit')+'.';
+    } else if (timedOut) reason=text('timeOnly');
+    else if (!drag) reason=text('fullSpeed',span.peak.demand,settings.force);
+    if (drag) reason+=' '+text('dragCheck',span.peak.demand,result.ref.minForce);
+    set('diagnosis',text(event));
+    set('reason',reason);
+    $('locate').hidden=!span;
+    set('locate',text(span?.loss?'findLoss':span?.block?'findBlock':'findPeak'));
+    set('openSetup',text(settings.tool)+' · '+text(settings.scenario)+'  ↓');
+    set('toControl','↑  '+text('guard'));
+  }
+
   function buildFields() {
     $('fields').replaceChildren();
+    $('adjustments').replaceChildren();
     for (const k of slots[step]) {
       const group=create('div',{className:'field'}), label=create('label',{htmlFor:k,textContent:text(k)});
-      $('fields').append(group);
+      if (isFree() && typeof fields[k][0]==='number') {
+        group.id='adjust-'+k;
+        $('adjustments').append(group);
+      } else $('fields').append(group);
       if (typeof fields[k][0]==='string') {
         const select=create('select',{id:k});
         for (const value of fields[k]) select.append(create('option',{value,textContent:text(value)}));
@@ -332,6 +387,8 @@
     });
   }
   function labels() {
+    $('control').hidden=$('toControl').hidden=!isFree();
+    $('control').parentElement.classList.toggle('controlled',isFree());
     $('learn').setAttribute('aria-pressed',String(!isFree()));
     $('manual').setAttribute('aria-pressed',String(isFree()));
     $('panel').dataset.step=step;
@@ -376,6 +433,18 @@
     translate(); labels(); trace(); feedback(); controls(); view(in3d);
   };
   for (const b of all('[data-curve]')) b.onclick=()=>{ channel=b.dataset.curve; trace(); };
+  for (const b of all('[data-parameter]')) b.onclick=()=>selectField(b.dataset.parameter);
+  $('locate').onclick=()=>{ if (bookmark) seek(bookmark.t); };
+  $('cycle').onclick=()=>{ if (playing) stop(); else test(); };
+  $('openSetup').onclick=()=>{ $('tool').focus(); $('panel').scrollIntoView({block:'start'}); };
+  $('toControl').onclick=()=>{ $(activeField).focus(); $('control').scrollIntoView({block:'start'}); };
+  function borderline() {
+    const example=Lab.lesson('free');
+    example.force=M.reference(example).minForce-1;
+    activeField='force';
+    enter('free',example);
+  }
+  $('borderline').onclick=borderline;
   $('slice').onclick=()=>view(false);
   $('whole').onclick=()=>view(true);
   $('homeCamera').onclick=()=>machine?.reset();
@@ -423,7 +492,10 @@
   $('rate').onclick=()=>{ rate=rate===1 ? .5 : rate===.5 ? .25 : 1;controls(); };
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) stop(); });
   for (let i=0;i<6;i++) $('progress').append(create('span'));
-  translate(); enter(1); view(qs.get('view')==='3d');
+  translate();
+  if (qs.get('mode')==='control') borderline();
+  else enter(1);
+  view(qs.get('view')==='3d');
   document.body.dataset.ready='true';
 })();
 

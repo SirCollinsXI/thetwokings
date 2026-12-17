@@ -154,6 +154,66 @@ async function exercise(browser, width, height, lang) {
     await press('#learn');
     await press('#restart');
     await check({ step: '1', passed: 'false' });
+    // A borderline cycle opens directly on the first *actual* loss. The
+    // synchronized panes follow the same sample as the machine and section.
+    await page.goto(url.href + '?lang=' + lang + '&mode=control');
+    await el('#control').waitFor();
+    await check({step:'free',phase:'protected',travel:77,clamp:0});
+    const metric = async id => Number((await el('#'+id).textContent()).replace(',','.'));
+    const finding = () => el('#finding').getAttribute('data-event');
+    assert.equal(await finding(),'under');
+    assert.equal(await el('#guardTrace').getAttribute('aria-valuenow'),'250');
+    assert.equal(await metric('need'),40);
+    assert.equal(await metric('used'),39);
+    assert.equal(await metric('capValue'),39);
+    assert.equal(await metric('targetV'),40);
+    assert.equal(await metric('usedV'),36.7);
+    for (const id of ['#loadPlot','#speedPlot']) {
+      assert(await el(id+' rect').count()>0);
+      assert(await el(id).evaluate(s=>s.getBoundingClientRect().width>220));
+    }
+    await press('#adjust-force button:last-child');
+    assert.equal(await finding(),'matched');
+    assert.equal(await metric('usedV'),40);
+    assert.equal(await el('#guardTrace rect').count(),0);
+    await press('#adjust-force button:first-child');
+    assert.equal(await finding(),'under');
+    if (mobile) await press('#speedPlot');
+    else await el('#guardTrace').press('ArrowRight');
+    assert.notEqual(await el('#guardTrace').getAttribute('aria-valuenow'),'250');
+    await press('#locate');
+    await check({travel:77,phase:'protected'});
+    await el('#guardTrace').press('Home');
+    await check({travel:67});
+    await el('#guardTrace').press('End');
+    assert.equal(await metric('usedV'),20);
+    assert.equal(await metric('targetV'),20);
+    await press('#cycle');
+    await check({travel:100,clamp:100,passed:'false'});
+    await press('[data-parameter=timeout]');
+    await range('timeout',1);
+    assert.equal(await finding(),'timeLimit');
+    await press('#cycle');
+    await check({outcome:'timeout',clamp:0});
+    await press('[data-parameter=start]');
+    await range('start',72);
+    assert.equal(await finding(),'late');
+    assert.ok(!await el('#guardTrace').isVisible());
+    await press('#borderline');
+    await range('force',100);
+    await press('#openSetup');
+    await el('#scenario').selectOption('wear');
+    await press('#toControl');
+    assert.equal(await finding(),'masked');
+    assert.equal(await metric('need'),70);
+    await el('#scenario').selectOption('obstacle');
+    assert.equal(await finding(),'jam');
+    assert.equal(await el('#need').textContent(),'—');
+    await press('#cycle');
+    await check({travel:92,outcome:'blocked',clamp:0});
+    await press('#learn');
+    await check({step:'1'});
+    console.log(context, 'PASS: dual scope, synchronised controller, first loss, edge cases.');
     console.log(context, 'PASS: six lessons, free mode, reference, languages, layout and reset,',
       webgl ? '3D canvas' : 'section fallback');
   } catch (error) {

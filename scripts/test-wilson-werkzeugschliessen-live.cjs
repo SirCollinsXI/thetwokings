@@ -45,6 +45,13 @@ async function exercise(browser) {
       await page.locator('#trendRun').tap();
       assert.equal(await page.locator('#trendChart .trend-row').count(),6);
       assert.equal(await page.locator('#trendChart [data-group=current][data-state=good]').count(),3);
+      await page.goto(route+'&mode=control',{waitUntil:'load'});
+      await page.locator('#control').waitFor();
+      assert.equal(await page.locator('#finding').getAttribute('data-event'),'under');
+      assert.equal(await page.locator('#guardTrace').getAttribute('aria-valuenow'),'250');
+      await page.locator('#adjust-force button:last-child').tap();
+      assert.equal(await page.locator('#finding').getAttribute('data-event'),'matched');
+      console.log('PASS production: M01 protection controls and first loss.');
     }
     console.log('PASS production: correct asset types, late start, contact, clamp, next task.');
     await page.goto(route+'&view=3d',{waitUntil:'load'});

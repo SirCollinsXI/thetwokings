@@ -219,5 +219,82 @@ dt{color:var(--fg);font-weight:bold;margin-bottom:.25rem}
   #progress .done,.lamp{background:#56dfbf}
   .dark{outline:1px solid #24414b}
 }
+/* M01 protection panel. The same four inputs are used at every width. */
+.controlled{grid-template-areas:"control panel" "station panel" "graph panel";grid-template-rows:auto auto 1fr}
+#control{grid-area:control;padding:.9rem 1.15rem .25rem;background:linear-gradient(160deg,#11323e,#0b212a 65%);scroll-margin-top:8px}
+.console-top{gap:.5rem}
+.console-top .eyebrow{color:#a5c4cb;margin-bottom:.12rem}
+.console-top h2{font-size:1.35rem}
+#control button{min-height:44px;font-size:.88rem}
+#borderline,#locate{border:1px solid #41626b;color:#d9eeef}
+.registers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.36rem;margin-top:.85rem}
+.registers button{display:grid;gap:.22rem;background:#0a1e27;border:1px solid #33535e}
+.registers span{color:#bdd1d8;font-size:.82rem}
+.registers b,.channel b,.ticks,.timeline b{font-family:var(--mono)}
+.registers b{font-size:1.13rem;white-space:nowrap;letter-spacing:-.04em}
+.registers button[aria-pressed=true]{border-color:#52e5c1;background:#174448;box-shadow:inset 0 -3px #52e5c1}
+.registers button[aria-pressed=true] :is(span,b){color:#72ecd1}
+#adjustments .field{border:0;padding:.6rem 0 .45rem}
+#adjustments label{color:#d8ebe9;font-size:.88rem}
+#adjustments output{color:var(--mint)}
+#adjustments .adjust{margin-top:.22rem}
+#adjustments button{font-size:1.32rem;background:#1a3b46;border-color:#41626b;color:var(--mint)}
+#adjustments input{--thumb:var(--mint);--track:#41626b}
+#guardTrace{padding:.35rem 0 .6rem;border-block:1px solid #284650;touch-action:pan-y;cursor:crosshair;outline-offset:3px;user-select:none;-webkit-user-select:none}
+#guardTrace:focus-visible{outline:2px solid #ee9b40}
+.channel,.ticks{display:flex;align-items:center;justify-content:space-between}
+.channel{padding:.34rem 0;gap:.35rem;flex-wrap:wrap;font-size:.82rem}
+.channel b{font-size:.98rem;letter-spacing:-.03em}
+.channel span::before{display:inline-block;width:14px;content:"";border-top:2px solid currentColor;vertical-align:middle;margin-right:.4rem}
+.channel span span::before{display:none}
+.channel .need::before{border-top-style:dashed}
+.channel .capLine::before{border-top-style:dotted}
+.channel .capLine{color:var(--warm)}
+.channel .used{color:var(--mint)}
+#guardTrace[data-loss=true] #usedV{color:#ffb5ab}
+.lane{position:relative;padding-left:28px}
+.lane svg{display:block;width:100%;height:88px;background:#081d26;box-shadow:0 0 0 1px #284650;overflow:visible}
+.lane span{position:absolute;right:calc(100% - 23px);font: .71rem var(--mono);color:#aac6d1}
+.lane span:last-of-type{bottom:0}
+.ticks{padding:.25rem 0 .2rem 28px;color:#aac6d1;font-size:.73rem}
+.timeline{flex-wrap:wrap;gap:.2rem;color:#c0d7dc;font-size:.8rem}
+.timeline b{color:white}
+#finding{padding:.7rem .8rem;margin:.75rem 0 .6rem;border-left:3px solid #ff8b7e;background:#381f26;border-radius:4px 10px 10px 4px;color:#ffb4a9}
+#finding[data-event=matched]{background:#103838;color:#72ecd1;border-color:#52e5c1}
+#finding[data-event=masked]{background:#3a3125;color:#ffcb98;border-color:var(--warm)}
+#finding p{font-size:.87rem;color:#ecf6f7;margin-top:.14rem;line-height:1.38}
+.console-actions{display:flex;gap:.5rem}
+.console-actions button{flex:1}
+#cycle{background:var(--mint);color:#0b252d}
+#openSetup{color:#b4d7de;width:100%}
+@media(max-width:900px){
+  .controlled{grid-template-areas:"control" "panel" "station" "graph";grid-template-rows:auto}
+}
+@media(max-width:600px){
+  #control{padding:.72rem .72rem .18rem}
+  #control button{font-size:.8rem;padding:.38rem}
+  #adjustments button{font-size:1.24rem}
+  .console-top h2{font-size:1.14rem}
+  .registers{margin-top:.55rem;gap:.24rem}
+  .registers b{font-size:1rem}
+  .registers span{font-size:.76rem}
+  #adjustments .field{padding:.42rem 0}
+  .channel{font-size:.76rem}
+  .channel b{font-size:.85rem}
+  .lane svg{height:68px}
+  .timeline,#control #openSetup{font-size:.75rem}
+  #finding{padding:.6rem;margin:.52rem 0}
+  #finding h3{font-size:.94rem}
+  #finding p{font-size:.81rem}
+}
+@media(max-width:370px){
+  #control{padding-inline:.6rem}
+  #control button{font-size:.76rem;padding-inline:.18rem}
+  .registers b{font-size:.86rem}
+  .channel{font-size:.69rem}
+  .channel span::before{width:9px;margin-right:.18rem}
+  .lane svg{height:60px}
+  .timeline{font-size:.68rem}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 

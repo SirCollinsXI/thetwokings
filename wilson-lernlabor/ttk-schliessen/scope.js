@@ -239,5 +239,117 @@
     observer.observe(svg);
     return { plot, cursor, destroy:() => { observer.disconnect(); svg.remove(); } };
   }
-  window.TTKScope = { mount };
+  // One shared protection-time axis. Keep the final interval visible even
+  // with zero travel (stall/obstruction), without drawing contact or clamp.
+  function mountGuard(host, onSeek) {
+    const [force, speed] = host.querySelectorAll('svg');
+    const ticks = [...host.querySelectorAll('.ticks span')];
+    let span, focus, rulers, pointer, label, number, x;
+    const set = (id, value) => { document.getElementById(id).textContent = value; };
+    const ms = p => Math.round((p.t - span.start) * 1000);
+    function path(chart, d, stroke, weight, dash='none') {
+      const node = document.createElementNS(chart.namespaceURI, 'path');
+      node.setAttribute('d', d);
+      node.setAttribute('stroke', stroke);
+      node.setAttribute('stroke-width', weight);
+      node.setAttribute('stroke-dasharray', dash);
+      node.setAttribute('fill', 'none');
+      node.setAttribute('vector-effect', 'non-scaling-stroke');
+      chart.append(node);
+      return node;
+    }
+    function plot(guard, mark, limit, translate, format) {
+      span = guard;
+      focus = mark;
+      host.hidden = !span;
+      if (!span) return;
+      label = translate;
+      number = format;
+      const duration = span.end - span.start;
+      x = t => round(600 * (t - span.start) / duration);
+      host.setAttribute('aria-label', label('traceSeek'));
+      host.setAttribute('aria-valuemax', Math.round(duration * 1000));
+      set('capValue', limit);
+      ticks.forEach((tick,i) => { tick.textContent = Math.round(duration * 250 * i); });
+      rulers = [];
+      for (const chart of [force, speed]) {
+        chart.replaceChildren();
+        const y = v => round(100 - 100 * v / (chart === force ? 100 : 60));
+        for (let i=1; i<=3; i++) path(chart, 'M'+(150*i)+' 0v100 M0 '+(25*i)+'h600','#284650',1);
+        // Only highlight an actual deficit. Programmed braking never qualifies.
+        for (const [i,p] of span.points.entries()) {
+          if (p.v >= p.target) continue;
+          const band = document.createElementNS(chart.namespaceURI, 'rect');
+          band.setAttribute('x', x(p.t));
+          band.setAttribute('width', x(span.points[i+1]?.t ?? span.end) - x(p.t));
+          band.setAttribute('height', 100);
+          band.setAttribute('fill', p.demand === null ? '#69482b' : '#653338');
+          chart.append(band);
+        }
+        // Values are held over [t_i, t_i+1). Do not extrapolate demand
+        // through a trapped part or join the discrete steps diagonally.
+        const trace = key => span.points.reduce((str, p, i) => {
+          if (p[key] == null) return str;
+          const lead = i === 0 ? 'M0 ' : 'V';
+          return str + lead + y(p[key]) + 'H' + x(span.points[i+1]?.t ?? span.end);
+        }, '');
+        path(chart, trace(chart === force ? 'drive' : 'v'), mint, 3.2);
+        path(chart, trace(chart === force ? 'demand' : 'target'), ink, 1.6, '7 4');
+        if (chart === force) path(chart, 'M0 '+y(limit)+'H600', amber, 2, '2 4');
+        path(chart, 'M'+x(focus.t)+' 0v100', span.loss ? coral : lavender, 2, '4 3');
+        rulers.push(path(chart,'',ink,1.3));
+      }
+    }
+    function cursor(sample) {
+      if (!span || !sample) return;
+      // Outside the protected phase show a labelled bookmark, never values
+      // from approach, a late setup mark or the subsequent clamp cycle.
+      const pinned = sample.phase !== 'protected';
+      const p = pinned ? focus : sample;
+      for (const ruler of rulers) ruler.setAttribute('d', 'M'+x(p.t)+' 0v100');
+      const pos = (pinned ? label('bookmark')+' ' : '') + ms(p)+' ms · '+number(p.x,1)+' %';
+      set('guardCursor',pos);
+      const need = p.demand ?? '—';
+      set('need',need);
+      set('used',p.drive);
+      set('targetV',number(p.target,1));
+      set('usedV',number(p.v,1));
+      host.dataset.loss = String(p.v<p.target);
+      host.setAttribute('aria-valuenow',ms(p));
+      host.setAttribute('aria-valuetext',[pos,label('demand')+' '+need,label('drive')+' '+p.drive,
+        label('targetV')+' '+number(p.target,1),label('actual')+' '+number(p.v,1)].join(', '));
+    }
+    function drag(event) {
+      if (!span) return;
+      const box = force.getBoundingClientRect();
+      if (box.width) {
+        const f = bound((event.clientX-box.left)/box.width, 0, 1);
+        onSeek(Math.min(span.end - 1e-8, span.start + (span.end-span.start)*f));
+      }
+    }
+    host.addEventListener('pointerdown', event => {
+      if (!span || event.button!==0 || !event.isPrimary) return;
+      pointer = event.pointerId;
+      host.setPointerCapture(pointer);
+      drag(event);
+    });
+    host.addEventListener('pointermove',event => { if (pointer===event.pointerId) drag(event); });
+    host.addEventListener('lostpointercapture',() => { pointer=undefined; });
+    host.addEventListener('keydown', event => {
+      if (!span) return;
+      const points = span.points;
+      const value = Number(host.getAttribute('aria-valuenow'));
+      if (event.key==='Home') onSeek(span.start);
+      else if (event.key==='End') onSeek(span.end - 1e-8);
+      else if (['ArrowRight','ArrowUp'].includes(event.key)) {
+        onSeek(points.find(p=>ms(p)>value)?.t ?? span.end - 1e-8);
+      } else if (['ArrowLeft','ArrowDown'].includes(event.key)) {
+        onSeek(points.findLast(p=>ms(p)<value)?.t ?? span.start);
+      } else return;
+      event.preventDefault();
+    });
+    return { plot, cursor };
+  }
+
+  window.TTKScope = { mount, mountGuard };
 })();
