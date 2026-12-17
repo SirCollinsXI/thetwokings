@@ -14,6 +14,7 @@ async function run() {
     });
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
+      console.log(message.type(), message.text().slice(0, 500));
       if (/SCRIPT ERROR|^ERROR:|RuntimeError|Parse Error/.test(message.text())) {
         errors.push(message.text());
       }
@@ -24,7 +25,13 @@ async function run() {
     await page.goto('http://127.0.0.1:8080/prototypes/inselwirtschaft/');
     const status = page.locator('output');
     async function expectStatus(pattern) {
-      await status.filter({hasText: pattern}).waitFor({state: 'attached', timeout: 30000});
+      try {
+        await status.filter({hasText: pattern}).waitFor({state: 'attached', timeout: 18000});
+      } catch (error) {
+        console.error('Loader', await page.locator('main').isVisible(), await page.locator('p').textContent());
+        console.error('Status', await status.textContent());
+        throw error;
+      }
       return status.textContent();
     }
     await expectStatus(/Inselwirtschaft · Läuft/);

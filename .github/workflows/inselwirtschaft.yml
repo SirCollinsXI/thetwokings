@@ -15,6 +15,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout: |
+            prototypes/inselwirtschaft
+            das-wehr
       - name: Quellpaket abgleichen
         working-directory: prototypes/inselwirtschaft
         run: |
@@ -26,7 +29,7 @@ jobs:
       - name: Chromium installieren
         run: |
           npm install --prefix "$RUNNER_TEMP/dorf" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
-          "$RUNNER_TEMP/dorf/node_modules/.bin/playwright-core" install --with-deps chromium
+          "$RUNNER_TEMP/dorf/node_modules/.bin/playwright-core" install --only-shell chromium
       - name: Webstart und Eingaben im Querformat
         env:
           NODE_PATH: ${{ runner.temp }}/dorf/node_modules
