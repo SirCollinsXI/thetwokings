@@ -1,3 +1,4 @@
+import {moments} from './moments.js?v=table-1';
 import {recipes} from './recipes.js';
 
 const $ = id => document.getElementById(id);
@@ -35,7 +36,7 @@ const words = {
   unavailable: ['Die Rezepte aus dem Forum sind gerade nicht erreichbar.', 'Forum recipes are temporarily unavailable.', '暂时无法访问论坛食谱。']
 };
 const say = key => t(words[key]);
-const states = new Map(Object.keys(recipes).map(id => [id, {scale:1, checked:new Set(), step:0}]));
+const states = new Map(Object.keys(recipes).map(id => [id, {scale:1, checked:new Set(), step:0, scene:0, replies:[]}]));
 const dialog = document.querySelector('dialog');
 let selected, community = [], status = '';
 const board = () => '/forum/?category=kitchen&lang=' + lang;
@@ -137,6 +138,7 @@ function fillQuantities() {
     if (selected === 'spaghetti' && i === 2 && state.scale === 2) label = t(['mittelgroße rote Zwiebeln','medium red onions','个中等大小的红洋葱']);
     el.nextElementSibling.textContent = label;
   });
+  updateAdvice(state.scene);
   const serving = $('batch-note');
   document.querySelectorAll('.method li p').forEach((el, i) => { el.textContent = stepText(i); });
   serving.textContent = selected === 'spaghetti' ? t(['Für rund ', 'Serves about ', '约 ']) +
@@ -155,6 +157,7 @@ function showStep() {
   $('prev').textContent = '← ' + say('prev');
   $('prev').disabled = index === 0;
   $('next').textContent = index === steps.length - 1 ? say('done') + ' ✓' : say('next') + ' →';
+  showHelp(index + 1);
   const items = recipes[selected].used[index];
   const list = $('step-list');
   list.hidden = items.length === 0;
@@ -182,9 +185,119 @@ $('prev').onclick = () => {
   showStep();
 };
 
-// Only editorial strings from this module and recipes.js enter templates.
+const labels = {
+  eyes:['Mit eigenen Augen','See for yourself','看图下厨'],
+  help:['Am Herd','At the stove','灶台旁'],
+  choose:['Was siehst du?','What do you see?','你看到了什么？'],
+  jump:['Weiter bei Schritt','Cook from step','跳到步骤'],
+  photos:['Küchenfotos','Kitchen photos','烹饪实拍'],
+  credit:['Titelbilder nach eigenen Fotos, mit KI bearbeitet. Die Schritte zeigen echte Küchenfotos.','Covers adapted from our own photos with AI. The steps show actual kitchen photos.','封面图用自家照片经 AI 修饰。步骤图为厨房实拍。'],
+  baggers:['Goldbrauner Bagger mit Kräuterquark und Apfelmus','A golden potato pancake with herb quark and apple sauce','金黄的土豆饼配香草夸克乳酪和苹果泥'],
+  spaghetti:['Spaghetti mit stückiger Tomatensoße in einer blau geblümten Schale','Spaghetti in chunky tomato sauce in a blue floral bowl','蓝花碗里的番茄意面'],
+  zoom:['Detail ansehen','Zoom in','查看细节']
+};
+const word = key => t(labels[key]);
 function dishImage(id) {
-  return `<img class="plate" width="360" height="360" src="./${id}.svg" alt="">`;
+  return `<img class="plate" width="1080" height="720" src="./${id}.webp" alt="${word(id)}">`;
+}
+function useFallbacks(scope) {
+  for (const img of scope.querySelectorAll('img.plate')) {
+    const fallback = () => {
+      img.onerror = null;
+      img.classList.add('drawing');
+      img.src = img.src.replace(/\.webp$/, '.svg');
+    };
+    img.onerror = fallback;
+    if (img.complete && !img.naturalWidth) fallback();
+  }
+}
+function advice(index) {
+  const state = states.get(selected);
+  const choice = moments[selected][index].choices[state.replies[index]];
+  return choice ? t(choice[1]).replace('{n}', recipes.spaghetti.ingredients[7][0] * state.scale) : '';
+}
+
+function updateAdvice(index) {
+  const chosen = states.get(selected).replies[index];
+  for (const block of document.querySelectorAll('[data-guidance="' + index + '"]')) {
+    for (const button of block.querySelectorAll('[data-choice]')) {
+      button.setAttribute('aria-pressed',String(Number(button.dataset.choice) === chosen));
+    }
+    const result = block.querySelector('[role=status]');
+    const message = advice(index);
+    if (result.textContent !== message) result.textContent = message;
+  }
+}
+function guidance(index, compact=false) {
+  const item = moments[selected][index];
+  const box = document.createElement('div');
+  box.dataset.guidance = index;
+  box.innerHTML = `<div class="observation">
+    <button class="detail" type="button" aria-label="${word('zoom')}" aria-pressed="false">
+      <img class="scene-photo" alt="${t(item.alt)}" src="./${item.photo}.webp">
+      <span aria-hidden="true">+</span>
+    </button>
+    <div class="decision">
+      <h3>${t(item.question)}</h3>
+      ${compact ? '' : '<p>' + t(item.note) + '</p>'}
+      <div class="options" role="group" aria-label="${t(item.question)}">
+        ${item.choices.map(([label],i)=>`<button data-choice="${i}" type="button">${t(label)}</button>`).join('')}
+      </div>
+      <div class="answer" role="status" aria-atomic="true"></div>
+    </div>
+  </div>`;
+  const detail = box.querySelector('.detail');
+  const img = detail.querySelector('img');
+  img.style.objectPosition = img.style.transformOrigin = item.focus;
+  img.onerror = () => {
+    detail.hidden = true;
+    detail.parentElement.classList.add('text-only');
+  };
+  detail.onclick = () => {
+    const zoom = detail.getAttribute('aria-pressed') !== 'true';
+    detail.setAttribute('aria-pressed',String(zoom));
+    detail.querySelector('span').textContent = zoom ? '−' : '+';
+  };
+  for (const button of box.querySelectorAll('[data-choice]')) {
+    button.onclick = () => {
+      states.get(selected).replies[index] = Number(button.dataset.choice);
+      updateAdvice(index);
+    };
+  }
+  return box;
+}
+
+function setScene(index) {
+  const state = states.get(selected);
+  state.scene = index;
+  for (const button of $('moments').querySelectorAll('[data-scene]')) {
+    button.setAttribute('aria-pressed',String(Number(button.dataset.scene) === index));
+  }
+  $('scene-body').replaceChildren(guidance(index));
+  $('to-step').textContent = word('jump') + ' ' + moments[selected][index].step + ' →';
+  updateAdvice(index);
+}
+
+function showHelp(step) {
+  const panel = $('step-help');
+  panel.open = false;
+  panel.querySelector('summary').textContent = word('help') + ' · ' + word('choose');
+  const target = panel.querySelector('div');
+  target.replaceChildren();
+  moments[selected].forEach((item,i) => {
+    if (item.step !== step) return;
+    target.appendChild(guidance(i,true));
+    updateAdvice(i);
+  });
+  panel.hidden = !target.childElementCount;
+}
+
+function startCooking() {
+  $('step-list').open = false;
+  showStep();
+  dialog.showModal();
+  $('next').focus({preventScroll:true});
+  dialog.scrollTop = 0;
 }
 function showBook() {
   document.querySelector('h1').textContent = say('name');
@@ -199,6 +312,7 @@ function showBook() {
         <span class="read">${say('read')} →</span>
       </div>
     </a>`).join('');
+  useFallbacks($('dishes'));
 }
 function showRecipe() {
   const recipe = recipes[selected];
@@ -214,6 +328,16 @@ function showRecipe() {
       </div>
       <div class="cloth">${dishImage(selected)}</div>
     </div>
+    <section id="moments" aria-labelledby="moment-title">
+      <div class="scene-head">
+        <h2 id="moment-title">${word('eyes')}</h2>
+        <div class="scene-nav" role="group" aria-label="${word('photos')}">
+          ${moments[selected].map((item,i)=>`<button type="button" data-scene="${i}">${t(item.label)}</button>`).join('')}
+        </div>
+      </div>
+      <div id="scene-body"></div>
+      <button type="button" id="to-step"></button>
+    </section>
     <div class="columns">
       <section class="pantry">
         <h2>${say('ingredients')} <small id="count" aria-live="polite"></small></h2>
@@ -249,7 +373,16 @@ function showRecipe() {
     $('list').querySelector('input').focus({preventScroll:true});
   };
   $('print').onclick = () => window.print();
-  $('cook').onclick = () => { $('step-list').open = false; showStep(); dialog.showModal(); $('next').focus(); };
+  useFallbacks($('recipe'));
+  $('cook').onclick = startCooking;
+  $('moments').querySelectorAll('[data-scene]').forEach(button => {
+    button.onclick = () => setScene(Number(button.dataset.scene));
+  });
+  setScene(state.scene);
+  $('to-step').onclick = () => {
+    state.step = moments[selected][state.scene].step - 1;
+    startCooking();
+  };
   fillQuantities();
 }
 
@@ -263,6 +396,7 @@ function render(navigate=false) {
     btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang)));
   document.title = (selected ? t(recipes[selected].title) + ' · ' : '') + say('name') + ' · TheTwoKings';
   for (const key of ['kicker','subtitle','table','invitation','explain','submit','return']) $(key).textContent = say(key);
+  $('credit').textContent = word('credit');
   $('home').href = '/?lang=' + lang + '#projekte';
   $('return').href = '/?lang=' + lang;
   $('close').setAttribute('aria-label', say('close'));

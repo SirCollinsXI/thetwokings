@@ -34,6 +34,92 @@ async function fits(page) {
   assert.ok(size[0] <= size[1]+1,'Overflow at ' + size);
 }
 
+async function checkPhoto(img, dish) {
+  await img.scrollIntoViewIfNeeded();
+  await img.waitFor();
+  const {src, width, alt} = await img.evaluate(async el => {
+    await el.decode();
+    return {src:el.currentSrc, width:el.naturalWidth, alt:el.alt.trim()};
+  });
+  const url = new URL(src);
+  assert.equal(url.origin, site);
+  assert.ok(alt, 'Describe the dish or technique');
+  if (dish) {
+    assert.equal(url.pathname, '/emmas-kueche/' + dish + '.webp');
+    assert.equal(width, 1080);
+  } else {
+    assert.match(url.pathname, /^\/emmas-kueche\/[a-z-]+\.webp$/);
+  }
+  return {path:url.pathname, alt};
+}
+
+async function checkMoments(page, dish, lang, touch) {
+  const steps = dish === 'baggers' ? [4,6,6] : [2,3,5];
+  const press = button => touch ? button.tap() : button.press('Enter');
+  const panel = page.locator('#recipe #moments');
+  const selected = panel.locator('button[data-scene][aria-pressed=true]');
+  const photo = panel.locator('img.scene-photo');
+  const answer = panel.locator('[role=status]');
+  const scenes = new Set();
+  const cover = await checkPhoto(page.locator('#recipe .lead img.plate'),dish);
+  assert.equal(await panel.locator('button[data-scene]').count(),3);
+  for (const [i, step] of steps.entries()) {
+    if (i) await press(panel.locator('button[data-scene="' + i + '"]'));
+    assert.equal(await selected.getAttribute('data-scene'),String(i));
+    const scene = await checkPhoto(photo);
+    scenes.add(scene.path);
+    const choices = panel.locator('button[data-choice]');
+    assert.equal(await choices.count(),3);
+    await fits(page);
+
+    // Visit the actual step before making a choice in the photo panel.
+    await press(page.locator('#to-step'));
+    await page.locator('dialog[open] #step-help').waitFor();
+    assert.ok((await page.textContent('#counter')).endsWith(step + ' / 6'));
+    assert.equal(await page.textContent('#step-title'),await page.locator('.method h3').nth(step-1).textContent());
+    if (!i) {
+      const help = page.locator('#step-help');
+      if (!await help.evaluate(el=>el.open)) await press(help.locator('summary'));
+      const advice = help.locator('[role=status]').first();
+      const before = await advice.isVisible() ? await advice.innerText() : '';
+      await press(help.locator('button[data-choice]').first());
+      await advice.waitFor();
+      assert.ok((await advice.innerText()).trim());
+      assert.notEqual(await advice.innerText(),before);
+      assert.ok(await page.locator('dialog[open]').evaluate(el => el.scrollWidth <= el.clientWidth+1));
+    }
+    await press(page.locator('#close'));
+    const results = new Set();
+    for (const choice of [0,1,2]) {
+      await press(panel.locator('button[data-choice="' + choice + '"]'));
+      await answer.waitFor();
+      const tip = (await answer.innerText()).trim();
+      assert.ok(tip);
+      results.add(tip);
+    }
+    assert.equal(results.size,3,'Every observation needs its own advice');
+    if (i === 1) {
+      const original = await answer.innerText();
+      const scale = await page.locator('[data-scale][aria-pressed=true]').getAttribute('data-scale');
+      await press(page.locator('[data-scale=".5"]'));
+      assert.equal(await selected.getAttribute('data-scene'),'1');
+      assert.ok((await answer.innerText()).trim());
+      await press(page.locator('[data-lang="' + (lang === 'zh' ? 'de' : 'zh') + '"]'));
+      assert.equal(await selected.getAttribute('data-scene'),'1');
+      assert.notEqual(await photo.getAttribute('alt'),scene.alt);
+      assert.notEqual(await page.locator('#recipe .lead img.plate').getAttribute('alt'),cover.alt);
+      assert.notEqual(await answer.innerText(),original);
+      await press(page.locator('[data-lang="' + lang + '"]'));
+      await press(page.locator('[data-scale="' + scale + '"]'));
+      assert.equal(await answer.innerText(),original);
+    }
+    await fits(page);
+  }
+  assert.equal(scenes.size,3);
+  console.log(live ? 'PUBLIC' : 'Simulated', dish, lang, touch ? 'touch' : 'keyboard',
+    'WebP cover, three scenes, advice, cooking shortcuts and state OK');
+}
+
 async function checkBaggers(page, scale, language) {
   const [squeezed, withEgg] = {'.5':[275,340], '1':[550,680], '2':[1100,1360]}[scale];
   const labels = {
@@ -50,6 +136,7 @@ async function checkBaggers(page, scale, language) {
 }
 
 async function cook(page, dish, language) {
+  await checkPhoto(page.locator('.dish.' + dish + ' img.plate'),dish);
   await page.locator('.dish.' + dish).click();
   await page.locator('#recipe #cook').waitFor();
   assert.equal(new URL(page.url()).hash, '#' + dish);
@@ -95,6 +182,7 @@ async function cook(page, dish, language) {
   if (dish === 'baggers') await checkBaggers(page,'2',language);
   assert.ok(!(await page.isVisible('#community')));
   await page.emulateMedia({media:'screen'});
+  await checkMoments(page,dish,language,page.viewportSize().width < 1000);
   await page.click('.back');
   await page.locator('#dishes .dish').first().waitFor();
 }
@@ -127,6 +215,20 @@ async function simulated(browser) {
     await page.locator('#notice').waitFor();
     assert.ok(await page.isVisible('#cook'));
     assert.equal(await page.locator('#contributions li').count(),0);
+    if (width === 320) {
+      await page.route(/\/emmas-kueche\/(baggers|spaghetti)\.webp(\?|$)/,route=>route.fulfill({status:404,body:''}));
+      await page.goto(root);
+      for (const dish of ['baggers','spaghetti']) {
+        const cover = page.locator('.dish.' + dish + ' img.plate');
+        await cover.scrollIntoViewIfNeeded();
+        await page.waitForFunction(id => document.querySelector('.dish.' + id + ' img.plate')?.src.includes(id + '.svg'),dish);
+        await cover.evaluate(img=>img.decode());
+        await page.locator('.dish.' + dish).click();
+        await page.locator('#recipe .lead img.plate[src*=".svg"]').waitFor();
+        await page.locator('#cook').waitFor();
+        await page.click('.back');
+      }
+    }
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('Both recipes, steps, print, quantities, safe text, preview and outage passed',width,lang);
@@ -156,6 +258,7 @@ async function production(browser) {
       await page.locator('.dish.spaghetti').waitFor();
       await page.evaluate(() => Promise.all(Array.from(document.images,img=>img.decode())));
       for (const [dish,heading] of [['baggers','Fränkische Baggers'],['spaghetti','Spaghetti mit Tomaten aus dem Garten']]) {
+        await checkPhoto(page.locator('.dish.' + dish + ' img.plate'),dish);
         await page.locator('.dish.'+dish).click();
         await page.locator('#recipe #cook').waitFor();
         assert.equal(await page.textContent('#recipe h1'),heading);
@@ -174,7 +277,8 @@ async function production(browser) {
         }
         await page.click('#close');
         await fits(page);
-        console.log('PUBLIC',page.url(),heading,'6 steps, cooking mode and illustration OK');
+        await checkMoments(page,dish,'de',true);
+        console.log('PUBLIC',page.url(),heading,'6 steps, cooking mode and photos OK');
         await page.click('.back');
         await page.locator('.dish.baggers').waitFor();
       }
