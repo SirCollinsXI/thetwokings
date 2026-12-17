@@ -306,10 +306,10 @@ function showHelp(step) {
 
 function longLife() {
   const title = t(['Lange Nudeln, langes Leben!', 'Long noodles, long life!', '面条长，寿命长！']);
-  const rule = t(['Auf keinen Fall die Spaghetti schneiden oder brechen! Stell sie ganz in den Topf und lass die weichen Enden langsam ins Wasser gleiten.',
+  const rule = t(['Auf keinen Fall die Spaghetti schneiden oder brechen! Stell sie im Ganzen in den Topf. Sobald sie unten weich werden, lass sie langsam ins Wasser gleiten.',
     'Never cut or snap the spaghetti! Stand it whole in the pot and ease it into the water as it softens.',
     '面条千万别剪，也别折！整把放入锅里，等下端变软，再慢慢把面条滑入水中。']);
-  const story = t(['In China wünschen lange Nudeln zum Geburtstag ein langes Leben. Heute schicken wir diesen Wunsch mit einer ganzen Spaghetti aus Italien an deinen Tisch.',
+  const story = t(['In China gibt es zum Geburtstag oft lange Nudeln als Wunsch für ein langes Leben. Heute kommt dieser Glückwunsch mit italienischen Spaghetti auf deinen Teller.',
     'In China, a bowl of birthday noodles carries a wish for a long life. Today a strand of Italian spaghetti brings that wish to your table.',
     '生日吃长寿面，寄托着健康长寿的心愿。今天就让一根长长的意大利面，把这份祝福送到你的餐桌上。']);
   return `<div class="long-life">
