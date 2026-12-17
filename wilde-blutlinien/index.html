@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#163e39">
+<meta name="robots" content="noindex,nofollow">
+<title>Wilde Blutlinien · Holstein</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#163e39;--paper:#fffdf6;--line:#d6dacc;--muted:#52665e;--gold:#ffcf74;--rust:#994121;--mint:#e2f2dc;--green:#226342;--serif:Georgia,'Times New Roman',serif}
+body{margin:0;color:var(--ink);font:16px/1.4 system-ui,sans-serif;background:#f2efe4;font-variant-numeric:tabular-nums}
+button,summary{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{border:1px solid var(--line);border-radius:13px;font-size:.95rem;font-weight:650;background:transparent;min-height:46px;padding:10px 14px}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #aa5a04;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.04;letter-spacing:-.03em}
+h1{font-size:clamp(1.55rem,4vw,2.4rem)}
+h2{font-size:clamp(1.65rem,3vw,2.15rem)}
+h3{font-size:1.5rem}
+small{font-size:.83rem;color:var(--muted)}
+main{max-width:1070px;margin:auto;padding:0 24px calc(22px + env(safe-area-inset-bottom))}
+header,.row,.foot,dialog>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:24px 0}
+.tag{font:750 .72rem/1.35 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.13em;color:var(--muted);margin-bottom:5px}
+#book{border-color:var(--ink);display:flex;gap:8px;align-items:center}
+#board{display:grid;grid-template-columns:1fr 1.06fr;gap:20px;align-items:start}
+.panel,dialog{background:var(--paper);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 4px 12px #163e3906}
+.pad{padding:22px}
+#art svg{display:block;width:100%;height:auto}
+.badge{font-size:.78rem;border-radius:20px;background:#f2efe4;padding:6px 12px;font-weight:650}
+.stat{display:grid;grid-template-columns:1.1fr 1.5fr 32px 32px;gap:8px;align-items:center;min-height:35px;font-size:.94rem}
+.track{height:9px;border-radius:8px;position:relative;background:#e6e5d9}
+.track:after{content:'';position:absolute;top:-3px;bottom:-3px;left:80%;background:var(--ink);width:2px}
+.track i{display:block;height:100%;border-radius:6px;background:#dc8758}
+.track .met{background:#478153}
+.good{color:var(--green)}
+.weak{color:var(--rust)}
+.stat b,.stat small{text-align:right}
+.rule{margin:14px 0;border-top:1px solid var(--line)}
+details{font-size:.92rem;margin-top:12px;border-top:1px solid var(--line)}
+summary{font-weight:650;padding:14px 0 4px}
+details small{display:block;margin:8px 0}
+.note{font-size:.92rem;color:var(--muted);margin:10px 0 15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid button{text-align:left;display:grid;gap:2px;font-size:1.02rem;line-height:1.3}
+.grid button small{font-weight:450}
+.grid [aria-pressed=true],.cta{background:var(--ink);color:white;border-color:var(--ink)}
+.grid [aria-pressed=true] small{color:#e1eadd}
+.grid [aria-pressed=true] strong{color:var(--gold)}
+.cta{width:100%;min-height:52px;font-weight:700;font-size:1rem;margin-top:14px}
+@media (hover:hover){.grid button:hover,#book:hover{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}.cta:hover{background:#23544d}}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+td,th{padding:6px 0;border-bottom:1px solid var(--line);text-align:right}
+th{font-size:.8rem;color:var(--muted);font-weight:600}
+td:first-child,th:first-child{text-align:left}
+tr:last-child td{border-bottom:none}
+td:last-child{font-weight:700}
+.preview{margin-top:16px}
+.hint{background:#f2efe4;padding:12px;border-radius:12px;margin:12px 0;font-size:.91rem}
+#task:focus,#board:focus{outline:none}
+.foot{flex-wrap:wrap;margin:15px 0}
+.foot button{border:0;text-decoration:underline;padding:4px 0}
+dialog{padding:22px;overflow:auto;max-height:86dvh;max-width:min(94vw,560px);width:100%;color:inherit}
+dialog::backdrop{background:#102e2db8}
+dialog section{padding:14px 0;border-top:1px solid var(--line)}
+dialog h3{margin-bottom:5px}
+dialog p{margin:10px 0}
+.features .row{padding:5px 0;font-size:.87rem}
+.features span{font-size:.78rem}
+.features b{font-size:.95rem;display:block}
+.bars{display:grid;gap:3px;grid-template-columns:repeat(9,1fr);margin:7px 0}
+.bars i{height:7px;background:#dedfd6;border-radius:2px}
+.bars .value{background:#216456}
+.bars .ideal{outline:2px solid #c46c21;outline-offset:1px}
+.result{font-size:1.1rem;background:var(--mint);padding:16px;border-radius:15px;margin-top:16px}
+@media(max-width:770px){
+  main{max-width:530px;padding-left:13px;padding-right:13px}
+  header{padding:16px 0}
+  .tag{font-size:.64rem;letter-spacing:.09em}
+  #book{padding:8px 12px;font-size:.86rem}
+  #book svg{display:none}
+  #board{grid-template-columns:1fr;gap:12px}
+  .pad{padding:16px}
+  .stat{min-height:28px;font-size:.9rem}
+  .grid button{font-size:.95rem;padding:10px}
+  #art svg{max-height:185px}
+  .note{margin:7px 0 12px}
+  #task{scroll-margin:10px}
+  .foot{font-size:.84rem;gap:0}
+}
+@media(max-width:365px){#book{padding:6px}h1{font-size:1.33rem}.tag{font-size:.56rem}.stat{gap:4px}small,th{font-size:.77rem}.grid button{padding:9px 7px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><p class="tag">TheTwoKings &nbsp; / &nbsp; Holstein</p><h1>Wilde Blutlinien</h1></div>
+ <button id="book"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4Q8 2 12 5Q16 2 21 4V20Q16 18 12 21Q8 18 3 20ZM12 5V21"/></svg>Herdbuch</button>
+</header>
+<a href="hof/" style="display:block;text-align:center;padding:13px 10px;margin-bottom:16px;background:#163e39;color:#fff4cd;font-weight:700;text-decoration:none;border-radius:12px">Auf die Weide · 3D-Hof ausprobieren →</a>
+<div id="board" tabindex="-1">
+ <section class="panel" id="profile" aria-label="Tierprofil"></section>
+ <section class="panel pad" id="task" tabindex="-1" aria-label="Spielzug"></section>
+</div>
+<div class="foot"><button id="help">Spielregeln</button><small>Fiktive Zuchtwerte · Nur diese Sitzung</small><button id="restart">Neustart</button></div>
+</main>
+<dialog id="modal" aria-labelledby="modalHeading"><div><h2 id="modalHeading"></h2><button id="close" aria-label="Schließen">✕</button></div><article></article></dialog>
+<script src="herd.js"></script>
+<script>
+function scene(g) {
+  const hide = [
+    "M182 103 Q204 75 250 83 Q277 99 266 115 C225 148 275 161 250 189 L182 161Z M273 196 Q287 164 280 149 C265 119 310 109 327 135 Q346 146 366 134 Q391 143 365 195Z M334 79 Q326 110 352 115 Q371 111 389 139 L442 146 L435 83Z",
+    "M162 87 L216 84 Q232 93 227 107 C194 149 274 137 247 195 L194 188Z M230 92 Q269 119 264 145 C281 174 306 132 297 122 Q299 100 339 90Z M346 189 Q311 136 355 135 Q384 135 373 93 L440 87 L420 191Z",
+    "M184 126 Q229 112 239 138 Q249 152 234 182 L181 170Z M229 84 C232 116 279 102 263 160 Q266 190 295 182 Q300 158 320 144 Q338 110 307 89Z M334 78 L398 92 L434 139 Q399 142 395 159 Q360 179 362 137 C376 118 321 129 334 78Z",
+    "M184 81 H256 Q262 113 233 125 Q220 152 202 156Z M199 183 Q234 148 271 168 Q275 121 298 130 Q343 140 315 185Z M306 80 Q306 127 342 118 Q361 118 358 157 C355 189 404 157 424 127 L416 92Z"
+  ];
+  const fields = Array.from({length:13},(_,i)=>`<path d="M${i*46-8} 131 l1 38" stroke-width="4"/>`).join("");
+  const blooms = Array.from({length:26},(_,i)=>`<g transform="translate(${(i*143+35)%540} ${206+(i*19%62)}) scale(${.45+i%5*.15})"><path d="M0 0l-2 -10L2 -4L6 -11L4 -1Z" fill="#426d52"/><circle cx="4" cy="-9" r="2" fill="${i%2?"#f9d078":"#fff7dd"}"/></g>`).join("");
+  return `<div id="art">
+  <svg viewBox="0 0 540 274" role="img" aria-label="Schwarzbunte Holstein-Kuh auf einer Küstenweide" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#90c9ce"/><stop offset="1" stop-color="#ffdfaa"/></linearGradient>
+      <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#a8bd66"/><stop offset="1" stop-color="#447654"/></linearGradient>
+      <linearGradient id="hide" x2=".22" y2="1"><stop stop-color="#254445"/><stop offset="1" stop-color="#102426"/></linearGradient>
+      <clipPath id="body">
+        <path d="M135 105 Q163 106 192 88 Q204 82 227 87 Q268 91 325 88 Q362 78 381 88 C398 87 411 92 410 120 L400 152 Q387 174 353 164 Q330 177 303 179 Q277 184 235 173 Q210 168 194 171 Q177 170 160 146 L128 128Z"/>
+      </clipPath>
+    </defs>
+    <path d="M0 0H540V150H0Z" fill="url(#sky)"/>
+    <circle cx="428" cy="65" r="37" fill="#fff1bd"/>
+    <g fill="#fff9d8" opacity=".7">
+      <path d="M-25 55 Q-3 45 12 46 Q26 20 52 41 Q76 40 77 48 Q97 48 110 55Z"/>
+      <path d="M340 52 Q362 49 366 42 Q377 34 386 42 Q410 43 430 52Z"/>
+    </g>
+    <path d="M246 33q7 -2 12 5q2 -7 11 -7m16 18q6 -1 9 4q2 -5 8 -6m-89 3q4 0 7 3q3 -5 8 -4" fill="none" stroke="#487679" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M0 106 Q56 114 121 98 Q240 76 366 112 Q470 80 540 83 V138H0Z" fill="#73a18d"/>
+    <path d="M0 120 Q87 90 179 111 L376 123 Q448 108 540 93 V148H0Z" fill="#557f66"/>
+    <path d="M0 122 Q144 113 320 122 Q455 112 540 118V274H0Z" fill="url(#grass)"/>
+    <path d="M0 159 Q135 116 326 130 Q138 130 0 178Z" fill="#dcdc80" opacity=".7"/>
+    <g transform="translate(22 83)">
+      <path d="M0 35V17L21 -4L40 17V35Z" fill="#a14d37"/>
+      <path d="M40 17H80V35H40Z" fill="#743b32"/>
+      <path d="M-5 18L20 -7H60L83 18H39L20 0L3 18Z" fill="#294549"/>
+      <path d="M12 35V18H28V35M17 7H23V12H17Z" fill="#f3e7c7"/>
+      <path d="M14 35L26 20M14 20L26 35" stroke="#a8654b" stroke-width="2"/>
+    </g>
+    <g transform="translate(467 59)">
+      <path d="M-7 54L-3 2H4L9 54Z" fill="#f1dfb8"/>
+      <path d="M-6 7L0 -5L7 7Z" fill="#344d43"/>
+      <g transform="rotate(${12+g*16})" stroke="#334d42" stroke-width="2">
+        <path d="M-36 0H36M0 -36V36"/>
+        <path d="M6 0H34V-4H6ZM-6 0H-34V4H-6ZM0 6V34H4V6ZM0 -6V-34H-4V-6Z" fill="#8d704a" stroke="none"/>
+      </g>
+    </g>
+    <g stroke="#826c42" opacity=".8"><path d="M0 138H540M0 150H540" stroke-width="3"/>${fields}</g>
+    <path d="M0 183Q170 153 319 180T540 148V274H0Z" fill="#80a556"/>
+    <path d="M0 221Q130 188 284 211T540 179V274H0Z" fill="#59864e"/>
+    <ellipse cx="273" cy="229" rx="177" ry="15" fill="#254f41" opacity=".47"/>
+    <g stroke="#1b3433" stroke-width="1.2" stroke-linejoin="round">
+      <path d="M205 145L227 148L232 184L242 216L225 218L211 189Z M357 146L381 157L373 185L368 220H354L353 183Z" fill="#b9c5b5"/>
+      <path d="M225 215H242L240 221H218Z M354 215H369L368 221H347Z" fill="#142827"/>
+      <path d="M306 158Q324 197 338 193L339 200Q342 205 345 200L346 194H359L361 200Q365 205 367 198L366 192Q381 185 381 162Z" fill="#e69f87" stroke="#995845"/>
+      <path d="M404 99Q419 114 419 157Q422 174 437 190" fill="none" stroke="#e5dbbe" stroke-width="5"/>
+      <path d="M434 184Q441 185 444 196L450 204Q429 201 434 184Z" fill="#142827"/>
+      <g clip-path="url(#body)" stroke="none">
+        <path d="M125 74H430V198H125Z" fill="#fff9e6"/>
+        <path d="${hide[g]}" fill="url(#hide)"/>
+        <path d="M159 130Q286 187 408 138V201H145Z" fill="#334038" opacity=".16"/>
+      </g>
+      <path d="M181 138Q190 164 185 186L177 221H194Q198 198 203 186Q209 175 212 162M377 122Q359 156 384 184L379 221H395L400 190Q404 183 398 167L407 138" fill="#fff8e4" stroke="#6b7060"/>
+      <path d="M183 144Q195 162 188 176Q190 184 203 174L212 150Z M375 115Q364 147 377 165Q398 166 406 142L409 119Z" fill="url(#hide)" stroke="none"/>
+      <path d="M177 219L194 218L193 226H169Z M379 219H395L394 226H370Z" fill="#142827"/>
+      <path d="M197 87Q167 83 145 77Q118 73 107 85L106 101L84 130Q80 143 100 146L120 136Q136 138 145 126L176 152Q181 143 198 135Z" fill="url(#hide)" stroke="none"/>
+      <path d="M114 85Q101 73 81 80Q96 100 113 93M137 85Q155 66 172 76Q162 95 141 93Z" fill="#172f31"/>
+      <path d="M146 86Q152 76 165 78Q157 86 146 86Z" fill="#bd7868" stroke="none"/>
+      <path d="M108 84Q117 78 126 86L115 103L113 120L101 139L87 130L106 101Z" fill="#fff8e4" stroke="none"/>
+      <path d="M81 131Q85 121 98 128Q111 130 106 145Q93 153 82 144Z" fill="#edb39c" stroke="#7b5143"/>
+      <ellipse cx="98" cy="136" rx="3" ry="2.3" fill="#613632" stroke="none"/>
+      <circle cx="125" cy="100" r="5" fill="#091e20"/><circle cx="126" cy="98" r="1.8" fill="#fff" stroke="none"/>
+      <path d="M153 86L158 89V99H147V89Z" fill="#ffd46a" stroke="#765c37"/>
+    </g>
+    ${blooms}
+  </svg></div>`;
+}
+function game(){
+const $ = id=> document.getElementById(id);
+const board = $("board"), task = $("task"), profile = $("profile"), modal = $("modal");
+const delta = n => n>0?`+${n}`:n===0?"±0":String(n);
+let herd, selected, daughter, guesses, season, phase;
+function reset(level = 1) {
+  herd = [start()];
+  selected = 0;
+  daughter = null;
+  guesses = 0;
+  season = level;
+  phase = "choose";
+  choose();
+}
+function moveFocus(element) {
+  element.focus({preventScroll:true});
+  if(element.getBoundingClientRect().top<0) element.scrollIntoView({block:"start"});
+}
+function linearCard(cow,index) {
+  return cow.features[index].map((n,j)=>{
+    const [label,ideal] = traits[index][j+1];
+    return `<span>${label} <strong>${n}</strong> / ${ideal}</span><div class="bars" aria-hidden="true">${
+      Array.from({length:9},(_,k)=>`<i class="${k+1===n?'value':''} ${k+1===ideal?'ideal':''}"></i>`).join("")
+    }</div>`;
+  }).join("");
+}
+function details(cow) {
+  return `<details><summary>Lineare Merkmale &amp; Zuchtwerte</summary>
+    <small>Merkmale auf der Skala 1–9. Grün zeigt den Istwert, der Rahmen das Spielideal. ZW steht für den vererbbaren Spielzuchtwert.</small>
+    <div class="grid features">${traits.map(([label],i)=>`<div><div class="row"><b>${label}</b><span>ZW ${cow.genes[i]}</span></div>${linearCard(cow,i)}</div>`).join("")}</div></details>`;
+}
+function drawProfile(cow, previous, hide=false) {
+  const count = cow.scores.filter(v=>v>=goal).length;
+  profile.innerHTML = `${scene(cow.generation)}
+    <div class="pad">
+      <div class="row"><div><p class="tag">${cow.generation?"Generation "+cow.generation:"Stammkuh"} · Holstein</p><h2>${cow.name}</h2></div>
+        <span class="badge">${hide?"Erste Laktation":`${count}/4 im Ziel`}</span></div>
+      ${cow.sire?`<small>${cow.mother} × ${cow.sire.name}</small>`:""}
+      ${hide?`<p class="hint">Zeitsprung zur ersten Laktation. Nun sind die Merkmale der Tochter sichtbar.</p>`:
+       `<div class="rule"></div><div class="row"><p class="tag">Einstufung</p><small>${previous?"Δ zur Mutter":"Ziel je 84"}</small></div>
+        ${cow.scores.map((n,i)=>{
+          const color = n>=goal?"good":"weak";
+          const diff = previous ? n-previous.scores[i] : null;
+          return `<div class="stat"><span>${traits[i][0]}</span><div class="track" aria-hidden="true"><i class="${n>=goal?"met":""}" style="width:${Math.max(0,(n-60)/30*100)}%"></i></div><b class="${color}">${n}</b><small class="${diff<0?"weak":diff>0?"good":""}">${previous?delta(diff):n>=goal?"✓":"–"}</small></div>`;
+        }).join("")}${details(cow)}`}
+    </div>`;
+}
+function header(title) {
+  return `<p class="tag">Saison ${season} &nbsp; / &nbsp; Anpaarung ${Math.min(herd.length,limit)} von ${limit}</p><h2>${title}</h2>`;
+}
+function choose() {
+  const dam = herd.at(-1);
+  drawProfile(dam,herd.at(-2));
+  task.innerHTML = `${header("Wähle einen Bullen")}
+    <p class="note">Erreiche in Generation 3 mindestens <b>84 Punkte in allen vier Bereichen.</b> Stärke gezielt die Schwächen der Kuh.</p>
+    <div class="grid" role="group" aria-label="Bullen">${sires.map((_,i)=>{
+      const sire = bull(dam.generation,i);
+      return `<button type="button" data-index="${i}" aria-pressed="${i===selected}">${sire.name}<small>${sire.focus} <strong>${sire.genes[i]}</strong></small></button>`;
+    }).join("")}</div>
+    <div class="preview" aria-live="polite" id="preview"></div>
+    <button class="cta" id="pair">Anpaaren →</button>`;
+  task.querySelectorAll("[data-index]").forEach(btn=>btn.onclick=()=>{
+    selected = Number(btn.dataset.index);
+    task.querySelectorAll("[data-index]").forEach(b=>b.setAttribute("aria-pressed",String(btn===b)));
+    forecast();
+  });
+  $("pair").onclick=pair;
+  forecast();
+}
+function forecast() {
+  const dam=herd.at(-1), sire=bull(dam.generation,selected);
+  $("preview").innerHTML=`<div class="row"><b>Zuchtwerte</b><small>Sicherheit ${sire.confidence} %</small></div>
+    <table aria-label="Erwartete Spielzuchtwerte"><thead><tr><th>Merkmal</th><th>${dam.name}</th><th>${sire.name}</th><th>Prognose</th></tr></thead>
+    <tbody>${predict(dam,sire).map((value,i)=>`<tr><td>${traits[i][0]}</td><td>${dam.genes[i]}</td><td>${sire.genes[i]}</td><td class="${value<dam.genes[i]?"weak":"good"}">${value} <small>(${delta(value-dam.genes[i])})</small></td></tr>`).join("")}</tbody></table>
+    <small>Elternmittel vor Streuung. Die Einstufung erfolgt später nach den sichtbaren Merkmalen.</small>`;
+  $("pair").textContent=dam.name+" × "+sire.name+" anpaaren →";
+}
+function pair() {
+  if(phase!=="choose") return;
+  const dam=herd.at(-1);
+  phase="judge";
+  daughter=mate(dam,bull(dam.generation,selected),season);
+  drawProfile(daughter,dam,true);
+  task.innerHTML=`${header("Wo fehlt am meisten?")}
+    <p class="note">Wähle den Bereich mit der größten Summe der Abstände zum Ideal. Bei Gleichstand zählt jeder Treffer.</p>
+    <p class="hint">Skala 1–9 &nbsp; · &nbsp; <b>Istwert</b> / Ideal<br>Grün zeigt den Wert, der Rahmen das Ziel.</p>
+    <div class="grid features">${traits.map(([label],i)=>`<button data-judge="${i}"><b>${label}</b>${linearCard(daughter,i)}</button>`).join("")}</div>
+    <p class="note">Dein Tipp wird separat gewertet. Die Einstufung der Kuh steht danach fest.</p>`;
+  task.querySelectorAll("[data-judge]").forEach(btn=>btn.onclick=()=>judge(Number(btn.dataset.judge)));
+  moveFocus(board);
+}
+function judge(index) {
+  if(phase!=="judge")return;
+  phase="result";
+  const dam=herd.at(-1), cow=daughter;
+  const low=Math.min(...cow.scores);
+  const lowest=traits.filter((_,i)=>cow.scores[i]===low).map(t=>t[0]).join(", ");
+  const correct=cow.scores[index]===low;
+  if(correct) guesses++;
+  herd.push(cow);
+  drawProfile(cow,dam);
+  const finished=cow.generation===limit;
+  const title=finished?(low>=goal?"Zuchtziel erreicht!":"Zuchtziel verfehlt"):`${cow.name} ist eingestuft`;
+  const line=finished?`<p class="note">${cow.scores.filter(v=>v>=goal).length} von 4 Bereichen mit mindestens ${goal} Punkten. Im Herdbuch kannst du alle Generationen vergleichen.</p>`:"";
+  task.innerHTML=`<p class="tag">${finished?"Saisonabschluss":"Generation "+cow.generation} &nbsp; / &nbsp; ${guesses} von ${cow.generation} Tipps richtig</p>
+    <h2>${title}</h2>${line}
+    <p class="hint"><b>${correct?"Richtig eingeschätzt!":"Dein Tipp war "+traits[index][0]+"."}</b><br>Niedrigste Einstufung bei ${lowest} (${low} Punkte). Jeder Schritt Abstand zum Ideal kostet 3 Punkte von 90.</p>
+    <h3>${finished?"Fortschritt seit Alma":"Vergleich zur Mutter"}</h3>
+    ${report(finished?herd[0]:dam,cow)}
+    <button id="next" class="cta">${finished?"Neue Saison spielen →":"Mit "+cow.name+" weiterzüchten →"}</button>
+    ${finished?`<button id="retry" class="cta">Diese Saison wiederholen</button>`:""}`;
+  $("next").onclick=()=>{
+    if(finished) reset(season===1?2:1);
+    else {phase="choose"; selected=0; choose();}
+    moveFocus(board);
+  };
+  if(finished) $("retry").onclick=()=>{reset(season);moveFocus(board)};
+  moveFocus(board);
+}
+function report(dam,cow) {
+  return `<table aria-label="Vergleich der Einstufungen"><thead><tr><th>Bereich</th><th>${dam.name}</th><th>${cow.name}</th><th>Δ</th></tr></thead>
+    <tbody>${cow.scores.map((n,i)=>`<tr><td>${traits[i][0]}</td><td>${dam.scores[i]}</td><td>${n}</td><td class="${n<dam.scores[i]?"weak":"good"}">${delta(n-dam.scores[i])}</td></tr>`).join("")}</tbody></table>`;
+}
+function openDialog(title,content) {
+  $("modalHeading").textContent=title;
+  modal.querySelector("article").innerHTML=content;
+  modal.showModal();
+  modal.scrollTop=0;
+}
+$("close").onclick=()=>modal.close();
+$("book").onclick=()=>openDialog("Herdbuch",`<p>Abstammung und festgeschriebene Einstufungen deiner Linie in Saison ${season}.</p>`+herd.map(cow=>`<section>
+  <h3>${cow.name} · ${cow.generation?"Generation "+cow.generation:"Stammkuh"}</h3>
+  <small>${cow.sire?`${cow.mother} × ${cow.sire.name} · Sicherheit ${cow.sire.confidence} %`:"Ausgangstier"}</small>
+  <table><thead><tr>${traits.map(([label])=>`<th>${label}</th>`).join("")}</tr></thead>
+  <tbody><tr>${cow.scores.map(n=>`<td class="${n>=goal?"good":"weak"}">${n}</td>`).join("")}</tr></tbody></table>
+  ${details(cow)}</section>`).join(""));
+$("help").onclick=()=>openDialog("Spielregeln",`<p><b>Ziel</b> · Die dritte Tochter soll in Milchtyp, Körper, Fundament und Euter jeweils mindestens 84 Punkte erreichen.</p>
+  <p><b>Anpaaren</b> · Pro Generation stehen vier neue Bullen bereit. Vergleiche die erwarteten Zuchtwerte. Werte um 120 führen im Spiel meist zu ausgewogenen Merkmalen. Zu hohe Werte können über das Ideal hinausschießen.</p>
+  <p><b>Vererbung</b> · Die Tochter erhält das gerundete Elternmittel mit etwas Streuung. Bei 90, 80 oder 70 % Sicherheit sind das bis zu 2, 3 oder 4 Punkte. Die beiden Saisons haben jeweils reproduzierbare Bedingungen.</p>
+  <p><b>Bewerten</b> · Nach dem Zeitsprung zur ersten Laktation siehst du zwei lineare Merkmale je Bereich. Auf der Skala von 1 bis 9 ist das Ideal je Merkmal verschieden. Ziehe für jeden Schritt Abstand 3 Punkte von 90 ab. Tippe auf den schwächsten Bereich.</p>
+  <p><b>Herdbuch</b> · Jede Einstufung gilt für die ganze Runde. Dein Tipp beeinflusst nur deine Trefferzahl. Beim Neuladen endet diese Sitzung.</p>
+  <p><small>Alle Tiere, Zuchtwerte, Sicherheiten und Einstufungen sind fiktiv. Vereinfachtes Spielmodell ohne reale Zuchtberatung.</small></p>`);
+$("restart").onclick=()=>{
+  openDialog("Neu beginnen?",`<p>Die laufende Runde samt Herdbuch wird zurückgesetzt. Die Bedingungen der Saison bleiben gleich.</p>
+    <button class="cta" id="confirm">Saison neu starten</button>`);
+  $("confirm").onclick=()=>{modal.close();reset(season);moveFocus(board)};
+};
+reset();
+}
+game();
+</script>
+</body>
+</html>

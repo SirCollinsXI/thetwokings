@@ -35,6 +35,10 @@ const copy = {
     '5 + 3 怎么能帮恐龙过桥？你来控制虚拟 8 位处理器的时钟，在电路图上逐条跟踪指令。'
   ],
   jarvisOpen: ['Simulator starten', 'Start the simulator', '启动模拟器'],
+  devTitle: ['Inselwacht 3D · Der Wehrgang', 'Island Watch 3D · The wall walk', '岛屿守卫 3D · 城墙通道'],
+  devHook: ['Oben der Wanderer, unten die Post. Hält deine Brücke?', 'A hiker above, a van below. Will your bridge hold?', '上面走人，下面通车。你的桥撑得住吗？'],
+  devPlay: ['Wehrgang spielen ↗', 'Play the wall walk ↗', '开始游戏 ↗'],
+  devExplore: ['Alle Projekte in Entwicklung →', 'All projects in development →', '全部开发中项目 →'],
   developmentLabel: ['Entwicklung', 'Under Development', '开发中'],
   archiveLabel: ['Projektarchiv', 'Project archive', '项目档案'],
   pcArchive: ['Alle PC-Projekte im Archiv', 'All PC projects in the archive', '查看档案中的所有电脑项目'],

@@ -45,6 +45,22 @@ async function entryPoints(browser) {
       }
     }
   } finally { await page.close(); }
+  // Exercise the real responsive menu independently of the music shell.
+  const mobile = await browser.newPage({viewport:{width:402,height:760},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  try {
+    await mobile.route('**/*', route => {
+      const u=new URL(route.request().url());
+      return u.origin===origin && ['/', '/kings.js', '/kings.css', '/entwicklung/start.css'].includes(u.pathname)
+        ? route.continue() : route.abort();
+    });
+    await mobile.goto(origin+'/');
+    await mobile.locator('.nav-more summary').tap();
+    const first=mobile.locator('.nav-more a').first();
+    assert.equal(await first.getAttribute('href'),'/entwicklung/');
+    assert(await first.isVisible());
+    assert.equal(await mobile.locator('#spiele a[href="/prototypes/wehrgang/"]').count(),1);
+    if(mode==='chromium') await shot(mobile,'menu');
+  } finally { await mobile.close(); }
 }
 
 async function devices(browser, width, height) {
@@ -83,14 +99,53 @@ async function devices(browser, width, height) {
     for (const id of ['m01','inselwacht-3d','inselwacht','gezeitenbruch','dorf','hof','holstein','dino-ritt','klimakleber'])
       assert(ids.includes(id), 'Missing '+id);
     assert.equal(await el(project('klimakleber')+' .launch').count(),0);
-    for(const id of ['m01','inselwacht-3d','inselwacht','gezeitenbruch','hof','dorf','holstein','dino-ritt']){
-      const href = await el(project(id)+' a.launch').first().getAttribute('href');
-      assert.match(href,/^https:\/\/[a-z\d-]+\.wuesten-bogen-app\.pages\.dev\//,id);
+    const localGames={
+      wehrgang:'/prototypes/wehrgang/', 'inselwacht-3d':'/prototypes/inselwacht-3d/',
+      inselwacht:'/prototypes/inselwacht/', gezeitenbruch:'/prototypes/gezeitenbruch-mobile/Gezeitenbruch',
+      hof:'/wilde-blutlinien/hof/', dorf:'/prototypes/inselwirtschaft/',
+      holstein:'/wilde-blutlinien/', 'dino-ritt':'/prototypes/dino-ritt/'
+    };
+    for(const [id,path] of Object.entries(localGames)){
+      const dest=new URL(await el(project(id)+' a.launch').first().getAttribute('href'));
+      assert.equal(dest.origin,origin,id);
+      assert.equal(dest.pathname,path,id);
     }
-
+    assert.equal(new URL(await el('#quick-wehrgang').getAttribute('href')).pathname,localGames.wehrgang);
     assert.equal(ids.length,22);
     assert.equal(await el(project('wehrgang')+' .launch').count(),1);
-    assert.match(await el(project('wehrgang')+' a.launch').getAttribute('href'),/prototype-wehrgang.+prototypes\/wehrgang\//);
+    await hit('#quick-tierwelt');
+    await dialog.waitFor();
+    assert.equal(new URL(page.url()).hash,'#blutlinien');
+    await hit('#close');
+    await closed();
+    const fav=project('wehrgang')+' .favorite';
+    await hit(fav);
+    assert.equal(await el(fav).getAttribute('aria-pressed'),'true');
+    await hit('#favourites');
+    assert.equal(await visible.count(),1);
+    await hit('#playable');
+    await hit(filter('prototypen'));
+    await el('#search').fill('Neigung');
+    const chosen=new URL(page.url());
+    assert.equal(chosen.hash,'#prototypen');
+    for (const [k,v] of [['q','Neigung'],['play','1'],['fav','1']]) assert.equal(chosen.searchParams.get(k),v);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await el(project('wehrgang')).waitFor();
+    assert.equal(await visible.count(),1);
+    assert.equal(await el(fav).getAttribute('aria-pressed'),'true');
+    await hit(project('wehrgang')+' .open');
+    await dialog.waitFor();
+    assert.equal(await el('#detail .sublinks a[href*="#plan="]').count(),3);
+    await hit('#close');
+    await closed();
+    await hit(fav);
+    assert.equal(await visible.count(),0);
+    await hit('#clear');
+    assert.equal(await visible.count(),ids.length);
+    await hit('#playable');
+    assert.equal(await visible.count(),16);
+    assert(!await el(project('blutlinien')).isVisible());
+    await hit('#clear');
     await el(project('wehrgang')+' img').evaluate(img=>img.decode());
     assert.equal(await el(project('blutlinien')+' .launch').count(),0);
     for(const id of ['reitlabor','zuchtlabor']){
@@ -99,7 +154,6 @@ async function devices(browser, width, height) {
       assert.equal(lab.origin,origin);
     }
     assert.equal(await el(project('inselwacht')+' .launch').count(),2);
-    assert.match(await el(project('inselwacht-3d')+' a.launch').getAttribute('href'),/0fb0a778.+inselwacht-3d/);
     await el(project('inselwacht-3d')+' img').evaluate(img=>img.decode());
     await hit('#mode');
     assert.equal(await el('#mode').getAttribute('aria-pressed'),'true');
@@ -265,16 +319,7 @@ async function browserChecks() {
 // These are fixed public paths. Do not fetch anything supplied by the page,
 // the PR title, a URL parameter or a redirect. Never execute remote scripts.
 const previews = [
-  ['0fb0a778','/prototypes/inselwacht-3d/'],
-  ['prototype-wehrgang','/prototypes/wehrgang/'],
   ['79f5ac73','/wilson-lernlabor/werkzeugschliessen?lang=de&mode=control'],
-  ['prototype-inselwacht-vulkani','/prototypes/inselwacht/'],
-  ['prototype-inselwacht-vulkani','/prototypes/inselwacht/?pfad=bruecke'],
-  ['328760d6','/prototypes/gezeitenbruch-mobile/Gezeitenbruch'],
-  ['174f3385','/prototypes/inselwirtschaft/'],
-  ['ddaf9560','/wilde-blutlinien/hof/'],
-  ['ddaf9560','/wilde-blutlinien/'],
-  ['f04505a9','/prototypes/dino-ritt/'],
   ['93866336','/inselpfad?lang=de'],
   ['d0d5bf00','/jarvis/blocks/?lang=de'],
   ['f0ce65fd','/wilson-lernlabor/en37-labor?lang=de'],
@@ -302,7 +347,7 @@ async function linkChecks() {
   for(const failure of failures) console.warn('::warning::Preview '+failure);
 
   // The branch alias can lag the CI run. A mismatch never counts as delivery.
-  const files = ['index.html','katalog.js','app.js','style.css','art/rex.webp','art/wehrgang.svg','reitlabor/index.html','zuchtlabor/index.html'];
+  const files = ['start.css','index.html','katalog.js','app.js','style.css','art/rex.webp','art/wehrgang.svg','reitlabor/index.html','zuchtlabor/index.html'];
   for (let attempt=0;attempt<10;attempt++) {
     if(attempt) await delay(8000);
     try {

@@ -3,8 +3,8 @@
 window.ttkDevelopment = (() => {
   'use strict';
   const pages = (build, path) => 'https://' + build + '.wuesten-bogen-app.pages.dev' + path;
-  const island = pages('prototype-inselwacht-vulkani', '/prototypes/inselwacht/');
-  const farm = pages('ddaf9560', '/wilde-blutlinien/');
+  const island = '/prototypes/inselwacht/';
+  const farm = '/wilde-blutlinien/';
   const classic = [
     ['/wuestenbogen', ['Wüstenbogen · Zeitprüfung', 'Desert archery · Time trial', '沙漠射箭 · 计时赛']],
     ['/bogen', ['Wüstenbogen · 10 Level', 'Desert archery · 10 levels', '沙漠射箭 · 10 关']],
@@ -24,17 +24,22 @@ window.ttkDevelopment = (() => {
     {
       id:'wehrgang', group:'prototypen', art:'wehrgang', kind:'game',
       title:['Inselwacht 3D · Der Wehrgang','Island Watch 3D · The wall walk','岛屿守卫 3D · 城墙通道'],
-      keywords:'Brücke Stütze Kippbrücke Postauto Wanderer Dach Kippen Beschuss Fahrbahn Kanone',
+      keywords:'Brücke Stütze Kippbrücke Postauto Wanderer Dach Kippen Beschuss Fahrbahn Kanone Neigung Sensor Handy Bauplan Tilt',
       summary:['Oben wandern, unten fahren. Kannst du die Straße mit dem Dach des Postautos überbrücken?', 'A hiker above, a van below. Can the roof of the mail van bridge the gap?', '上面走人，下面通车。能用邮车车顶搭桥吗？'],
       try:['Vom blauen Turm zur roten Fahne und mit dem Postauto durch die Gasse. Tippe auf die Felder, um zu bauen. Ziehen dreht die Insel. Über das Raster baust du von oben.', 'Lead the hiker from the blue tower to the red flag and guide the van through the lane. Tap to build, drag to orbit and press the grid for a top view.', '行人从蓝塔走到红旗，邮车穿过道路。点格子建造，拖动旋转，点网格按钮切换俯视。'],
       note:['24 Taler, zwei Ziele und bis zu drei Kronen. Die Reihenfolge bestimmst du. Das Spiel läuft auf Deutsch mit WebGL 2.', '24 coins, two goals and up to three crowns. Choose the order. German controls and WebGL 2.', '24 枚金币，两个目标，最多三顶王冠。顺序自选。游戏为德语，需要 WebGL 2。'],
       sequenceHeading:['Drei Wege zum Ausprobieren','Three things to try','三种玩法'],
       sequence:[
         [['Das Dach','The roof','车顶'],['Setze eine Stufe an den roten Turm. Parke das Auto, schick den Wanderer los und fahre dann durch.', 'Add a step by the red tower. Park the van, send the hiker across, then drive through.', '在红塔旁放一级台阶。先停车，让行人走过去，再让车通过。']],
-        [['Der kippende Turm','The tipping tower','倾倒的高塔'],['Setze vier Steine auf die vorhandene Erde. Wähle „Kippen“ und tippe den Turm an. Was passiert mit loser Erde?', 'Stack four stone blocks on the starting block. Choose Kippen and tap the stack. Try loose earth next.', '在起始土块上再放四块石头。选 Kippen 并点塔。换成泥土会怎样？']],
+        [['Der kippende Turm','The tipping tower','倾倒的高塔'],['Setze vier Steine auf die vorhandene Erde. Wähle „Kippen“ und tippe den Turm an. Oder wähle „Handy neigen“, erlaube den Sensor, halte das Handy kurz ruhig und neige es in Pfeilrichtung.', 'Stack four stone blocks on the starting block. Choose Kippen and tap the stack. For tilt control, tap Handy neigen, grant access, hold still, then tilt in the direction of the arrow.', '在起始土块上再放四块石头。选 Kippen 并点塔。也可以点 Handy neigen 并授权，稍等片刻，再按箭头方向倾斜手机。']],
         [['Der Schuss','The cannon','炮击'],['Feuere vor dem Start auf die linke Stütze. Prüfe, ob die Post unter dem Steg noch Platz hat.', 'Fire at the left support before either traveller moves. Is there still room underneath?', '出发前先轰击左侧桥墩。看看邮车还能不能从下面穿过。']]
       ],
-      url:pages('prototype-wehrgang','/prototypes/wehrgang/'), action:'play'
+      url:'/prototypes/wehrgang/', action:'play',
+      links:[
+        ['/prototypes/wehrgang/#plan=AABYEiHqKyN6mV',['Turm bereit · Handyneigung testen','Tower ready · Try tilt control','塔已就绪 · 体验重力感应']],
+        ['/prototypes/wehrgang/#plan=AABYBojX',['Dachweg · Jetzt parken','Roof route · Park the van','屋顶路线 · 停车']],
+        ['/prototypes/wehrgang/#plan=AABYBoEgEwHrHzH6P-',['Zwei Stützen · Beschuss testen','Two supports · Test the cannon','双桥墩 · 测试炮击']]
+      ]
     },
     {
       id:'m01', group:'prototypen', art:'m01', kind:'lab', title:['TTK M01 · WZ-Sicherung','TTK M01 · Mould protection','TTK M01 · 模具保护'],
@@ -50,7 +55,7 @@ window.ttkDevelopment = (() => {
       summary:['Ein Ei, drei Angriffswege und 30 Taler. Wo wird der Rex deine Mauer treffen?', 'One egg, three approaches and 30 coins. Where will the T. rex hit your wall?', '一个蛋，三条进攻路线，30 枚金币。霸王龙会撞向哪里？'],
       try:['Tippe auf ein Feld zum Bauen und noch einmal zum Stapeln. Die Lupe zeigt die Baustelle von oben. Starte den Angriff und beobachte in Zeitlupe, wo der Rex durchkommt.', 'Tap a square to build and tap again to stack. Use the magnifier for a top view. Start the attack and replay it in slow motion to see where the wall gave way.', '点格子建造，再点一次叠高。用放大镜切换俯视图。开始进攻后，用慢动作观察霸王龙从哪里突破。'],
       note:['Der Rex wählt den schwächsten der drei goldenen Wege. Ein erster Sieg ist mit 26 Talern möglich. Die Mission läuft auf Deutsch und braucht WebGL 2.', 'The rex picks the weakest of three golden lanes. It is possible to win with 26 coins. German controls. WebGL 2 required.', '霸王龙会选三条金色路线中最薄弱的一条。用 26 枚金币也能获胜。游戏界面为德语，需要 WebGL 2。'],
-      url:pages('0fb0a778','/prototypes/inselwacht-3d/'), action:'play'
+      url:'/prototypes/inselwacht-3d/', action:'play'
     },
     {
       id:'inselwacht', group:'prototypen', art:'insel', kind:'game', title:['Inselwacht 2D','Island Watch 2D','岛屿守卫 2D'],
@@ -65,7 +70,7 @@ window.ttkDevelopment = (() => {
         [['Doppelt hält?','Twice as strong?','双重保险？'],['Zwei Treffer, dieselbe Straße. Welcher einzelne Block verdient ein Upgrade?', 'Two hits on the same road. Which single block deserves an upgrade?', '同一段路挨两炮。你会加固哪一块？']]
       ],
       url:island, action:'play',
-      links:[[pages('prototype-inselwacht-vulkani','/prototypes/inselwacht/?pfad=bruecke'),['Freie Fahrt · Treppe und Brücke','Open road · Stairs and bridge','畅通无阻 · 楼梯与桥']]]
+      links:[['/prototypes/inselwacht/?pfad=bruecke',['Freie Fahrt · Treppe und Brücke','Open road · Stairs and bridge','畅通无阻 · 楼梯与桥']]]
     },
     {
       id:'gezeitenbruch', group:'prototypen', art:'hafen', kind:'game', title:['Gezeitenbruch','Gezeitenbruch','潮汐港'],
@@ -73,7 +78,7 @@ window.ttkDevelopment = (() => {
       summary:['Ein Paket, zwei Wege zum Leuchtturm. Nimm bei Ebbe die Pfähle oder erwische bei Flut die Fähre.', 'One parcel, two routes. Hop across the posts at low tide or catch the ferry at high tide.', '同一个包裹，两条通往灯塔的路。退潮跳木桩，涨潮赶渡轮。'],
       try:['Laufen und Springen gehen gleichzeitig. Bei Flut hilft dir die Kiste aufs Schiff. Nach der ersten Lieferung kannst du gegen deinen eigenen Schatten antreten.', 'Run and jump at the same time. Use the crate to board at high tide. After delivering, race your own ghost.', '可以边跑边跳。涨潮时踩箱子登船。送达后可挑战自己的影子。'],
       note:['Der Bestlauf gilt für den gewählten Weg und bleibt bis zum Neuladen erhalten.', 'The ghost belongs to this route and lasts until the page reloads.', '每条路线单独保存最佳记录，刷新页面后清除。'],
-      url:pages('328760d6','/prototypes/gezeitenbruch-mobile/Gezeitenbruch'), action:'play'
+      url:'/prototypes/gezeitenbruch-mobile/Gezeitenbruch', action:'play'
     },
     {
       id:'hof', group:'prototypen', art:'hof', kind:'game', title:['Wilde Blutlinien · Hof am Deich','Wild Bloodlines · Dyke Farm','野性血脉 · 堤边牧场'],
@@ -94,7 +99,7 @@ window.ttkDevelopment = (() => {
         [['Was trägt das Dach?','What holds up the roof?','什么撑住了屋顶？'],['Ein Kanonentreffer löst einen Balken. Bleibt das Dach oben? Wenn es fällt, sollen brauchbare Teile im Lager landen.', 'A cannonball knocks out a beam. Does the roof hold? If it falls, salvageable pieces should go back into storage.', '炮弹击落一根梁，屋顶还能撑住吗？倒塌后，可用材料将回收入库。']],
         [['Vier Stämme für ein Haus','A log saved is a log spared','少运一根木头'],['Ein Haus kostet vier Stämme. Lässt sich einer bergen, müsste das Schiff nur noch drei liefern. Bis dahin kann der Zimmerer dem Maurer am Wall helfen.', 'A house costs four logs. Salvage one and the ship only needs to deliver three. Meanwhile the carpenter could help the mason.', '房子要四根原木。若能回收一根，船就只需送来三根。等待时木匠还可以帮泥瓦匠修墙。']]
       ],
-      url:pages('174f3385','/prototypes/inselwirtschaft/'), action:'test'
+      url:'/prototypes/inselwirtschaft/', action:'test'
     },
     {
       id:'gatter', group:'prototypen', art:'gatter', kind:'lab', title:['JARVIS · Dino-Brücke','JARVIS · Dino bridge','JARVIS · 恐龙桥'],
@@ -131,7 +136,7 @@ window.ttkDevelopment = (() => {
       keywords:'Reiten Reittier Triceratops Raptor Rex Sattel',
       summary:['Pflegen, satteln, aufsteigen. Wie unterschiedlich sollten sich drei Dinos beim Reiten anfühlen?', 'Groom, saddle, ride. How different should three dinosaur mounts feel?', '照料、备鞍、骑乘。三种恐龙骑起来应该有什么不同？'],
       try:['Reite zur Flagge und wieder zum Stall. Steige ab und versuche dieselbe Strecke mit einem anderen Tier.', 'Ride to the flag, return and dismount. Try the same route with a different animal.', '骑到旗帜再返回兽栏。下坐骑后换另一只走同一条路线。'],
-      url:pages('f04505a9','/prototypes/dino-ritt/'), action:'test'
+      url:'/prototypes/dino-ritt/', action:'test'
     },
     {
       id:'seekarte', group:'brainstorming', icon:'map', kind:'classic', title:['Die Seekarte · Minispiele','The sea chart · Minigames','海图 · 小游戏'],
@@ -178,7 +183,7 @@ window.ttkDevelopment = (() => {
         ['/entwicklung/zuchtlabor/', ['Zuchtlabor · Kalb und Herdbuch','Breeding lab · Calf and herd book','育种实验 · 牛犊与系谱册']],
         [farm+'hof/', ['3D-Hof · Zucht am Deich','3D farm · Breeding by the dyke','3D 牧场 · 堤边育种']],
         [farm, ['Holstein · Erste Kartenprobe','Holstein · Early card study','荷斯坦牛 · 早期卡片原型']],
-        [pages('f04505a9','/prototypes/dino-ritt/'), ['Dino-Ritt · 2D-Küstentest','Dino ride · 2D coastal test','骑乘恐龙 · 2D 海岸试验']]
+        ['/prototypes/dino-ritt/', ['Dino-Ritt · 2D-Küstentest','Dino ride · 2D coastal test','骑乘恐龙 · 2D 海岸试验']]
       ],
       references:[
         ["https://www.rind-schwein.de/brs-rind/exterieur-zucht.html", "BRS · Exterieur"],
@@ -194,7 +199,7 @@ window.ttkDevelopment = (() => {
         ["https://equestrianthegame.com/news/2022/6/22/breeding-is-here", "Pferdezucht"],
         ["https://sites.google.com/kavalrigames.com/etghelpcenter/breeding-genetics/genetics", "Vererbung"]
       ],
-      reading:['https://github.com/SirCollinsXI/thetwokings/blob/feature/entwicklung/entwicklung/TIERWELT.md',['Ideen und Quellen auf GitHub lesen','Ideas and sources on GitHub (German)','在 GitHub 上阅读构思与来源（德语）']],
+      reading:['https://github.com/SirCollinsXI/thetwokings/blob/main/entwicklung/TIERWELT.md',['Ideen und Quellen auf GitHub lesen','Ideas and sources on GitHub (German)','在 GitHub 上阅读构思与来源（德语）']],
       sequenceHeading:['So könnte die gemeinsame Welt aussehen','Inside the proposed world','未来的群岛世界'],
       sequence:[
         [['Ein Kalb und sein Stammbaum','A calf and its pedigree','小牛与家谱'],['Wähle einen Bullen für deine Holstein-Kuh. Wie sicher ist seine Prognose? Vergleiche später den Gang der Tochter mit dem ihrer Mutter. Sichtbare Merkmale, geschätzte Zuchtwerte und die vier Noten für Milchtyp, Körper, Fundament und Euter bleiben getrennt.', 'Choose a bull for your Holstein cow. How reliable is the prediction? Later, compare mother and daughter as they walk. Visible traits, estimated breeding values and the four scores for dairy type, body, feet and legs, and udder stay separate.', '为荷斯坦母牛选配公牛。预测有多可靠？长大后，对比母女俩的步态。可见性状、估计育种值，以及乳用特征、体躯、肢蹄和乳房四项评分各自独立。']],

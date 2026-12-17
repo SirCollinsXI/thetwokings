@@ -10,7 +10,20 @@
     village:['Wie das Dorf weiterwachsen könnte','How the village could grow','村庄未来的发展'],
     home:['Startseite','Home','首页'], here:['Entwicklung','Development','开发中'], archive:['Archiv','Archive','档案馆'], forum:['Forum','Forum','论坛'],
     skip:['Zur Suche','Skip to search','跳到搜索'], legal:['Impressum','Legal notice','网站信息'], privacy:['Datenschutz','Privacy','隐私政策'],
-    intro:['Teste die neuesten Prototypen oder entdecke, wie aus einer kleinen Idee ein Spiel wird.', 'Try the latest prototypes or see how a small idea grows into a game.', '试玩新原型，看看小创意怎样发展成一款游戏。'],
+    intro:['Probiere Spiele aus und entdecke neue Ideen. Mit dem Stern merkst du dir Projekte auf diesem Gerät.', 'Try games and explore new ideas. Use the star to save favourites on this device.', '试玩游戏，探索新点子。点击星标，在此设备上收藏项目。'],
+    quickPlay:['Wehrgang','Wall walk','城墙通道'], quickWorld:['Tierwelt','Animals','动物世界'],
+    direct:['3D spielen','Play in 3D','3D 试玩'], discover:['Entdecken','Explore','探索构想'],
+    playable:['Spielbar','Playable','可试玩'], saved:['Favoriten','Favourites','收藏'],
+    star:['Auf diesem Gerät merken','Save on this device','在此设备收藏'],unstar:['Aus Favoriten entfernen','Remove from favourites','取消收藏'],
+    starred:['Auf diesem Gerät gemerkt','Saved on this device','已在此设备收藏'],removed:['Aus Favoriten entfernt','Removed from favourites','已取消收藏'],
+    transient:['Der Browser erlaubt keine Speicherung. Die Auswahl gilt nur für diese Sitzung.', 'Storage is unavailable. Favourites last for this session only.', '浏览器无法保存，仅在本次会话中有效。'],
+    clear:['Zurücksetzen','Reset','重置'], clearLabel:['Alle Filter und die Suche zurücksetzen','Reset search and all filters','重置所有筛选和搜索'],
+    share:['Link zu dieser Auswahl kopieren','Copy link to this selection','复制当前筛选链接'],
+    privateCopy:['Link kopiert. Der Favoritenfilter nutzt die Sterne des jeweiligen Geräts.', 'Link copied. The favourites filter uses stars on the receiving device.', '链接已复制。收藏筛选会使用接收设备的星标。'],
+    noStars:['Noch keine Favoriten','No favourites yet','还没有收藏'],
+    starHint:['Tippe auf den Stern eines Projekts. Hier findest du danach deine Auswahl auf diesem Gerät.', 'Tap a star on a project. Your favourites on this device will appear here.', '点击项目的星标，即可在此查看本设备上的收藏。'],
+    readOnly:['Konzepte zum Lesen','Concepts to read','概念暂供阅读'],
+    readHint:['Schalte „Spielbar“ aus, um die Ideen zu lesen. Für einen Spieltest wähle Prototypen oder Brainstorming.', 'Turn off Playable to read the ideas. For a playtest, choose Prototypes or Brainstorming.', '关闭“可试玩”即可阅读创意。想试玩，请选择原型或头脑风暴。'],
     surprise:['Überrasch mich','Surprise me','随机试玩'], question:['Was würdest du anders machen?','What would you change?','你想怎么改？'],
     join:['Nenn uns das Projekt und den Moment, in dem du etwas ändern wolltest.', 'Tell us which project you tried and when you wanted something to change.', '告诉我们你试了哪个项目，在哪一刻想做出改变。'],
     discuss:['Im Forum mitreden','Join the forum','去论坛讨论'], close:['Schließen','Close','关闭'], copy:['Link kopieren','Copy link','复制链接'], copied:['Link kopiert','Link copied','链接已复制'],
@@ -46,6 +59,13 @@
     light:'M11 23C11 18 6 18 6 12a10 10 0 0120 0c0 6-5 6-5 11zM12 27h8m-6 3h4M16 23v-9l4-4m-4 4-4-4'
   };
   const detail = $('detail'), search = $('search');
+  const starKey='ttk-dev-stars-v1';
+  const stars=new Set();
+  try {
+    const saved=JSON.parse(localStorage.getItem(starKey)||'[]');
+    if(Array.isArray(saved)) for(const p of projects) if(saved.includes(p.id)) stars.add(p.id);
+  } catch { /* No storage access or an invalid list. Start empty. */ }
+  let playable=false, favourites=false, noticeTimer;
   const getLang = () => Math.max(0,languages.indexOf(new URLSearchParams(location.search).get('lang')));
   let lang = getLang(), section = 'all', last = null, caller;
   const tr = value => Array.isArray(value) ? value[lang] : value;
@@ -67,10 +87,18 @@
     dest.searchParams.set('lang',languages[lang]);
     return dest.href;
   }
-  function link(path,caption,cls='') {
-    const a=node('a',cls,caption);
+  function prepareLink(a,path) {
     a.href=url(path);
     if(a.origin!==location.origin) a.referrerPolicy='no-referrer';
+    // Let full-screen games use the entire viewport outside the music player.
+    else if(window.self!==window.top && /^\/(prototypes|wilde-blutlinien)\//.test(a.pathname)) {
+      a.target='_blank';
+      a.rel='noopener';
+    }
+  }
+  function link(path,caption,cls='') {
+    const a=node('a',cls,caption);
+    prepareLink(a,path);
     return a;
   }
   function picture(p) {
@@ -86,6 +114,39 @@
     svg.setAttribute('aria-hidden','true');
     shape.setAttribute('d',pictograms[p.icon]); svg.append(shape); icon.append(svg);
     return icon;
+  }
+  function notice(message) {
+    const n=$('notice');
+    (detail.open?detail:document.body).append(n);
+    n.textContent=message;
+    clearTimeout(noticeTimer);
+    noticeTimer=setTimeout(()=>{n.textContent='';},3600);
+  }
+  function paintStar(b,p) {
+    const active=stars.has(p.id);
+    b.setAttribute('aria-pressed',String(active));
+    b.title=t(active?'unstar':'star')+' · '+tr(p.title);
+    b.setAttribute('aria-label',b.title);
+  }
+  function starButton(p) {
+    const b=button('favorite','',()=>{
+      if(stars.has(p.id)) stars.delete(p.id); else stars.add(p.id);
+      let message=t(stars.has(p.id)?'starred':'removed');
+      try {
+        if(stars.size) localStorage.setItem(starKey,JSON.stringify([...stars]));
+        else localStorage.removeItem(starKey);
+      } catch { message=t('transient'); }
+      paintStar(b,p);
+      paintStar($('item-'+p.id).querySelector('.favorite'),p);
+      filter();
+      if(!detail.open && $('item-'+p.id).hidden) $('favourites').focus();
+      notice(message);
+    });
+    const icon=$('favourites').querySelector('svg').cloneNode(true);
+    icon.setAttribute('width','22');icon.setAttribute('height','22');
+    b.append(icon);
+    paintStar(b,p);
+    return b;
   }
   function randomEntries(){
     return projects.filter(p=>p.url && !$('item-'+p.id).hidden);
@@ -120,11 +181,23 @@
     }
     actions.append(more);
     body.append(actions);
-    el.append(head,body);
+    el.append(head,body,starButton(p));
     return el;
   }
-  function remember() {
-    history.replaceState({filter:section,q:search.value},'',location.href);
+  // URLs contain the filter choices. Actual favourite IDs never leave the browser.
+  function viewUrl(id='') {
+    const u=new URL(location.href);
+    for (const [k,v] of [['q',search.value],['play',playable?'1':''],['fav',favourites?'1':''],['bereich',id && section!=='all'?section:'']]) {
+      if(v) u.searchParams.set(k,v);
+      else u.searchParams.delete(k);
+    }
+    u.hash=id||(section==='all'?'':section);
+    return u;
+  }
+  function remember(push=false) {
+    const next=viewUrl();
+    if(push && next.href!==location.href) history.pushState({},'',next);
+    else history.replaceState({},'',next);
   }
   function filter() {
     const tokens=clean(search.value).trim().split(/\s+/).filter(Boolean);
@@ -134,7 +207,7 @@
       for(const p of projects.filter(p=>p.group===group)){
         const el=$('item-'+p.id);
         const match=tokens.every(word=>keys.get(p.id).includes(word));
-        el.hidden=!match || (section!=='all' && section!==group);
+        el.hidden=!match || (section!=='all' && section!==group) || (playable && !p.url) || (favourites && !stars.has(p.id));
         if(!el.hidden) count++;
       }
       $('part-'+group).hidden=!count;
@@ -142,15 +215,21 @@
       shown+=count;
     }
     for(const b of $('filters').children) b.setAttribute('aria-pressed',String(b.dataset.filter===section));
+    $('playable').setAttribute('aria-pressed',String(playable));
+    $('favourites').setAttribute('aria-pressed',String(favourites));
+    $('starCount').textContent=String(stars.size);
+    $('clear').hidden=!(section!=='all'||search.value||playable||favourites);
+    $('shareField').hidden=true;
+    const emptyStars=favourites&&!stars.size, ideas=playable&&section==='konzepte';
+    $('empty').querySelector('h2').textContent=t(emptyStars?'noStars':ideas?'readOnly':'none');
+    $('empty').querySelector('p').textContent=t(emptyStars?'starHint':ideas?'readHint':'hint');
     $('empty').hidden=!!shown;
     $('surprise').hidden=!randomEntries().length;
     $('count').textContent=shown+' '+t('count');
   }
   function choose(key) {
     section=key;
-    const next=new URL(location.href);
-    next.hash=section==='all'?'':section;
-    if(next.href!==location.href) history.pushState({filter:section,q:search.value},'',next);
+    remember(true);
     filter();
     const first=document.querySelector('.part:not([hidden])') || $('empty');
     if(first.getBoundingClientRect().top < $('bar').getBoundingClientRect().bottom)
@@ -161,6 +240,12 @@
     $('lang').value=languages[lang];
     for(const n of document.querySelectorAll('[data-i]')) n.textContent=t(n.dataset.i);
     for(const a of document.querySelectorAll('[data-route]')) a.href=url(a.dataset.route);
+    prepareLink($('quick-wehrgang'),projects.find(p=>p.id==='wehrgang').url);
+    $('shortcuts').hidden=false;
+    for(const [id,key] of [['share','share'],['shareField','share'],['clear','clearLabel'],['surprise','surprise']]) {
+      $(id).title=t(key);
+      $(id).setAttribute('aria-label',t(key));
+    }
     search.placeholder=t('placeholder');
     search.setAttribute('aria-label',t('search'));
     $('filters').setAttribute('aria-label',t('sections'));
@@ -212,6 +297,8 @@
   }
   function showItem(p,random) {
     const box=$('inside');
+    detail.querySelector('.favorite')?.remove();
+    $('close').before(starButton(p));
     $('category').textContent=t(p.group)+'  /  '+t(p.kind);
     const title=node('h2','',tr(p.title)); title.id='headline';
     box.replaceChildren(picture(p),title,node('p','lead',tr(p.try)));
@@ -264,8 +351,8 @@
     document.title=tr(p.title)+' · Under Development';
   }
   function openItem(p,random=false) {
-    const next=new URL(location.href); next.hash=p.id;
-    const data={fromGrid:true,filter:section,q:search.value,random};
+    const next=viewUrl(p.id);
+    const data={fromGrid:true,random};
     if(detail.open) history.replaceState(data,'',next);
     else {
       caller=document.activeElement;
@@ -277,8 +364,7 @@
   function leave() {
     if(history.state?.fromGrid) history.back();
     else {
-      const dest=new URL(location.href); dest.hash=section==='all'?'':section;
-      history.replaceState({filter:section,q:search.value},'',dest);
+      remember();
       sync();
     }
   }
@@ -287,15 +373,19 @@
     const p=projects.find(item=>item.id===key);
     const state=history.state||{};
     if(getLang()!==lang) { lang=getLang(); draw(); }
-    section=groups.includes(key)?key:(p && groups.includes(state.filter)?state.filter:'all');
-    search.value=typeof state.q==='string'?state.q:'';
+    const params=new URLSearchParams(location.search);
+    const group=params.get('bereich');
+    section=groups.includes(key)?key:(p && groups.includes(group)?group:'all');
+    search.value=(params.get('q')||'').slice(0,search.maxLength);
+    playable=params.get('play')==='1';
+    favourites=params.get('fav')==='1';
     filter();
     if(p) showItem(p,state.random);
     else {
       document.title='Under Development · TheTwoKings';
       if(detail.open) {
         detail.close();
-        if(caller?.isConnected) caller.focus({preventScroll:true});
+        if(caller?.isConnected && !caller.closest('[hidden]')) caller.focus({preventScroll:true});
         else search.focus({preventScroll:true});
       }
     }
@@ -305,6 +395,11 @@
     $('theme').title=t(dark?'light':'dark');
     $('theme').setAttribute('aria-label',$('theme').title);
   }
+  document.querySelector('.skip').onclick=e=>{
+    e.preventDefault();
+    search.focus();
+    $('bar').scrollIntoView({block:'start'});
+  };
   $('mode').onclick=()=>{
     const active=$('sections').classList.toggle('as-list');
     $('mode').setAttribute('aria-pressed',String(active));
@@ -323,7 +418,23 @@
     if(first.getBoundingClientRect().top < $('bar').getBoundingClientRect().bottom)
       first.scrollIntoView({block:'start'});
   };
-  $('reset').onclick=()=>{search.value='';choose('all');remember();search.focus();};
+  $('reset').onclick=$('clear').onclick=()=>{
+    search.value=''; playable=favourites=false;
+    choose('all'); $('filters').firstElementChild.focus({preventScroll:true});
+  };
+  $('playable').onclick=()=>{playable=!playable;choose(section);};
+  $('favourites').onclick=()=>{favourites=!favourites;choose(section);};
+  $('share').onclick=async()=>{
+    const href=viewUrl().href;
+    try {
+      await navigator.clipboard.writeText(href);
+      notice(t(favourites?'privateCopy':'copied'));
+    } catch {
+      const field=$('shareField');
+      field.value=href; field.hidden=false; field.focus(); field.select();
+    }
+  };
+  $('quick-tierwelt').onclick=()=>openItem(projects.find(p=>p.id==='blutlinien'));
   $('surprise').onclick=surprise;
   $('close').onclick=leave;
   detail.oncancel=e=>{e.preventDefault();leave();};
