@@ -2,7 +2,7 @@
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_STORED
 
-sources = ["project.godot", "main.tscn", "main.gd", "welt.gd", "figuren.gd", "regeln.gd"]
+sources = ["project.godot", "main.tscn", "main.gd", "welt.gd", "figuren.gd", "regeln.gd", "bruecke.gd"]
 with ZipFile("insel.zip", "w", compression=ZIP_STORED) as target:
     for name in sources:
         text = Path(name).read_text(encoding="utf-8")

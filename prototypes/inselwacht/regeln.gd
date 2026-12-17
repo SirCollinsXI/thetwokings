@@ -58,8 +58,11 @@ var launch := 0.0
 var previous_height := 0.0
 var broken := 0
 
+func catalog() -> Array:
+	return LEVELS
+
 func budget() -> int:
-	return LEVELS[unlocked][1]
+	return catalog()[unlocked][1]
 
 func access() -> int:
 	return 2 if unlocked >= 3 else (1 if unlocked >= 2 else 0)
@@ -72,7 +75,7 @@ func cost() -> int:
 	return total
 
 func select(n: int) -> void:
-	if n < 0 or n > unlocked or n >= LEVELS.size(): return
+	if n < 0 or n > unlocked or n >= catalog().size(): return
 	level = n
 	blueprint = [[],[],[],[],[]]
 	history.clear()
@@ -91,7 +94,7 @@ func rebuild() -> void:
 		wear[c].resize(field[c].size())
 		wear[c].fill(0.0)
 	_start_wave()
-	message = LEVELS[level][3]
+	message = catalog()[level][3]
 
 func centered() -> bool:
 	return level in [8,9]
@@ -136,7 +139,7 @@ func begin() -> void:
 	launch = .20
 
 func sequence() -> Array:
-	return LEVELS[level][2]
+	return catalog()[level][2]
 
 func flight(i: int) -> float:
 	if sequence()[i] == "Schwer": return .83
@@ -217,7 +220,7 @@ func _finish(success: bool) -> void:
 		return
 	phase = WON
 	best[str(level)] = mini(best.get(str(level),budget()+1),cost())
-	if level == unlocked and unlocked < LEVELS.size()-1:
+	if level == unlocked and unlocked < catalog().size()-1:
 		var old := budget()
 		unlocked += 1
 		added = budget()-old

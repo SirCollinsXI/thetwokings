@@ -89,6 +89,54 @@ async function run() {
       await wait('INSEL RESULT '+(j+2)+' 2');
     }
     await page.screenshot({path:'insel-finale.png'});
+    // Enter the other track from a direct link after all twelve defensive levels.
+    const openPath = async () => {
+      messages.length = 0;
+      await page.goto('http://127.0.0.1:8080/prototypes/inselwacht/?pfad=bruecke');
+      await wait('BRUECKE READY 1');
+      await page.locator('main').waitFor({state:'hidden',timeout:12000});
+      await delay(500);
+    };
+    const tryPath = async (n, cost, result) => {
+      messages.length = 0;
+      await tap(275,811);
+      await wait('BRUECKE TEST '+n+' '+cost);
+      await wait('BRUECKE RESULT '+n+' '+result);
+      await delay(300);
+    };
+    await openPath();
+    await page.screenshot({path:'insel-weg1.png'});
+    for(const c of [0,1,2,3,4,4]) await tap(195+(c-2)*30,542);
+    await tryPath(1,6,2);
+    await tap(275,811);
+    await page.screenshot({path:'insel-weg2.png'});
+    await tryPath(2,6,3); // Original stairs collapse under the cannon.
+    await page.screenshot({path:'insel-weg2-schaden.png'});
+    await tap(275,811); await tap(255,542);
+    await tryPath(2,7,2);
+    await tap(275,811);
+    for(const c of [0,1,2,3,4]) {
+      await tap(195+(c-2)*30,542); await tap(195+(c-2)*30,542);
+    }
+    await page.screenshot({path:'insel-weg3.png'});
+    await tryPath(3,10,2);
+    await tap(275,811);
+    // Exchange just the top left block. Two hits on bare earth leave a step.
+    await tryPath(4,10,3);
+    await tap(275,811); await tap(332,750); await tap(135,542);
+    await tap(235,750); await tap(135,542);
+    await tryPath(4,13,2);
+    await page.screenshot({path:'insel-weg4.png'});
+    await delay(1800);
+    messages.length=0;
+    await page.reload();
+    await wait('BRUECKE READY 4');
+    await delay(500);
+    await tap(45,28); await tap(108,210);
+    await wait('INSEL OPEN 12');
+    await tap(45,28); await tap(108,210);
+    await wait('BRUECKE OPEN 4');
+    console.log('PASS Touch · Freie Fahrt, Spalten, Wiederaufbau, Postauto, beide Fortschritte');
     assert.deepEqual(errors,[]);
     console.log('PASS Touch · alle zwölf Prüfungen, Wiederholung, Speichern und Drehung');
   } catch (error) {

@@ -24,6 +24,49 @@ func simulate(g, n: int, columns: Array, win: bool, label: String) -> void:
 	g.rebuild()
 	check(g.phase == Game.BUILD and g.field == g.blueprint and g.events.is_empty(),"clean retry with plan")
 
+func bridge_tests() -> void:
+	var road := preload("res://bruecke.gd").new()
+	var stairs := ["e","e","e","e","ee"]
+	var drive := ["ee","ee","ee","ee","ee"]
+	for i in road.catalog().size():
+		check(road.unlocked==i,"bridge unlock %d" % i)
+		simulate(road,i,[],false,"empty road")
+		match i:
+			0:
+				simulate(road,0,["e","e","","e","ee"],false,"missing middle")
+				simulate(road,0,["e","e","e","e","e"],false,"last jump too high")
+				simulate(road,0,stairs,true,"step onto B")
+				simulate(road,0,["e","e","e","e","eee"],true,"two steps")
+			1:
+				simulate(road,1,stairs,false,"same route fails after shell")
+				simulate(road,1,["e","e","e","e","eee"],true,"redundant top block")
+			2:
+				simulate(road,2,stairs,false,"car can't climb")
+				simulate(road,2,["ee","ee","eee","ee","ee"],false,"bump in road")
+				simulate(road,2,drive,true,"flat road")
+			3:
+				simulate(road,3,drive,false,"first column collapses")
+				simulate(road,3,["es","ee","ee","ee","ee"],false,"stone wears out")
+				simulate(road,3,["ei","ee","ee","ee","ee"],true,"armor on road")
+	road.select(0)
+	for col in 5: road.build(col)
+	road.build(4)
+	road.begin()
+	for tick in 400: road.step(1.0/60)
+	check(road.phase==Game.WON and road.cost()==6,"returned with old budget")
+	road.select(1)
+	check(road.phase==Game.BUILD and road.cost()==6,"carry stairs")
+	road.begin()
+	for tick in 400: road.step(1.0/60)
+	check(road.phase==Game.LOST and road.failed_at==5 and road.broken==1,"identify last jump")
+	road.rebuild()
+	check(road.field[4].size()==2 and road.broken==0,"restore blueprint")
+	road.build(4)
+	road.begin()
+	for tick in 400: road.step(1.0/60)
+	check(road.phase==Game.WON and road.broken==1,"repaired route works")
+	check(road.unlocked==3 and road.best["0"]==6,"independent records")
+
 func _init() -> void:
 	var g := Game.new()
 	g.material = 2
@@ -64,5 +107,6 @@ func _init() -> void:
 	var credits: int = g.budget()
 	simulate(g,0,["iiiii"],true,"return with iron")
 	check(g.budget() == credits and g.best["0"] == 3, "no replay farming, keep best")
+	bridge_tests()
 	print("Inselwacht checks: ",total,", failures: ",failed)
 	quit(1 if failed else 0)

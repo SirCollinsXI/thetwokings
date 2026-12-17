@@ -54,6 +54,7 @@ function fail(error) {
   if(missing.length) throw Error(missing.join(', '));
   if(!window.DecompressionStream) throw Error('gzip');
   const engine = new Engine({executable:'/das-wehr/index', mainPack:'insel.zip',
+    args: new URLSearchParams(location.search).get('pfad')==='bruecke' ? ['--','--bruecke'] : [],
     canvas, canvasResizePolicy:0, focusCanvas:true, locale:'de',
     fileSizes:{'/das-wehr/index.wasm':39514754},
     onProgress(loaded,total){
