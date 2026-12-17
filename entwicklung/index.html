@@ -7,9 +7,9 @@
   <meta name="description" content="Prototypen testen, mit Spielideen experimentieren und die Konzepte von TheTwoKings entdecken.">
   <title>Under Development · TheTwoKings</title>
   <link rel="icon" href="/crown.svg?v=2">
-  <link rel="stylesheet" href="style.css?v=1">
-  <script src="katalog.js?v=1" defer></script>
-  <script src="app.js?v=1" defer></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="katalog.js?v=3" defer></script>
+  <script src="app.js?v=3" defer></script>
 </head>
 <body>
 <a href="#search" class="skip" data-i="skip">Zur Suche</a>
@@ -36,16 +36,22 @@
   </div>
   <div class="bar" id="bar" hidden>
     <div id="filters" role="group" aria-label="Bereiche"></div>
+    <div class="tools">
     <label class="find"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
       <input type="search" id="search" maxlength="96" autocomplete="off" placeholder="Spiele, Themen, Ideen" aria-label="Projekte suchen">
     </label>
+    <button id="mode" aria-pressed="false" aria-label="Kompakte Liste" type="button">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 4h3m3 0h12M1 10h3m3 0h12M1 16h3m3 0h12"/></svg>
+      <span data-i="compact">Liste</span>
+    </button>
+    </div>
   </div>
   <p class="sr" id="count" role="status"></p>
   <div id="sections"></div>
   <div id="empty" hidden><h2 data-i="none">Kein Treffer</h2><p data-i="hint">Such in allen Bereichen oder nimm ein kürzeres Wort.</p>
     <button type="button" id="reset" data-i="reset">Alle anzeigen</button>
   </div>
-  <noscript><p>Bitte für die Übersicht JavaScript aktivieren.</p><a href="/archiv/">Archiv</a> · <a href="/seekarte?lang=de#freispiel">Minispiele</a> · <a href="/wilson-lernlabor/">Lernlabor</a></noscript>
+  <noscript><p>Bitte für die vollständige Übersicht JavaScript aktivieren.</p><a href="https://0fb0a778.wuesten-bogen-app.pages.dev/prototypes/inselwacht-3d/">Rette das Ei · 3D</a> · <a href="https://prototype-inselwacht-vulkani.wuesten-bogen-app.pages.dev/prototypes/inselwacht/?pfad=bruecke">Freie Fahrt · 2D</a> · <a href="/archiv/">Archiv</a> · <a href="/seekarte?lang=de#freispiel">Minispiele</a> · <a href="/wilson-lernlabor/">Lernlabor</a></noscript>
   <aside class="join"><div><h2 data-i="question">Was würdest du anders machen?</h2>
     <p data-i="join">Nenn uns das Projekt und den Moment, in dem du etwas ändern wolltest.</p></div>
     <a class="primary" data-route="/forum/?category=dev" href="/forum/?category=dev" data-i="discuss">Im Forum mitreden</a></aside>

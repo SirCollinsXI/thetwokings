@@ -21,7 +21,7 @@ async function layout(page, label) {
     return {
       width: innerWidth, page: doc.scrollWidth,
       fonts: [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family),
-      dialogOverflow: detail.clientWidth ? detail.scrollWidth - detail.clientWidth : 0
+      dialogOverflow: detail?.clientWidth ? detail.scrollWidth - detail.clientWidth : 0
     };
   });
   assert(measurements.fonts.some(font => /DM/i.test(font)), 'DM Sans unavailable: ' + label);
@@ -60,27 +60,57 @@ async function devices(browser, width, height) {
     errors.push('Unexpected request '+req.method()+' '+new URL(req.url()).origin);
     return route.abort();
   });
-  page.setDefaultTimeout(7500);
+  page.setDefaultTimeout(12000);
+  page.setDefaultNavigationTimeout(24000);
+  async function deep(path) {
+    // Start a new document so changing language with replaceState does not
+    // cause a same-document navigation in WebKit.
+    await page.goto('about:blank');
+    await page.goto(root+path,{waitUntil:'domcontentloaded'});
+  }
   const el = selector => page.locator(selector);
   const hit = selector => touch ? el(selector).tap() : el(selector).click();
   const visible = el('.project[data-id]:visible');
   const dialog = el('#detail');
   const closed = () => dialog.waitFor({state:'hidden'});
   try {
-    await page.goto(root+'?lang=de');
+    await deep('?lang=de');
     await el(project('m01')).waitFor();
     await layout(page, 'DE '+width);
     if(width===1280 || width===390) await shot(page,width===1280?'desktop':'mobile');
     const ids = await visible.evaluateAll(nodes => nodes.map(n=>n.dataset.id));
     assert.equal(new Set(ids).size, ids.length, 'Duplicate projects');
-    for (const id of ['m01','inselwacht','gezeitenbruch','dorf','hof','holstein','dino-ritt','klimakleber'])
+    for (const id of ['m01','inselwacht-3d','inselwacht','gezeitenbruch','dorf','hof','holstein','dino-ritt','klimakleber'])
       assert(ids.includes(id), 'Missing '+id);
     assert.equal(await el(project('klimakleber')+' .launch').count(),0);
-    for(const id of ['m01','inselwacht','gezeitenbruch','hof','dorf','holstein','dino-ritt']){
+    for(const id of ['m01','inselwacht-3d','inselwacht','gezeitenbruch','hof','dorf','holstein','dino-ritt']){
       const href = await el(project(id)+' a.launch').first().getAttribute('href');
       assert.match(href,/^https:\/\/[a-z\d-]+\.wuesten-bogen-app\.pages\.dev\//,id);
     }
 
+    assert.equal(await el(project('wehrgang')+' .launch').count(),0);
+    assert.equal(await el(project('inselwacht')+' .launch').count(),2);
+    assert.match(await el(project('inselwacht-3d')+' a.launch').getAttribute('href'),/0fb0a778.+inselwacht-3d/);
+    await el(project('inselwacht-3d')+' img').evaluate(img=>img.decode());
+    await hit('#mode');
+    assert.equal(await el('#mode').getAttribute('aria-pressed'),'true');
+    await layout(page,'list '+width);
+    await el('#search').fill('Inselwacht 2D Postauto');
+    assert.equal(await visible.count(),1);
+    await hit(project('inselwacht')+' .open');
+    await dialog.waitFor();
+    assert.equal(await el('#inside .steps li').count(),4);
+    await hit('#close');
+    await closed();
+    await el('#search').fill('3D Rette das Ei');
+    assert.equal(await visible.count(),1);
+    await hit(project('inselwacht-3d')+' .open');
+    await dialog.waitFor();
+    assert.match(await dialog.innerText(),/26 Talern/);
+    await hit('#close');
+    await closed();
+    await el('#search').fill('');
+    await hit('#mode');
     await hit(filter('prototypen'));
     assert(await el(project('m01')).isVisible());
     assert(!await el(project('klimakleber')).isVisible());
@@ -110,6 +140,7 @@ async function devices(browser, width, height) {
     assert(await visible.count()>0 && await visible.count()<ids.length, 'Archive game search');
     await hit(project('seekarte')+' .open');
     await dialog.waitFor();
+    assert.equal(await el('#detail .sublinks a').count(),13);
     assert(await el('#detail a[href*="/dosenkai"]').count(), 'Missing direct game link');
     await hit('#close');
     await closed();
@@ -133,7 +164,7 @@ async function devices(browser, width, height) {
       await layout(page,lang+' '+width);
     }
 
-    await page.goto(root+'?lang=en#brainstorming');
+    await deep('?lang=en#brainstorming');
     await el(project('holstein')).waitFor();
     assert(!await el(project('m01')).isVisible());
     await hit(project('holstein')+' .open');
@@ -141,16 +172,16 @@ async function devices(browser, width, height) {
     await page.goBack();
     await closed();
     assert(await el(project('holstein')).isVisible());
-    await page.goto(root+'?lang=de#prototypen');
+    await deep('?lang=de#prototypen');
     await el(project('inselwacht')).waitFor();
     assert(!await el(project('holstein')).isVisible());
     await hit(project('inselwacht')+' .open');
     await dialog.waitFor();
     assert(await el('#detail a[href*="pfad=bruecke"]').count(), 'Missing bridge route');
-    await page.goto(root+'?lang=en#konzepte');
+    await deep('?lang=en#konzepte');
     await el(project('klimakleber')).waitFor();
     assert(!await el(project('inselwacht')).isVisible());
-    await page.goto(root+'?lang=zh#klimakleber');
+    await deep('?lang=zh#klimakleber');
     await dialog.waitFor();
     await hit('#detail [data-path=street]');
     assert.equal(await el('#detail [data-ending]').count(),5);
@@ -186,6 +217,7 @@ async function browserChecks() {
 // These are fixed public paths. Do not fetch anything supplied by the page,
 // the PR title, a URL parameter or a redirect. Never execute remote scripts.
 const previews = [
+  ['0fb0a778','/prototypes/inselwacht-3d/'],
   ['79f5ac73','/wilson-lernlabor/werkzeugschliessen?lang=de&mode=control'],
   ['prototype-inselwacht-vulkani','/prototypes/inselwacht/'],
   ['prototype-inselwacht-vulkani','/prototypes/inselwacht/?pfad=bruecke'],
@@ -203,7 +235,7 @@ const previews = [
 async function get(host, path) {
   const r = await fetch('https://'+host+'.wuesten-bogen-app.pages.dev'+path,
     {method:'GET', redirect:'manual', signal:AbortSignal.timeout(12000)});
-  if(r.status !== 200) throw Error('HTTP '+r.status);
+  if(r.status !== 200) throw Error(host+path+' HTTP '+r.status);
   return Buffer.from(await r.arrayBuffer());
 }
 
@@ -221,19 +253,20 @@ async function linkChecks() {
   for(const failure of failures) console.warn('::warning::Preview '+failure);
 
   // The branch alias can lag the CI run. A mismatch never counts as delivery.
-  const files = ['index.html','katalog.js','app.js','style.css'];
-  for (let attempt=0;attempt<6;attempt++) {
+  const files = ['index.html','katalog.js','app.js','style.css','art/rex.webp'];
+  for (let attempt=0;attempt<10;attempt++) {
     if(attempt) await delay(8000);
     try {
       await Promise.all(files.map(async name=>{
         const body = await get('feature-entwicklung','/entwicklung/'+(name==='index.html'?'':name));
         if(!body.equals(readFileSync('entwicklung/'+name))) throw Error(name+' differs');
       }));
-      console.log('PASS Pages · HTML + catalogue + app + CSS identical');
+      assert.deepEqual(failures,[],'Unavailable preview');
+      console.log('PASS Pages · HTML + catalogue + app + CSS + 3D image identical');
       return;
     } catch(e) { console.log('Waiting for Pages',attempt+1,e.message); }
   }
-  console.warn('::warning::Deployment not confirmed. Inspect the Pages preview independently.');
+  throw Error('Could not verify Pages and all preview destinations.');
 }
 
 (mode==='links' ? linkChecks() : browserChecks()).catch(error => {

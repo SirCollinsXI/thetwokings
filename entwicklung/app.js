@@ -5,6 +5,9 @@
   const groups = ['prototypen','brainstorming','konzepte'];
   const languages = ['de','en','zh'];
   const copy = {
+    compact:['Liste','List','列表'], compactLabel:['Kompakte Liste','Compact list','紧凑列表'],
+    stages:['Freie Fahrt · vier Aufgaben','Open road · Four stages','畅通无阻 · 四关挑战'],
+    village:['Wie das Dorf weiterwachsen könnte','How the village could grow','村庄未来的发展'],
     home:['Startseite','Home','首页'], here:['Entwicklung','Development','开发中'], archive:['Archiv','Archive','档案馆'], forum:['Forum','Forum','论坛'],
     skip:['Zur Suche','Skip to search','跳到搜索'], legal:['Impressum','Legal notice','网站信息'], privacy:['Datenschutz','Privacy','隐私政策'],
     intro:['Teste die neuesten Prototypen oder entdecke, wie aus einer kleinen Idee ein Spiel wird.', 'Try the latest prototypes or see how a small idea grows into a game.', '试玩新原型，看看小创意怎样发展成一款游戏。'],
@@ -47,7 +50,7 @@
   const tr = value => Array.isArray(value) ? value[lang] : value;
   const t = key => tr(copy[key]);
   const clean = s => s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[-/·]/g,' ');
-  const keys = new Map(projects.map(p=>[p.id,clean([p.id,p.title,p.keywords,p.summary,p.try,p.links,p.id==='klimakleber'?Object.values(climate):''].flat(Infinity).join(' '))]));
+  const keys = new Map(projects.map(p=>[p.id,clean([p.id,p.title,p.keywords,p.summary,p.try,p.note,p.sequence,p.links,p.id==='klimakleber'?Object.values(climate):''].flat(Infinity).join(' '))]));
   const node = (tag, cls, txt) => {
     const n = document.createElement(tag);
     if(cls) n.className = cls;
@@ -72,7 +75,7 @@
   function picture(p) {
     if(p.art) {
       const img = node('img','poster');
-      img.alt=''; img.src='art/'+p.art+'.svg'; img.width=640; img.height=320;
+      img.alt=''; img.src='art/'+p.art+(p.art==='rex'?'.webp':'.svg'); img.width=640; img.height=320;
       return img;
     }
     const icon=node('span','icon');
@@ -148,7 +151,9 @@
     next.hash=section==='all'?'':section;
     if(next.href!==location.href) history.pushState({filter:section,q:search.value},'',next);
     filter();
-    if($('bar').getBoundingClientRect().top<4) $('bar').scrollIntoView({block:'start'});
+    const first=document.querySelector('.part:not([hidden])') || $('empty');
+    if(first.getBoundingClientRect().top < $('bar').getBoundingClientRect().bottom)
+      first.scrollIntoView({block:'start'});
   }
   function draw() {
     document.documentElement.lang=lang===2?'zh-Hans':languages[lang];
@@ -158,6 +163,7 @@
     search.placeholder=t('placeholder');
     search.setAttribute('aria-label',t('search'));
     $('filters').setAttribute('aria-label',t('sections'));
+    $('mode').setAttribute('aria-label',t('compactLabel'));
     $('filters').replaceChildren(...['all',...groups].map(key=>{
       const b=button('',t(key),()=>choose(key)); b.dataset.filter=key; return b;
     }));
@@ -217,6 +223,15 @@
       box.append(links);
     }
     if(p.note) box.append(node('p','note',tr(p.note)));
+    if(p.sequence) {
+      const steps=node('ol','steps');
+      for(const [heading,body] of p.sequence) {
+        const li=node('li');
+        li.append(node('strong','',tr(heading)),node('p','',tr(body)));
+        steps.append(li);
+      }
+      box.append(node('h3','',t(p.id==='dorf'?'village':'stages')),steps);
+    }
     if(p.reading) box.append(link(p.reading[0],tr(p.reading[1]),'back'));
     const controls=node('div','dialogtools');
     if(random && randomEntries().length>1) controls.append(button('next',t('tryNext'),surprise));
@@ -275,13 +290,24 @@
     $('theme').title=t(dark?'light':'dark');
     $('theme').setAttribute('aria-label',$('theme').title);
   }
+  $('mode').onclick=()=>{
+    const active=$('sections').classList.toggle('as-list');
+    $('mode').setAttribute('aria-pressed',String(active));
+    const first=document.querySelector('.part:not([hidden])');
+    if(first && first.getBoundingClientRect().top < 0) first.scrollIntoView({block:'start'});
+  };
   $('theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));
   $('lang').onchange=()=>{
     lang=languages.indexOf($('lang').value);
     const target=new URL(location.href);target.searchParams.set('lang',languages[lang]);
     history.replaceState(history.state,'',target);draw();filter();
   };
-  search.oninput=()=>{remember();filter();};
+  search.oninput=()=>{
+    remember();filter();
+    const first=document.querySelector('.part:not([hidden])') || $('empty');
+    if(first.getBoundingClientRect().top < $('bar').getBoundingClientRect().bottom)
+      first.scrollIntoView({block:'start'});
+  };
   $('reset').onclick=()=>{search.value='';choose('all');remember();search.focus();};
   $('surprise').onclick=surprise;
   $('close').onclick=leave;

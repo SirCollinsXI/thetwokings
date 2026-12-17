@@ -30,11 +30,25 @@ window.ttkDevelopment = (() => {
       url:pages('79f5ac73','/wilson-lernlabor/werkzeugschliessen?mode=control'), action:'test'
     },
     {
-      id:'inselwacht', group:'prototypen', art:'insel', kind:'game', title:['Inselwacht','Island Watch','岛屿守卫'],
-      keywords:'Vulkaninsel Rex Mauer Treppe Brücke Bruecke Auto Kanonenfloß Physik Dinosaurier Schutz Freie Fahrt',
-      summary:['Halte den Wanderer auf. Dann stell einen einzigen Block vor die Mauer und schau, wem du geholfen hast.', 'Stop the hiker. Then add just one block in front of the wall and see who benefits.', '先拦住徒步者，再在墙前添一块砖，看看你帮了谁。'],
+      id:'inselwacht-3d', group:'prototypen', art:'rex', kind:'game', title:['Inselwacht 3D · Rette das Ei','Island Watch 3D · Save the egg','岛屿守卫 3D · 守护恐龙蛋'],
+      keywords:'T-Rex Nestschutz Vulkaninsel Dino Ei Zeitlupe Handy 3D Erde Eisen Stein Schwachstelle',
+      summary:['Ein Ei, drei Angriffswege und 30 Taler. Wo wird der Rex deine Mauer treffen?', 'One egg, three approaches and 30 coins. Where will the T. rex hit your wall?', '一个蛋，三条进攻路线，30 枚金币。霸王龙会撞向哪里？'],
+      try:['Tippe auf ein Feld zum Bauen und noch einmal zum Stapeln. Die Lupe zeigt die Baustelle von oben. Starte den Angriff und beobachte in Zeitlupe, wo der Rex durchkommt.', 'Tap a square to build and tap again to stack. Use the magnifier for a top view. Start the attack and replay it in slow motion to see where the wall gave way.', '点格子建造，再点一次叠高。用放大镜切换俯视图。开始进攻后，用慢动作观察霸王龙从哪里突破。'],
+      note:['Der Rex wählt den schwächsten der drei goldenen Wege. Ein erster Sieg ist mit 26 Talern möglich. Die Mission läuft auf Deutsch und braucht WebGL 2.', 'The rex picks the weakest of three golden lanes. It is possible to win with 26 coins. German controls. WebGL 2 required.', '霸王龙会选三条金色路线中最薄弱的一条。用 26 枚金币也能获胜。游戏界面为德语，需要 WebGL 2。'],
+      url:pages('0fb0a778','/prototypes/inselwacht-3d/'), action:'play'
+    },
+    {
+      id:'inselwacht', group:'prototypen', art:'insel', kind:'game', title:['Inselwacht 2D','Island Watch 2D','岛屿守卫 2D'],
+      keywords:'Vulkaninsel Rex Mauer Treppe Brücke Bruecke Auto Postauto Kanonenfloß Physik Dinosaurier Schutz Freie Fahrt Klettern Wanderer Beschuss A nach B',
+      summary:['12 Prüfungen zum Verteidigen, 4 zum Überqueren. Erst hältst du den Wanderer auf, dann baust du ihm die Treppe.', '12 defences and 4 crossings. First stop the hiker, then build the stairs that get them across.', '12 关防守，4 关通行。先挡住徒步者，再为他搭一条能通过的阶梯。'],
       try:['Drei Blöcke übereinander halten den Wanderer auf. Später zählt, ob sich zwei Reihen gegen einen Triceratops oder eine Salve vom Floß abstützen. Unter „Level“ kannst du mit besserem Material zurückkehren.', 'Three stacked blocks stop the hiker. Later you need to brace rows against a Triceratops or cannon fire. Revisit earlier levels with better materials.', '叠三块就能拦住徒步者。之后要用相邻的墙抵御三角龙和炮击。解锁新材料后可以重玩前面的关卡。'],
-      note:['In „Freie Fahrt“ baust du vier Wege. Erst zu Fuß, dann unter Beschuss und mit dem Postauto. WebGL 2 erforderlich. Speichern ist freiwillig.', 'Build four routes in Open Road. Cross on foot, survive a cannon blast, then get the mail van across. Requires WebGL 2. Saving is optional.', '“畅通无阻”共有四关。先让行人通过，再抵挡炮击，最后护送邮车。需要 WebGL 2。存档可选。'],
+      note:['Mit „Weiter“ übernimmst du deinen Bauplan für den Beschusstest. WebGL 2 erforderlich. Speichern ist freiwillig.', 'Choose Continue to carry your design into the next test under fire. Requires WebGL 2. Saving is optional.', '选择“继续”，把原方案带入下一关的炮击考验。需要 WebGL 2。存档可选。'],
+      sequence:[
+        [['Die Treppe','The stairs','阶梯'],['Baue einen Weg bis zur hohen Flagge. Zwei Stufen schafft der Wanderer, eine Wasserlücke hält ihn auf.', 'Build up to the high flag. The hiker can climb two steps but cannot cross open water.', '通往高处的旗帜。行人能爬两级台阶，但无法跨越水面。']],
+        [['Nach dem Schuss','After the shot','炮击之后'],['Das Floß feuert vor dem ersten Schritt auf deine Treppe. Welche Stufe fehlt jetzt?', 'The raft fires on your stairs before the first step. Which step has gone missing?', '行人出发前，木筏会向楼梯开炮。哪一级台阶消失了？']],
+        [['Inselpost','Island mail','岛上邮局'],['Jetzt muss das Postauto hinüber. Schon eine Stufe ist zu viel.', 'Now get the mail van across. Even one step is too much.', '轮到邮车过桥了，一级台阶都过不去。']],
+        [['Doppelt hält?','Twice as strong?','双重保险？'],['Zwei Treffer, dieselbe Straße. Welcher einzelne Block verdient ein Upgrade?', 'Two hits on the same road. Which single block deserves an upgrade?', '同一段路挨两炮。你会加固哪一块？']]
+      ],
       url:island, action:'play',
       links:[[pages('prototype-inselwacht-vulkani','/prototypes/inselwacht/?pfad=bruecke'),['Freie Fahrt · Treppe und Brücke','Open road · Stairs and bridge','畅通无阻 · 楼梯与桥']]]
     },
@@ -60,6 +74,11 @@ window.ttkDevelopment = (() => {
       summary:['Halte ein volles Holzschiff an, beschädige ein Haus und beobachte, wer im Dorf noch arbeiten kann.', 'Stop a ship full of timber, damage a house and see who can still work in the village.', '让满载木材的船停下，损坏一所房子，看看村里谁还能继续干活。'],
       try:['Vier Stämme braucht ein Haus. Stoppe das Schiff, wenn es voll ist. Starte die Lieferung wieder und folge dem Holz bis ins Lager. Wer seine eigene Arbeit beendet, hilft beim Nachbarn.', 'One house needs four logs. Pause a loaded ship, resume and follow the timber to storage. Workers help one another once their own job is done.', '一座房子需要四根原木。满船时暂停，再恢复航运，观察原木入库。工人完成本职工作后会相互帮忙。'],
       note:['Im Querformat mit WebGL 2 ausprobieren. Trümmer bergen und wiederverwenden ist ein nächster Entwurf.', 'Try landscape with WebGL 2. Recovering and reusing debris is a future idea.', '建议开启 WebGL 2 并使用横屏。回收再利用碎片仍在构思中。'],
+      sequence:[
+        [['Die Lehmbucht','Clay Bay','黏土湾'],['Aus einer Hütte wächst ein Dorf. Die Bewohner sollen Holz verkohlen, aus Quarzsand Glas herstellen und sich um ihre Häuser kümmern.', 'A hut grows into a village. Villagers would make charcoal, turn silica sand into glass and maintain their homes.', '从小屋到村庄，村民把木材烧成木炭，用石英砂制玻璃，自己维修房屋。']],
+        [['Was trägt das Dach?','What holds up the roof?','什么撑住了屋顶？'],['Ein Kanonentreffer löst einen Balken. Bleibt das Dach oben? Wenn es fällt, sollen brauchbare Teile im Lager landen.', 'A cannonball knocks out a beam. Does the roof hold? If it falls, salvageable pieces should go back into storage.', '炮弹击落一根梁，屋顶还能撑住吗？倒塌后，可用材料将回收入库。']],
+        [['Vier Stämme für ein Haus','A log saved is a log spared','少运一根木头'],['Ein Haus kostet vier Stämme. Lässt sich einer bergen, müsste das Schiff nur noch drei liefern. Bis dahin kann der Zimmerer dem Maurer am Wall helfen.', 'A house costs four logs. Salvage one and the ship only needs to deliver three. Meanwhile the carpenter could help the mason.', '房子要四根原木。若能回收一根，船就只需送来三根。等待时木匠还可以帮泥瓦匠修墙。']]
+      ],
       url:pages('174f3385','/prototypes/inselwirtschaft/'), action:'test'
     },
     {
@@ -119,6 +138,13 @@ window.ttkDevelopment = (() => {
       try:['Eine satirische Aufbauspielidee aus der Vogelperspektive. An der Kreuzung entscheidest du, wie du etwas fürs Klima tun willst. Hier kannst du beide Geschichten nachlesen.', 'A satirical management game seen from above. At the crossroads, choose how to help the climate. Read both story outlines here.', '一款俯视角的讽刺经营游戏构想。在十字路口，你会如何为气候行动？这里可以阅读两个故事分支。']
     },
     {
+      id:'wehrgang', group:'konzepte', icon:'map', kind:'idea', title:['Inselwacht · Über und unter der Mauer','Island Watch · Over and under','岛屿守卫 · 墙上墙下'],
+      keywords:'Wehrgang Brücke Stütze Wanderer A nach B Durchlass Freie Fahrt Postauto Beschuss',
+      summary:['Der Wanderer braucht oben einen Weg. Das Postauto muss unten durch. Wo darf ein Pfeiler stehen?', 'A hiker needs a walkway above and the van needs a road below. Where can you put a pillar?', '行人要从墙上走，邮车要从墙下过。柱子该立在哪里？'],
+      try:['Erst laufen beide Wege ohne Beschuss. In der zweiten Runde trifft eine Kugel die tragende Stütze. Jetzt kann der obere Weg halten, während Trümmer die Straße versperren. Gewonnen wäre erst, wenn beide die andere Seite erreichen.', 'First try both routes without cannon fire. In round two a shot hits a load-bearing pillar. The walkway might hold while rubble blocks the road. Both travellers must reach the far side.', '先在没有炮击时走通两条路，第二轮再击中承重柱。上层通道可能完好，碎块却堵住了下方道路。两者都到达对岸才算获胜。'],
+      note:['Idee für ein gemeinsames 3D-Level. Die vier Aufgaben in „Freie Fahrt“ testen Wanderer und Postauto einzeln.', 'A combined 3D level idea. The four Open Road stages test the hiker and the van separately.', '这是组合式 3D 关卡的构想。“畅通无阻”的四个关卡分别考验行人和邮车。']
+    },
+    {
       id:'blutlinien', group:'konzepte', icon:'world', kind:'idea', title:['Wilde Blutlinien · Die gemeinsame Welt','Wild Bloodlines · A shared world','野性血脉 · 共享世界'],
       keywords:'Pferde Einhörner Flugsaurier Dino Zucht Online Hof Koop Handel Kampf',
       summary:['Ein Hof für dich, ein Hof mit Freunden oder ein Betrieb in einer gemeinsamen Welt?', 'Your own farm, a shared farm with friends, or a business in one connected world?', '自己的牧场、与好友共同经营的牧场，还是共享世界中的一家企业？'],
@@ -165,6 +191,7 @@ window.ttkDevelopment = (() => {
       [['Die erste Rechnung','The first invoice','第一张发票'],['Eine Kiste Kunststoffkäfige für Kugellager. Beim ersten Teil ist eine Tasche unvollständig. Sperre den Ausschuss, korrigiere die Füllung und prüfe erneut. Geld gibt es erst nach Abnahme der Gutteile.', 'Fill a crate of plastic ball bearing cages. The first pocket is incomplete. Set the reject aside, adjust the fill and check again. Payment comes when the good parts are accepted.', '订单是一箱塑料滚珠轴承保持架。首件有一个兜孔没充满。隔离废品，调整填充，再次检验。合格品验收后才能收款。']],
       [['Zwei Angebote','Two offers','两份报价'],['Nah am Kunden in Deutschland oder im geförderten Industriepark in China? Vergleiche dieselbe Bestellung mit anderen Kosten, Lieferzeiten und Hilfen beim Anlauf.', 'Close to your customer in Germany or in a subsidised industrial park in China? Compare costs, lead times and start-up support for the same order.', '选靠近客户的德国工厂，还是有补贴的中国工业园？比较同一笔订单的成本、交期与投产支持。']],
       [['Die Nachtschicht','The night shift','夜班'],['PV, Windstrom und ein Speicher kosten Geld. Vielleicht reicht es zuerst, die Schicht in die Sonne zu verlegen? Rezyklat, Heißkanal und Werkzeugbau verändern Ausschuss, Verbrauch und CO₂e je Gutteil.', 'Solar, wind and batteries cost money. Could you move the shift into daylight first? Recycled material, hot runners and tooling affect waste, consumption and CO₂e per good part.', '光伏、风电与储能都要投资。先把班次调到白天可行吗？再生料、热流道和模具制造会影响废品、能耗和每件合格品的碳排放。']],
+      [['Der Auftrag vom Freitag','The Friday order','周五的订单'],['Der Kunde will Montag früh liefern lassen. Die Batterie ist leer und die Sonne ist schon im Wochenende. Nimmst du den teuren Netzstrom oder schiebst du die Schicht? Auf dem Schichtzettel siehst du Geld, Ausschuss und CO₂e je abgenommenem Teil.', 'The customer wants delivery on Monday morning. The battery is flat and the sun has clocked out. Buy costly grid power or move the shift? Compare cash, rejects and CO₂e per accepted part.', '客户要周一早晨收货。电池空了，太阳也下班了。买高价电还是调整班次？查看现金、废品和每个验收合格件的二氧化碳当量。']],
       [['Die letzte Bilanz','The final accounts','最终结算'],['Dein satirisches Spielziel ist das weltweite Kunststoffmonopol. Die Schlussbilanz muss gleichzeitig maximale Wertschöpfung, 100 % erneuerbare Energie, null fossile Rohstoffe und netto höchstens null CO₂e erreichen.', 'The satirical goal is a global plastics monopoly. Finish with maximum added value, 100% renewable energy, zero fossil feedstock and net CO₂e at or below zero.', '这个讽刺故事的目标是垄断全球塑料市场，同时实现价值增值最大化、100% 可再生能源、零化石原料以及净碳排放不高于零。']]
     ]
   };

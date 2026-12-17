@@ -174,3 +174,45 @@ dialog::backdrop{background:#061f28a8}
   html{scroll-padding-top:6px}
   #inside .poster{display:none}
 }
+
+.tools{display:flex;align-items:center;gap:8px;flex:0 1 420px;min-width:0}
+.tools .find{flex:1;min-width:0;width:auto}
+#mode{height:46px;color:var(--primary);gap:6px;padding:8px 12px}
+#mode[aria-pressed=true]{color:var(--on);background:var(--primary);border-color:var(--primary)}
+.as-list .grid{grid-template-columns:1fr;gap:9px}
+.as-list .project{flex-direction:row;align-items:center;border-radius:15px;padding:12px 16px;gap:16px}
+.as-list #item-klimakleber{grid-row:auto}
+.as-list .cardhead{padding:0;flex:0 0 76px;justify-content:center}
+.as-list .badge,.as-list .cardbody p{display:none}
+.as-list .poster{width:76px;height:53px;object-fit:cover;border-radius:10px}
+.as-list .cardbody{padding:0;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.as-list .cardbody h3{font-size:1.12rem}
+.as-list .actions{margin:0;flex-shrink:0}
+@media(max-width:850px){
+  .tools{flex:1 0 100%}
+  .as-list .project{padding:12px;gap:12px}
+  .as-list .cardbody{flex-direction:column;align-items:flex-start}
+  .as-list .actions{width:100%}
+}
+@media(max-width:700px) and (min-height:640px) and (min-width:366px){
+  .bar{position:sticky}
+  html{scroll-padding-top:126px}
+}
+@media(max-width:560px){
+  .as-list .project{position:relative;padding:10px 12px;display:block}
+  .as-list .cardhead{position:absolute;top:10px;left:12px}
+  .as-list .poster,.as-list .icon{width:52px;height:40px;border-radius:8px}
+  .as-list .icon svg{width:26px;height:26px}
+  .as-list .cardbody h3{min-height:40px;padding-left:64px;display:flex;align-items:center;font-size:1.04rem}
+  .as-list .actions>*{font-size:.9rem;padding-inline:9px}
+}
+@media(max-width:409px){
+  #mode{padding-inline:10px}
+  #filters button{letter-spacing:-.02em}
+  #item-inselwacht .actions>*{padding-inline:6px;font-size:.88rem}
+}
+@media(max-width:365px){
+  #mode span{display:none}
+  #mode{min-width:44px}
+  #item-inselwacht .actions>*{padding-inline:5px;font-size:.83rem}
+}
