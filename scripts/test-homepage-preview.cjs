@@ -657,6 +657,8 @@ async function checkIdeaArchive(browser) {
     await page.goto(new URL('/archiv/?lang=de', preview).href);
     const results = page.locator('#cards .card:visible');
     assert(await results.count() >= 11);
+    const icon = path => page.locator('#cards a[href*="' + path + '"] svg.thumb').innerHTML();
+    assert.notEqual(await icon('seekarte'), await icon('preisradar'), 'Map and price history have distinct icons');
     await page.locator('#search').fill('Think Tank');
     assert.equal(await results.count(), 1);
     await results.click();
