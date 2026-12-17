@@ -368,6 +368,8 @@ func _draw() -> void:
 	if model.actor == "Floß":
 		# Sail in, hold the firing point, then drift back on recoil.
 		ax -= clampf(model.shot_delay,0,.52)*.26 + minf(.52,model.shot_age)*.34
+		unit = minf(u,(left+(model.origin-.18)*u-3)/2.45)
+		# Keep the muzzle at the physics origin when the flag needs a smaller sprite.
 		if model.shot_delay <= 0 and model.pause <= 0:
 			for i in range(6,-1,-1):
 				var pp := model.shot_point(maxf(0,model.shot_age-i*.014))
@@ -380,6 +382,7 @@ func _draw() -> void:
 	if model.actor != "Floß" and model.actor != "Mensch" and model.level != 8:
 		unit *= clampf(1.0-(maxf(0,absf(ax-2.5)-3.0)*.20),.77,1.0)
 	var foot := base+Vector2(ax,-model.y)*u
+	if model.actor=="Floß": foot.y -= 1.45*(u-unit)
 	if model.actor!="Floß": draw_rect(Rect2(foot-Vector2(1.28*unit if model.direction==1 else 0,2),Vector2(unit*1.28,3)),Color(0,0,0,.27))
 	paint_actor(model.actor,foot,unit,actor_clock,model.phase==Game.RUN and model.pause<=0,model.direction,model.contact/.23)
 	for p in particles:
@@ -408,7 +411,9 @@ func hud() -> void:
 		if model.phase == Game.RUN: tip = "Angriff %d von %d" % [model.wave+1,model.sequence().size()]
 		if model.phase == Game.WON: tip = "Geschafft!   ·   Rekord %d Taler" % model.best[str(model.level)]
 		if model.phase == Game.LOST: tip = "Durchbruch! Dein Bauplan bleibt erhalten."
-		label(Rect2(start,62,size,31),tip,17,INK)
+		var caption := Rect2(start,62,size,31)
+		draw_rect(caption,Color(.02,.10,.24,.68) if model.level==11 else Color(.77,.96,1,.68))
+		label(caption,tip,17,MILK if model.level==11 else INK)
 	var bottom := H-59
 	var msg_y := ground+15 if wide else ground+23
 	var active := model.phase == Game.BUILD

@@ -90,7 +90,7 @@ async function run() {
     }
     await page.screenshot({path:'insel-finale.png'});
     assert.deepEqual(errors,[]);
-    console.log('PASS Touch · Wandern und Stego · Hoch- und Querformat');
+    console.log('PASS Touch · alle zwölf Prüfungen, Wiederholung, Speichern und Drehung');
   } catch (error) {
     await page.screenshot({path:'insel-error.png'}).catch(()=>{});
     throw error;
