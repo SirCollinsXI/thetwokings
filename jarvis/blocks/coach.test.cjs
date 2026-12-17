@@ -62,3 +62,12 @@ test('No new input requested between the third successful branch and HLT',()=>{
   }
   assert.equal(message(g),'win2');
 });
+test('The mission guide labels both actions in all three languages',()=>{
+  const html = fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+  for (const id of ['hint','next']) {
+    const tag = html.match(new RegExp('<button\\b[^>]*\\bid="'+id+'"[^>]*>'))?.[0];
+    assert.ok(tag?.includes('data-t="'+id+'"'),id+' needs its visible label');
+    assert.equal(labels[id].length,3);
+    for(const caption of labels[id]) assert.ok(caption.trim(),id);
+  }
+});
