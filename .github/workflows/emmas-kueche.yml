@@ -6,6 +6,12 @@ on:
       - 'emmas-kueche/**'
       - 'forum/**'
       - 'functions/_lib/forum.mjs'
+      - 'functions/_lib/recipe-photo.mjs'
+      - 'functions/api/forum-admin.js'
+      - 'admin/**'
+      - '_headers'
+      - 'scripts/test-recipe-review.cjs'
+      - 'scripts/test-forum-browser.cjs'
       - 'scripts/test-emmas-kueche.cjs'
       - '.github/workflows/emmas-kueche.yml'
   push:
@@ -29,11 +35,14 @@ jobs:
           node-version: '24'
       - name: Playwright
         run: npm install --prefix "$RUNNER_TEMP/kitchen" --ignore-scripts --no-save --no-audit --no-fund playwright-core@1.56.1
-      - name: Kochbuch in Chromium
+      - name: Kochbuch und Fotoprüfung in Chromium
         if: github.event_name == 'pull_request'
         env:
           NODE_PATH: ${{ runner.temp }}/kitchen/node_modules
-        run: CHROME="$(command -v google-chrome)" node scripts/test-emmas-kueche.cjs
+        run: |
+          export CHROME="$(command -v google-chrome)"
+          node scripts/test-emmas-kueche.cjs
+          node scripts/test-recipe-review.cjs
       - name: Kochbuch in WebKit
         if: github.event_name == 'pull_request'
         env:
@@ -41,6 +50,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/kitchen/node_modules/.bin/playwright-core" install --with-deps webkit
           node scripts/test-emmas-kueche.cjs --webkit
+          node --experimental-sqlite scripts/test-forum-browser.cjs --webkit
       - name: Startseite, Teller, Rezepte und leeres Forumformular auf der Hauptdomain
         if: github.event_name == 'push'
         env:

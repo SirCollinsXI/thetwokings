@@ -36,5 +36,8 @@ section p,details,code,pre,footer{margin:16px 0}
 blockquote,code,pre{display:block;background:var(--bg);padding:14px;margin:14px 0;border-radius:10px}
 dialog{margin:auto;max-width:min(94vw,560px);max-height:88dvh}
 dialog::backdrop{background:#071d28ab}
+#photo-preview img{display:block;width:100%;height:auto;border-radius:12px}
+#review-check{display:flex;align-items:flex-start;gap:12px;margin-top:12px;padding:12px;border-radius:12px;background:var(--tint);cursor:pointer}
+#photo-reviewed{width:22px;height:22px;flex:none;margin:2px 0;accent-color:var(--teal)}
 [hidden]{display:none!important}
 @media(max-width:600px){main,header>div{padding-inline:15px}main{padding-top:25px}article,section,dialog{padding:17px}button{padding:8px 11px}nav{gap:6px}.brand{font-size:17px}svg{width:48px}h2{font-size:19px}.controls>button{width:100%}.buttons button{flex:1}}

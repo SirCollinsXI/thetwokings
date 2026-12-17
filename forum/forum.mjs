@@ -1,4 +1,5 @@
-import {boards, words} from './words.mjs?v=5';
+import {boards, words} from './words.mjs?v=6';
+import {recipePhoto} from './recipe-photo.mjs?v=1';
 
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
@@ -15,6 +16,7 @@ let sending = false;
 let attempt;
 const label = values => values[languages.indexOf(lang)];
 const t = key => label(words[key]);
+const photo = recipePhoto(t);
 const categoryName = key => key === 'all' ? t('all') : label(boards[key].name);
 const available = () => listing?.available === true && !!crypto.randomUUID;
 
@@ -112,6 +114,18 @@ function byline(item) {
   const stamp = new Intl.DateTimeFormat(lang,{day:'numeric', month:'short', year:'numeric'}).format(new Date(item.published));
   return [item.nick ? t('by') + ' · ' + item.nick : t('guest'), stamp, item.language.toUpperCase()].join(' · ');
 }
+function dishImage(title, src) {
+  const image = node('img','dish-photo');
+  image.width = 960;
+  image.height = 720;
+  image.alt = title;
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.addEventListener('error',() => image.remove(),{once:true});
+  image.src = src;
+  return image;
+}
+const publicPhoto = item => dishImage(item.title,'/api/forum?photo='+encodeURIComponent(item.id));
 function row(item) {
   const key = item.category || area;
   const line = link('', boardURL(key,item.id),'thread-line');
@@ -120,6 +134,7 @@ function row(item) {
   const title = node('h3','',item.title);
   title.lang = item.language;
   col.append(node('span','topic',categoryName(key)),title,node('span','by',byline(item)));
+  if (key === 'kitchen' && item.photo === true) line.append(publicPhoto(item));
   line.append(col);
   if (Number.isInteger(item.replies)) {
     const count = node('span','replies',String(item.replies));
@@ -192,7 +207,9 @@ function message(item, original = false) {
   const url = boardURL(area,thread,original ? 1 : page) + (original ? '' : '#' + card.id);
   bar.append(button(t('link'), e => copyURL(e.currentTarget,url),'text-link'));
   if (!item.editorial) bar.append(link(t('report'),'/?lang=' + lang + '#teamfeedback'));
-  card.append(node('div','by',byline(item)),text,bar);
+  card.append(node('div','by',byline(item)));
+  if (original && area === 'kitchen' && item.photo === true) card.append(publicPhoto(item));
+  card.append(text,bar);
   return card;
 }
 function showThread() {
@@ -298,7 +315,7 @@ async function load() {
 }
 
 // A local copy of the confirmed submission, separate from the public listing.
-function showPreview({category, title, text, language}) {
+function showPreview({category, title, text, language, photo}) {
   const card = node('article');
   card.tabIndex = -1;
   const status = node('strong','',t('privatePreview'));
@@ -309,6 +326,7 @@ function showPreview({category, title, text, language}) {
   board.dataset.previewBoard = category;
   card.append(status, note, board);
   if (title) card.append(Object.assign(node('h3','',title), {lang:language}));
+  if (photo) card.append(dishImage(title,'data:image/jpeg;base64,'+photo.jpeg));
   const body = messageBody(text,language);
   const dismiss = button(t('dismissPreview'),()=>{
     card.remove();
@@ -322,7 +340,11 @@ function showPreview({category, title, text, language}) {
     card.scrollIntoView({block:'start'});
   }, {once:true});
 }
-window.addEventListener('pagehide',()=>$('previews').replaceChildren());
+window.addEventListener('pagehide',()=>{
+  $('previews').replaceChildren();
+  photo.reset();
+  attempt = null;
+});
 
 function composerLabels() {
   const recipe = !composingReply && $('category').value === 'kitchen';
@@ -331,6 +353,7 @@ function composerLabels() {
   $('title-wrap').querySelector('span').textContent = t(recipe ? 'recipeTitle' : 'title');
   $('form').querySelector('[data-i="text"]').textContent = t(recipe ? 'recipeText' : 'text');
   $('recipe-hint').hidden = !recipe;
+  photo.show(recipe);
   $('form').querySelector('.code-tools').hidden = $('sketch').hidden = recipe;
   $('text').setAttribute('aria-describedby',recipe ? 'recipe-hint length' : 'code-hint length');
 }
@@ -340,6 +363,7 @@ function compose(reply) {
   if (!available()) return;
   composingReply = reply;
   $('form').reset();
+  photo.reset();
   $('category-wrap').hidden = $('title-wrap').hidden = reply;
   $('category').disabled = $('title').disabled = reply;
   $('category').value = area === 'all' ? '' : area;
@@ -353,6 +377,7 @@ function compose(reply) {
 }
 function busy(value) {
   sending = value;
+  photo.busy(value);
   for (const id of ['cancel','send','close','text','code-block','nick','original','consent']) $(id).disabled = value;
   $('category').disabled = $('title').disabled = value || composingReply;
   $('send').textContent = t(value ? 'sending' : 'send');
@@ -363,6 +388,10 @@ function showError(key) {
 }
 $('new').addEventListener('click',()=>compose(false));
 $('compose').addEventListener('cancel',e => { if (sending) e.preventDefault(); });
+$('compose').addEventListener('close',() => {
+  photo.reset();
+  attempt = null;
+});
 for (const id of ['close','cancel','done']) $(id).addEventListener('click',()=>$('compose').close());
 $('text').addEventListener('input',()=>{
   $('length').textContent = $('text').value.length + ' / 1200';
@@ -387,6 +416,12 @@ $('form').addEventListener('submit',async e => {
     title:composingReply ? '' : $('title').value.trim(), text:$('text').value.trim(),
     nick:$('nick').value.trim(), language:$('original').value, consent:true};
   if (!body.text || (!composingReply && !body.title)) return showError('invalid');
+  if (body.category === 'kitchen' && !body.thread) {
+    try {
+      const attachment = photo.attachment();
+      if (attachment) body.photo = attachment;
+    } catch { return showError('photoFailed'); }
+  }
   // A retry after a lost response must not create another submission.
   const signature = JSON.stringify(body);
   if (attempt?.signature !== signature) attempt = {signature, requestId:crypto.randomUUID()};
@@ -399,12 +434,15 @@ $('form').addEventListener('submit',async e => {
       $('receipt').textContent = data.receipt;
       $('compose-title').textContent = t('pending');
       $('form').reset();
+      photo.reset();
       $('form').hidden = true;
       $('sent').hidden = false;
       $('done').focus();
       attempt = null;
       showPreview(body);
-    } else showError(({400:'invalid',404:'missing',429:'quota',503:'unavailable'})[status] || 'failed');
+    } else if (data.error === 'photo') showError('photoFailed');
+    else if (data.error === 'photoCapacity') showError('photoCapacity');
+    else showError(({400:'invalid',404:'missing',429:'quota',503:'unavailable'})[status] || 'failed');
   } catch { showError('failed'); }
   finally { busy(false); }
 });

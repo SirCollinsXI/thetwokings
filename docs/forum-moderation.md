@@ -62,6 +62,29 @@ der Inbox-Läufe enthalten nur Anzahl und den festen Admin-Link.
 
 Tests mit Node 24: `node scripts/test-forum-admin.mjs` und `node scripts/test-forum-api.mjs`.
 
+### Fotos in Emmas Küche
+
+Ein neues Rezept kann ein Foto enthalten. Im Admin Center „Rezept und Foto
+prüfen“ wählen und den tatsächlich gespeicherten Ausschnitt ansehen. Titel,
+Zutaten und Zubereitung prüfen. Auf abgebildete Personen, Spiegelungen,
+Kontaktdaten, unzulässige Inhalte und Hinweise auf fremde Fotos achten.
+Nur bei erfolgreicher Bildprüfung bestätigen und gemeinsam freigeben.
+Bei unklarem Bild das Foto entfernen und den Text neu beurteilen oder die
+Einsendung ablehnen. Der unten gezeigte manuelle Freigabebefehl überspringt
+Beiträge mit Bild.
+
+„Nur Foto entfernen“ löscht die Bildkopie auch dann, wenn das Rezept bereits
+Antworten hat. Der Text und die Antworten bleiben erhalten. Bei Ablehnung,
+Ablauf oder Löschung des ganzen Rezepts löscht D1 das zugehörige Foto über
+den Fremdschlüssel mit. Keine Einsendungen zur Fehlersuche ins Repository kopieren.
+
+Die Tabelle `forum_photos` entsteht automatisch. Die Anwendung speichert
+pro Rezept höchstens ein JPEG mit 960 × 720 Pixeln und 180 kB als Base64.
+Zum Schutz des gemeinsam genutzten Speichers sind zunächst 500 Bilder
+einschließlich offener Einsendungen vorgesehen. Vor einer Erweiterung
+die tatsächliche Belegung prüfen. Textrezepte funktionieren auch bei
+ausgeschöpftem Bildkontingent.
+
 ## Manuelle Moderation in D1
 
 
@@ -99,7 +122,7 @@ LIMIT 100;
 ```
 
 Ein leeres `thread_id` steht für ein neues Thema. `ttk-music` bezeichnet die
-redaktionelle Einstiegsfrage im Bereich Musik. Die anderen sieben Bereiche
+redaktionelle Einstiegsfrage im Bereich Musik. Die anderen acht Bereiche
 verwenden dasselbe Muster. Eine UUID in `thread_id` verweist auf ein Thema
 aus der Community. Antworten sind nur auf Ebene des Themas möglich.
 
@@ -124,6 +147,7 @@ UPDATE forum_posts
 SET published_at = unixepoch()
 WHERE public_id = 'ID-DES-BEITRAGS'
   AND published_at IS NULL AND consent_version = 1
+  AND NOT EXISTS (SELECT 1 FROM forum_photos WHERE post_id=forum_posts.public_id)
   AND submitted_at > unixepoch() - 2592000
   AND (
     thread_id = '' OR thread_id = ('ttk-' || category)

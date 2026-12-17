@@ -181,7 +181,21 @@ async function production(browser) {
       await page.click('#submit');
       await page.locator('#compose[open] #recipe-hint').waitFor();
       assert.equal(await page.inputValue('#category'),'kitchen');
-      console.log('PUBLIC',site,'home link, forum API 200 and empty recipe form OK. GET only.');
+      await page.locator('#photo-controls').waitFor();
+      const sample = await page.evaluate(() => {
+        const c = document.createElement('canvas');
+        c.width = 1000;
+        c.height = 750;
+        c.getContext('2d').fillRect(50,50,900,650);
+        return c.toDataURL('image/png').split(',')[1];
+      });
+      await page.setInputFiles('#recipe-file',{name:'sample.png',mimeType:'image/png',buffer:Buffer.from(sample,'base64')});
+      await page.locator('#photo-preview').waitFor();
+      assert.equal(await page.isChecked('#photo-consent'),false);
+      assert.deepEqual(await page.locator('#photo-preview').evaluate(c=>[c.width,c.height]),[960,720]);
+      await page.click('#photo-remove');
+      assert.ok(!(await page.isVisible('#photo-preview')));
+      console.log('PUBLIC',site,'home link, forum API 200, image crop 960x720, separate unchecked consent and removal OK. GET only.');
       return;
     } catch (e) {
       if (Date.now() >= deadline) throw e;

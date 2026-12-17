@@ -198,6 +198,12 @@ assert.equal(mixed.threads[1].category, 'music');
 assert.equal(mixed.threads[1].id, firstId);
 assert.equal((await json(await read('category=all&page=2'))).threads.length, 2);
 assert.equal((await json(await read('category=music'))).total, 21);
+// Upgrade a populated text-only forum, including an old browser listing.
+sql.exec('DROP TABLE forum_photos');
+assert.deepEqual(await json(await read('category=all')),mixed);
+await json(await read('photo=ttk-kitchen'),400);
+await json(await read('photo='+firstId+'&category=music'),400);
+await json(await read('photo='+firstId),404);
 // Exercise the exact review and removal statements from the operator guide.
 sql.exec('DELETE FROM forum_posts');
 const commands = [...readFileSync(new URL('../docs/forum-moderation.md', import.meta.url), 'utf8')
@@ -231,5 +237,12 @@ assert.equal(checked(previewSql, questionId).all().length, 3);
 assert.equal(checked(removeSql, questionId).run().changes, 3);
 assert.equal(checked(previewSql, questionId).all().length, 0);
 assert.ok(stored(editorial.requestId));
+const dish = ask({category:'kitchen', title:'Kartoffelpuffer'});
+await json(await post(dish,{},Date.now()),202);
+const dishId = stored(dish.requestId).public_id;
+sql.prepare("INSERT INTO forum_photos VALUES (?, 'fixture', 1)").run(dishId);
+assert.equal(checked(releaseSql,dishId).run().changes,0,'Text-only operator command must skip photos');
+assert.equal(checked(rejectSql,dishId).run().changes,1);
+assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM forum_photos').get().n,0);
 sql.close();
 console.log('Forum API passed. All nine categories, moderation, input, quota, privacy, expiry, pagination and withdrawals.');

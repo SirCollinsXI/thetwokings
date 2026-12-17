@@ -60,7 +60,13 @@ nav button { padding:.5rem; border-color:transparent; font-size:.88rem }
 #community { margin:2.6rem 0 1.8rem; border-top:3px double var(--line); padding-top:2rem }
 .callout { gap:1.2rem; margin-bottom:1rem }
 .callout h2 { margin:.35em 0 }
-#contributions { padding:0; list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:.65rem }
+#contributions { padding:0; list-style:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr)); gap:1rem }
+#contributions:not(:empty) { margin:1.6rem 0 .6rem }
+#contributions summary img { display:block; width:100%; height:auto; border-radius:.6rem; margin-bottom:.8rem }
+#contributions summary:has(img) { list-style:none }
+#contributions summary:has(img)::-webkit-details-marker { display:none }
+#contributions summary:has(img)::after { content:' +'; color:var(--tomato) }
+#contributions details[open] summary:has(img)::after { content:' −' }
 #contributions details { background:var(--cream); padding:.75rem 1rem; border-radius:.65rem }
 #contributions summary { cursor:pointer; padding:.45rem 0; font-weight:700 }
 #contributions p { white-space:pre-wrap; margin:.65rem 0 1rem }

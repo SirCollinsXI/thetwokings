@@ -1,3 +1,5 @@
+import {ensurePhotoTable} from '../_lib/forum.mjs';
+
 // The only enrollment authority is the D1 dashboard. No public registration or password.
 const origin = 'https://thetwokings.de';
 const cookie = '__Host-ttk-review';
@@ -13,6 +15,9 @@ function reply(status, data, token) {
 }
 const permitted = 'EXISTS (SELECT 1 FROM forum_devices WHERE fingerprint=? AND expires_at>unixepoch())';
 const valid = 'p.consent_version=1 AND (p.published_at IS NOT NULL OR p.submitted_at>unixepoch()-2592000)';
+const recipe = "p.category='kitchen' AND p.thread_id=''";
+const hasPhoto = `(${recipe} AND EXISTS (SELECT 1 FROM forum_photos f
+  WHERE f.post_id=p.public_id AND f.consent_version=1))`;
 const children = 'SELECT COUNT(*) FROM forum_posts r WHERE r.thread_id=p.public_id';
 const activeParent = `(p.thread_id='' OR p.thread_id='ttk-'||p.category OR EXISTS
  (SELECT 1 FROM forum_posts t WHERE t.public_id=p.thread_id AND t.category=p.category
@@ -26,7 +31,7 @@ async function list(db, fp, input) {
       FROM forum_posts p WHERE ${valid} AND ${permitted}`).bind(fp),
     db.prepare(`SELECT p.public_id AS id,p.category,p.nick,p.language,p.title,p.body,p.thread_id AS thread,
       p.submitted_at AS submitted,p.published_at AS published,t.title AS parent,
-      (${children}) AS children, ${activeParent} AS eligible,
+      (${children}) AS children, ${activeParent} AS eligible, ${hasPhoto} AS photo,
       (SELECT COUNT(*) FROM forum_posts r WHERE r.category=p.category AND r.thread_id=p.thread_id
         AND p.thread_id<>'' AND r.consent_version=1 AND (r.published_at<p.published_at OR
         (r.published_at=p.published_at AND r.public_id<p.public_id))) AS preceding
@@ -34,17 +39,30 @@ async function list(db, fp, input) {
       WHERE ${valid} AND p.published_at IS ${live?'NOT ':''}NULL AND ${permitted}
       ORDER BY ${live?'p.published_at DESC':'p.submitted_at ASC'},p.public_id LIMIT 20 OFFSET ?`).bind(fp,(page-1)*20)
   ]);
-  return reply(200,{...counts.results[0],items:rows.results});
+  return reply(200,{...counts.results[0],items:rows.results.map(row=>({...row,photo:!!row.photo}))});
 }
 
-async function act(db,fp,{action,id}) {
+async function act(db,fp,{action,id,photoReviewed}) {
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(String(id))
       || typeof id!=='string') return reply(400,{});
+  // Only a single selected photo may leave the moderation API. Recheck access
+  // inside the same query, including the expiration of unpublished submissions.
+  if (action==='photo') {
+    const row=await db.prepare(`SELECT f.jpeg FROM forum_photos f JOIN forum_posts p ON p.public_id=f.post_id
+      WHERE p.public_id=? AND f.consent_version=1 AND ${recipe} AND ${valid} AND ${permitted}`)
+      .bind(id,fp).first();
+    return row?reply(200,{jpeg:row.jpeg}):reply(404,{error:'not-found'});
+  }
   // Immutable submissions. State, TTL, device and references are checked within the write.
   let sql;
   if (action==='approve') {
+    // Fail closed on old clients and if a photo was removed during review.
     sql=`UPDATE forum_posts AS p SET published_at=unixepoch()
-      WHERE p.public_id=? AND p.published_at IS NULL AND ${valid} AND ${activeParent} AND ${permitted}`;
+      WHERE p.public_id=? AND p.published_at IS NULL AND ${valid} AND ${activeParent} AND ${permitted}
+      AND ${photoReviewed===true?'':'NOT '}${hasPhoto}`;
+  } else if (action==='removePhoto') {
+    sql=`DELETE FROM forum_photos WHERE post_id=? AND EXISTS
+      (SELECT 1 FROM forum_posts p WHERE p.public_id=forum_photos.post_id AND ${recipe} AND ${valid} AND ${permitted})`;
   } else if (action==='reject' || action==='remove') {
     sql=`DELETE FROM forum_posts AS p WHERE p.public_id=? AND ${permitted} AND ${valid}
       AND p.published_at IS ${action==='remove'?'NOT ':''}NULL AND (${children})=0`;
@@ -85,6 +103,7 @@ export async function onRequest({request,env}) {
     }
     const device=await db.prepare('SELECT expires_at FROM forum_devices WHERE fingerprint=? AND expires_at>unixepoch()').bind(fp).first();
     if(!device) return reply(401,{});
+    await ensurePhotoTable(db);
     if(input.action==='list') return await list(db,fp,input);
     return await act(db,fp,input);
   } catch {return reply(503,{error:'unavailable'});}
