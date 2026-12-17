@@ -216,3 +216,8 @@ dialog::backdrop{background:#061f28a8}
   #mode{min-width:44px}
   #item-inselwacht .actions>*{padding-inline:5px;font-size:.83rem}
 }
+
+.references{margin-block:14px; border-block:1px solid var(--line); padding-block:6px}
+.references summary{font-weight:700;color:var(--primary);cursor:pointer;padding:14px 0}
+.references[open]{padding-bottom:18px}
+.references a{white-space:normal;overflow-wrap:anywhere;line-height:1.35}

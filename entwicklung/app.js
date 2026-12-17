@@ -26,6 +26,7 @@
     detail:['Details','Details','详情'], read:['Idee lesen','Read idea','阅读创意'], paths:['Beide Wege lesen','Read both paths','阅读两个分支'], list:['Alle Spiele','All games','全部游戏'],
     islandPath:['Freie Fahrt','Open road','畅通无阻'], islandWall:['Mauerbau','Build a wall','筑墙'], walk:['Erste Schritte','First steps','第一步'],
     street:['Tube · Straße','Glue · Street','胶水 · 街道'],workshop:['Schlüssel · Industrie','Key · Industry','钥匙 · 工业'],
+    animals:['Ideen und 5 Tests','Ideas and 5 tests','构想与 5 个实验'],
     alternate:['Fünf mögliche Enden','Five possible endings','五种可能的结局'], new:['Neuer Vorschlag','New suggestion','新提案'],
     campaign:['Vom Hühnerstall zum Weltmarkt','From chicken coop to global market','从鸡舍走向全球市场'],
     back:['Wieder an die Kreuzung','Back to the crossroads','回到十字路口'],
@@ -50,7 +51,7 @@
   const tr = value => Array.isArray(value) ? value[lang] : value;
   const t = key => tr(copy[key]);
   const clean = s => s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[-/·]/g,' ');
-  const keys = new Map(projects.map(p=>[p.id,clean([p.id,p.title,p.keywords,p.summary,p.try,p.note,p.sequence,p.links,p.id==='klimakleber'?Object.values(climate):''].flat(Infinity).join(' '))]));
+  const keys = new Map(projects.map(p=>[p.id,clean([p.id,p.title,p.keywords,p.summary,p.try,p.note,p.sequence,p.links,p.references,p.id==='klimakleber'?Object.values(climate):''].flat(Infinity).join(' '))]));
   const node = (tag, cls, txt) => {
     const n = document.createElement(tag);
     if(cls) n.className = cls;
@@ -107,7 +108,7 @@
     const body=node('div','cardbody');
     body.append(node('h3','',tr(p.title)),node('p','',tr(p.summary)));
     const actions = node('div','actions');
-    const caption = !p.url ? (p.id==='klimakleber'?'paths':'read') : p.id==='seekarte'?'list':'detail';
+    const caption = !p.url ? (p.id==='klimakleber'?'paths':p.id==='blutlinien'?'animals':'read') : p.id==='seekarte'?'list':'detail';
     const more=button(p.url?'open':'open read',t(caption),()=>openItem(p));
     more.setAttribute('aria-label',t(caption)+' · '+tr(p.title));
     more.setAttribute('aria-haspopup','dialog');
@@ -230,7 +231,21 @@
         li.append(node('strong','',tr(heading)),node('p','',tr(body)));
         steps.append(li);
       }
-      box.append(node('h3','',t(p.id==='dorf'?'village':'stages')),steps);
+      box.append(node('h3','',p.sequenceHeading?tr(p.sequenceHeading):t(p.id==='dorf'?'village':'stages')),steps);
+    }
+    if(p.references) {
+      const details=node('details','references');
+      details.append(node('summary','',tr(['12 Quellen zur Tierwelt','12 animal world references','12 篇动物世界参考资料'])));
+      details.append(node('p','',tr(['Aus unserer Recherche vom 6. Dezember 2026. Die verlinkten Texte sind in der jeweiligen Originalsprache.', 'Collected on 6 December 2026. Each source is in its original language.', '收集于 2026 年 12 月 6 日。各资料保留原始语言。'])));
+      const links=node('div','sublinks');
+      for(const [href,name] of p.references){
+        const a=node('a','',name);
+        a.href=href;
+        a.referrerPolicy='no-referrer';
+        links.append(a);
+      }
+      details.append(links);
+      box.append(details);
     }
     if(p.reading) box.append(link(p.reading[0],tr(p.reading[1]),'back'));
     const controls=node('div','dialogtools');

@@ -22,6 +22,21 @@ window.ttkDevelopment = (() => {
   ];
   const projects = [
     {
+      id:'wehrgang', group:'prototypen', art:'wehrgang', kind:'game',
+      title:['Inselwacht 3D · Der Wehrgang','Island Watch 3D · The wall walk','岛屿守卫 3D · 城墙通道'],
+      keywords:'Brücke Stütze Kippbrücke Postauto Wanderer Dach Kippen Beschuss Fahrbahn Kanone',
+      summary:['Oben wandern, unten fahren. Kannst du die Straße mit dem Dach des Postautos überbrücken?', 'A hiker above, a van below. Can the roof of the mail van bridge the gap?', '上面走人，下面通车。能用邮车车顶搭桥吗？'],
+      try:['Vom blauen Turm zur roten Fahne und mit dem Postauto durch die Gasse. Tippe auf die Felder, um zu bauen. Ziehen dreht die Insel. Über das Raster baust du von oben.', 'Lead the hiker from the blue tower to the red flag and guide the van through the lane. Tap to build, drag to orbit and press the grid for a top view.', '行人从蓝塔走到红旗，邮车穿过道路。点格子建造，拖动旋转，点网格按钮切换俯视。'],
+      note:['24 Taler, zwei Ziele und bis zu drei Kronen. Die Reihenfolge bestimmst du. Das Spiel läuft auf Deutsch mit WebGL 2.', '24 coins, two goals and up to three crowns. Choose the order. German controls and WebGL 2.', '24 枚金币，两个目标，最多三顶王冠。顺序自选。游戏为德语，需要 WebGL 2。'],
+      sequenceHeading:['Drei Wege zum Ausprobieren','Three things to try','三种玩法'],
+      sequence:[
+        [['Das Dach','The roof','车顶'],['Setze eine Stufe an den roten Turm. Parke das Auto, schick den Wanderer los und fahre dann durch.', 'Add a step by the red tower. Park the van, send the hiker across, then drive through.', '在红塔旁放一级台阶。先停车，让行人走过去，再让车通过。']],
+        [['Der kippende Turm','The tipping tower','倾倒的高塔'],['Setze vier Steine auf die vorhandene Erde. Wähle „Kippen“ und tippe den Turm an. Was passiert mit loser Erde?', 'Stack four stone blocks on the starting block. Choose Kippen and tap the stack. Try loose earth next.', '在起始土块上再放四块石头。选 Kippen 并点塔。换成泥土会怎样？']],
+        [['Der Schuss','The cannon','炮击'],['Feuere vor dem Start auf die linke Stütze. Prüfe, ob die Post unter dem Steg noch Platz hat.', 'Fire at the left support before either traveller moves. Is there still room underneath?', '出发前先轰击左侧桥墩。看看邮车还能不能从下面穿过。']]
+      ],
+      url:pages('prototype-wehrgang','/prototypes/wehrgang/'), action:'play'
+    },
+    {
       id:'m01', group:'prototypen', art:'m01', kind:'lab', title:['TTK M01 · WZ-Sicherung','TTK M01 · Mould protection','TTK M01 · 模具保护'],
       keywords:'Spritzguss Spritzgiessen Schutzzeit Kunststoff Maschine Werkzeugschliessen Wilson',
       summary:['Genügt eine Stufe mehr Kraft? Verfolge in zwei Kurven, wann das Werkzeug langsamer wird.', 'Is one more step enough? Trace the exact moment the mould slows down on two linked plots.', '驱动力只差一档吗？通过两条同步曲线找出模具减速的时刻。'],
@@ -96,6 +111,22 @@ window.ttkDevelopment = (() => {
       url:farm, action:'test'
     },
     {
+      id:'reitlabor', group:'brainstorming', icon:'world', kind:'sketch',
+      title:['Reit- und Fluglabor','Riding and flight lab','骑乘与飞行实验室'],
+      keywords:'Wilde Blutlinien Pony Pferd Reiten Flug Flugsaurier Dino Einhorn Pegasus Sattel',
+      summary:['Vom Pony bis zum Pegasus. Sattle eines von neun Reittieren und teste, wer die zweite Insel erreicht.', 'From pony to Pegasus. Saddle one of nine mounts and try reaching the second island.', '从小马到飞马，选择九种坐骑之一，看看谁能抵达第二座岛。'],
+      try:['Wähle Pegasus, tippe auf „Pflegen“, „Aufsteigen“ und „Abheben“. Über dem Wasser kannst du nicht landen. Der frühe 2D-Versuch hat einen eigenen optionalen Speicher.', 'Choose Pegasus, then Care, Mount and Take off. You cannot land on water. This early 2D study has its own optional save.', '选择飞马，依次照料、骑上、起飞。不能在水面降落。这个早期二维实验可单独存档。'],
+      url:'/entwicklung/reitlabor/', action:'test'
+    },
+    {
+      id:'zuchtlabor', group:'brainstorming', icon:'cow', kind:'lab',
+      title:['Holstein · Zuchtlabor','Holstein · Breeding lab','荷斯坦牛 · 育种实验'],
+      keywords:'Wilde Blutlinien Rind Herdbuch Kuh Bulle Kalb Nachwuchs Laktation Genetik',
+      summary:['Was erbt das Kalb? Vergleiche die Eltern und verfolge die nächste Generation im Herdbuch.', 'What does the calf inherit? Compare the parents and follow the next generation in the herd book.', '牛犊继承了哪些特征？对比父母并在系谱册中追踪下一代。'],
+      try:['Wähle Kuh und Bullen. Züchte ein Kalb und vergleiche die spätere Einstufung mit deiner Erwartung. Das frühe Labor läuft auf Deutsch mit fiktiven Spielwerten.', 'Pick parents, breed a calf and compare its later scores with your prediction. Early German-language model with fictional data.', '选好父母，繁育小牛，比较长大后的评分与预期。早期德语实验使用虚构数据。'],
+      url:'/entwicklung/zuchtlabor/', action:'test'
+    },
+    {
       id:'dino-ritt', group:'brainstorming', icon:'dino', kind:'sketch', title:['Dino-Ritt','Dino ride','骑乘恐龙'],
       keywords:'Reiten Reittier Triceratops Raptor Rex Sattel',
       summary:['Pflegen, satteln, aufsteigen. Wie unterschiedlich sollten sich drei Dinos beim Reiten anfühlen?', 'Groom, saddle, ride. How different should three dinosaur mounts feel?', '照料、备鞍、骑乘。三种恐龙骑起来应该有什么不同？'],
@@ -138,18 +169,43 @@ window.ttkDevelopment = (() => {
       try:['Eine satirische Aufbauspielidee aus der Vogelperspektive. An der Kreuzung entscheidest du, wie du etwas fürs Klima tun willst. Hier kannst du beide Geschichten nachlesen.', 'A satirical management game seen from above. At the crossroads, choose how to help the climate. Read both story outlines here.', '一款俯视角的讽刺经营游戏构想。在十字路口，你会如何为气候行动？这里可以阅读两个故事分支。']
     },
     {
-      id:'wehrgang', group:'konzepte', icon:'map', kind:'idea', title:['Inselwacht · Über und unter der Mauer','Island Watch · Over and under','岛屿守卫 · 墙上墙下'],
-      keywords:'Wehrgang Brücke Stütze Wanderer A nach B Durchlass Freie Fahrt Postauto Beschuss',
-      summary:['Der Wanderer braucht oben einen Weg. Das Postauto muss unten durch. Wo darf ein Pfeiler stehen?', 'A hiker needs a walkway above and the van needs a road below. Where can you put a pillar?', '行人要从墙上走，邮车要从墙下过。柱子该立在哪里？'],
-      try:['Erst laufen beide Wege ohne Beschuss. In der zweiten Runde trifft eine Kugel die tragende Stütze. Jetzt kann der obere Weg halten, während Trümmer die Straße versperren. Gewonnen wäre erst, wenn beide die andere Seite erreichen.', 'First try both routes without cannon fire. In round two a shot hits a load-bearing pillar. The walkway might hold while rubble blocks the road. Both travellers must reach the far side.', '先在没有炮击时走通两条路，第二轮再击中承重柱。上层通道可能完好，碎块却堵住了下方道路。两者都到达对岸才算获胜。'],
-      note:['Idee für ein gemeinsames 3D-Level. Die vier Aufgaben in „Freie Fahrt“ testen Wanderer und Postauto einzeln.', 'A combined 3D level idea. The four Open Road stages test the hiker and the van separately.', '这是组合式 3D 关卡的构想。“畅通无阻”的四个关卡分别考验行人和邮车。']
-    },
-    {
       id:'blutlinien', group:'konzepte', icon:'world', kind:'idea', title:['Wilde Blutlinien · Die gemeinsame Welt','Wild Bloodlines · A shared world','野性血脉 · 共享世界'],
-      keywords:'Pferde Einhörner Flugsaurier Dino Zucht Online Hof Koop Handel Kampf',
-      summary:['Ein Hof für dich, ein Hof mit Freunden oder ein Betrieb in einer gemeinsamen Welt?', 'Your own farm, a shared farm with friends, or a business in one connected world?', '自己的牧场、与好友共同经营的牧场，还是共享世界中的一家企业？'],
-      try:['Besuche Freunde, teile die Arbeit im Stall und tausche Tiere. Stammbaum und Training sollen bei Pferderennen und rundenbasierten Dino-Duellen eine Rolle spielen. Wer hoch hinaus will, sattelt einen Flugsaurier.', 'Visit friends, share stable work and trade animals. Pedigree and training would matter in horse races and turn-based dinosaur duels. Saddle a pterosaur to see the world from above.', '拜访好友，一起照料马厩、交换动物。马赛和回合制恐龙对决都要考虑血统与训练。还可以骑上翼龙俯瞰世界。'],
-      note:['Die gemeinsame Onlinewelt ist ein Ziel. Die einzelnen Zucht- und Reitproben findest du weiter oben.', 'The connected online world is an idea. Breeding and riding already have separate studies.', '在线世界尚在构思。育种与骑乘已各有独立试验。']
+      keywords:'Kuh Kühe Rinder Holstein Genetik Jungzüchter Kuhschau Pferde Pony Zucht Pferdeinsel Dino-Ritt Reiten Simulator Dino Kampfarena Kampf Duell Supreme Champion Pegasus Einhörner Flugsaurier Flug Online Hof Koop Handel',
+      summary:['Vom ersten Holstein-Kalb zum eigenen Triceratops in der Kampfarena. Wie passen Zucht, Reiten und Bauen auf eine Inselwelt?', 'From your first Holstein calf to a Triceratops in the arena. How could breeding, riding and building share one island world?', '从第一头荷斯坦小牛到竞技场里的三角龙，育种、骑乘和建造如何在同一片群岛上相遇？'],
+      try:['Die gemeinsame 3D-Welt ist noch in Planung. Fünf einzelne Versuche kannst du schon ausprobieren. Jeder läuft für sich.', 'The shared 3D world is still a concept. These five experiments are playable separately.', '统一的 3D 世界仍在构思中。现在可以分别体验以下五个独立原型。'],
+      links:[
+        ['/entwicklung/reitlabor/', ['Reit- und Fluglabor · 9 Tiere','Riding and flight · 9 mounts','骑乘与飞行 · 9 种坐骑']],
+        ['/entwicklung/zuchtlabor/', ['Zuchtlabor · Kalb und Herdbuch','Breeding lab · Calf and herd book','育种实验 · 牛犊与系谱册']],
+        [farm+'hof/', ['3D-Hof · Zucht am Deich','3D farm · Breeding by the dyke','3D 牧场 · 堤边育种']],
+        [farm, ['Holstein · Erste Kartenprobe','Holstein · Early card study','荷斯坦牛 · 早期卡片原型']],
+        [pages('f04505a9','/prototypes/dino-ritt/'), ['Dino-Ritt · 2D-Küstentest','Dino ride · 2D coastal test','骑乘恐龙 · 2D 海岸试验']]
+      ],
+      references:[
+        ["https://www.rind-schwein.de/brs-rind/exterieur-zucht.html", "BRS · Exterieur"],
+        ["https://www.rind-schwein.de/brs-rind/zuchtwertschaetzung-2.html", "BRS · Zuchtwertschätzung"],
+        ["https://www.vit.de/vit-fuers-tier/vit-fuers-rind/milchleistungspruefung/unsere-produkte/netrindmobil", "vit · NETRINDmobil"],
+        ["https://lkv-ni.de/herdenmanagement/netrindmobil-2/", "LKV Niedersachsen"],
+        ["https://www.vit.de/vit-fuers-tier/vit-fuers-rind/genomisches-herdenmanagement", "vit · Genomisches Herdenmanagement"],
+        ["https://vost.de/ostfriesland-cup-2026", "VOST · Ostfriesland-Cup"],
+        ["https://vost.de/landestierbeurteilung-2026", "Landestierbeurteilung"],
+        ["https://vost.de/infothek", "Infothek"],
+        ["https://www.shetland.org/visit/do/wildlife/ponies", "Ponys auf Shetland"],
+        ["https://parks.canada.ca/pn-np/ns/sable/nature/animaux-animals/chevaux-horses", "Pferde auf Sable Island"],
+        ["https://equestrianthegame.com/news/2022/6/22/breeding-is-here", "Pferdezucht"],
+        ["https://sites.google.com/kavalrigames.com/etghelpcenter/breeding-genetics/genetics", "Vererbung"]
+      ],
+      reading:['https://github.com/SirCollinsXI/thetwokings/blob/feature/entwicklung/entwicklung/TIERWELT.md',['Ideen und Quellen auf GitHub lesen','Ideas and sources on GitHub (German)','在 GitHub 上阅读构思与来源（德语）']],
+      sequenceHeading:['So könnte die gemeinsame Welt aussehen','Inside the proposed world','未来的群岛世界'],
+      sequence:[
+        [['Ein Kalb und sein Stammbaum','A calf and its pedigree','小牛与家谱'],['Wähle einen Bullen für deine Holstein-Kuh. Wie sicher ist seine Prognose? Vergleiche später den Gang der Tochter mit dem ihrer Mutter. Sichtbare Merkmale, geschätzte Zuchtwerte und die vier Noten für Milchtyp, Körper, Fundament und Euter bleiben getrennt.', 'Choose a bull for your Holstein cow. How reliable is the prediction? Later, compare mother and daughter as they walk. Visible traits, estimated breeding values and the four scores for dairy type, body, feet and legs, and udder stay separate.', '为荷斯坦母牛选配公牛。预测有多可靠？长大后，对比母女俩的步态。可见性状、估计育种值，以及乳用特征、体躯、肢蹄和乳房四项评分各自独立。']],
+        [['Dein erster Schauring','Your first show ring','第一次参展'],['Waschen, bürsten, führen. Im Jungzüchter-Cup zählt, wie du dein Tier präsentierst. Die Kuhschau bewertet das Tier selbst. Im Herdbuch kannst du über Generationen Kalbungen, Milchleistung und Schauerfolge verfolgen.', 'Wash, brush and lead your animal. A young handlers’ cup rewards how you present it. A cattle show judges the animal itself. Track calvings, milk records and show results across generations in the herdbook.', '清洗、梳理、牵引。青少年牵牛比赛看你的展示技巧，奶牛展评看牛本身。系谱簿可追踪历代产犊、产奶和参展记录。']],
+        [['Vier Inseln für die Pferde','Four islands for horses','马儿的四座岛'],['Auf zwei windigen Ponyinseln gewinnst du Vertrauen. Auf der Königsinsel triffst du alle Pferderassen des Spiels. Auf deiner eigenen Insel baust du Stall und Koppel, kreuzt Rassen und trainierst für Dressur, Springen oder Geländerennen.', 'Earn a pony’s trust on two windswept islands. Meet every horse breed in the game on Kings’ Island. Build a stable and paddock on your own island, cross breeds and train for dressage, jumping or cross-country races.', '在两座多风的小马岛赢得信任。国王岛汇集游戏中的所有马种。在自己的岛上建马厩和围场，进行品种杂交，训练盛装舞步、障碍跳跃或越野赛。']],
+        [['Die Spur der orangen Frucht','Follow the orange fruit','橙色果实的踪迹'],['Locke einen Dino mit der orangen Dino-Frucht ins Gehege und schließe selbst das Tor. Später züchtest du innerhalb einer Art. Ein kleiner Triceratops kommt enger um die Kurve, ein großer trägt mehr. Pferdeäpfel als Tarnung? Nur bis zum nächsten Regen!', 'Lure a dinosaur into its pen with orange dino fruit and shut the gate yourself. Breed within one species. A smaller Triceratops turns tighter, a larger one carries more. Horse manure for camouflage? Only until the next rain!', '用橙色恐龙果把恐龙引入围栏，亲手关上门。随后只在同种恐龙间繁育。小三角龙转弯灵活，大三角龙负重更多。用马粪掩盖气味？下雨就露馅了！']],
+        [['Mit dem eigenen Dino ausreiten','Ride your own dinosaur','骑上自己的恐龙'],['Pflege deinen Triceratops und lege den passenden Sattel an. Spüre am Hang sein Gewicht, beim Wenden seinen Radius. Nach dem Absteigen soll genau dieses Tier neben dir stehen. Training stärkt die Bindung und verändert keine Gene.', 'Care for your Triceratops and fit its saddle. Feel its weight uphill and its turning circle on the way back. Dismount beside the very same animal. Training builds trust and leaves inherited traits unchanged.', '照料三角龙，装好合适的鞍。爬坡时感受重量，转向时体会转弯半径。下鞍后，身旁仍是同一只恐龙。训练增进信任，遗传特征保持不变。']],
+        [['Dino-Schau und Kampfarena','Dinosaur show and battle arena','恐龙展评与对战竞技场'],['Dein Triceratops ist „Supreme Champion“ der Zuchtschau. Gewinnt er auch das Duell? Lies die nächste Bewegung des Gegners. Spare Kraft, schütze dich oder kontere. Rundenkämpfe in fairen Gewichtsklassen enden ohne bleibende Verletzungen.', 'Your Triceratops is Supreme Champion at the breeding show. Can it win a duel too? Read your opponent’s next move. Save stamina, defend or counter. Turn-based duels use fair weight classes and leave no lasting injuries.', '你的三角龙获得育种展总冠军，也能赢下对决吗？预判对手下一步，保存体力、防守或反击。回合制比赛按体重公平分组，赛后不会留下永久伤害。']],
+        [['Vom Hof bis zur Wolkeninsel','From the farm to the clouds','从牧场飞向云岛'],['Mit Flugsattel auf einem Flugsaurier oder Pegasus über den Deich fliegen. Erkennst du von oben deine selbst gebauten Wege? Einhörner und Wolkeninseln gehören zum späteren Fantasieteil.', 'Fit a flight saddle to a pterosaur or Pegasus and soar over the dyke. Can you spot the paths you built? Unicorns and cloud islands belong to a later fantasy chapter.', '给翼龙或飞马装上飞行鞍，越过堤坝。从空中能认出自己铺的路吗？独角兽与云岛属于后续的奇幻篇章。']],
+        [['Ein Hof mit Freunden','A farm with friends','与好友共同经营'],['Der Hof soll auch allein funktionieren. Später könntest du Freunde besuchen, Grundstücke bewirtschaften und Tiere tauschen. Beide Seiten bestätigen den Tausch. Die Abstammung reist mit dem Tier.', 'Run your farm solo. Later, visit friends, work shared land and trade animals. Both sides confirm the exchange. The pedigree travels with the animal.', '牧场可独自经营。以后还能拜访好友、合营土地、交换动物。双方确认后才成交，系谱随动物一起转移。']]
+      ]
     },
     {
       id:'werkzeugbau', group:'konzepte', icon:'tool', kind:'idea', title:['Vom Stahl zum Werkzeug','From steel to mould','从钢材到模具'],

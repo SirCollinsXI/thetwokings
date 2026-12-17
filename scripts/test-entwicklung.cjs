@@ -88,7 +88,16 @@ async function devices(browser, width, height) {
       assert.match(href,/^https:\/\/[a-z\d-]+\.wuesten-bogen-app\.pages\.dev\//,id);
     }
 
-    assert.equal(await el(project('wehrgang')+' .launch').count(),0);
+    assert.equal(ids.length,22);
+    assert.equal(await el(project('wehrgang')+' .launch').count(),1);
+    assert.match(await el(project('wehrgang')+' a.launch').getAttribute('href'),/prototype-wehrgang.+prototypes\/wehrgang\//);
+    await el(project('wehrgang')+' img').evaluate(img=>img.decode());
+    assert.equal(await el(project('blutlinien')+' .launch').count(),0);
+    for(const id of ['reitlabor','zuchtlabor']){
+      const lab = new URL(await el(project(id)+' a.launch').getAttribute('href'));
+      assert.equal(lab.pathname,'/entwicklung/'+id+'/');
+      assert.equal(lab.origin,origin);
+    }
     assert.equal(await el(project('inselwacht')+' .launch').count(),2);
     assert.match(await el(project('inselwacht-3d')+' a.launch').getAttribute('href'),/0fb0a778.+inselwacht-3d/);
     await el(project('inselwacht-3d')+' img').evaluate(img=>img.decode());
@@ -164,6 +173,40 @@ async function devices(browser, width, height) {
       await layout(page,lang+' '+width);
     }
 
+    await deep('?lang=de#blutlinien');
+    await dialog.waitFor();
+    assert.equal(await el('#inside .steps li').count(),8);
+    assert.equal(await el('#inside > .sublinks a').count(),5);
+    assert.equal(await el('.references a').count(),12);
+    await hit('.references summary');
+    assert(await el('.references a').first().isVisible());
+    await layout(page, 'Articles '+width);
+    await hit('.references summary');
+    await dialog.evaluate(d=>{d.scrollTop=0;});
+    assert.match(await dialog.innerText(),/Kampfarena/);
+    await layout(page, 'Tierwelt '+width);
+    if(width===390) await shot(page,'tierwelt');
+    await hit('#inside .sublinks a[href*="/reitlabor/"]');
+    await el('#animal').waitFor();
+    assert.equal(await el('#animal option').count(),9);
+    await el('#animal').selectOption('pegasus');
+    for (const action of ['groom','mount','takeoff','forward','forward','forward','land'])
+      await hit('[data-action="'+action+'"]');
+    assert.match(await el('#msg').innerText(),/Wasser/);
+    for (const action of ['forward','forward','forward','land','dismount'])
+      await hit('[data-action="'+action+'"]');
+    assert.equal(await el('#mode').innerText(),'Zu Fuß');
+    assert.equal(await el('#marker').getAttribute('transform'),'translate(448,141)');
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
+    await hit('#return-dev');
+    await dialog.waitFor();
+    await hit('#inside .sublinks a[href*="/zuchtlabor/"]');
+    await el('#mother').waitFor();
+    assert.equal(await el('#herd tbody tr').count(),5);
+    await hit('#breed');
+    assert.equal(await el('#herd tbody tr').count(),6);
+    assert.match(await el('#offspring').innerText(),/SIM-K001/);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
     await deep('?lang=en#brainstorming');
     await el(project('holstein')).waitFor();
     assert(!await el(project('m01')).isVisible());
@@ -181,6 +224,10 @@ async function devices(browser, width, height) {
     await deep('?lang=en#konzepte');
     await el(project('klimakleber')).waitFor();
     assert(!await el(project('inselwacht')).isVisible());
+    await deep('?lang=zh#wehrgang');
+    await dialog.waitFor();
+    assert.equal(await el('#inside .steps li').count(),3);
+    await layout(page,'Wehrgang '+width);
     await deep('?lang=zh#klimakleber');
     await dialog.waitFor();
     await hit('#detail [data-path=street]');
@@ -218,6 +265,7 @@ async function browserChecks() {
 // the PR title, a URL parameter or a redirect. Never execute remote scripts.
 const previews = [
   ['0fb0a778','/prototypes/inselwacht-3d/'],
+  ['prototype-wehrgang','/prototypes/wehrgang/'],
   ['79f5ac73','/wilson-lernlabor/werkzeugschliessen?lang=de&mode=control'],
   ['prototype-inselwacht-vulkani','/prototypes/inselwacht/'],
   ['prototype-inselwacht-vulkani','/prototypes/inselwacht/?pfad=bruecke'],
@@ -253,16 +301,16 @@ async function linkChecks() {
   for(const failure of failures) console.warn('::warning::Preview '+failure);
 
   // The branch alias can lag the CI run. A mismatch never counts as delivery.
-  const files = ['index.html','katalog.js','app.js','style.css','art/rex.webp'];
+  const files = ['index.html','katalog.js','app.js','style.css','art/rex.webp','art/wehrgang.svg','reitlabor/index.html','zuchtlabor/index.html'];
   for (let attempt=0;attempt<10;attempt++) {
     if(attempt) await delay(8000);
     try {
       await Promise.all(files.map(async name=>{
-        const body = await get('feature-entwicklung','/entwicklung/'+(name==='index.html'?'':name));
+        const body = await get('feature-entwicklung','/entwicklung/'+name.replace(/index[.]html$/,''));
         if(!body.equals(readFileSync('entwicklung/'+name))) throw Error(name+' differs');
       }));
       assert.deepEqual(failures,[],'Unavailable preview');
-      console.log('PASS Pages · HTML + catalogue + app + CSS + 3D image identical');
+      console.log('PASS Pages · HTML + catalogue + app + CSS + both images + 2 labs identical');
       return;
     } catch(e) { console.log('Waiting for Pages',attempt+1,e.message); }
   }
