@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#123348">
+<title>Inselwacht · Vulkaninsel</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}body{margin:0;position:fixed;inset:0;background:#123348;color:#fff4d0;font:600 16px system-ui;display:flex;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+canvas{display:block;width:100%;height:100%;min-width:0;touch-action:none;outline:0}
+main{text-align:center;position:absolute;inset:0;display:grid;place-content:center;background:radial-gradient(ellipse at bottom,#318e86,#123348);padding:16px}
+main[hidden]{display:none}h1{font-size:clamp(34px,10vw,76px);margin:0;text-shadow:0 5px #0e3244;letter-spacing:-.04em}
+button{color:#14374c;background:#ffd36b;box-shadow:0 5px #bc5b38;padding:16px;border:0;border-radius:12px;font:inherit;cursor:pointer}
+small{display:block;color:#a8e7d5;letter-spacing:.2em}
+</style>
+<canvas id="canvas" tabindex="0" aria-label="Inselwacht. Im Raster tippen, um zu bauen. Am Rechner Spalten mit den Ziffern 1 bis 5 wählen."></canvas>
+<main><small>VULKANINSEL</small><h1>Inselwacht</h1><p role="status">Die Insel taucht auf …</p><button hidden>Noch einmal laden</button></main>
+<script>
+// Only the shared, pinned Godot runtime. No V53 game files or progress.
+window.fetchDinoAsset = async (file, options) => {
+  if (file !== '/das-wehr/index.wasm') return fetch(file, options);
+  const r = await fetch('/das-wehr/engine-0-fb5b94f7619eb49f.bin', options);
+  if (!r.ok) throw Error('WASM ' + r.status);
+  return new Response(r.body.pipeThrough(new DecompressionStream('gzip')), {
+    headers: {'Content-Type':'application/wasm', 'Content-Length':'39514754'}
+  });
+};
+</script>
+<script src="/das-wehr/engine-1b0e53e05581b69f.js"></script>
+<script>
+const canvas = document.querySelector('canvas'), curtain = document.querySelector('main');
+function fit(){
+  const density = Math.min(1.75, window.devicePixelRatio || 1, Math.sqrt(1400000 / Math.max(1, canvas.clientWidth * canvas.clientHeight)));
+  canvas.width = Math.max(1,Math.round(canvas.clientWidth*density));
+  canvas.height = Math.max(1,Math.round(canvas.clientHeight*density));
+}
+new ResizeObserver(fit).observe(canvas);
+fit();
+canvas.oncontextmenu = e => e.preventDefault();
+const retry = document.querySelector('button');
+retry.onclick = () => location.reload();
+function fail(error) {
+  console.error(error);
+  curtain.hidden = false;
+  const webgl = String(error).includes('WebGL');
+  document.querySelector('p').textContent = webgl
+    ? 'WebGL 2 ist in diesem Browser nicht verfügbar. Öffne den Link direkt in Safari oder Chrome mit Grafikbeschleunigung.'
+    : 'Die Insel konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite erneut.';
+  retry.hidden = false;
+}
+(async () => {
+  const missing = Engine.getMissingFeatures({threads:false});
+  if(missing.length) throw Error(missing.join(', '));
+  if(!window.DecompressionStream) throw Error('gzip');
+  const engine = new Engine({executable:'/das-wehr/index', mainPack:'insel.zip',
+    args: new URLSearchParams(location.search).get('pfad')==='bruecke' ? ['--','--bruecke'] : [],
+    canvas, canvasResizePolicy:0, focusCanvas:true, locale:'de',
+    fileSizes:{'/das-wehr/index.wasm':39514754},
+    onProgress(loaded,total){
+      if(total && retry.hidden) document.querySelector('p').textContent='Die Insel taucht auf … '+Math.min(100, Math.floor(100*loaded/total))+' %';
+    }
+  });
+  await engine.startGame();
+  curtain.hidden = true;
+  canvas.focus({preventScroll:true});
+})().catch(fail);
+</script>
+</html>
