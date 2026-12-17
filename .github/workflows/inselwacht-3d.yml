@@ -1,0 +1,73 @@
+name: Inselwacht 3D · Nestschutz
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'prototypes/inselwacht-3d/**'
+      - '.github/workflows/inselwacht-3d.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            prototypes/inselwacht-3d
+            das-wehr
+      - name: Quellpaket abgleichen
+        working-directory: prototypes/inselwacht-3d
+        run: |
+          python3 pack.py
+          git diff --exit-code -- insel3d.zip
+      - name: Modell und Quellpaket mit Godot 4.7.2
+        run: |
+          set -o pipefail
+          curl --fail --location --retry 2 -o godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum --check
+          unzip -q godot.zip
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/inselwacht-3d --script test.gd 2>&1 | tee test.log
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --main-pack prototypes/inselwacht-3d/insel3d.zip --quit-after 10 2>&1 | tee ready.log
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/inselwacht-3d --script scene_test.gd 2>&1 | tee -a test.log
+          ! grep -E 'SCRIPT ERROR:|^ERROR:' test.log ready.log
+          grep -q 'INSEL3D READY' ready.log
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Chromium installieren
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wacht" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          "$RUNNER_TEMP/wacht/node_modules/.bin/playwright-core" install --only-shell chromium
+      - name: Hochformat, Touch, Drehung und zweite Runde
+        env:
+          NODE_PATH: ${{ runner.temp }}/wacht/node_modules
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/prototypes/inselwacht-3d/ >/dev/null
+          node prototypes/inselwacht-3d/browser.cjs
+      - name: Vorschau gegen das geprüfte Paket abgleichen
+        if: github.head_ref == 'prototype/inselwacht-3d' && github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: prototypes/inselwacht-3d
+        run: |
+          site="https://prototype-inselwacht-3d.wuesten-bogen-app.pages.dev/prototypes/inselwacht-3d/"
+          for wait in 1 2 3 4 5 6 7 8 9; do
+            if curl -fsS --max-time 10 "$site" | cmp -s index.html - &&
+               curl -fsS --max-time 12 "${site}insel3d.zip" | cmp -s insel3d.zip -; then
+              echo 'PASS Pages HTML + Spielpaket'
+              exit 0
+            fi
+            sleep 7
+          done
+          echo '::error::Cloudflare-Bereitstellung noch nicht bestätigt'
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: insel-bilder
+          path: insel-*.jpg
+          retention-days: 7
