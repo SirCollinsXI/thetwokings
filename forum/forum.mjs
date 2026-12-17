@@ -1,4 +1,4 @@
-import {boards, words} from './words.mjs?v=4';
+import {boards, words} from './words.mjs?v=5';
 
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
@@ -36,11 +36,14 @@ function node(tag, className = '', text) {
 function icon(name) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns,'svg');
-  const use = document.createElementNS(ns,'use');
-  use.setAttribute('href','/assets/kings/icons.svg#' + name);
+  const glyph = document.createElementNS(ns,name === 'kitchen' ? 'path' : 'use');
+  if (name === 'kitchen') {
+    svg.setAttribute('viewBox','0 0 24 24');
+    glyph.setAttribute('d','M5 10h14v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM2 12h3m14 0h3M4 10Q12 3 20 10M10 5h4M8 16h8');
+  } else glyph.setAttribute('href','/assets/kings/icons.svg#' + name);
   svg.setAttribute('aria-hidden','true');
   svg.setAttribute('class','symbol');
-  svg.append(use);
+  svg.append(glyph);
   return svg;
 }
 function boardURL(category = 'all', id = '', num = 1) {
@@ -74,6 +77,8 @@ function translate() {
     target.searchParams.set('lang', lang);
     el.href = target.href;
   }
+  $('kitchen-link').hidden = area !== 'kitchen';
+  $('new').querySelector('span').textContent = t(area === 'kitchen' ? 'recipeNew' : 'new');
   $('sketch').href = '/forum/skizze/?lang=' + lang;
   for (const el of document.querySelectorAll('[data-legal]')) el.hash = 'forum' + (lang === 'de' ? '' : '-' + lang);
   $('categories').replaceChildren();
@@ -282,7 +287,8 @@ async function load() {
     else problem = [400,404].includes(status) ? 'missing' : 'unavailable';
   } catch { problem = 'unavailable'; }
   render();
-  if (query.get('new') === '1' && available()) {
+  const newRecipe = area === 'kitchen' && !thread && query.get('new') === 'recipe';
+  if ((query.get('new') === '1' || newRecipe) && available()) {
     const url = new URL(location.href);
     url.searchParams.delete('new');
     history.replaceState(history.state,'',url);
@@ -318,14 +324,26 @@ function showPreview({category, title, text, language}) {
 }
 window.addEventListener('pagehide',()=>$('previews').replaceChildren());
 
+function composerLabels() {
+  const recipe = !composingReply && $('category').value === 'kitchen';
+  $('compose-title').textContent = composingReply ? t('response') + ' · ' + $('heading').textContent
+    : t(recipe ? 'recipeNew' : 'new');
+  $('title-wrap').querySelector('span').textContent = t(recipe ? 'recipeTitle' : 'title');
+  $('form').querySelector('[data-i="text"]').textContent = t(recipe ? 'recipeText' : 'text');
+  $('recipe-hint').hidden = !recipe;
+  $('form').querySelector('.code-tools').hidden = $('sketch').hidden = recipe;
+  $('text').setAttribute('aria-describedby',recipe ? 'recipe-hint length' : 'code-hint length');
+}
+$('category').addEventListener('change',composerLabels);
+
 function compose(reply) {
   if (!available()) return;
   composingReply = reply;
   $('form').reset();
-  $('compose-title').textContent = reply ? t('response') + ' · ' + $('heading').textContent : t('new');
   $('category-wrap').hidden = $('title-wrap').hidden = reply;
   $('category').disabled = $('title').disabled = reply;
   $('category').value = area === 'all' ? '' : area;
+  composerLabels();
   $('original').value = lang;
   $('sent').hidden = $('error').hidden = true;
   $('form').hidden = false;

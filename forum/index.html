@@ -9,13 +9,13 @@
   <link rel="stylesheet" href="/homepage-preview.css?v=restlicht-06">
   <link id="home-dark-palette" rel="stylesheet" href="/homepage-dark.css?v=ansicht-1" media="(prefers-color-scheme: dark)">
   <script src="/homepage-theme.js?v=ansicht-1"></script>
-  <link rel="stylesheet" href="/kings.css?v=2">
-  <link rel="stylesheet" href="/forum/style.css?v=3">
+  <link rel="stylesheet" href="/kings.css?v=kitchen-1">
+  <link rel="stylesheet" href="/forum/style.css?v=4">
   <link rel="stylesheet" href="/music/overlay.css?v=restlicht-06">
   <script src="/music/catalog.js?v=restlicht-06" defer></script>
   <script src="/music/playback.js?v=restlicht-06" defer></script>
   <script src="/music/overlay.js?v=restlicht-06" defer></script>
-  <script type="module" src="/forum/forum.mjs?v=4"></script>
+  <script type="module" src="/forum/forum.mjs?v=5"></script>
 </head>
 <body>
   <a class="skip" href="#content" data-i="skip">Zum Inhalt</a>
@@ -68,7 +68,10 @@
       </div>
       <section id="discussions" aria-labelledby="heading">
         <a id="back" hidden></a>
-        <div id="view-head"><h2 id="heading" tabindex="-1">Alle Themen</h2></div>
+        <div id="view-head">
+          <h2 id="heading" tabindex="-1">Alle Themen</h2>
+          <a id="kitchen-link" class="text-link" data-home href="/emmas-kueche/" data-i="recipeBook" hidden>Zum Kochbuch</a>
+        </div>
         <div id="notice" role="status" hidden></div>
         <div id="previews"></div>
         <div id="stream" aria-busy="true"></div>
@@ -98,6 +101,7 @@
         <label id="title-wrap"><span data-i="title">Titel</span>
           <input id="title" type="text" required maxlength="100">
         </label>
+        <p id="recipe-hint" class="note" data-i="recipeHint" hidden></p>
         <label><span data-i="text">Dein Beitrag</span>
           <textarea id="text" rows="5" required maxlength="1200" aria-describedby="code-hint length"></textarea>
           <small id="length">0 / 1200</small>
@@ -128,6 +132,7 @@
         <p data-i="received"></p>
         <p class="note" data-i="reference"></p>
         <code id="receipt"></code>
+        <a class="text-link" data-legal href="/datenschutz.html#forum" target="_blank" rel="noopener" data-i="withdrawal">So kannst du widerrufen</a>
         <button type="button" id="done" class="action create" data-i="done">Fertig</button>
       </div>
     </div>

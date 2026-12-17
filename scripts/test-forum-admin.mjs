@@ -78,6 +78,28 @@ await call('remove',item);
 const reject=await submit('ttk-molding');
 await call('reject',reject);
 assert.equal((await list()).pending,0);
+// A submitted recipe is private until approval. A withdrawal removes both public views.
+const requestId=randomUUID();
+const recipe={requestId,thread:'',category:'kitchen',language:'de',title:'Apfelmus',nick:'',
+  text:'2 Portionen\n2 Äpfel, 50 ml Wasser\nÄpfel schälen, würfeln und mit Wasser weich kochen.',consent:true};
+const receipt=await forumApi(new Request(origin+'/api/forum',{headers,method:'POST',body:JSON.stringify(recipe)}),db);
+assert.equal(receipt.status,202);
+assert.deepEqual(await receipt.json(),{status:'pending',receipt:requestId});
+const [queued]=(await list()).items;
+assert.equal(queued.category,'kitchen');
+assert.notEqual(queued.id,requestId);
+const kitchen=(thread='')=>forumApi(new Request(origin+'/api/forum?category=kitchen&thread='+thread),db);
+assert.deepEqual((await (await kitchen()).json()).threads,[]);
+assert.equal((await kitchen(queued.id)).status,404);
+await call('approve',{id:queued.id});
+const cookbook=await (await kitchen()).json();
+assert.equal(cookbook.total,1);
+assert.equal(cookbook.threads[0].text,recipe.text);
+assert.ok(!JSON.stringify(cookbook).includes(requestId));
+assert.equal((await kitchen(queued.id)).status,200);
+await call('remove',{id:queued.id});
+assert.deepEqual((await (await kitchen()).json()).threads,[]);
+assert.equal((await kitchen(queued.id)).status,404);
 const editorial=await submit('ttk-molding');
 await call('approve',editorial);
 const old=await submit();

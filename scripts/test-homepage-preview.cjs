@@ -436,7 +436,13 @@ async function checkReleasePage(page, lang, source) {
   assert.equal(logo.origin, preview.origin);
   assert.equal(logo.pathname, '/two-kings.svg');
 
-  const categories = new Set(['languages', 'pc', 'molding', 'music', 'games', 'dev', 'ai', 'lounge']);
+  const categories = new Set(['languages', 'pc', 'molding', 'music', 'games', 'dev', 'ai', 'lounge', 'kitchen']);
+  const cookbook = page.locator('.kitchen-launch');
+  assert.ok(await cookbook.isVisible());
+  const kitchenUrl = new URL(await cookbook.getAttribute('href'), page.url());
+  assert.equal(kitchenUrl.origin, preview.origin);
+  assert.equal(kitchenUrl.pathname, '/emmas-kueche/');
+  assert.equal(kitchenUrl.searchParams.get('lang'), lang);
   const entry = page.locator('#navigation .forum-entry');
   const topics = page.locator('#forum-topics a');
   assert.equal(await entry.count(), 1);
@@ -455,7 +461,7 @@ async function checkReleasePage(page, lang, source) {
     }
   }
   assert.equal(categories.size, 0, 'Every forum category has a link');
-  console.log('Double crown, headline and all eight forum links verified:', source, lang);
+  console.log('Double crown, headline and all nine forum links verified:', source, lang);
   const names = {
     de: ['Sams Comic-Werkstatt', 'JARVIS PC-Werkstatt', 'Prototyp'],
     en: ['Sam’s Comic Workshop', 'JARVIS PC Workshop', 'Prototype'],
