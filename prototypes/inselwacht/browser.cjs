@@ -67,8 +67,33 @@ async function run() {
     await tap(229,541);
     await wait('INSEL TEST 1 6');
     await wait('INSEL RESULT 1 2');
+    // Next is the stego, then the trike. Use the actual touch controls for all 12 rounds.
+    await page.setViewportSize({width:390,height:844});
+    await delay(500);
+    const plans = [
+      ['ee','ee'], ['ss','ss'], ['si','si'], ['sss','sss'], ['','','','si','si'],
+      ['sii','sii','si'], ['ei','ei','','eees','eees'], ['ee','ee','','ss','ss'],
+      ['ss','ss','','si','si'], ['si','si','','ssi','ssi'], ['ei','ei','','eessi','eessi']
+    ];
+    for (const [j,plan] of plans.entries()) {
+      messages.length=0;
+      await tap(277,811);
+      for (const [col,blocks] of plan.entries()) {
+        for (const kind of blocks) {
+          await tap(54+92*'esi'.indexOf(kind),754);
+          await tap(195+(col-2)*30,542);
+        }
+      }
+      if([6,10].includes(j)) await page.screenshot({path:'insel-'+(j+2)+'.png'});
+      await tap(278,811);
+      await wait('INSEL RESULT '+(j+2)+' 2');
+    }
+    await page.screenshot({path:'insel-finale.png'});
     assert.deepEqual(errors,[]);
     console.log('PASS Touch · Wandern und Stego · Hoch- und Querformat');
+  } catch (error) {
+    await page.screenshot({path:'insel-error.png'}).catch(()=>{});
+    throw error;
   } finally {
 
     await browser.close();

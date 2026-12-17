@@ -42,12 +42,16 @@ retry.onclick = () => location.reload();
 function fail(error) {
   console.error(error);
   curtain.hidden = false;
-  document.querySelector('p').textContent = 'Start fehlgeschlagen. Prüfe Verbindung, WebGL 2 und Browser-Version.';
+  const webgl = String(error).includes('WebGL');
+  document.querySelector('p').textContent = webgl
+    ? 'WebGL 2 ist in diesem Browser nicht verfügbar. Öffne den Link direkt in Safari oder Chrome mit Grafikbeschleunigung.'
+    : 'Die Insel konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite erneut.';
   retry.hidden = false;
 }
 (async () => {
   const missing = Engine.getMissingFeatures({threads:false});
-  if(missing.length || !window.DecompressionStream) throw Error(missing.join(', '));
+  if(missing.length) throw Error(missing.join(', '));
+  if(!window.DecompressionStream) throw Error('gzip');
   const engine = new Engine({executable:'/das-wehr/index', mainPack:'insel.zip',
     canvas, canvasResizePolicy:0, focusCanvas:true, locale:'de',
     fileSizes:{'/das-wehr/index.wasm':39514754},
