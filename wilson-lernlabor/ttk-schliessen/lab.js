@@ -22,7 +22,8 @@
   function trial(step, settings) {
     const run = model.run(settings);
     const ref = model.reference(settings);
-    const batch = [2,3].includes(step) ? [0,1,2].map(variant => model.run({...settings,variant})) : [];
+    const batch = [2,3,'free'].includes(step) ? [0,1,2].map(variant =>
+      variant===settings.variant ? run : model.run({...settings,variant})) : [];
     const result = { run, ref, batch, pass:false, title:null, body:null, answers:[] };
     function feedback(title, body, pass=false, answers=[]) {
       return Object.assign(result, {title,body,pass,answers});

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const filename = path.resolve(__dirname, '../wilson-lernlabor/ttk-schliessen/model.js');
-const { run, at, reference } = require(filename);
+const { run, at, reference, protection } = require(filename);
 const last = r => r.samples.at(-1);
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, a + ' != ' + b);
 
@@ -39,6 +39,14 @@ function checkSamples(r, s) {
     if (p.phase === 'protected') {
       assert(p.x >= s.start && p.x < 100);
       assert(p.drive <= s.force);
+      if (p.demand == null) {
+        assert.equal(s.scenario,'obstacle');
+        assert.equal(p.x,92);
+        assert.equal(p.v,0);
+      } else {
+        assert.equal(p.drive,Math.min(p.demand,s.force));
+        assert.equal(p.v < p.target,p.demand > s.force);
+      }
       peak = Math.max(peak, p.drive);
     }
     if (p.phase === 'contact') {
@@ -66,6 +74,7 @@ function checkSamples(r, s) {
     assert.equal(mid.phase, prev.phase);
     assert.equal(mid.v, prev.v);
     assert.equal(mid.drive, prev.drive);
+    assert.equal(mid.demand,prev.demand);
     assert(mid.clamp === 0 || mid.x === 100);
   }
   assert.equal(peak, r.peak);
@@ -130,6 +139,60 @@ for (const { tool, start, entry, peak, budget, times } of tools) {
   assert(fast.minTimeout < budget && fast.minForce > peak);
 }
 
+// The controller inspects only the protected interval and compares actual
+// speed with the *current* target, including programmed deceleration.
+const demo = { variant:2, force:39 };
+const guard = protection(run(demo));
+assert.equal(guard.loss.x,77);
+near(guard.loss.t - guard.start,0.250);
+near(guard.end - guard.start,run(demo).protectionTime);
+assert.equal(guard.loss.demand,40);
+assert.equal(guard.loss.drive,39);
+near(guard.loss.v,36.736111111111114);
+assert.equal(guard.loss.target,40);
+assert.equal(protection(run({start:72})),null);
+const stopped = protection(run({...demo,force:1}));
+assert.equal(stopped.points.length,1);
+assert.equal(stopped.loss.v,0);
+near(stopped.end-stopped.start,1.6);
+const jammed = protection(run({...demo,scenario:'obstacle',force:40}));
+assert.equal(jammed.loss,undefined);
+assert.equal(jammed.block.demand,null);
+assert.equal(jammed.block.x,92);
+assert.equal(protection(run({...demo,timeout:1})).loss,undefined);
+const worn = protection(run({...demo,scenario:'wear',force:100}));
+assert.equal(worn.loss,undefined);
+assert.equal(worn.peak.demand,70);
+// Truncation before the peak must not mask extra drag at equal travel.
+const referenceThree = reference(demo).runs[2];
+const shortWear = protection(run({...demo,scenario:'wear',force:100,timeout:13}),referenceThree);
+assert.equal(shortWear.drag.point.x,72);
+assert.equal(shortWear.drag.normal,27);
+assert.equal(shortWear.drag.point.demand,32);
+assert.equal(shortWear.drag.extra,5);
+assert.equal(protection(run(demo),referenceThree).drag,undefined);
+assert.equal(protection(run({...demo,scenario:'obstacle'}),referenceThree).drag,undefined);
+// The obstruction may coincide exactly with the timeout. The marker must
+// identify the stop even when no protected interval begins there.
+for (const timeout of [59,60,61]) {
+  const edge = run({...demo,start:68,force:40,scenario:'obstacle',timeout});
+  const window = protection(edge);
+  assert.equal(edge.outcome,timeout===59?'timeout':'blocked');
+  assert.equal(last(edge).clamp,0);
+  if (timeout===59) {
+    assert.equal(window.block,undefined);
+    assert(last(edge).x<92);
+  } else {
+    assert.equal(window.block.x,92);
+    assert.equal(window.block.demand,null);
+    near(window.block.t-window.start,0.60);
+    assert.equal(window.block.phase,timeout===60?'fault':'protected');
+  }
+}
+const dual = protection(run({...demo,scenario:'obstacle'}));
+assert.equal(dual.loss.x,77);
+assert.equal(dual.block.x,92);
+
 // Sweep every valid integer start/speed pair. The reference must be just
 // sufficient for all three good cycles, including the 5.00 s boundary.
 let pairs = 0;
@@ -144,6 +207,11 @@ for (const { tool, entry } of tools) {
         const r = run({ ...s, variant });
         assert.equal(r.outcome, 'closed');
         assert(!r.slowed);
+        const guard = protection(r);
+        assert.equal(guard.loss,undefined);
+        assert.equal(guard.peak.demand,r.peak);
+        assert.equal(guard.points[0].x,start);
+        near(guard.end-guard.start,r.protectionTime);
         assert.equal(r.protectionTime, runs[variant].protectionTime);
       }
       const tooShort = run({ ...s, variant: 2, timeout: minTimeout - 1 });
@@ -151,6 +219,10 @@ for (const { tool, entry } of tools) {
       assert(last(tooShort).x < 100);
       const tooWeak = run({ ...s, variant: 2, force: minForce - 1 });
       assert(tooWeak.slowed);
+      const dip = protection(tooWeak).loss;
+      assert.equal(dip.demand,minForce);
+      assert.equal(dip.drive,minForce-1);
+      assert(dip.v < dip.target);
       const jam = run({ ...s, force: 100, scenario: 'obstacle' });
       assert.equal(jam.outcome, 'blocked');
       assert.equal(last(jam).x, 92);

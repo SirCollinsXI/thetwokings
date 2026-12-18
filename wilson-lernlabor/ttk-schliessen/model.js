@@ -57,8 +57,8 @@
     let elapsed = 0;
     let peak = 0;
     let slowed = false;
-    function sample(t, x, phase, v = 0, target = 0, drive = 0, clamp = 0) {
-      samples.push({ t, x, v, target, drive, clamp, phase });
+    function sample(t, x, phase, v = 0, target = 0, drive = 0, clamp = 0, demand = null) {
+      samples.push({ t, x, v, target, drive, clamp, phase, demand });
     }
     function finish(outcome) {
       return { samples, outcome, protectionTime: elapsed, peak, slowed, entry };
@@ -90,7 +90,9 @@
       const v = blocked ? 0 : velocity(target, demand, s.force);
       peak = Math.max(peak, drive);
       slowed = slowed || v < target;
-      sample(switchTime + elapsed, x, 'protected', v, target, drive);
+      // A physical obstruction has no finite force demand for the target
+      // speed. Never interpret it as a request for a larger drive limit.
+      sample(switchTime + elapsed, x, 'protected', v, target, drive, 0, blocked ? null : demand);
       if (v === 0 || elapsed + 1 / v > budget + EPS) {
         // Stop exactly at the time limit, even between two sample positions.
         const stop = x + v * (budget - elapsed);
@@ -150,5 +152,34 @@
     };
   }
 
-  return Object.freeze({ run, reference, at });
+  // Use only completed or partially observed protection intervals. The last
+  // interval can end mid-step, or hold the same position until a timeout.
+  function protection(result, baseline) {
+    const points = result.samples.filter(p => p.phase === 'protected');
+    if (!points.length) return null;
+    const start = points[0].t;
+    const terminal = result.samples.find(p => p.phase === 'contact' || p.phase === 'fault');
+    const end = terminal.t;
+    const loss = points.find(p => p.demand !== null && p.v < p.target);
+    // At the exact deadline there is no further drive interval. Keep the
+    // real stop as a bookmark without adding a fictitious load or dwell.
+    const block = points.find(p => p.demand === null) ??
+      (result.outcome === 'blocked' ? terminal : undefined);
+    const peak = points.reduce((a,b) => b.demand > a.demand ? b : a);
+    // Compare at equal travel and speed command, even when the current
+    // cycle times out before a reference peak. A jam has no numeric demand.
+    let drag;
+    if (baseline) {
+      const byTravel = new Map(baseline.samples.filter(p=>p.phase==='protected').map(p=>[p.x,p]));
+      for (const p of points) {
+        const clean = byTravel.get(p.x);
+        if (!clean || clean.target!==p.target || p.demand==null || clean.demand==null) continue;
+        const extra = p.demand-clean.demand;
+        if (extra > (drag?.extra ?? 0)) drag = { point:p, normal:clean.demand, extra };
+      }
+    }
+    return { points, start, end, loss, block, peak, drag };
+  }
+
+  return Object.freeze({ run, reference, at, protection });
 });

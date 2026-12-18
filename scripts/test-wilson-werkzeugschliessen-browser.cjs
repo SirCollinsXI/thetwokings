@@ -154,6 +154,94 @@ async function exercise(browser, width, height, lang) {
     await press('#learn');
     await press('#restart');
     await check({ step: '1', passed: 'false' });
+    // A borderline cycle opens directly on the first *actual* loss. The
+    // synchronized panes follow the same sample as the machine and section.
+    await page.goto(url.href + '?lang=' + lang + '&mode=control');
+    await el('#control').waitFor();
+    await check({step:'free',phase:'protected',travel:77,clamp:0});
+    const metric = async id => Number((await el('#'+id).textContent()).replace(',','.'));
+    const finding = () => el('#finding').getAttribute('data-event');
+    assert.equal(await finding(),'under');
+    assert.match(await el('#cover').textContent(),/2\/3/);
+    await press('#openStation');
+    await press('#stationBack');
+    assert.equal(await el('#guardTrace').getAttribute('aria-valuenow'),'250');
+    assert.equal(await metric('need'),40);
+    assert.equal(await metric('used'),39);
+    assert.equal(await metric('capValue'),39);
+    assert.equal(await metric('targetV'),40);
+    assert.equal(await metric('usedV'),36.7);
+    for (const id of ['#loadPlot','#speedPlot']) {
+      assert(await el(id+' rect').count()>0);
+      assert(await el(id).evaluate(s=>s.getBoundingClientRect().width>220));
+    }
+    await press('#adjust-force button:last-child');
+    assert.equal(await finding(),'matched');
+    assert.match(await el('#cover').textContent(),/3\/3/);
+    assert.equal(await metric('usedV'),40);
+    assert.equal(await el('#guardTrace rect').count(),0);
+    await press('#adjust-force button:first-child');
+    assert.equal(await finding(),'under');
+    if (mobile) await press('#speedPlot');
+    else await el('#guardTrace').press('ArrowRight');
+    assert.notEqual(await el('#guardTrace').getAttribute('aria-valuenow'),'250');
+    await press('#locate');
+    await check({travel:77,phase:'protected'});
+    await el('#guardTrace').press('Home');
+    await check({travel:67});
+    await el('#guardTrace').press('End');
+    assert.equal(await metric('usedV'),20);
+    assert.equal(await metric('targetV'),20);
+    await press('#cycle');
+    await check({travel:100,clamp:100,passed:'false'});
+    await press('[data-parameter=timeout]');
+    await range('timeout',1);
+    assert.equal(await finding(),'timeLimit');
+    await press('#cycle');
+    await check({outcome:'timeout',clamp:0});
+    await press('[data-parameter=start]');
+    await range('start',72);
+    assert.equal(await finding(),'late');
+    assert.ok(!await el('#guardTrace').isVisible());
+    await press('#borderline');
+    await range('force',100);
+    await press('#openSetup');
+    await el('#scenario').selectOption('wear');
+    await press('#toControl');
+    assert.equal(await finding(),'masked');
+    assert.equal(await metric('need'),70);
+    await el('#scenario').selectOption('obstacle');
+    assert.equal(await finding(),'jam');
+    assert.equal(await el('#need').textContent(),'—');
+    await press('#cycle');
+    await check({travel:92,outcome:'blocked',clamp:0});
+    // At 40 travel units/s, the 24 units from 68 to 92 take exactly 600 ms.
+    await range('start',68);
+    await range('timeout',59);
+    assert.equal(await finding(),'timeLimit');
+    await range('timeout',60);
+    assert.equal(await finding(),'jam');
+    await el('#guardTrace').press('Home');
+    await press('#locate');
+    await check({travel:92,phase:'fault',clamp:0});
+    assert.equal(await el('#guardTrace').getAttribute('aria-valuenow'),'600');
+    assert.equal(await el('#need').textContent(),'—');
+    await el('#guardTrace').press('ArrowLeft');
+    assert.equal(await metric('need'),35);
+    await el('#guardTrace').press('End');
+    assert.equal(await el('#need').textContent(),'—');
+    await range('timeout',160);
+    await el('#tool').selectOption('slide');
+    assert.ok(await el('#start').isVisible());
+    assert.equal(await finding(),'late');
+    await range('start',53);
+    assert.equal(await finding(),'jam');
+    await range('force',45);
+    assert.match(await el('#reason').textContent(),/46/);
+    assert.match(await el('#reason').textContent(),/92/);
+    await press('#learn');
+    await check({step:'1'});
+    console.log(context, 'PASS: dual scope, synchronised controller, first loss, edge cases.');
     console.log(context, 'PASS: six lessons, free mode, reference, languages, layout and reset,',
       webgl ? '3D canvas' : 'section fallback');
   } catch (error) {
@@ -168,6 +256,22 @@ async function exercise(browser, width, height, lang) {
     for (const [width, height] of [[320, 640], [390, 844], [1280, 800]]) {
       for (const lang of ['de', 'en', 'zh']) await exercise(browser, width, height, lang);
     }
+    // Real-time playback: pause on the marked sample, then resume there.
+    const real = await browser.newPage({ reducedMotion:'no-preference' });
+    await real.goto(url.href+'?lang=en&mode=control');
+    await real.locator('#cycle').click();
+    await real.locator('#locate').click();
+    assert.equal(await real.locator('#cycle').textContent(),'Resume');
+    const clock = await real.evaluate(async()=>{
+      const cycle=document.getElementById('cycle');
+      const read=()=>parseFloat(document.getElementById('clock').textContent);
+      const before=read();
+      cycle.click();
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      return [before,read()];
+    });
+    assert.ok(clock[0]>1 && clock[1]>=clock[0],JSON.stringify(clock));
+    await real.close();
     for (const missing of ['panel.css','model.js','trend.js']) {
       const page = await browser.newPage();
       const base = 'https://simulation.invalid/';
