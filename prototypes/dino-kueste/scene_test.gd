@@ -23,6 +23,13 @@ func _test():
 	var leap:=false
 	var mud:=false
 	var deck:=false
+	var bonk:=false
+	var peek:=false
+	var sneeze:=false
+	var climb:=false
+	var pat:=false
+	var storm:=false
+	var steps:=0
 	var j:=game.journey
 	for tick in 3600:
 		game._physics_process(STEP)
@@ -36,23 +43,48 @@ func _test():
 		if absf(game.ride.travel-60)<.1 and game.ride.jump_height>.38: leap=true
 		if game.ride.mud>.5: mud=true
 		if game.world._bend>.03: deck=true
+		if j.egg.helmet>.8 and game.ride.travel<36: bonk=true
+		if j.egg.peek>.85 and game.ride.travel<180: peek=true
+		if j.egg.sneeze>.88 and game.ride.travel>=180 and game.chick._frame.visible: sneeze=true
+		if j.egg.climb>.8 and not pat:
+			climb=true
+			j.pat(true)
+			pat=true
+		if j.egg.storm>.8 and j.egg.dirt>.4: storm=true
+		steps=game.stepped
 		if game.mode!=1: break
 	print("Trail ",game.ride.travel," / ",game.ride.elapsed," s / egg ",j.health," / trust ",j.trust)
 	check(j.stage=="hatched" and game.mode==3 and game.ride.travel>=200 and max_dist<20,"finish")
 	check(picked and leap and mud and deck,"nest, fallen log, mud, deck")
 	check(game.world._ruts.count(0.0)<game.world._ruts.size(),"mud retains tracks")
+	check(bonk and j.egg.coconut>=1.6 and j.egg.extra>1.6,"coconut and extra load")
+	check(peek and sneeze and climb and j.egg.soothed and j.egg.tapped==5,"living egg")
+	check(storm and steps>120,"storm and footfalls")
 	check(j.health==100 and j.trust>55,"gentle introduction")
 	for tick in 135: game._physics_process(STEP)
 	check(game.hatchling!=null and game.hatchling.visible and not game.hatchling._pilot.visible and game.hatchling.markings==1 and not game.shell.visible,"hatch")
 	j.genes=j.egg_genes
 	j.egg_genes=2
 	game.restart()
+	check(j.egg.tickle<0 and j.egg.coconut<0 and j.egg.cracks==Vector4.ZERO,"reset egg")
+	var first:=j.egg.dent(.55,1,0,1.0)
+	var second:=j.egg.dent(.55,1,0,1.0)
+	var fresh:=j.egg.dent(.55,-1,0,1.0)
+	check(second>first and is_equal_approx(fresh,first),"crack stays local")
+	j.egg.padding=2
+	check(j.egg.dent(.55,0,1,1.0)<first,"padding")
+	j.egg.padding=1
+	j.egg.cracks=Vector4.ZERO
 	check(not game.nursery.visible and game.world._egg.visible and game.dino.markings==1,"offspring")
 	check(game.world._ruts.count(0.0)==game.world._ruts.size(),"fresh trail")
 	game.mode=1
 	game.mounted=false
 	for i in 60: game._physics_process(STEP)
 	check(game.mount==0.0 and game.ride.travel==0.0,"dismount")
+	var bond:=j.trust
+	j.pat(false)
+	j.pat(false)
+	check(j.affection>0 and j.trust==bond+2,"petting reward once")
 	game.mounted=true
 	for i in 120: game._physics_process(STEP)
 	check(game.mount==1.0 and game.ride.travel>0.0,"mount")
@@ -101,13 +133,17 @@ func _test():
 	j.trust=45
 	var started:=false
 	var caught:=false
+	var takeoff:=0.0
 	for i in 1600:
 		j.advance(STEP,1,0,0,false,true,false,game.stunt.phase=="air")
 		game._place(STEP)
-		if game.stunt.phase!="": started=true
+		if not started and game.stunt.phase!="":
+			started=true
+			takeoff=game.ride.distance
 		if j.notice=="catch":
 			caught=true
 			break
+	check(game.ride.distance-takeoff>.4,"mount continues during a fall")
 	check(started and caught and game.ride.loaded and not game.dino.fallen,"flight and recovery")
 	print("Scene assertions failed: ",fails)
 	if fails==0: print("COAST OK · 200 m / ",traces," poses / egg, offspring, steering, flight, repairs, retry")

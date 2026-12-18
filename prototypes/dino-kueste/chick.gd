@@ -1,0 +1,383 @@
+extends Node3D
+## The basket is on the rump. The little animal looks out, along local +Z.
+## All meshes are made once from the same primitives as Mira. The shell is
+## split along a jagged seam in the actual spotted mesh, retaining its spots.
+const CREAM := Color("fff0c8")
+const INK := Color("13223e")
+const WHITE := Color("fffef3")
+const GOLD := Color("ffbf43")
+const ORANGE := Color("ee7252")
+const HINGE := Vector3(0,.121,-.223)
+const TONES := [
+	[Color("4174bf"),Color("78cede"),Color("313665"),Color("da548f"),Color("ffbb44"),Color("d9edf4")],
+	[Color("c25b34"),Color("ffa54c"),Color("642748"),Color("237070"),Color("5ae1c2"),Color("ffe1ad")]]
+var palm := Vector3.ZERO
+var stunt
+var at_nest:MeshInstance3D:
+	set(value):
+		at_nest = value
+		if value!=null:
+			# The village animates the whole egg. Keep its visibility flag as
+			# the signal for when to switch from peeking to walking.
+			value.layers = 0
+			value.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for crack in value.get_children():
+				if crack is MeshInstance3D: crack.layers = 0
+var face_point := Vector3.ZERO
+var inhale := 0.0
+var _host
+var _shell: MeshInstance3D
+var _hat: Node3D
+var _frame := Node3D.new()
+var _pivot := Node3D.new()
+var _babies: Array[Node3D] = []
+var _fruit: MeshInstance3D
+var _stars: MeshInstance3D
+var _drops: Array[MeshInstance3D] = []
+var _timer := 0.0
+var _spray := 3.0
+var _sneezed := false
+var _previous := -1.0
+var _start := Vector3.ZERO
+var _hit := Vector3.ZERO
+var _speed := Vector3.ZERO
+var _last := Vector3.ZERO
+var _contact := Vector3.ZERO
+
+func setup(dino:Node3D) -> void:
+	_host = dino
+	_shell = dino.get("_shell")
+	_hat = dino.get("_pilot").get_node("Aviator")
+	add_child(_frame)
+	_frame.name = "LivingEgg"
+	_frame.add_child(_pivot)
+	_pivot.position = HINGE
+	_split_shell()
+	for gene in 2:
+		_babies.append(_build_chick(gene))
+	_make_fruit()
+	_make_drops()
+	reset()
+
+func reset() -> void:
+	at_nest = null
+	_frame.visible = false
+	inhale = 0.0
+	_sneezed = false
+	_spray = 3.0
+	_timer = 0.0
+	_previous = -1.0
+	_speed = Vector3.ZERO
+	_last = _host.global_position
+	face_point = _shell.global_position
+	_shell.visible = true
+	_stars.visible = false
+	_fruit.visible = false
+	for drop in _drops: drop.visible = false
+
+func _split_shell() -> void:
+	var arrays := _shell.mesh.surface_get_arrays(0)
+	var vertices:PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var colors:PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var cuts := PackedFloat32Array()
+	for v in vertices:
+		var theta := atan2(v.x,v.z)
+		cuts.append(v.y-.115-.044*cos(9.0*theta)-.015*sin(4.0*theta))
+	# Trike._carry makes a body of 18 sectors followed by seven sets of
+	# raised spots. Keep each whole spot on its half, even on a jagged edge.
+	var core:int=(2*_host.PROFILE.size()-4)*18*3
+	if vertices.size()==core+7*26*18:
+		var first:=core
+		for i in 7:
+			for sectors:int in [14,6,6]:
+				var last:=first+18*sectors
+				var side:=0.0
+				for k in range(first,last): side+=cuts[k]
+				for k in range(first,last): cuts[k]=side
+				first=last
+	else:
+		core=vertices.size()
+	for high in [false,true]:
+		var origin := HINGE if high else Vector3.ZERO
+		for i in range(0,vertices.size(),3):
+			if i>=core:
+				if (cuts[i]>=0)==high:
+					_host._tri(vertices[i]-origin,vertices[i+1]-origin,vertices[i+2]-origin,colors[i])
+				continue
+			var part := PackedVector3Array()
+			var seam := PackedVector3Array()
+			for j in 3:
+				var a := i+j
+				var b := i+(j+1)%3
+				if (cuts[a]>=0)==high: part.append(vertices[a])
+				if (cuts[a]>=0)!=(cuts[b]>=0):
+					var p := vertices[a].lerp(vertices[b],cuts[a]/(cuts[a]-cuts[b]))
+					part.append(p)
+					seam.append(p)
+			for k in range(2,part.size()):
+				_host._tri(part[0]-origin,part[k-1]-origin,part[k]-origin,colors[i])
+				_host._tri(part[0]*.91-origin,part[k]*.91-origin,part[k-1]*.91-origin,Color("d27737"))
+			if seam.size()==2:
+				var a := seam[0] if high else seam[1]
+				var b := seam[1] if high else seam[0]
+				_host._tri(a-origin,b-origin,b*.91-origin,CREAM)
+				_host._tri(a-origin,b*.91-origin,a*.91-origin,CREAM)
+		_host._piece(_pivot if high else _frame,"Cap" if high else "Cup")
+
+func _build_chick(gene:int) -> Node3D:
+	var colors:Array = TONES[gene]
+	var blue:Color = colors[0]
+	var sky:Color = colors[1]
+	var deep:Color = colors[2]
+	var rose:Color = colors[3]
+	var trim:Color = colors[4]
+	var belly:Color = colors[5]
+	var baby := Node3D.new()
+	_frame.add_child(baby)
+	baby.name = "Saphir" if gene==0 else "Bernstein"
+	# Chest, soft belly and the two little limbs braced on the shell.
+	_host._egg(Vector3.ZERO,.152,.19,.128,blue,12)
+	_host._egg(Vector3(0,-.015,.082),.094,.164,.057,belly)
+	_host._piece(baby,"Chest")
+	for i in 2:
+		var s := -1.0 if i==0 else 1.0
+		_host._rod(Vector3.ZERO,Vector3(.048*s,-.033,.12),.05,.043,blue)
+		_host._egg(Vector3(.048*s,-.025,.132),.054,.05,.058,sky)
+		for j in [-1,0,1]:
+			_host._egg(Vector3(.048*s+.025*j,-.047,.182-.011*absf(j)),.014,.028,.016,CREAM,6)
+		var paw:Node3D = _host._piece(baby,"LittlePaw%d"%i)
+		paw.position = Vector3(.105*s,.011,.036)
+	# Serrated crest with the adult's pearl/chevron lineage pattern.
+	_host._egg(Vector3(0,.042,-.067),.224,.168,.044,deep,18)
+	_host._egg(Vector3(0,.044,-.047),.202,.154,.041,rose,18)
+	_host._egg(Vector3(0,.044,-.032),.178,.141,.04,blue,16)
+	for j in range(-4,5):
+		var angle := j*.403
+		var r := Vector3(sin(angle),cos(angle),0)
+		var p := Vector3(.213*r.x,.042+.164*r.y,-.067)
+		_host._rod(p-r*.016,p+r*.03,.027,.003,CREAM,6)
+		if j%2==0:
+			var spot := p-r*.036+Vector3.BACK*.041
+			_host._egg(spot,.023,.023,.014,trim,8)
+			if gene==0:
+				_host._egg(spot+Vector3.BACK*.012,.013,.013,.007,WHITE,6)
+			else:
+				for s in [-1,1]:
+					_host._rod(spot+Vector3(.0,.015,.013),spot+Vector3(.016*s,-.006,.013),.006,.005,deep,5)
+	_host._egg(Vector3.ZERO,.168,.134,.137,blue,14)
+	_host._egg(Vector3(0,.015,.043),.152,.107,.120,sky,12)
+	for s in [-1,1]:
+		_host._egg(Vector3(.105*s,-.023,.085),.059,.047,.049,blue,10)
+		_host._egg(Vector3(.127*s,-.027,.121),.022,.014,.013,ORANGE)
+		_host._rod(Vector3(.075*s,.085,.072),Vector3(.091*s,.156,.13),.04,.008,CREAM,8)
+		_host._egg(Vector3(.09*s,.151,.127),.011,.013,.012,CREAM)
+	_host._rod(Vector3(0,.081,.138),Vector3(0,.127,.148),.024,.004,trim,7)
+	var head:Node3D = _host._piece(baby,"Lookout")
+	# The nose, jaw, lids and pupils move separately during a sneeze.
+	_host._egg(Vector3(0,-.049,-.003),.103,.026,.067,INK,10)
+	_host._egg(Vector3.ZERO,.115,.069,.089,belly,12)
+	for s in [-1,1]:
+		_host._egg(Vector3(.046*s,.017,.077),.017,.012,.009,deep,7)
+	_host._rod(Vector3(0,.055,.035),Vector3(0,.106,.065),.028,.006,CREAM,7)
+	_host._piece(head,"Snout")
+	_host._egg(Vector3(0,0,.052),.094,.031,.067,belly,10)
+	_host._egg(Vector3(0,.021,.078),.066,.015,.046,Color("f55e7c"))
+	_host._piece(head,"Jaw")
+	for s in [-1,1]:
+		var p := Vector3(.091*s,0,.11)
+		_host._egg(p,.061,.071,.047,deep,10)
+		_host._egg(p+Vector3.BACK*.007,.055,.065,.044,WHITE,10)
+	var eyes:Node3D = _host._piece(head,"Eyes")
+	eyes.position.y = .022
+	for s in [-1,1]:
+		var p := Vector3(.087*s,.0,.143)
+		_host._egg(p,.043,.057,.029,INK,10)
+		_host._egg(p+Vector3(0,-.012,.013),.038,.042,.022,trim)
+		_host._egg(p+Vector3(0,.006,.02),.033,.043,.018,INK)
+		_host._egg(p+Vector3(-.012,.025,.038),.014,.016,.006,WHITE,7)
+		_host._egg(p+Vector3(.012,-.011,.038),.007,.007,.004,WHITE,6)
+	_host._piece(eyes,"Pupils")
+	for s in [-1,1]:
+		var a := Vector3(.047*s,0,.145)
+		_host._rod(a,a+Vector3(.035*s,.012,.0),.009,.013,deep,7)
+		_host._rod(a+Vector3(.035*s,.012,.0),a+Vector3(.076*s,.004,-.027),.013,.006,deep,7)
+	_host._piece(head,"BabyBrows")
+	return baby
+
+func _make_fruit() -> void:
+	var brown := Color("883e24")
+	_host._egg(Vector3.ZERO,.154,.17,.147,brown,12)
+	_host._egg(Vector3(0,.024,0),.148,.154,.143,Color("a55725"),12)
+	for i in 15:
+		var a := i*TAU/15.0
+		var side := Vector3(sin(a),0,cos(a))
+		var color:=Color("d4934d") if i%2 else Color("632b20")
+		var p := side*.148+Vector3.UP*.021
+		_host._rod(side*.10+Vector3.DOWN*.122,p,.003,.008,color,5)
+		_host._rod(p,side*.075+Vector3.UP*.146,.008,.003,color,5)
+	for i in 3:
+		var p:= Vector3(.05*sin(i*TAU/3.0),.03+.048*cos(i*TAU/3.0),.137)
+		_host._egg(p,.033,.036,.014,Color("e1a358"),7)
+		_host._egg(p+Vector3.BACK*.005,.024,.027,.017,Color("3d1921"),7)
+	_host._rod(Vector3(0,.159,0),Vector3(.024,.20,.01),.032,.021,Color("61813b"))
+	_fruit = _host._piece(self,"Coconut")
+	# A short brass starburst at helmet contact, bound to the moving pilot.
+	for i in 9:
+		var a := i*TAU/9.0
+		var x := Vector3(cos(a),sin(a)*.58,.08*sin(a*4.0))
+		_host._rod(x*.21,x*(.44+.084*cos(a*3.0)),.034,.001,GOLD if i%2 else CREAM,5)
+	_stars=_host._piece(self,"Bonk")
+	_stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _make_drops() -> void:
+	_host._egg(Vector3.ZERO,.021,.021,.039,Color("b8f5fb"),6)
+	_host._egg(Vector3(.005,.012,.017),.008,.012,.014,WHITE,5)
+	var first:MeshInstance3D = _host._piece(self,"Achoo")
+	first.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 12:
+		var drop := first if i==0 else first.duplicate() as MeshInstance3D
+		if i: add_child(drop)
+		_drops.append(drop)
+
+func _fruit_flight(seconds:float,dt:float,carried:bool) -> void:
+	var pilot:Vector3 = _hat.to_global(Vector3(.0,.54,.016))
+	var here:Vector3 = _host.global_position
+	if dt>0.0:
+		var v := ((here-_last)/dt).limit_length(9.0)
+		_speed = _speed.lerp(v,1.0-exp(-dt*12.0))
+	_last = here
+	_stars.visible = false
+	_fruit.visible = carried or (seconds<0 and palm!=Vector3.ZERO)
+	if seconds<0:
+		_fruit.global_position = palm
+		_fruit.rotation = Vector3(.1,.4,.06)
+		_previous = seconds
+		return
+	if _previous<0:
+		_start = palm if palm!=Vector3.ZERO else pilot+Vector3.UP*3.1+_speed*.8
+		_hit = pilot+_speed*.8
+	if seconds<.8:
+		# The crown stands beside the trail. Interpolate towards the actual
+		# helmet just before arrival in case the player is steering or braking.
+		var t:=clampf(seconds/.8,0,1)
+		var aim:=_hit.lerp(pilot+_speed*(.8-seconds),smoothstep(.0,.88,t))
+		_fruit.global_position=_start.lerp(aim,t)+Vector3.UP*(.5*9.81*.8*.8*t*(1.0-t))
+		_fruit.rotation=Vector3(1.59*t*t,1.1*t,.49*t)
+	elif carried:
+		if _previous<.8:
+			_contact = _host.to_local(pilot)
+		var t:=clampf((seconds-.8)/.8,0,1)
+		var bounce:=maxf(0,seconds-1.6)
+		var settle:=exp(-7.3*bounce)
+		var place:=_shell.to_global(Vector3(.333+.019*settle*sin(bounce*10.0),.044+.087*settle*absf(sin(bounce*18.0)),.194))
+		var arc:=Vector3(.34*sin(PI*t),.5*9.81*.8*.8*t*(1-t),.07*sin(PI*t))
+		_fruit.global_position=_host.to_global(_contact).lerp(place,t)+_host.global_basis*arc
+		_fruit.global_basis=_host.global_basis*Basis.from_euler(Vector3(1.59+4.62*t+.24*settle*sin(bounce*11.0),1.1+4.62*t,.49+5.33*t))
+		if t<.34:
+			_stars.visible=true
+			_stars.global_position=pilot+Vector3.DOWN*.117
+			_stars.global_basis=_host.global_basis*Basis(Vector3.BACK,t*2.7).scaled(Vector3.ONE*maxf(.01,sin(PI*t/.34)))
+	_previous = seconds
+
+func _spritz(muzzle:Vector3,aim:Basis) -> void:
+	for i in _drops.size():
+		var t:=_spray-.011*(i%4)
+		var part:=_drops[i]
+		part.visible=t>0 and t<.39
+		if not part.visible: continue
+		var a:=i*2.4
+		var scatter:=Vector3(sin(a)*1.62,cos(a)*1.15+.95,1.65+.19*(i%5))
+		var dir:=aim*scatter
+		var size:=.55+.21*(i%4)
+		var radius:=size*(1.0-smoothstep(.18,.39,t))
+		part.global_position=muzzle+dir*t+Vector3.DOWN*(4.905*t*t)
+		var axis:=(dir-Vector3.UP*9.81*t).normalized()
+		part.global_basis=Basis.looking_at(axis,Vector3.UP).scaled(Vector3.ONE*maxf(.01,radius))
+
+func _peek(gene:int,reveal:float,sneeze:float,climb:float) -> void:
+	var t:=_timer
+	var g:=clampi(gene-1,0,1)
+	var baby:=_babies[g]
+	baby.visible=true
+	_babies[1-g].visible=false
+	var head:=baby.get_node("Lookout") as Node3D
+	var nose:=head.get_node("Snout") as Node3D
+	var mouth:=head.get_node("Jaw") as Node3D
+	var eyes:=head.get_node("Eyes") as Node3D
+	var brows:=head.get_node("BabyBrows") as Node3D
+	var pupils:=eyes.get_node("Pupils") as Node3D
+	# Lift the lid from the back hinge. Sniff first, then peek over the edge.
+	var open:=smoothstep(.02,.74,reveal)
+	var up:=smoothstep(.0,1.0,reveal)
+	var sniff:=sin(14.7*t)
+	var peep:=sin(4.0*t)
+	var wiggle:=sin(t*8.6)
+	var effort:=climb*(.5+.5*wiggle)
+	var blow:=maxf(smoothstep(.03,.13,_spray)*(1.0-smoothstep(.14,.41,_spray)),sneeze*.36)
+	var recoil:=sin(clampf((_spray-.21)/.39,0,1)*PI)
+	var draw:=0.0 if _sneezed else inhale
+	_pivot.rotation.x=-1.94*open-.092*open*peep+.14*blow
+	var bob:=.014*peep+.013*sniff*(1.0-up)
+	var jump:=.105*effort-.055*blow+.063*recoil+.046*draw
+	baby.position=Vector3(.048*climb*wiggle,-.204+.357*up+bob+jump,.012+.077*climb)
+	baby.scale=Vector3.ONE*(.77+.47*up)
+	baby.rotation=Vector3(-.16*(1.0-up)+.17*effort,.094*peep,.12*wiggle*climb)
+	var sniff_up:=.68*(1.0-up)+.095*sniff
+	var angle:=-.147-sniff_up+.55*blow-.32*recoil-.41*draw
+	head.position=Vector3(0,.141+.018*peep,.01)
+	head.rotation=Vector3(angle,.22+.226*sin(t*2.7)+.18*effort,.12*sin(t*3.9)-.22*blow)
+	nose.position=Vector3(0,-.038+.006*sniff,.157)
+	nose.scale=Vector3(1.0+.12*blow+.2*draw,.98+.11*sniff+.095*blow,1.0+.098*blow)
+	mouth.position=Vector3(0,-.105,.089)
+	mouth.rotation.x=.12+.14*peep+.54*blow+.19*effort+.43*draw
+	var blink:=smoothstep(.0,.073,absf(fposmod(t,2.4)-1.04))
+	var aperture:=clampf(blink*(1.0-1.54*blow-.77*draw),.065,1.0)
+	eyes.scale.y=aperture
+	pupils.position=Vector3(.012*cos(2.4*t),.011*sniff,0)
+	brows.position.y=.045+.054*aperture-.022*blow
+	for i in 2:
+		var paw:=baby.get_node("LittlePaw%d"%i) as Node3D
+		var s:float=-1.0 if i==0 else 1.0
+		paw.rotation=Vector3(.48*up-.58*effort-.66*climb*s*wiggle-.38*recoil,.23*s,-.38*s*effort)
+	face_point=nose.global_position
+	if _spray<.52: _spritz(nose.to_global(Vector3(0,.011,.078)),head.global_basis.orthonormalized())
+
+func update(dt:float,egg_genes:int,knock:float,peek:float,sneeze:float,climb:float,coconut:float) -> void:
+	_timer+=dt
+	_spray+=dt
+	var tossed:bool=_host.fallen and stunt!=null and stunt.visible
+	var carried:bool=_host.cargo and (not _host.fallen or tossed) and at_nest==null
+	var anchor:MeshInstance3D=_shell
+	var open:bool=carried and peek>.001
+	_shell.visible=not open or tossed
+	if tossed:
+		anchor=stunt._shell
+		anchor.visible=not open
+	elif at_nest!=null:
+		anchor=at_nest
+		peek=1.0
+		climb=0.0
+		open=anchor.is_visible_in_tree()
+	_frame.visible=open
+	if carried and not tossed and knock>.0:
+		# pose() restores the suspended shell on every frame.
+		_shell.position.y+=knock*(.035+.023*sin(33*_timer))
+		_shell.rotation.z+=knock*.16*sin(24*_timer)
+		_shell.rotation.x+=knock*.069
+	face_point=anchor.global_position
+	if at_nest!=null:
+		_fruit.visible=false
+		_stars.visible=false
+	else:
+		_fruit_flight(coconut,dt,carried)
+	if not open:
+		if _spray<.52:
+			for drop in _drops: drop.visible=false
+		return
+	_frame.global_transform=anchor.global_transform
+	if at_nest!=null:
+		_frame.rotate_object_local(Vector3.UP,1.97)
+	if sneeze>.1 and not _sneezed:
+		_spray=0.0
+		_sneezed=true
+	_peek(egg_genes,clampf(peek,0,1),clampf(sneeze,0,1),clampf(climb,0,1))

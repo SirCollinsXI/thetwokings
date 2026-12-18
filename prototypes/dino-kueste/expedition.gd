@@ -2,7 +2,14 @@ extends RefCounted
 ## The 200 m rescue. All event windows use simulation time (including repairs).
 const Motion = preload("res://roam.gd")
 const Island = preload("res://world.gd")
+const Hatching = preload("res://hatching.gd")
 var ride := Motion.new()
+var egg := Hatching.new()
+var affection := 0.0
+var _petted := false
+var _triggered := false
+var _stunt_time := 0.0
+var _hit_tail := {}
 var world
 var dino
 var stunt
@@ -65,6 +72,14 @@ func reset(retry:bool):
 		_plank_hit = false
 		_last_save = -1.0
 	energy = 100.0
+	affection = 0.0
+	_petted=false
+	_triggered=false
+	_stunt_time=0
+	_hit_tail.clear()
+	ride.floor_probe=world.floor_at
+	ride.pursuit=false
+	egg.reset(ride.travel,retry and egg.coconut>=1.6)
 	dino.set_markings(genes)
 	stunt.reset()
 	_hit.clear()
@@ -85,6 +100,21 @@ func _say(code:String,seconds:=1.6):
 	_note = code
 	_hold = seconds
 
+func pat(mounted:bool):
+	if stunt.phase!="" or stage in ["hatched","lost"]: return
+	if mounted and ride.loaded:
+		if egg.pat():
+			trust=minf(100,trust+4)
+			_say("purr")
+		elif egg.peek<=.3:
+			_say("steady",1.0)
+	elif not mounted:
+		affection=2.3
+		if not _petted:
+			_petted=true
+			trust=minf(100,trust+2)
+		_say("purr")
+
 func _damage(amount:float):
 	if not ride.loaded: return
 	health = maxf(0,health-amount)
@@ -98,6 +128,16 @@ func _obstacles(previous:float):
 	var s := ride.travel
 	for i in world.dangers.size():
 		var obj:Dictionary = world.dangers[i]
+		if obj.get("spent",false): continue
+		# Distinguish rear contact from torso contact when pivoting through
+		# an obstacle. A lateral blow to the tail changes yaw and balance.
+		var tail:Vector3=dino.to_global(Vector3(sin(ride.tail_force)*1.76,.81,2.50))
+		var tail_gap:=Vector2(tail.x-obj.x,-tail.z-obj.s).length()
+		if tail_gap>obj.radius+1.25: _hit_tail.erase(i)
+		if tail_gap<obj.radius+.22 and absf(ride.tail_force)>.10 and not _hit_tail.has(i) and obj.height>.48:
+			_hit_tail[i]=true
+			ride.tail_hit(-signf(ride.tail_force)*clampf(absf(ride.tail_force)*1.4,.15,1.0))
+			world.strike(i,ride.speed*.48,ride.heading)
 		var along := absf(s-obj.s)
 		var lateral := absf(ride.x-obj.x)
 		if along>3.1 or lateral>obj.radius+1.6:
@@ -111,10 +151,18 @@ func _obstacles(previous:float):
 		# Swept contact with the narrow crest, regardless of travel direction.
 		if ride.jump_height>=obj.height-.13: continue
 		_hit[i] = true
-		world.strike(i)
+		world.strike(i,ride.speed,ride.heading)
+		if obj.kind in ["bush","branch"]:
+			ride.speed*=.95
+			continue
+		if obj.kind=="fence" and obj.get("spent",false):
+			ride.speed*=.54
+			ride.tail_hit(.24)
+			_say("timber",1.0)
+			continue
 		ride.crash()
 		_say("crash",1.3)
-	if not _damaged and ((s>=122 and s<131 and ride.impact>.72) or (s>=132 and s<=134 and ride.speed>6.85 and not ride.airborne)):
+	if not _damaged and (world._fix>0 or (s>=122 and s<131 and ride.impact>.72) or (s>=132 and s<=134 and ride.speed>6.85 and not ride.airborne)):
 		_damaged = true
 		world.break_board()
 		memory = mini(3,memory+1)
@@ -153,9 +201,20 @@ func _goal():
 
 func _resolve_fall(dt:float,weight:float,catching:bool):
 	if not catching: _arm=true
-	ride.elapsed += dt
+	_stunt_time+=dt
+	# Mira takes a few strides after the throw, then brakes. The ragdoll
+	# retains its own velocity. Follow the moving saddle in world space.
+	var braking:= -.24 if stunt.phase=="grip" else (-.66 if _stunt_time<1.46 else -1.0)
+	if stunt.phase=="return": braking=-.29
+	var catch_turn:float=.30*stunt.steer_hint*(.40+.60*trust*.01)
+	ride.pursuit=true
+	ride.advance(dt,braking,catch_turn,0,false,false,false,false)
+	stunt.speed=ride.speed
+	dino.position=Vector3(ride.x,world.floor_at(ride.travel,ride.x)+ride.jump_height,-ride.travel)
+	dino.rotation.y=-ride.heading
 	var result:String = stunt.step(dt,dino,weight,catching and _arm)
 	if result=="": return
+	ride.pursuit=false
 	_catch_jump = catching
 	if result=="saved":
 		_say("rescue" if stunt.assisted else "catch",2.2)
@@ -165,7 +224,9 @@ func _resolve_fall(dt:float,weight:float,catching:bool):
 		ride.slip=0
 		ride.speed=minf(ride.speed,2.4)
 	else:
-		_damage(34.0 if assisted else 55.0)
+		var severity:float=(.88 if assisted else 1.16)*(.82+.24*stunt.ground_impact)
+		var soft:float=.28 if stunt.medium=="water" else (.16 if stunt.medium=="mud" else 0.0)
+		_damage(egg.dent(severity,stunt.side,.26,.88+soft))
 		_say("thrown",2.0)
 		if stage!="lost":
 			ride.reset_at(checkpoint)
@@ -182,7 +243,13 @@ func _consequence(dt:float,catching:bool):
 		if not _help_jump and _recover<=0:
 			var hard := ride.impact
 			if ride.impact_kind=="edge": hard *= .53
-			_damage((4.0+hard*hard*25.0)*(.58 if assisted else 1.0))
+			var lateral:=ride.sway+.54*ride.balance+.28*ride.roll
+			var longitudinal:=clampf(ride.pitch_body*1.6+ride.forward_lean*.54,-1,1)
+			if ride.impact_kind=="crash": longitudinal=1.0
+			if absf(lateral)+absf(longitudinal)<.16: longitudinal=-.3
+			var area:=.88 if ride.impact_kind=="crash" else 1.0
+			area+=.28*ride.stand+.14*ride.mud
+			_damage(egg.dent(hard,lateral,longitudinal,area)*(.58 if assisted else 1.0))
 			trust=maxf(0,trust-3.0*hard)
 			if _hold<=0: _say("shore" if ride.impact_kind=="edge" else ("hurt" if ride.loaded else "crash"),1.1)
 	if not ride.airborne and ride.landing<=0: _help_jump=false
@@ -190,7 +257,14 @@ func _consequence(dt:float,catching:bool):
 	_risk = clampf(_risk+dt*(1.0 if ride.slip>threshold else -2.0),0,.8)
 	var severe := ride.impact>=(.99 if assisted else .86) and ride.impact_kind!="edge"
 	if stage!="ride" or ride.elapsed<7 or ride.airborne or _recover>0: return
-	if severe or _risk>.42:
+	# On the free ride a sprinting, unprepared rider can slip when the
+	# hatchling sneezes. Keeping the reins or leaning in protects the seat.
+	var surprise:=not assisted and not _triggered and egg.sneeze>.58 and ride.speed>5.3 and ride.stand<.32
+	if severe or _risk>.42 or surprise:
+		if surprise: _triggered=true
+		_stunt_time=0.0
+		stunt.speed=ride.speed
+		stunt.medium="mud" if ride.material=="clay" else ride.material
 		var side := signf(ride.balance) if absf(ride.balance)>.1 else signf(ride.sway)
 		stunt.start(dino,side,trust*.01,ride.loaded)
 		_arm=not catching
@@ -209,7 +283,11 @@ func _cues():
 	elif s>49 and s<60:
 		focus=clampf(-ride.offset*.4,-1,1)
 		emotion="curious"
+	if egg.attend>.25 or egg.helmet>.2:
+		focus=lerpf(focus,.94,egg.attend)
+		emotion="curious"
 	if _tired: emotion="tired"
+	if notice=="purr": emotion="happy"
 	if ride.saved>0 or notice in ["bold","catch","nest","rescue"]: emotion="happy"
 	if _panic>0 or ride.slip>.58: emotion="afraid"
 	if _brace>0 or notice=="refuse": emotion="defiant"
@@ -223,11 +301,15 @@ func _cues():
 		focus=stunt.side
 		emotion="rescue"
 		return
+	if egg.sneeze>.08:
+		emotion="afraid"
+		focus=1.0
 	if notice!="": return
 	if stage=="nest" and s>13:
 		notice="seek"
 	elif s<0 or cos(ride.heading)<.1:
 		notice="turn"
+	elif ride.slip_recovery>0: notice="grip"
 	elif ride.slip>.45: notice="slip"
 	elif _tired: notice="tired"
 	elif s>48 and s<60 and absf(ride.offset)<2.0 and not ride.airborne: notice="log"
@@ -250,6 +332,16 @@ func advance(dt:float,throttle:float,turn:float,weight:float,rise:bool,sprint:bo
 		return
 	if not jump: _catch_jump=false
 	var s := ride.travel
+	var cue:=egg.update(dt,ride,weight,ride.loaded)
+	if cue!="":
+		_say(cue,.82 if cue=="bonk" else (2.4 if cue=="climb" else 1.2))
+	ride.extra_load=egg.extra if ride.loaded else 0.0
+	ride.cargo_offset=egg.shift if ride.loaded else 0.0
+	ride.startle=egg.startle
+	ride.exhausted=_tired
+	if egg.sneeze>.05 and assisted:
+		throttle=minf(throttle,-.18)
+		sprint=false
 	if not _reluctant and s>112 and s<122 and cos(ride.heading)>.4 and (ride.speed>6.4 or memory>0):
 		_reluctant=true
 		_brace=.78+.38*memory

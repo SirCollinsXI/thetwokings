@@ -16,12 +16,58 @@ Im Einstieg hält Mira die gewählte Spur, federt gewöhnliche Bodenwellen ab un
 | Springen, beim Sturz festhalten | Mit Anlauf „Springen“ antippen, im Flug „Fangen“ halten | J oder F |
 | Sprint | Sprint halten oder Kreis ganz nach vorn ziehen | Umschalttaste |
 | Absteigen, aufsitzen | Taste über dem Steuerkreis | E |
+| Mira nach dem Absteigen streicheln oder das Baby im Korb beruhigen | Kurz auf die Landschaft tippen | B oder kurzer Klick |
 | Kamera | Kamerasymbol | C oder mit rechter Maustaste ziehen |
 | Pause | Pausensymbol | Escape |
 
 Die Neigung und der Ton sind freiwillig. Vor einer neuen Kalibrierung das Gerät kurz in der bequemen Spielposition halten. Im Browser bleiben Freischaltungen, Auswahl, Vertrauen, Brückenerinnerung und Einstellungen lokal gespeichert. Das Profil heißt `ttk.coast.lastEgg.v1`. Ohne verfügbaren Browserspeicher gilt der Fortschritt nur bis zum Neuladen. Keine Übernahme oder Änderung von 2D-Spielständen.
 
-## 20 Punkte der 3D-Fassung
+## Das Ei lebt bereits
+
+Die fünf Klopfzeichen kommen bei 18, 52, 101, 149 und 161 Metern. Mira schaut zum Korb und nimmt etwas Tempo heraus. Ab Meter 164 hebt sich die Schale. Das Baby holt Luft und niest bei Meter 180. Mira erschrickt, das Junge klettert und der Korb schaukelt. Wer nach dem Auftauchen kurz ins Bild tippt, beruhigt es und gewinnt einmalig vier Vertrauenspunkte. Die Hilfe verzeiht das erste Erschrecken. Im freien Ritt kann ein Sprint hier zum Abwurf führen. Dann lohnt sich das Festhalten.
+
+## 30 Änderungen an der Smaragdküste
+
+### Grafik und Umgebung
+
+1. Muskelpartien von Mira spannen sich je nach Schritt und Last an.
+2. Schuppen, Poren und Glanz geben der Haut Struktur.
+3. Schlamm haftet an Tier und Reiter. Durch die Furt rechts zwischen Meter 58 und 74 lässt sich Dreck wieder abwaschen. Danach schüttelt sich Mira.
+4. Bewegte Schatten kennzeichnen den Bodenkontakt. Auf Mobilgeräten werden vereinfachte Schatten projiziert.
+5. Die Furt reagiert mit Wellen, Schaum, Bugwelle und aufgewirbeltem Sediment.
+6. Gräser legen sich, Blätter fliegen auf und Äste können abbrechen.
+7. Vulkanasche, Nebel und Sonnenstrahlen ändern die Sicht an der Küste.
+8. Körnung und Farbunterschiede machen die Bodenarten erkennbar.
+9. Zwischen Meter 62 und 130 zieht eine Regenfront über den Weg.
+10. Die optionale Automatik passt die Grafik innerhalb der gewählten Qualitätsgrenze an die Bildrate an.
+
+### Reitphysik und Last
+
+11. Gedämpfte Gelenke koppeln Kopf, Hals, Brust, Becken und Schwanz mit der Körperbewegung.
+12. Miras Schwanz wirkt als Gegengewicht und reagiert auf Stöße.
+13. Jedes Bein belastet seine eigene Kontaktfläche. Sand, Lehm, Kies, Fels, Furt, Holz und ein optionaler Eisstreifen verändern den Halt.
+14. Einseitige Last im Korb verlagert den Schwerpunkt. Sogar die Kokosnuss zählt.
+15. Die 52 Planken der Brücke reagieren einzeln. Träger und Seile verteilen die Last bei Schäden neu.
+16. Das Vor- und Zurücklehnen im Sprung beeinflusst den Landewinkel.
+17. Beide Zügel können durchhängen und sich unter Zug wieder spannen.
+18. Verliert ein Fuß den Halt, können die anderen drei Mira auffangen.
+19. Der Ritt durch Gebüsch, gegen Äste, Stamm, Zaun oder Fels hat je nach Hindernis andere Folgen.
+20. Vier Schalensektoren speichern Treffer. Wiederholte Schläge an derselben Stelle sind gefährlicher. In den Einstellungen stehen Schilf, Wolle und Daunen zur Wahl.
+
+### Animation und Reaktion
+
+21. Beim Sturz wirken aktive Gelenke und Griffkraft. Der Reiter kann sich zum Sattel zurückziehen.
+22. Reiter und Ei behalten beim Abwurf ihren Schwung. Mira bremst und sucht den Reiter.
+23. Elf Bewegungszustände umfassen unter anderem Stolpern, Ausfallschritt und Rückwärtsgang. Dafür bei geradem Lenker nach dem Anhalten etwa eine Sekunde weiterbremsen. Seitlich verlagertes Gewicht beim Bremsen löst einen Seitenschritt aus.
+24. Die Beine greifen dem nächsten Bodenkontakt vor. Der aufgesetzte Fuß bleibt bis zum Abrollen verankert.
+25. Arme, Hände und Finger reagieren auf Zügel, Halt, Helm und Korb.
+26. Blick, Pupillen und Kopfhaltung zeigen Miras Reaktion.
+27. Schal, Gurte und Helm bewegen sich verzögert mit.
+28. Nach Abwürfen unterscheiden sich Abrollen, Aufrappeln, Rutschen im Schlamm und Waten im Wasser.
+29. Nach dem Absteigen reagiert Mira auf Streicheln und fasst Vertrauen.
+30. Auf der mittleren Spur bei Meter 31 trifft die Kokosnuss den Helm, springt in den Korb und fährt als 1,68 kg Zusatzlast mit.
+
+## Grundlagen der ersten 3D-Fassung
 
 1. **Frei lenken.** Einlenken, Wenden und Zurückreiten sind innerhalb des Küstenabschnitts möglich. Bei gedrückter Bremse lässt sich das Tier auf der Stelle drehen.
 2. **Springen.** Anlauf, Bodenhaftung, Körperstreckung und Last bestimmen den Absprung. Die Höhe der Landefläche entscheidet über den Bodenkontakt.
@@ -50,7 +96,7 @@ Drei sichtbare Rissstufen zeigen Schaden durch harte Landungen und Kollisionen. 
 
 ## Technik und Grenzen
 
-Godot 4.7.2 führt im Browser `roam.gd` und `expedition.gd` in 60 festen Schritten pro Sekunde aus. `trike.gd` verwendet prozedurale Geometrie, `stunt.gd` löst die Gelenke in Teilschritten. Die Spielphysik ist auf das Reiten abgestimmt. Es gibt keinen freien Fußweg nach dem Absteigen. Lichtschächte, Wasserreflexe und Regen sind für WebGL stilisiert. Der Vulkan ist Teil der Inszenierung. Der Weg hat keine ablaufende Frist. Die Brückenreparatur ist ein lokaler Ablauf in dieser Szene.
+Godot 4.7.2 führt im Browser `roam.gd` und `expedition.gd` in 60 festen Schritten pro Sekunde aus. `trike.gd` verwendet prozedurale Geometrie, `stunt.gd` löst die Gelenke in Teilschritten. Gelenke, Brückenlasten, Oberflächenwellen und Schalenschäden sind vereinfachte Spielmodelle. Die Haut und die Körperbewegungen werden prozedural erzeugt. Es gibt keinen freien Fußweg nach dem Absteigen. Lichtschächte, Wasserreflexe und Regen sind für WebGL stilisiert. Der Vulkan ist Teil der Inszenierung. Der Weg hat keine ablaufende Frist. Die Brückenreparatur ist ein lokaler Ablauf in dieser Szene.
 
 Die separate C++17-Referenz in `core/roam.hpp` deckt Bodenhaftung, Absprung und Landestoß ab. Das ältere Paar `ride.gd` und `core/ride.hpp` bleibt als Vergleich für die vorherige Spurführung erhalten. Das Webpaket enthält nur die neue Szene. Es verwendet die geteilte Godot-Laufzeit unter `/das-wehr/` und den vorhandenen Neigungssensor des 2D-Spiels. Der letzte 2D-Stand ist in [PR 121](https://github.com/SirCollinsXI/thetwokings/pull/121) gesichert.
 
@@ -59,7 +105,9 @@ Die separate C++17-Referenz in `core/roam.hpp` deckt Bodenhaftung, Absprung und 
 ```sh
 python3 core/check.py
 python3 core/roam_check.py
-godot --headless --path . --script stunt_test.gd
+for suite in motion world effects chick stunt trike; do
+  godot --headless --path . --script "${suite}_test.gd"
+done
 godot --headless --path . --script sight_test.gd
 godot --headless --path . --script scene_test.gd
 python3 pack.py
