@@ -12,15 +12,15 @@
     #loading a {display:inline-block;padding:.85em;margin:1em .5em 0 0;background:#70e2c5;color:#0b252d;border-radius:.5em}
     #loading p {margin:1em 0}
   </style>
-  <link rel="stylesheet" href="./ttk-schliessen/panel.css?v=m01-041">
-  <script defer src="./ttk-schliessen/model.js?v=m01-041"></script>
-  <script defer src="./ttk-schliessen/lab.js?v=m01-041"></script>
-  <script defer src="./ttk-schliessen/section.js?v=m01-041"></script>
-  <script defer src="./ttk-schliessen/machine.js?v=m01-041"></script>
-  <script defer src="./ttk-schliessen/scope.js?v=m01-041"></script>
-  <script defer src="./ttk-schliessen/trend.js?v=m01-041"></script>
-  <script defer src="./ttk-schliessen/words.js?v=m01-041"></script>
-  <script defer src="./ttk-schliessen/panel.js?v=m01-041"></script>
+  <link rel="stylesheet" href="./ttk-schliessen/panel.css?v=m01-050">
+  <script defer src="./ttk-schliessen/model.js?v=m01-050"></script>
+  <script defer src="./ttk-schliessen/lab.js?v=m01-050"></script>
+  <script defer src="./ttk-schliessen/section.js?v=m01-050"></script>
+  <script defer src="./ttk-schliessen/machine.js?v=m01-050"></script>
+  <script defer src="./ttk-schliessen/scope.js?v=m01-050"></script>
+  <script defer src="./ttk-schliessen/trend.js?v=m01-050"></script>
+  <script defer src="./ttk-schliessen/words.js?v=m01-050"></script>
+  <script defer src="./ttk-schliessen/panel.js?v=m01-050"></script>
 </head>
 <body>
   <div id="loading" role="status">
@@ -121,6 +121,14 @@
           <div id="machineView" hidden></div>
           <button id="homeCamera" hidden>↺</button>
         </div>
+        <div id="filmDetail" hidden>
+          <svg viewBox="0 0 152 42" aria-hidden="true">
+            <rect id="filmJaw" width="60" height="42" fill="#8099ab"/>
+            <rect x="97" width="55" height="42" fill="#b4c9d6"/>
+            <path d="M94 0v42" stroke="#ffc65b" stroke-width="6"/>
+          </svg>
+          <span data-i="filmDetail"></span>
+        </div>
         <div id="viewHelp" hidden></div>
         <div class="metrics">
           <div><span data-i="travel"></span><strong id="travel">0 %</strong></div>
@@ -195,7 +203,7 @@
         <summary data-i="why"></summary>
         <dl id="terms"></dl>
       </details>
-      <div class="footnote"><span>TTK M01 · 0.4</span> <span data-i="note"></span></div>
+      <div class="footnote"><span>TTK M01 · 0.5</span> <span data-i="note"></span></div>
     </section>
   </main>
 </body>

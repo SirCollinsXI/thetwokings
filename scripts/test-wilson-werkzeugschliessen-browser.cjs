@@ -64,6 +64,10 @@ async function exercise(browser, width, height, lang) {
     assert.equal(await chart.getAttribute('aria-valuemax'),'78');
     await press('#run');
     await check({ outcome: 'late', passed: 'false', clamp: 0 });
+    await range('start',0);
+    await press('#run');
+    await check({ passed:'false',clamp:0 });
+    assert.equal(await el('[data-answer=build]').count(),0);
     await range('start', mobile ? 67 : 68);
     if (!mobile) await el('#start').press('ArrowLeft');
     if (mobile) await press('#run');
@@ -100,6 +104,13 @@ async function exercise(browser, width, height, lang) {
     await press('#run');
     await check({ step: '4', outcome: 'blocked', travel: 92, clamp: 0 });
     await press('[data-answer=inspect]');
+    await check({ step:'4',passed:'false',clamp:0 });
+    assert.ok(await el('#filmDetail').isVisible());
+    await press('#run');
+    await check({ step:'4',outcome:'blocked',travel:99.9,phase:'fault',clamp:0 });
+    await press('[data-answer=allowClamp]');
+    await check({ passed:'false',clamp:0 });
+    await press('[data-answer=keepLocked]');
     await check({ passed: 'true', clamp: 0 });
     await press('#next');
     await press('#run');
