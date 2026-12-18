@@ -13,6 +13,12 @@ async function test(browser,phone){
   const wait=async scene=>page.waitForSelector('body[data-scene="'+scene+'"]',{timeout:45000});
   const fire=id=>page.locator('#'+id)[phone?'tap':'click']();
   try{
+    if(phone)await page.addInitScript(()=>{
+      window.tiltRequests=0;
+      Object.defineProperty(window,'DeviceOrientationEvent',{configurable:true,value:class extends Event{
+        static requestPermission(){window.tiltRequests++;return Promise.resolve('granted')}
+      }});
+    });
     await page.goto(url);
     await wait('start');
     await page.waitForTimeout(600);
@@ -62,6 +68,28 @@ async function test(browser,phone){
     await wait('pause');
     await fire('reset');
     await wait('start');
+    if(phone){
+      assert.equal(await page.evaluate(()=>window.tiltRequests),0);
+      await fire('tilt');
+      // Send neutral and rightward gravity through the real opt-in sensor.
+      // No keys or touch while the rider shifts weight on the new run.
+      await page.evaluate(()=>{
+        const angle=(screen.orientation?.angle??window.orientation??0)*Math.PI/180;
+        window.tiltSender=setInterval(()=>{
+          const roll=document.body.dataset.scene==='run'?16:0;
+          window.dispatchEvent(Object.assign(new Event('deviceorientation'),{
+            beta:Math.sin(angle)*roll,gamma:Math.cos(angle)*roll
+          }));
+        },40);
+      });
+      await wait('run');
+      await page.waitForFunction(()=>+document.body.dataset.balance>.39);
+      await page.evaluate(()=>clearInterval(window.tiltSender));
+      await fire('pause');
+      await wait('pause');
+      assert.equal(await page.evaluate(()=>window.tiltRequests),1);
+      console.log('PASS COAST simulated tilt in Godot');
+    }
     assert.deepEqual(errors,[]);
     console.log('PASS COAST',phone?'Touch + landscape':'Keyboard + mouse');
   }catch(err){

@@ -16,6 +16,7 @@ const COAT := Color("2766ac")
 const FACE := Color("c97543")
 const WHITE := Color("fffdf1")
 const STRIDE := 2.85
+var bank := 0.0
 const STAGGER := [0.0,.5,.25,.75]
 const TAIL_PITCH := [.26,.085,-.196]
 
@@ -443,7 +444,7 @@ func pose(dt: float,travel: float,speed: float,balance: float,stand: float,compr
 	var bob := .017*breath + (.023+.024*sprint)*sin(2*beat)*_gait
 	var pitch := .175*(feet.x+feet.y-feet.z-feet.w)
 	_body.position = Vector3(.057*sin(beat)*_gait+.044*_weight,1.117+bob-.127*compression,0)
-	_body.rotation = Vector3(.029*sin(beat+.71)*_gait+pitch,.044*cos(beat)*_gait,-.051*sin(beat)*_gait-.045*_weight)
+	_body.rotation = Vector3(.029*sin(beat+.71)*_gait+pitch,.044*cos(beat)*_gait,-.051*sin(beat)*_gait-.045*_weight-.14*bank)
 	_body.scale = Vector3(1+.012*breath,1+.009*breath,1)
 	_head.position = Vector3(0,.14+.019*breath,-1.114)
 	var glance := sin(_time*1.77)*.115*(1-_gait)

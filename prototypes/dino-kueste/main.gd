@@ -26,6 +26,7 @@ var mount := 1.0
 var last_travel := 0.0
 var prints: Array[MeshInstance3D] = []
 var next_print := 0
+var contact := MeshInstance3D.new()
 var native_label: Label
 var reduce := false
 
@@ -70,7 +71,7 @@ func _light():
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#deeefa")
-	env.ambient_light_energy = .62
+	env.ambient_light_energy = .48
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.fog_enabled = true
 	env.fog_light_color = Color("#b2e3ed")
@@ -80,7 +81,7 @@ func _light():
 	add_child(scene)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48,56,0)
-	sun.light_energy = 1.12
+	sun.light_energy = .77
 	sun.light_color = Color("#fff1d8")
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -89,7 +90,38 @@ func _light():
 	sun.shadow_bias = .055
 	add_child(sun)
 
+func _contact_shadow():
+	# Ground-hugging occlusion under the torso, even on a WebGL renderer
+	# with no shadow maps. Each row samples the running surface separately.
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	contact.material_override = mat
+	contact.mesh = ImmediateMesh.new()
+	contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(contact)
+
+func _shade(s:float,x:float):
+	var patch := contact.mesh as ImmediateMesh
+	patch.clear_surfaces()
+	patch.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in 11:
+		# Alternate direction, sharing the end point between adjacent strips.
+		for col in 7:
+			var u := (float(col if i%2==0 else 6-col)-3)/3
+			for r in 2:
+				var v := (i+r-5.5)/5.5
+				var distance := s+v*1.98+.09
+				var across := x+u*1.22-(distance-s)*sin(heading)
+				var shade := pow(maxf(0,1.0-u*u-v*v),1.25)
+				patch.surface_set_color(Color(.04,.053,.08,.42*shade))
+				patch.surface_add_vertex(Vector3(across,Island.ground(distance,across)+.038,-distance))
+	patch.surface_end()
+
 func _traces():
+	_contact_shadow()
 	# One shared footprint mesh. Recycle the oldest imprint after each step.
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = .14
@@ -222,6 +254,8 @@ func _place(dt:float):
 	dino.position = Vector3(x,h,-s)
 	dino.rotation.y = heading
 	dino.forward_lean = lean
+	dino.bank = ride.roll
+	if s != last_travel or dt == 0.0 or s == 0.0: _shade(s,x)
 	dino.mount = mount
 	var ground := Vector4.ZERO
 	for i in 4:
@@ -249,16 +283,21 @@ func _view(dt:float):
 	var span := minf(1.0,aspect)
 	var fov := (58.0 if tall else clampf(76.0/aspect,42.0,55.0))
 	var dist := maxf(5.5,2.95/(tan(deg_to_rad(fov*.5))*span))
-	var radius := lerpf(6.6 if tall else 6.1,dist,show_t)
+	var radius := lerpf(7.7 if tall else 7.0,dist,show_t)
 	if side: radius = maxf(radius,dist)
 	var target:Vector3 = dino.position + Vector3(0,1.26,-1.85*(1.0-show_t)*(0.0 if side else 1.0))
 	var offset := Vector3(sin(yaw),0,cos(yaw))*radius*cos(pitch)
-	offset.y = lerpf(2.42,1.12,show_t)+radius*sin(pitch)
+	offset.y = lerpf(2.77,1.9 if tall else 1.19,show_t)+radius*sin(pitch)
 	if not reduce and mode == 1:
 		offset.y += sin(ride.travel*6.48)*.031-ride.compression*.065
 	var at:Vector3 = dino.position+offset
 	at.y = maxf(at.y, Island.ground(-at.z,at.x)+.62)
 	camera.fov = fov
 	camera.position = at
+	var framed := show_t if mounted else 0.0
+	var compact := bool(web.compact) if web != null else false
+	var half_height := radius*tan(deg_to_rad(fov*.5))
+	camera.h_offset = -half_height*aspect*.30*framed if compact else 0.0
+	camera.v_offset = -half_height*(.04 if compact else .15 if not tall else .065)*framed
 	camera.look_at(target,Vector3.UP)
 	if not reduce: camera.rotate_object_local(Vector3.FORWARD,ride.roll*.035)

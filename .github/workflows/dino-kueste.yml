@@ -53,18 +53,35 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/prototypes/dino-kueste/ >/dev/null
           node prototypes/dino-kueste/browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dino-kueste-bilder
+          path: coast-*.jpg
+          retention-days: 7
+          if-no-files-found: warn
       - name: Vorschau gegen das geprüfte Paket abgleichen
         if: github.repository == 'SirCollinsXI/thetwokings' && github.head_ref == 'feature/dinokueste' && github.event.pull_request.head.repo.full_name == github.repository
         working-directory: prototypes/dino-kueste
         run: |
-          site="https://feature-dinokueste.wuesten-bogen-app.pages.dev/prototypes/dino-kueste/"
+          site="https://feature-dinokueste.wuesten-bogen-app.pages.dev/prototypes"
+          # Pages serves directory URLs for index.html. Use the actual play links.
+          compare() {
+            local url="$1" file="$2"
+            if ! curl --silent --show-error --fail --max-time 12 "$url" | cmp -s "$file" -; then
+              echo "Waiting for $url"
+              return 1
+            fi
+          }
           check() {
             local f
-            for f in index.html shore.js sound.js boot.js shore.css coast.zip; do
-              curl -fsS --max-time 12 "${site}${f}" | cmp -s "$f" - || return 1
+            compare "$site/dino-kueste/?lang=de" index.html || return 1
+            compare "$site/dino-ritt/?balance=1&lang=de" ../dino-ritt/index.html || return 1
+            for f in shore.js sound.js boot.js shore.css coast.zip; do
+              compare "$site/dino-kueste/$f" "$f" || return 1
             done
-            for f in index.html game.js i18n.js balance.js balance.css; do
-              curl -fsS --max-time 12 "${site}../dino-ritt/${f}" | cmp -s "../dino-ritt/$f" - || return 1
+            for f in game.js i18n.js balance.js balance.css sensor.js; do
+              compare "$site/dino-ritt/$f?v=4" "../dino-ritt/$f" || return 1
             done
           }
           for wait in {1..15}; do
@@ -73,10 +90,3 @@ jobs:
           done
           echo '::error::Cloudflare-Bereitstellung noch nicht bestätigt'
           exit 1
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: dino-kueste-bilder
-          path: coast-*.jpg
-          retention-days: 7
-          if-no-files-found: warn

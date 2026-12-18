@@ -77,6 +77,7 @@ function getWeight(axis){
 const api=window.Saddle3D={
  mode:0,roundId:0,side:false,mounted:true,yaw:0,pitch:0,
  reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,
+ get compact(){return innerWidth>innerHeight&&innerHeight<=520},
  get weight(){return getWeight('x')},get lean(){return getWeight('y')},
  get turn(){return clamp(x+Number(key('KeyD')||key('ArrowRight'))-Number(key('KeyA')||key('ArrowLeft')))},
  get throttle(){return clamp(y+Number(key('KeyW')||key('ArrowUp'))-Number(key('KeyS')||key('ArrowDown')))},
@@ -97,7 +98,7 @@ const api=window.Saddle3D={
     return;
   }
   let text='',tone='';
-  if(!api.mounted)text=t('Pause am Weg · Mit E oder dem Knopf aufsitzen.','At rest · Tap Mount or press E.','休息中 · 点击上坐骑或按 E。');
+  if(!api.mounted)text=touch.matches?t('Mira wartet auf dich.','Mira is waiting for you.','米拉在等你。'):t('Pause am Weg · E zum Aufsitzen','At rest · Press E to mount','休息中 · 按 E 上坐骑');
   else if(saved>0){text='✓ '+t('Sanft gelandet','Soft landing','平稳落地')+'   '+saves+'/5';tone='good'}
   else if(landing>0||(warning<Math.max(.7,.27*speed)&&api.rise)){text=t('Jetzt loslassen!','Release now!','现在松开！');tone='good'}
   else if(warning<=Math.max(3,2*speed)){
