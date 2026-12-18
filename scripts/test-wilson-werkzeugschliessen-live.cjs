@@ -31,6 +31,21 @@ async function exercise(browser) {
       assert.ok(r?.ok && (file.endsWith('.css')?/text\/css/:/javascript/).test(r.type),file);
       if(published)assert.equal(r.version,expectedVersion,file);
     }
+    // During PR checks, production may still be on the previous release.
+    if(published || await page.locator('#watch').count()){
+      await page.locator('#play').tap();
+      assert.equal(await page.locator('#state').getAttribute('data-phase'),'contact');
+      assert.equal(parseFloat(await page.locator('#clamp').innerText()),0);
+      await page.locator('#play').tap();
+      assert.equal(parseFloat(await page.locator('#clamp').innerText()),100);
+      await page.locator('#paperProbe').tap();
+      await page.locator('#play').tap();
+      assert.equal(parseFloat((await page.locator('#travel').innerText()).replace(',','.')),99.6);
+      assert.equal(parseFloat(await page.locator('#clamp').innerText()),0);
+      assert.equal(await page.locator('#station').getAttribute('data-outcome'),'idle');
+      await page.locator('#practice').tap();
+      console.log('PASS production: demonstration, contact, clamp, folded paper and practice.');
+    }
     await page.locator('#start').waitFor();
     await page.locator('#run').tap();
     assert.equal(await page.locator('#station').getAttribute('data-outcome'),'late');
@@ -65,6 +80,7 @@ async function exercise(browser) {
     }
     console.log('PASS production: correct asset types, late start, contact, clamp, next task.');
     await page.goto(route+'&view=3d',{waitUntil:'load'});
+    if(published || await page.locator('#watch').count())await page.locator('#practice').tap();
     await page.locator('#start').waitFor();
     const gl=await page.locator('#machineView canvas').isVisible();
     if(!gl) assert.ok(await page.locator('#sectionView svg').isVisible());
@@ -74,6 +90,8 @@ async function exercise(browser) {
     await enter.waitFor({timeout:18000});
     await enter.click();
     const frame=page.frameLocator('#closure-frame');
+    await frame.locator('#practice:visible,#start:visible').first().waitFor();
+    if(published || await frame.locator('#watch').count())await frame.locator('#practice').tap();
     await frame.locator('#start').waitFor();
     await frame.locator('#back').click();
     await enter.waitFor();

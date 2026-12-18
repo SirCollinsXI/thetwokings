@@ -17,6 +17,15 @@ for(const [key,translations] of Object.entries(words)){
   const fields=v=>JSON.stringify((v.match(/\{\d+\}/g)||[]).sort());
   assert(translations.every(v=>fields(v)===fields(translations[0])),key);
 }
+for(const [kind,expected] of [
+  ['clean', [['contact',100,0],['clamp',100,100]]],
+  ['film', [['fault',99.9,0]]], ['paper', [['fault',99.6,0]]]
+]){
+  const example=L.demonstration(kind);
+  assert.deepEqual(example.stops.map(p=>[p.phase,p.x,p.clamp]),expected,kind);
+  assert.equal(example.run.samples[0].x,0);
+}
+assert.throws(()=>L.demonstration('unknown'),RangeError);
 const page=read('../werkzeugschliessen.html');
 for(const m of page.matchAll(/data-i="([^"]+)"/g))assert(words[m[1]],m[1]);
 for(const id of ['model','lab','section','machine','scope','trend','words','panel']){

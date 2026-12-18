@@ -15,6 +15,7 @@
     cam: ['Schrägbolzen', 'Angle pin', '斜导柱'],
     slide: ['Schieber', 'Slide', '滑块'],
     film: ['Klebefilm', 'Tape', '胶带'],
+    paper: ['Gefaltetes Papier', 'Folded paper', '折叠纸'],
     chip: ['Restteil', 'Fragment', '残留件'],
     wear: ['Reibung', 'Friction', '摩擦']
   };
@@ -146,6 +147,9 @@
       <g data-part="film" transform="translate(${face} 0)">
         <path d="M-0.25 130v42" stroke="#ffc65b" stroke-width="3"/>
       </g>
+      <g data-part="paper" transform="translate(${face} 0)">
+        <path d="M-1 135v32q0 4 1 4t1-4v-37" fill="none" stroke="#fff8d8" stroke-width="2.5"/>
+      </g>
       <g data-part="wear" transform="translate(${face} 0)">
         <path d="M2 85l7-7m0 7l7-7m0 7l7-7m-21 49l7-7m0 7l7-7m0 7l7-7" stroke="#ef592b" stroke-width="3"/>
         <path d="M2 88H22M2 118H22" stroke="${coral}" stroke-width="4"/>
@@ -186,7 +190,7 @@
     function render(sample, settings, lang) {
       const i = lang === 'zh' ? 2 : lang === 'en' ? 1 : 0;
       const slide = settings.tool === 'slide';
-      const film = settings.scenario === 'film';
+      const film = settings.scenario === 'film', paper = settings.scenario === 'paper';
       const blocked = settings.scenario === 'obstacle', worn = settings.scenario === 'wear';
       const x = face - gap(Math.min(blocked ? 92 : 100, Math.max(0, sample.x)));
       const currentLayout = i + '/' + settings.tool + '/' + settings.scenario;
@@ -206,10 +210,10 @@
         // Only reveal the exact point of first entry after a failed attempt.
         const entry = slide ? nose : face - pin;
         const stoppedAtEntry = x === entry && face - gap(settings.start) >= entry;
-        const onFilm = film && sample.x===99.9;
+        const onSheet = (film && sample.x === 99.9) || (paper && sample.x === 99.6);
         const onChip = blocked && x === face - chip;
-        marker.setAttribute('display', fault && (stoppedAtEntry || onChip || onFilm) ? 'inline' : 'none');
-        const point = onFilm ? [face,151] : onChip ? [face - chip / 2, 151] : slide ? [nose, pinY(nose)] : [face, railY];
+        marker.setAttribute('display', fault && (stoppedAtEntry || onChip || onSheet) ? 'inline' : 'none');
+        const point = onSheet ? [face,151] : onChip ? [face - chip / 2, 151] : slide ? [nose, pinY(nose)] : [face, railY];
         marker.setAttribute('transform', 'translate(' + point.join(' ') + ')');
       }
       previousX = x;
@@ -227,9 +231,11 @@
       wearSlide.setAttribute('display', worn && slide ? 'inline' : 'none');
       fragment.setAttribute('display', blocked ? 'inline' : 'none');
       part('film').setAttribute('display', film ? 'inline' : 'none');
-      const right = film ? 'film' : blocked ? 'chip' : worn && !slide ? 'wear' : 'bush';
-      leader(1, right, right === 'bush' ? pale : coral, 670,
-        film ? face : blocked ? face - chip / 2 : right === 'wear' ? face + 13 : face + 42, film || blocked ? 151 : 80, i);
+      part('paper').setAttribute('display', paper ? 'inline' : 'none');
+      const right = film || paper ? settings.scenario : blocked ? 'chip' : worn && !slide ? 'wear' : 'bush';
+      leader(1, right, right === 'bush' ? pale : coral, paper ? 550 : 670,
+        film || paper ? face : blocked ? face - chip / 2 : right === 'wear' ? face + 13 : face + 42,
+        film || paper || blocked ? 151 : 80, i);
       if (slide) {
         const camX = worn ? 548 : 491;
         leader(3, 'cam', gold, 589, camX, pinY(camX), i);
@@ -239,5 +245,5 @@
     render({ x: 0, phase: 'approach' }, {}, 'de');
     return { render };
   }
-  globalThis.TTKSection = { mount };
+  globalThis.TTKSection = { release:'m01-060', mount };
 })();
