@@ -2,6 +2,8 @@
 
 Eigenständige Godot-Testszene zum Siedlungsablauf aus [#42](https://github.com/SirCollinsXI/thetwokings/pull/42). Die Testszene lässt sich über `/prototypes/inselwirtschaft/` im Querformat ausprobieren. Für den Webstart benötigt sie die Godot-Laufzeit aus dem Repository. Sie liest und schreibt keine Spielstände.
 
+[Ideensammlung · Das Dorf nach dem Sturm](IDEEN.md) sammelt sechs offene Vorschläge zu Baumarten, Waldbränden und Stürmen, Bodenpflege, Balkenrettung, Aufgabenwechsel und Ausbildung.
+
 ## Ein Wald für mehrere Generationen
 
 Auf der Holzfällerinsel stehen zwölf Bäume. Jeder liefert zwei Stämme. Der Holzfäller arbeitet nur bei Bedarf. Sobald ein Stumpf übrig bleibt, pflanzt die Försterin im grünen Hut dort frühestens im nächsten Takt einen Setzling. Pro Takt schafft sie eine Pflanzung, beginnend beim ältesten Stumpf. Auf der Anzeige siehst du die Zahl der Jungbäume und wann der erste ausgewachsen ist.
