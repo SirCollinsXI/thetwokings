@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#103545">
+<title>Smaragdküste · Wilde Blutlinien</title>
+<link rel="icon" href="/crown.svg">
+<link rel="stylesheet" href="shore.css">
+</head>
+<body data-scene="loading">
+<canvas id="canvas" tabindex="-1" aria-label="Mira · 3D"></canvas>
+<div id="glass"></div>
+<header>
+ <a id="link" href="../dino-ritt/?balance=1"><span aria-hidden="true">‹</span> Dino-Ritt</a>
+ <div id="trail" hidden><div><span id="region"></span><b id="metres"></b></div><progress id="distance" max="200" value="0"></progress></div>
+ <nav>
+  <button id="music" hidden aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button>
+  <button id="cam" hidden aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  <button id="pause" hidden><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button>
+ </nav>
+</header>
+<main id="card">
+ <div id="kicker">WILDE BLUTLINIEN &nbsp; / &nbsp; 3D</div>
+ <h1 id="title">Smaragdküste</h1>
+ <p id="subtitle" role="status">Die Küste entsteht …</p>
+ <div id="choices" hidden>
+  <button id="go" class="sun">Losreiten</button>
+  <button id="tilt">Handy neigen</button>
+  <button id="reset">Neustart</button>
+ </div>
+ <button id="reload" hidden>Erneut laden</button>
+</main>
+<div id="hud" hidden>
+ <div id="hint" role="status"></div>
+ <div id="reins"><div id="stick" role="group"><div class="finger"></div></div><button id="mount" class="sm"></button></div>
+ <div id="actions"><button id="burst" class="sm">Sprint</button><button id="rise"></button></div>
+ <div id="desktop"></div>
+</div>
+<script src="../dino-ritt/sensor.js?v=4"></script>
+<script src="sound.js"></script>
+<script src="shore.js"></script>
+<script src="/das-wehr/engine-1b0e53e05581b69f.js"></script>
+<script src="boot.js"></script>
+</body></html>

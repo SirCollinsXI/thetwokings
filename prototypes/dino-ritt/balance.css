@@ -169,3 +169,64 @@
  #balance #springPads button{font-size:13px}
  #balance #rideSettings button{font-size:12px}
 }
+/* A first ride with one visible difficulty choice, even on a narrow phone. */
+.rideVisuallyHidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#difficultyRide{grid-column:1/-1;display:grid;grid-template-columns:1.2fr 1.05fr .86fr;gap:3px;padding:3px;border-radius:15px;background:#10292a;border:1px solid #416764}
+#balance #difficultyRide button{min-width:0;padding:5px 2px;background:transparent;border:1px solid transparent;color:#bfdcd5;border-radius:11px;font-size:clamp(12px,3.55vw,14px)}
+#balance #difficultyRide button[aria-pressed=true]{color:#102f30;background:var(--mint);border-color:#b3fad9}
+#balance #difficultyRide #adventureRide[aria-pressed=true]{background:var(--sun);border-color:#ffde9e}
+#balance #difficultyRide #wildRide[aria-pressed=true]{background:#ff997e;border-color:#ffc6b4}
+#difficultyRide button:focus-visible,#coast3d:focus-visible{outline:2px solid #fff9d6;outline-offset:1px}
+#balance[data-difficulty=easy] #rideHearts{font-size:12px;color:#a6f2d5;letter-spacing:0;padding:6px 10px}
+#balance[data-difficulty=easy] .danger{visibility:hidden}
+#balance[data-state=run] #rideCanvas{cursor:grab}
+#balance[data-state=run] #rideCanvas:active{cursor:grabbing}
+.course,#countRide{pointer-events:none}
+#balance #startActions :is(#practiceRide,#coast3d){
+ display:flex;flex:1 1 36%;justify-content:center;align-items:center;text-align:center;padding:5px;
+ border:1px solid #457870;border-radius:14px;min-height:44px;background:#1a3b3a;color:#a6f2d5;
+ font-size:14px;line-height:1.15;font-weight:720;text-decoration:none
+}
+#balance #startActions #coast3d{color:#ffdc94;border-color:#8b7b52}
+#balance #speedPads{margin-top:9px}
+#balance #speedPads button{
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+ min-height:44px;font-size:14px;background:transparent;color:#ffe4ae;border:1px solid #837d60
+}
+#balance #speedPads button[aria-pressed=true]{background:#ffd482;color:#172e2c}
+#speedPads b{font-size:19px}
+#balance #recordLines>div{font-size:13px}
+#balance .rideActions #tryAdventure{min-width:47%;font-size:15px}
+#balance #recordsRide p{color:#bce4d9;font-size:13px}
+#balance kbd{display:none}
+@media (hover:hover) and (pointer:fine){
+ #balance #byTouch{order:-1}
+ #balance #difficultyRide button:hover,#balance #coast3d:hover{border-color:var(--mint)}
+}
+@media (hover:hover) and (pointer:fine) and (min-width:1100px){
+ #balance kbd{
+   display:inline-block;flex:none;padding:3px 6px;min-width:24px;
+   border-radius:6px;border:1px solid currentColor;border-bottom-width:2px;
+   font:600 12px/1.1 system-ui,sans-serif
+ }
+}
+@media(max-height:520px) and (orientation:landscape){
+ #balance #difficultyRide button{min-height:38px;font-size:13px}
+ #balance #speedPads{margin-top:7px}
+ #balance[data-state=run] #rideInfo{min-height:59px}
+ #balance #speedPads button{min-height:41px}
+ #balance[data-state=run] #zeroRide{min-height:39px;margin:0 auto}
+}
+@media(max-height:680px) and (orientation:portrait){
+ #balance[data-state=run] #rideInfo{min-height:56px;margin:8px 0}
+ #balance[data-state=run] #rideHeading{font-size:18px;margin-bottom:3px}
+ #balance[data-state=run] #rideHint{font-size:13px}
+ #balance[data-state=run][data-cinema=false] #rideCanvas{max-height:31svh;object-fit:contain;background:#102727}
+ #balance[data-state=run] .rideActions button{min-height:44px;font-size:13px;padding-block:4px}
+ #balance[data-state=run] :is(#speedPads,#springPads){margin-top:6px}
+ #balance[data-state=run] #balanceBar{padding-top:2px}
+ #balance[data-state=run] #rideLegend{padding-block:3px}
+ #balance[data-state=run] .scale{margin-block:8px;height:15px}
+ #balance[data-state=run] .needle{height:25px;top:-5px}
+ #balance[data-state=run] #zeroRide{margin:0 auto}
+}

@@ -7,11 +7,18 @@
   const less=matchMedia('(prefers-reduced-motion: reduce)');
   const choice=$('riderChoice'),lang=$('rideLang'),route=$('routeRide');
   const params=new URLSearchParams(location.search);
+  const modes=[...page.querySelectorAll('#difficultyRide [data-mode]')];
+  let difficulty=modes.find(b=>b.dataset.mode===params.get('difficulty'))?.dataset.mode||'easy';
+  const desktop=matchMedia('(hover:hover) and (pointer:fine)');
+  // The original coastal records belong to Adventure. Wild has a separate clock.
+  const timed=m=>!m.practice&&m.difficulty!=='easy';
+  const clockKey=m=>(m.difficulty==='wild'?'wild-':'')+m.route;
   const sensor=new RideSensor(transitionSensor),audio=RideSounds;
   const set=(id,txt)=>{if($(id).textContent!==txt)$(id).textContent=txt;};
   const show=(id,b)=>{$(id).hidden=!b;};
-  const controls=['leftRide','rightRide','upRide','downRide'];
-  const keys=new Set(),pointers=new Map();
+  const controls=['leftRide','rightRide','upRide','downRide','slowRide','fastRide'];
+  const keys=new Map(),pointers=new Map();
+  let cushioning=0;
   let drag=null,state='setup',words,ride,motion,film=null,shared=false,mutedFilm=false;
   let clock=0,frameId=0,countdown=0,last=0,lastDraw=0,tilt=false,newBest=false;
   let simple=Trail.read('simple')==='1',sound=Trail.read('sound')==='1',cinema=false;
@@ -43,6 +50,8 @@
     if(!open||!shared)url.searchParams.delete('clip');
     if(open&&!shared&&route.value!=='coast')url.searchParams.set('route',route.value);
     else url.searchParams.delete('route');
+    if(open&&!shared&&difficulty!=='easy')url.searchParams.set('difficulty',difficulty);
+    else url.searchParams.delete('difficulty');
     try{history.replaceState(null,'',url);}catch{}
   }
   function newRide(zone=0){
@@ -50,7 +59,7 @@
     page.dataset.plonk='0';newBest=false;
     const genes=Lineage.active(choice.value);
     ride=Saddle.make(choice.value,zone,zone?ride.marks:[],Trail.trust(genes.id),
-      {route:route.value,practice:route.value==='practice',kit:Trail.gear(),genes});
+      {route:route.value,practice:route.value==='practice',difficulty,kit:difficulty==='easy'?{}:Trail.gear(),genes});
     address(true);stateTo('setup');
   }
   function equipment(){
@@ -60,7 +69,8 @@
   }
   function records(){
     const t=words,container=$('recordLines');container.replaceChildren();
-    for(const [key,title,unit] of [['coast',t.fast+' · '+t.coast,t.seconds],['ridge',t.fast+' · '+t.ridge,t.seconds],
+    for(const [key,title,unit] of [['coast',t.adventure+' · '+t.coast,t.seconds],['ridge',t.adventure+' · '+t.ridge,t.seconds],
+      ['wild-coast',t.wild+' · '+t.coast,t.seconds],['wild-ridge',t.wild+' · '+t.ridge,t.seconds],
       ['hang',t.long,t.seconds],['throw',t.far,t.meters]]){
       const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong');
       const n=Trail.best(key);label.textContent=title;value.textContent=n?number(n)+' '+unit:'—';
@@ -83,18 +93,21 @@
     show('clipUrl',false);show('skipRide',scene);
     show('pauseRide',run||next==='countdown');
     show('rideLang',!run&&next!=='countdown');
-    show('ridePads',run);show('springPads',run);
+    show('ridePads',run);show('springPads',run);show('speedPads',run&&!ride.practice);
     show('countRide',next==='countdown');
     show('startActions',!run&&next!=='countdown');
     show('byTouch',!pause&&!result&&!scene);
     show('byTilt',setup||pause||blocked);
-    show('practiceRide',setup&&!ride.practice);
+    show('practiceRide',setup&&!ride.practice);show('coast3d',setup);
+    const graduated=next==='won'&&!ride.practice&&ride.difficulty==='easy';
+    show('tryAdventure',graduated);
+    $('againRide').classList.toggle('sunbutton',!graduated);
     show('resumeTouch',pause);show('againRide',pause||result);
     show('retryZone',next==='fail'&&!shared&&!ride.practice&&ride.zone>0);
     show('zeroRide',run&&tilt);show('ridePrivacy',setup||blocked);
     if(next==='countdown'){
       // Clear input from the previous control scheme. The saddle keeps its momentum.
-      countdown=2.2;ride.input=ride.pitch=0;
+      countdown=2.2;ride.input=ride.pitch=ride.throttle=0;
     }
     if(pause||result||next==='countdown'||next==='calibrate'||scene)window.scrollTo(0,0);
     if(cinema&&(pause||result||blocked))exitFull();
@@ -106,22 +119,35 @@
     page.querySelectorAll('[data-r]').forEach(n=>n.textContent=t[n.dataset.r]);
     for(const o of choice.options)o.textContent=t[o.value];
     $('pauseRide').setAttribute('aria-label',t.pauseButton);
+    for(const b of modes)b.setAttribute('aria-pressed',String(difficulty===b.dataset.mode));
+    set('byTouch',desktop.matches?t.pointer:t.touch);
+    if(desktop.matches)set('resumeTouch',t.pointer);
+    $('byTouch').classList.toggle('sunbutton',desktop.matches);
+    $('byTilt').classList.toggle('sunbutton',!desktop.matches);
+    $('coast3d').href='../dino-kueste/?lang='+lang.value;
     $('rideDev').href='/entwicklung/?lang='+lang.value+'#dino-ritt';
     settings();equipment();
     if(state==='setup')Lineage.render($('studRide'),choice.value,lang.value,()=>newRide());
     if(['setup','won','fail'].includes(state))records();
     set('rideTrait',(m.genes.name||t[m.kind])+' · '+t.traits[choice.selectedIndex].split(' · ')[0]);
     set('trustRide',t.trust+'  '+m.trust+' %');$('bondMeter').value=m.trust;
-    set('bondHint',m.trust===100?t.full:'');
+    set('bondHint',timed(m)&&m.trust===100?t.full:'');
     set('againRide',state==='pause'?t.restart:m.practice?t.againTrain:t.again);
     if(state!=='run'){
       let [title,hint]=t[state];
-      if(state==='setup')[title,hint]=m.practice?t.school:m.route==='ridge'?t.track:t.setup;
-      if(state==='countdown'&&m.practice)[title,hint]=t.school;
+      if(state==='setup'||state==='countdown'){
+        if(m.practice)[title,hint]=m.difficulty==='easy'?t.easySchool:t.school;
+        else if(m.difficulty==='easy')[title,hint]=t.intro;
+        else if(m.difficulty==='wild')[title,hint]=t.storm;
+        else if(state==='setup')[title,hint]=m.route==='ridge'?t.track:t.setup;
+        if(!m.practice&&desktop.matches&&(!tilt||state==='setup'))hint+=' '+t.mouse;
+      }
       if(state==='replay')hint=film.seed.style==='fish'?t.clipFish:t.clipHint;
       if(state==='won'){
         if(m.practice){title=t.trainingWin;hint=t.safe;}
-        else{
+        else if(m.difficulty==='easy'){
+          title=t.won[0];hint=t.easyWin+'\n'+t.padInfo+' '+m.cushions+' · '+t.automatic+' '+m.autoCushions;
+        }else{
           if(m.marks.every(x=>x>=.6))title=t.perfect;
           const time=m.start?t.retryInfo:t.elapsed+' '+number(m.elapsed)+' '+t.seconds;
           hint=(newBest?t.newBest+'  ':'')+time+'\n'+t.padInfo+' '+m.cushions+' · '+t.landInfo+' '+m.lands+' · '+t.saveInfo+' '+m.rescues;
@@ -130,7 +156,7 @@
       if(state==='fail'){
         const s=film.seed;
         title=s.style==='gull'?t.gull:s.style==='fish'?t.fish:t.fail[0];
-        if(s.miss)hint=t.missed;
+        if(s.miss)hint=m.practice&&m.difficulty==='easy'?t.easyMiss:t.missed;
         if(!shared&&!m.practice&&newBest)hint=t.newBest+' '+t.far+' '+number(Trail.best('throw'))+' '+t.meters+'\n'+hint;
       }
       set('rideHeading',title);set('rideHint',hint);
@@ -181,35 +207,42 @@
     const arrow=side=>side>0?t.pushLeft:t.pushRight;
     if(m.flight){
       const f=m.flight;
+      if(m.practice&&m.difficulty==='easy')return [
+        f.target==='center'?t.relax:arrow(f.target==='right'?-1:1),t.autoLand];
       return [f.target==='center'?(f.braked?t.holdDown:t.land):arrow(f.target==='right'?-1:1),t.aim];
     }
     if(m.landed>0)return [t.hit,t.safe];
     if(m.practice)return [t.ready,t.fly];
     if(m.hanging)return [arrow(m.side),t.hold+' '+t.hand];
-    if(m.challenge)return [t.land,t.hill];
+    if(m.challenge)return [t.land,tilt?t.leanBack:desktop.matches?t.letGo:t.hill];
     if(m.recover>0)return [m.caught&&m.assist>.32?t.dinoSave:t.save,t.middle];
+    const tip=tilt?t.phone:desktop.matches?t.mouse:t.finger;
+    if(m.difficulty==='easy'&&m.elapsed<7)return [Math.abs(m.input)>.45?t.relax:t.gentle,tip];
     const correction=Math.abs(m.wind)>.22&&Math.abs(m.wind+m.input)>.38;
     const push=correction?arrow(m.wind*.88+m.balance*.3):Math.abs(m.input)>.33?t.relax:t.middle;
     if(m.notice>0)return [t.spring,push];
     if(g.next<Math.max(105,m.pace*133)&&(!g.eventId||m.obstacle!==g.eventId)){
-      return [t.takeoff,push];
+      if(m.difficulty==='easy')return [push,t.autoRoot];
+      return [t.takeoff,tilt?t.leanForward:desktop.matches?t.space:push];
     }
     const inst=t.instinct[choice.selectedIndex];
-    return [push,g.instinct>.24?inst:g.rain>.44?t.pour:g.fog>.58?t.mist:tilt?t.phone:t.finger];
+    return [push,g.instinct>.24?inst:g.rain>.44?t.pour:g.fog>.58?t.mist:tip];
   }
   function hud(){
     const x=ride,t=words;
     const mark=x.marks.reduce((n,a)=>n+(a>=.6),0),progress=x.time/x.p.seconds;
-    set('rideHearts','♥'.repeat(x.hearts)+'♡'.repeat(3-x.hearts));
+    page.dataset.difficulty=x.difficulty;
+    set('rideHearts',x.difficulty==='easy'?t.easy:'♥'.repeat(x.hearts)+'♡'.repeat(3-x.hearts));
     set('rideZone',x.practice?t.practice:'0'+(x.zone+1)+'  /  '+t.zones[x.zone]);
     set('rideProgress',x.practice?t.practice:state==='won'?Math.round(100*x.marks.reduce((a,b)=>a+b)/3)+' % '+t.steady:
-      t.course+' '+(x.zone+1)+' / 3  ·  '+Math.floor(x.elapsed)+' '+t.seconds);
+      t.course+' '+(x.zone+1)+' / 3'+(timed(x)?'  ·  '+Math.floor(x.elapsed)+' '+t.seconds:''));
     set('rideScore',x.practice?'': '♛  '+mark+' / 3');
     set('rideSpeed',state==='run'&&!x.practice?t.speeds[x.pace<.8?0:x.pace>1.17?2:1]:'');
     course.forEach((v,i)=>v.style.setProperty('--p',Math.min(100,Math.max(0,(progress*3-i)*100)).toFixed(2)+'%'));
     if(state==='countdown')set('countRide',String(Math.ceil(countdown)));
     page.dataset.lean=x.balance.toFixed(3);
     page.dataset.pitch=x.pitch.toFixed(3);
+    page.dataset.throttle=x.throttle.toFixed(3);
     page.dataset.grip=x.hanging?'slip':x.recover>0?'recover':'steady';
     page.dataset.flight=x.flight?'air':x.miss?'miss':x.landed>0?'landed':'none';
     page.dataset.target=x.flight?.target||'';
@@ -227,7 +260,7 @@
     film=Stage.capture(key);mutedFilm=silent;
     if(!film)return;
     page.dataset.plonk='0';
-    if(!slow&&!ride.practice){
+    if(!slow&&timed(ride)){
       // Maximal distance of the hip before first contact, in world units.
       // Measure at a fixed cadence so skipping the film never shortens a record.
       const probe=Acrobat.make(film.seed),origin=probe.p[0].x;
@@ -272,17 +305,27 @@
       $('clipUrl').value=url.href;show('clipUrl',true);$('clipUrl').select();
     }
   }
+  function down(id){
+    for(const value of keys.values())if(value===id)return true;
+    for(const value of pointers.values())if(value===id)return true;
+    return false;
+  }
   function input(){
-    const down=id=>keys.has(id)||Array.from(pointers.values()).includes(id);
-    return {roll:Number(down('rightRide'))-Number(down('leftRide'))||drag?.x||(tilt?sensor.value:0),
-      pitch:Number(down('upRide'))-Number(down('downRide'))||drag?.y||(tilt?sensor.pitch:0)};
+    // Drag distance controls weight directly. The simulation smooths the
+    // return to neutral, so releasing the mouse never snaps the rider upright.
+    const roll=Number(down('rightRide'))-Number(down('leftRide'));
+    const pitch=down('downRide')?-1:down('upRide')?1:cushioning>0?-1:0;
+    const throttle=Number(down('fastRide'))-Number(down('slowRide'));
+    return {roll:roll||drag?.x||(tilt?sensor.value:0),
+      pitch:pitch||drag?.y||(tilt?sensor.pitch:0),throttle:ride.practice?0:throttle};
   }
   function advanceRide(dt){
     const m=ride,zone=m.zone,saves=m.rescues,up=!!m.flight,lands=m.lands,soft=m.cushions;
-    const {roll,pitch}=input();
+    const {roll,pitch,throttle}=input();
+    cushioning=Math.max(0,cushioning-dt);
     const kit=Number(m.kit.loose)+Number(m.kit.dirty)+Number(m.kit.lost);
-    Saddle.step(m,roll,dt,pitch);
-    if(!m.practice&&kit!==Number(m.kit.loose)+Number(m.kit.dirty)+Number(m.kit.lost))Trail.wear(m.kit);
+    Saddle.step(m,roll,dt,pitch,throttle);
+    if(timed(m)&&kit!==Number(m.kit.loose)+Number(m.kit.dirty)+Number(m.kit.lost))Trail.wear(m.kit);
     const {air,event}=m.ground;
     RiderMotion.step(motion,dt,m.phase,m.balance,m.wind,{slip:m.slip,side:m.side,recover:m.recover,assist:m.assist,air});
     if(m.status==='fail'){playFilm(Trail.stunt(m),false);return;}
@@ -291,15 +334,15 @@
     if(soft!==m.cushions||lands!==m.lands)cue('spring');
     if(saves!==m.rescues){
       cue('rescue');
-      if(!m.practice)Trail.record('hang',m.longest);
+      if(timed(m))Trail.record('hang',m.longest);
     }
     if(zone!==m.zone||m.status==='won'){
-      if(!m.practice){
+      if(timed(m)){
         Trail.reward(m.genes.id,m.status==='won'?5:2);
         m.trust=Trail.trust(m.genes.id);
       }
       if(m.status==='won'){
-        if(!m.practice&&!m.start)newBest=Trail.record(m.route,m.elapsed,true);
+        if(timed(m)&&!m.start)newBest=Trail.record(clockKey(m),m.elapsed,true);
         cue('win');stateTo('won');
       }else labels();
     }
@@ -324,37 +367,55 @@
     }
   }
   function release(){
-    keys.clear();pointers.clear();drag=null;
+    keys.clear();pointers.clear();drag=null;cushioning=0;
     for(const id of controls)$(id).setAttribute('aria-pressed','false');
+  }
+  // Each finger, key and mouse drag has its own lifetime. A cancelled
+  // pointer or focus loss must never turn into an extra brake command.
+  function press(map,key,id){
+    if(id==='upRide')cushioning=0;
+    map.set(key,id);
+    $(id).setAttribute('aria-pressed','true');
+  }
+  function letGo(map,key,cancel=false){
+    const id=map.get(key);
+    if(!id)return;
+    map.delete(key);
+    if(down(id))return;
+    $(id).setAttribute('aria-pressed','false');
+    if(id==='upRide'&&!cancel)cushioning=.55;
   }
   for(const id of controls){
     const pad=$(id);
     pad.onpointerdown=e=>{
       if(state!=='run'||e.button!==0)return;
-      e.preventDefault();pointers.set(e.pointerId,id);
-      pad.setPointerCapture(e.pointerId);pad.setAttribute('aria-pressed','true');
+      e.preventDefault();press(pointers,e.pointerId,id);
+      pad.setPointerCapture(e.pointerId);
     };
-    pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
-      pointers.delete(e.pointerId);
-      if(!Array.from(pointers.values()).includes(id))pad.setAttribute('aria-pressed','false');
-    };
+    pad.onpointerup=e=>letGo(pointers,e.pointerId);
+    pad.onpointercancel=pad.onlostpointercapture=e=>letGo(pointers,e.pointerId,true);
     pad.oncontextmenu=e=>e.preventDefault();
-    pad.onkeydown=e=>{if([' ','Enter'].includes(e.key))keys.add(id);};
-    pad.onkeyup=pad.onblur=()=>keys.delete(id);
+    pad.onkeydown=e=>{
+      if(state==='run'&&e.key==='Enter'){e.preventDefault();press(keys,'enter',id);}
+    };
+    pad.onblur=()=>letGo(keys,'enter',true);
   }
   const bindings={a:'leftRide',d:'rightRide',arrowleft:'leftRide',arrowright:'rightRide',
-    w:'upRide',s:'downRide',arrowup:'upRide',arrowdown:'downRide'};
+    w:'fastRide',s:'slowRide',shift:'fastRide',' ':'upRide',arrowup:'upRide',arrowdown:'downRide'};
   addEventListener('keydown',e=>{
-    if(page.hidden||e.metaKey||e.altKey||e.ctrlKey)return;
+    if(page.hidden||e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return;
     if(e.key==='Escape'){pause();return;}
     if(state!=='run'||e.target.tagName==='SELECT')return;
-    const id=bindings[e.key.toLowerCase()];
-    if(id){e.preventDefault();keys.add(id);}
+    const k=e.key.toLowerCase(),id=Object.hasOwn(bindings,k)&&bindings[k];
+    if(id){
+      if(k!=='shift')e.preventDefault();
+      if(!e.repeat&&!keys.has(k))press(keys,k,id);
+    }
   });
-  addEventListener('keyup',e=>keys.delete(bindings[e.key.toLowerCase()]));
+  addEventListener('keyup',e=>letGo(keys,e.key.toLowerCase()));
   canvas.onpointerdown=e=>{
-    if(!cinema||drag||e.button!==0)return;
-    if(['fall','replay'].includes(state)){audio.stop();finishFilm();return;}
+    if(drag||e.button!==0)return;
+    if(cinema&&['fall','replay'].includes(state)){audio.stop();finishFilm();return;}
     if(state!=='run'&&state!=='countdown')return;
     drag={id:e.pointerId,x:0,y:0,sx:e.clientX,sy:e.clientY,moved:false};
     canvas.setPointerCapture(e.pointerId);
@@ -362,15 +423,18 @@
   canvas.onpointermove=e=>{
     if(!drag||drag.id!==e.pointerId)return;
     const x=e.clientX-drag.sx,y=drag.sy-e.clientY;
-    if(Math.hypot(x,y)>9)drag.moved=true;
-    const value=v=>clamp(Math.sign(v)*Math.max(0,Math.abs(v)-6)/45);
-    drag.x=value(x);drag.y=value(y);
+    if(Math.hypot(x,y)>8)drag.moved=true;
+    const value=(v,dead)=>clamp(Math.sign(v)*Math.max(0,Math.abs(v)-dead)/52);
+    drag.x=value(x,5);drag.y=value(y,12);
   };
   canvas.onpointerup=e=>{
     if(!drag||drag.id!==e.pointerId)return;
-    const tap=!drag.moved;drag=null;if(tap)pause();
+    const tap=!drag.moved;
+    drag=null;if(cinema&&tap)pause();
   };
-  canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null;};
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(drag?.id===e.pointerId)drag=null;
+  };
   addEventListener('blur',()=>{if(state!=='asking')pause();});
   addEventListener('pagehide',pause);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
@@ -402,8 +466,12 @@
   $('practiceRide').onclick=()=>{route.value='practice';newRide();startTouch();};
   $('exitRide').onclick=close;
   $('openBalance').onclick=()=>launch();
+  $('tryAdventure').onclick=()=>{difficulty='adventure';newRide();window.scrollTo(0,0);};
   $('againRide').onclick=()=>{newRide();window.scrollTo(0,0);};
   $('retryZone').onclick=()=>{newRide(ride.zone);stateTo('pause');};
+  for(const button of modes)button.onclick=()=>{
+    difficulty=button.dataset.mode;newRide();
+  };
   choice.onchange=route.onchange=()=>newRide();
   lang.onchange=()=>{changeLang(lang.value);address(true);labels();};
   changeLang(params.get('lang')||'de');

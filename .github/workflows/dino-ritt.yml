@@ -57,7 +57,7 @@ jobs:
             local f
             curl -fsS --max-time 10 "${BASE_URL}?balance=1&lang=de" | cmp -s index.html - || return 1
             for f in balance.js balance.css game.js i18n.js sensor.js coast.js dino.js acrobat.js terrain.js sounds.js trail.js stage.js lineage.js lineage.css; do
-              curl -fsS --max-time 10 "${BASE_URL}${f}?v=3" | cmp -s "$f" - || { echo "Waiting for $f"; return 1; }
+              curl -fsS --max-time 10 "${BASE_URL}${f}?v=4" | cmp -s "$f" - || { echo "Waiting for $f"; return 1; }
             done
           }
           for i in {1..18}; do

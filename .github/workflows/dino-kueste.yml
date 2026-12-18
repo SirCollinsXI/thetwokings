@@ -1,0 +1,92 @@
+name: Smaragdküste · Godot 3D und C++
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'prototypes/dino-kueste/**'
+      - '.github/workflows/dino-kueste.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            prototypes/dino-kueste
+            das-wehr
+            prototypes/dino-ritt
+      - name: Quellpaket abgleichen
+        working-directory: prototypes/dino-kueste
+        run: |
+          python3 -m py_compile pack.py
+          python3 pack.py
+          git diff --exit-code -- coast.zip
+      - name: Modell und Quellpaket mit Godot 4.7.2
+        run: |
+          set -o pipefail
+          curl --fail --location --retry 2 -o godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum --check
+          unzip -q godot.zip
+          GODOT=./Godot_v4.7.2-stable_linux.x86_64 python3 prototypes/dino-kueste/core/check.py 2>&1 | tee test.log
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/dino-kueste --script scene_test.gd 2>&1 | tee -a test.log
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --main-pack prototypes/dino-kueste/coast.zip --quit-after 10 2>&1 | tee ready.log
+          if grep -E 'SCRIPT ERROR:|^ERROR:' test.log ready.log; then exit 1; fi
+          grep -q 'SMARAGD READY' ready.log
+          grep -q 'COAST OK' test.log
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Chromium installieren
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wacht" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          "$RUNNER_TEMP/wacht/node_modules/.bin/playwright-core" install --only-shell chromium
+      - name: 3D mit Touch, Tastatur und Maus
+        env:
+          NODE_PATH: ${{ runner.temp }}/wacht/node_modules
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 >"$RUNNER_TEMP/dino-kueste.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/prototypes/dino-kueste/ >/dev/null
+          node prototypes/dino-kueste/browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dino-kueste-bilder
+          path: coast-*.jpg
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Vorschau gegen das geprüfte Paket abgleichen
+        if: github.repository == 'SirCollinsXI/thetwokings' && github.head_ref == 'feature/dinokueste' && github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: prototypes/dino-kueste
+        run: |
+          site="https://feature-dinokueste.wuesten-bogen-app.pages.dev/prototypes"
+          # Pages serves directory URLs for index.html. Use the actual play links.
+          compare() {
+            local url="$1" file="$2"
+            if ! curl --silent --show-error --fail --max-time 12 "$url" | cmp -s "$file" -; then
+              echo "Waiting for $url"
+              return 1
+            fi
+          }
+          check() {
+            local f
+            compare "$site/dino-kueste/?lang=de" index.html || return 1
+            compare "$site/dino-ritt/?balance=1&lang=de" ../dino-ritt/index.html || return 1
+            for f in shore.js sound.js boot.js shore.css coast.zip; do
+              compare "$site/dino-kueste/$f" "$f" || return 1
+            done
+            for f in game.js i18n.js balance.js balance.css sensor.js; do
+              compare "$site/dino-ritt/$f?v=4" "../dino-ritt/$f" || return 1
+            done
+          }
+          for wait in {1..15}; do
+            if check; then echo 'PASS Pages HTML + Spielpaket 2D/3D'; exit 0; fi
+            sleep 7
+          done
+          echo '::error::Cloudflare-Bereitstellung noch nicht bestätigt'
+          exit 1
