@@ -1,0 +1,22 @@
+#studRide{min-width:0;width:100%;flex-basis:100%;font-size:14px;line-height:1.35;color:#cce9df}
+#studRide details{border:1px solid #426e69;background:#153332;border-radius:13px}
+#studRide summary{display:flex;align-items:center;gap:6px;min-height:44px;padding:7px 10px;cursor:pointer;list-style:none;color:var(--mint);font-weight:680;flex-wrap:wrap}
+#studRide summary::-webkit-details-marker{display:none}
+#studRide summary:focus-visible{outline:2px solid var(--sun);outline-offset:3px;border-radius:12px}
+#studRide summary strong{margin-left:auto;font-size:13px;color:#ffdea4}
+#studRide summary::after{content:'';border:solid currentColor;border-width:0 2px 2px 0;width:6px;height:6px;transform:rotate(45deg);margin:0 3px 4px 2px}
+#studRide details[open] summary::after{transform:rotate(225deg);margin-block:4px 0}
+#studRide .studPane{display:grid;grid-template-columns:minmax(0,1fr);padding:10px 12px 14px;gap:9px;border-top:1px solid #426e69}
+#studRide label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:13px;min-width:0}
+#studRide select{min-width:0;width:100%;padding-inline:7px}
+#studRide :is(.studStats,.studParents){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#studRide .studStats{grid-template-columns:repeat(3,minmax(0,1fr));font-size:12px;gap:4px}
+#studRide .studStats span{display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:6px 2px;background:#224945;border-radius:9px;overflow-wrap:anywhere;hyphens:auto}
+#studRide .studStats b{font-size:16px;color:#fff4d7}
+#studRide .studPedigree{color:#ffdea4;font-weight:650;font-size:13px}
+#studRide p{font-size:13px;color:#bdddd4;line-height:1.4;overflow-wrap:anywhere}
+#studRide .studCount{padding-top:10px;border-top:1px solid #426e69;font-weight:700;color:var(--mint)}
+#studRide .studTraits{color:#c1dfd3;font-size:12px;font-weight:460;overflow-wrap:anywhere;line-height:1.47}
+#studBreed{background:#ffca6c;color:#14302d;border-color:#ffe8b7;font-size:15px}
+#studBreed:disabled{background:#315654;color:#d4ede1;border-color:#51746d}
+@media(max-width:365px){#studRide .studPane{padding-inline:8px}#studRide summary strong{font-size:12px}}

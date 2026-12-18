@@ -44,3 +44,52 @@ test('Slow motion, dropped frames and replay URLs reproduce the same stunt',()=>
   assert.notDeepEqual(replay({...seed,energy:.1},228),expected);
   assert.notDeepEqual(replay({...seed,side:1},228),expected);
 });
+
+test('Coastal stunts and missed landings stay on screen and settle before the gag',()=>{
+  const actions=new Set();
+  for(const kind of ['triceratops','raptor','trex'])for(const side of [-1,1]){
+    for(const style of ['coconut','fish','gull'])for(const miss of [true,false]){
+      const seed={kind,style,miss,side,offset:110*side,mud:style==='coconut',
+        lean:side,wind:side,phase:3.71,lift:miss?42:-11,energy:kind==='triceratops' ? .23 : .87};
+      const r=Acrobat.make(seed);
+      if(miss){
+        assert(Math.abs(r.p[0].x-(289+seed.offset))<4);
+        assert(Math.abs(r.p[0].y-(220-seed.lift))<4);
+      }
+      actions.add(r.action);
+      for(let i=0;i<456;i++){
+        Acrobat.step(r,1/120);
+        for(const p of r.p){
+          assert(p.x>0&&p.x<720&&p.y>0&&p.y<=350-p.r+.001);
+        }
+        const [a,b]=r.p;
+        assert(Math.abs(Math.hypot(a.x-b.x,a.y-b.y)-43)<4);
+        if(r.hit)assert(r.landed&&r.time>=r.contact);
+      }
+      assert(r.hit&&r.contact>=2.36&&r.contact<=2.45);
+      assert(r.landed&&r.impact<r.contact);
+      const replay=Acrobat.make(seed);
+      for(let i=0;i<76;i++)Acrobat.step(replay,.05);
+      assert.deepEqual(replay.p,r.p);
+    }
+  }
+  assert.deepEqual(actions,new Set(['miss','flip','tail','roll','bog']));
+});
+
+test('Stage draws every punchline with balanced transforms and finite coordinates',()=>{
+  let depth=0;
+  const finite=(...numbers)=>{assert(numbers.every(Number.isFinite));};
+  const c={save(){depth++;},restore(){assert(--depth>=0);},
+    translate:finite,scale:finite,rotate:finite,ellipse:finite,moveTo:finite,
+    lineTo:finite,beginPath(){},closePath(){},fill(){},stroke(){}};
+  for(const style of ['coconut','fish','gull']){
+    const r=Acrobat.make({kind:'raptor',side:-1,style,mud:style==='coconut'});
+    for(let i=0;i<76;i++){
+      Acrobat.step(r,.05);
+      for(const reduce of [false,true]){
+        Acrobat.back(c,r);Acrobat.draw(c,r,reduce);
+        assert.equal(depth,0);
+      }
+    }
+  }
+});

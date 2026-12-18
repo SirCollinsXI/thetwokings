@@ -73,3 +73,45 @@ Object.assign(saddleWords.zh,{
  fall:['抓紧了……',''],replay:['慢动作 · ½×','注意看那棵椰子树。'],skip:'跳过',replayLabel:'↻ 慢动作',share:'分享链接',copied:'已复制回放链接。',
  sound:['声音关','声音开'],simple:['显示仪表','隐藏仪表'],trust:'信任',care:'照料和完成路段可以增加信任。',full:'松手后，恐龙能接住你一次。',save:'稳住了！',dinoSave:'恐龙接住了你！',hold:'只剩一只手！',gain:'信任',hand:'快向反方向倾斜！',unavailable:'声音不可用'
 });
+Object.assign(saddleWords.de,{
+ route:'Weg',coast:'Küstenweg',ridge:'Baumstämme',practice:'Flugschule',
+ setup:['Im richtigen Moment aufstehen','Kippe die obere Handykante vor der Wurzel nach vorn. Zieh sie zum Abfedern wieder zu dir. Seitlich hältst du die Balance.'],
+ track:['Der schnelle Weg','Über zehn Hindernisse zum Leuchtturm. Heb dich vor den weißen Pfeilen aus dem Sattel oder reite im Schritt darüber.'],
+ school:['Zurück in den Sattel','Die Wurzel wirft dich hoch. Steuere seitlich über den Sattel. Sobald er grün leuchtet, kippe das Handy zu dir oder halte ↓.'],
+ train:'↗ Flug üben · mit Tasten',rise:'Aufstehen',brake:'Abfedern',
+ cinema:['Kino aus','Kino an'],cinemaTip:'Kino ohne Anzeigen. Ziehe zum Lenken oder neige das Handy. Tippe ins Bild für Pause. Querformat empfohlen.',
+ best:'Persönliche Rekorde',showBest:'Weitesten Abflug ansehen',fast:'Bestzeit',long:'Am Sattel gerettet',far:'Weitester Abflug',meters:'m',
+ guide:'Spieltipps & Steuerung',helpOne:'Seitlich gegen den Wind lehnen. Neige die obere Kante nach vorn zum Sprinten, zurück zum Schritt. Locker in der Mitte trabst du. Mit Tasten gehen A/D und W/S oder die Pfeile gleichzeitig.',
+ helpTwo:'Vor den weißen Pfeilen aufstehen, beim Aufsetzen abfedern. Im Flug seitlich auf den Sattel zielen und beim Sinken abfedern. Die Flugschule startet ohne Wind. Dabei bleibt deine Ausrüstung heil.',
+ helpThree:'Im Regen rutscht der Sattel leichter. Im Matsch kann die Brille verschmutzen. Richte Gurt und Tasche vor dem nächsten Start. Zeiten zählen nur für ganze Ritte. Jeder Dino gewinnt durch Pflege und erreichte Wegpunkte an Vertrauen.',
+ fix:'Alles richten',loose:'Gurt locker',dirty:'Brille verschmutzt',lostKit:'Tasche verloren',
+ speeds:['Schritt','Trab','Sprint'],takeoff:'↑ Jetzt aufstehen',land:'↓ Jetzt abfedern',holdDown:'↓ Halten bis zur Landung',safe:'Sanft gelandet!',spring:'Sauber abgefedert!',fly:'Über den Sattel lenken',aim:'Grün? Beim Sinken abfedern.',hit:'Sattel getroffen!',trainingWin:'Landung geschafft!',againTrain:'Erneut üben',ready:'Gleich hebt es dich aus dem Sattel.',hill:'Auf den weißen Pfeil achten.',
+ instinct:['Der Farn duftet …','Eine Eidechse!','Gleich brüllt er!'],pour:'Regen · weniger Halt',mist:'Nebel · langsamer reiten',gull:'Die Möwe hat deinen Helm!',fish:'Mitten ins Gesicht!',missed:'Ziele seitlich auf den Sattel und federe beim Sinken ab.',saveInfo:'Rettungen',landInfo:'Landungen',padInfo:'Abgefedert',retryInfo:'Ab Wegpunkt · ohne Bestzeit',elapsed:'Zeit',clipHint:'Achte auf den Helm.',clipFish:'Achte aufs Wasser.',newBest:'Neuer Rekord!'
+});
+Object.assign(saddleWords.en,{
+ route:'Trail',coast:'Coast',ridge:'Log shortcut',practice:'Flight school',
+ setup:['Rise at the right moment','Tilt the top of your phone away before the root. Pull it back to cushion the landing. Lean sideways to balance.'],
+ track:['The fast way','Cross ten obstacles on the way to the lighthouse. Rise before the white arrows or slow to a walk.'],
+ school:['Back in the saddle','The root throws you up. Steer sideways over the saddle. When it glows green, tilt towards you or hold ↓.'],
+ train:'↗ Practise flying · buttons',rise:'Rise',brake:'Cushion',
+ cinema:['Cinema off','Cinema on'],cinemaTip:'No HUD. Drag or tilt to steer. Tap the scene to pause. Best in landscape.',
+ best:'Personal records',showBest:'Replay longest throw',fast:'Best time',long:'Longest recovery',far:'Longest throw',meters:'m',
+ guide:'How to ride',helpOne:'Lean against the wind. Tilt forward to sprint or back to walk. Neutral is a trot. You can use A/D with W/S or the arrow keys together.',
+ helpTwo:'Rise before the white arrows, then cushion the landing. Steer towards the saddle in flight and lean back on the way down. In flight school there is no wind or equipment wear.',
+ helpThree:'Rain reduces grip and mud can dirty your goggles. Mend the strap and bag before starting again. Only full runs count for best times. Grooming and checkpoints build trust with each dino.',
+ fix:'Restore gear',loose:'Loose strap',dirty:'Dirty goggles',lostKit:'Missing bag',speeds:['Walk','Trot','Sprint'],takeoff:'↑ Rise now',land:'↓ Cushion now',holdDown:'↓ Hold until touchdown',safe:'Soft landing!',spring:'Well cushioned!',fly:'Steer over the saddle',aim:'Green? Lean back as you fall.',hit:'Back in the saddle!',trainingWin:'You landed!',againTrain:'Practise again',ready:'Get ready for take-off.',hill:'Watch the white arrow.',
+ instinct:['Ferns smell good…','A lizard!','Get ready for a roar!'],pour:'Rain · slippery saddle',mist:'Fog · slow down',gull:'The gull stole your helmet!',fish:'A fish in the face!',missed:'Aim for the saddle and lean back as you descend.',saveInfo:'Saves',landInfo:'Landings',padInfo:'Cushioned',retryInfo:'Checkpoint · untimed',elapsed:'Time',clipHint:'Watch the helmet.',clipFish:'Watch the water.',newBest:'New record!'
+});
+Object.assign(saddleWords.zh,{
+ route:'路线',coast:'海岸小路',ridge:'倒木捷径',practice:'飞行练习',
+ setup:['看准时机起身','遇到树根前将手机上沿向前倾。落地时向自己倾斜缓冲。左右倾斜保持平衡。'],
+ track:['快速通道','前往灯塔的路上有十处障碍。看到白色箭头提前起身，或放慢速度走过去。'],
+ school:['回到鞍上','树根会把你弹起来。左右调整对准鞍座，亮绿灯时将手机向自己倾斜或按住 ↓。'],
+ train:'↗ 按键练习飞行',rise:'起身',brake:'缓冲',cinema:['影院关','影院开'],cinemaTip:'全屏无仪表。拖动或倾斜来控制，轻触画面暂停。建议横屏。',
+ best:'个人纪录',showBest:'回放最远抛飞',fast:'最佳时间',long:'最长自救时间',far:'最远抛飞',meters:'米',
+ guide:'骑行指南',helpOne:'迎风侧倾。前倾冲刺，后倾慢走，居中小跑。可同时使用 A/D 和 W/S 或方向键。',
+ helpTwo:'白色箭头前起身，着地时缓冲。空中左右对准鞍座，下降时后倾。练习时没有风，装备也不会磨损。',
+ helpThree:'下雨时鞍座变滑，泥浆会弄脏护目镜。出发前修好鞍带和背包。完整骑行才记最佳时间。照料和完成路段都能提升信任。',
+ fix:'修复装备',loose:'鞍带松动',dirty:'护目镜脏了',lostKit:'背包丢了',speeds:['慢走','小跑','冲刺'],takeoff:'↑ 现在起身',land:'↓ 现在缓冲',holdDown:'↓ 按住直到着地',safe:'平稳着陆！',spring:'缓冲成功！',fly:'对准鞍座',aim:'绿灯亮时后倾缓冲。',hit:'回到鞍上！',trainingWin:'着陆成功！',againTrain:'再练一次',ready:'准备起飞。',hill:'注意白色箭头。',
+ instinct:['蕨叶真香……','蜥蜴！','马上要吼叫了！'],pour:'下雨 · 容易滑落',mist:'有雾 · 减速',gull:'海鸥叼走了头盔！',fish:'鱼拍在脸上！',missed:'瞄准鞍座，下降时后倾。',saveInfo:'自救',landInfo:'着陆',padInfo:'缓冲',retryInfo:'检查点 · 不计时',elapsed:'用时',clipHint:'注意头盔。',clipFish:'注意水面。',newBest:'新纪录！'
+});

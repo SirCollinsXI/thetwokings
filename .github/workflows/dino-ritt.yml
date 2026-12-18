@@ -52,15 +52,18 @@ jobs:
           BASE_URL: https://thetwokings.de/prototypes/dino-ritt/
         run: |
           cd prototypes/dino-ritt
+          # Different edge caches may become current at different times.
+          current() {
+            local f
+            curl -fsS --max-time 10 "${BASE_URL}?balance=1&lang=de" | cmp -s index.html - || return 1
+            for f in balance.js balance.css game.js i18n.js sensor.js coast.js dino.js acrobat.js terrain.js sounds.js trail.js stage.js lineage.js lineage.css; do
+              curl -fsS --max-time 10 "${BASE_URL}${f}?v=3" | cmp -s "$f" - || { echo "Waiting for $f"; return 1; }
+            done
+          }
           for i in {1..18}; do
-            if curl --silent --fail --max-time 10 "${BASE_URL}game.js?v=2" | cmp -s game.js - &&
-               curl --silent --fail --max-time 10 "${BASE_URL}?balance=1&lang=de" | grep -q 'id="rideCanvas"'; then
-              break
-            fi
+            if current; then echo "TTK · HTML and 14 assets match"; break; fi
+            if (( i == 18 )); then echo "::error::Release does not match"; exit 1; fi
             sleep 7
-          done
-          for f in balance.js balance.css game.js i18n.js sensor.js coast.js dino.js acrobat.js terrain.js sounds.js trail.js stage.js; do
-            curl -fsS --max-time 15 "${BASE_URL}${f}?v=2" | cmp "$f" -
           done
           cd ../..
           node prototypes/dino-ritt/browser.cjs ${{ matrix.engine }}
