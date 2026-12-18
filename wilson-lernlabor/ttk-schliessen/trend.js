@@ -16,7 +16,7 @@
     });
   }
   function series(settings) {
-    if (!settings || !['clean','wear','obstacle'].includes(settings.scenario)) throw new RangeError('scenario');
+    if (!settings || !['clean','wear','obstacle','film'].includes(settings.scenario)) throw new RangeError('scenario');
     const rows = groups.flatMap(group => [0,1,2].map(variant => row(group, settings, variant)));
     const maxTime = Math.max(...rows.map(item => item.time), 0.01);
     const maxPeak = Math.max(...rows.map(item => item.peak), 1);

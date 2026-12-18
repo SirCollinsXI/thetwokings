@@ -34,7 +34,17 @@ async function exercise(browser) {
     await page.locator('#start').waitFor();
     await page.locator('#run').tap();
     assert.equal(await page.locator('#station').getAttribute('data-outcome'),'late');
-    await page.locator('#start').press('Home');
+    if(published){
+      await page.locator('#start').press('Home');
+      await page.locator('#run').tap();
+      assert.equal(await page.locator('[data-answer=build]').count(),0);
+      assert.equal(parseFloat(await page.locator('#clamp').innerText()),0);
+    }
+    await page.locator('#start').evaluate(input=>{
+      input.value='67';
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      input.dispatchEvent(new Event('change',{bubbles:true}));
+    });
     await page.locator('#run').tap();
     await page.locator('[data-answer=build]').tap();
     assert.equal(await page.locator('#state').getAttribute('data-phase'),'clamp');

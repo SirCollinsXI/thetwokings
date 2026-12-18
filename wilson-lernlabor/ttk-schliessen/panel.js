@@ -36,7 +36,7 @@
   const storage = 'ttk.m01.reference.v1';
   const fields = {
     start:[0,99], force:[1,100], speed:[20,60], timeout:[1,500],
-    tool:['guide','slide'], scenario:['clean','obstacle','wear']
+    tool:['guide','slide'], scenario:['clean','obstacle','film','wear']
   };
   const slots = {1:['start'],2:['force'],3:['timeout'],4:[],5:[],6:['start'],
     free:['tool','scenario','start','speed','force','timeout']};
@@ -87,6 +87,10 @@
   function paint(p) {
     sample=p;
     (in3d?machine:section).render(p, settings, lang);
+    $('filmDetail').hidden=settings.scenario!=='film';
+    if (!$('filmDetail').hidden) {
+      $('filmJaw').setAttribute('x',String(43-Math.min(60,(100-p.x)*60)));
+    }
     scope.cursor(p);
     if (isFree()) guard.cursor(p);
     $('state').dataset.phase=p.phase;
@@ -247,7 +251,7 @@
       if (timedOut) reason+=' '+text('timeLimit')+'.';
     } else if (timedOut) reason=text('timeOnly');
     else if (!drag && !blocked) reason=text('fullSpeed',span.peak.demand,settings.force);
-    if (blocked) reason+=' '+text('good4');
+    if (blocked) reason+=' '+text(settings.scenario==='film'?'filmWhy':'good4');
     if (drag) reason+=' '+text('dragCheck',drag.point.x,drag.normal,drag.point.demand);
     $('cover').hidden=!span;
     const passed=result.batch.filter(cycle=>cycle.outcome==='closed' && !cycle.slowed).length;
@@ -357,7 +361,7 @@
       const title=text(result.title,run.entry);
       if (title) $('advice').append(create('strong',{textContent:title}));
       const params = {
-        lateBody:[run.entry], good1:[settings.start],
+        missBody:[run.entry,run.entry-5], lateBody:[run.entry], good1:[settings.start],
         good2:[settings.force, settings.force-1, settings.speed, number(result.dip?.[1]??0,1)],
         good3:[number(settings.timeout/100,2)]
       };
@@ -368,6 +372,11 @@
         button.onclick=()=>{
           stop();
           result=Lab.answer(step,result,id);
+          if (result.nextFilm) {
+            enter(4,{...settings,scenario:'film'});
+            $('question').focus();
+            return;
+          }
           if (step===1 && result.pass) {
             position=last(run.samples).t;
             run=Lab.view(step,result);
@@ -404,9 +413,10 @@
     $('panel').classList.toggle('free',isFree());
     $('progress').hidden=$('mould').hidden=isFree();
     set('mould','M0'+(settings.tool==='guide'?'1':'2')+' · '+text(settings.tool));
-    set('step',isFree()?'TTK M01 · '+text('manual'):text('step')+' 0'+step+' / 06');
-    set('question',text(isFree()?'free':'q'+step));
-    set('instruction',text(isFree()?'ifree':'i'+step));
+    const filmCheck=step===4 && settings.scenario==='film';
+    set('step',isFree()?'TTK M01 · '+text('manual'):text('step')+' 0'+step+(step===4?(filmCheck?'B':'A'):'')+' / 06');
+    set('question',text(filmCheck?'filmQ':isFree()?'free':'q'+step));
+    set('instruction',text(filmCheck?'filmI':isFree()?'ifree':'i'+step));
     buildFields();
     renderTrend();
   }
@@ -508,6 +518,7 @@
   for (let i=0;i<6;i++) $('progress').append(create('span'));
   translate();
   if (qs.get('mode')==='control') borderline();
+  else if (qs.get('mode')==='film') enter('free',{...Lab.lesson('free'),scenario:'film',force:40,timeout:90});
   else enter(1);
   view(qs.get('view')==='3d');
   document.body.dataset.ready='true';

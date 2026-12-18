@@ -29,7 +29,9 @@ for(let start=0;start<72;start++){
   const trial=L.trial(1,a);
   assert.equal(L.view(1,trial).samples.at(-1).phase,'contact');
   assert.equal(L.answer(1,trial,'inject').pass,false);
-  assert.equal(L.view(1,L.answer(1,trial,'build')).samples.at(-1).clamp,100);
+  const answer=L.answer(1,trial,'build');
+  assert.equal(answer.pass,start===67);
+  assert.equal(L.view(1,answer).samples.at(-1).clamp,start===67?100:0);
   const b={...L.lesson(2,a),force:40};
   assert(L.trial(2,b).pass);
   for(const force of [10,39,41,60])assert(!L.trial(2,{...b,force}).pass);
@@ -39,7 +41,12 @@ for(let start=0;start<72;start++){
   const d=L.trial(4,L.lesson(4,c)),e=L.trial(5,L.lesson(5,c));
   assert.equal(d.run.outcome,'blocked');
   assert.equal(e.run.outcome,'timeout');
-  assert(L.answer(4,d,'inspect').pass && !L.answer(4,d,'extend').pass);
+  const inspected=L.answer(4,d,'inspect');
+  assert(inspected.nextFilm && !inspected.pass && !L.answer(4,d,'extend').nextFilm);
+  const film=L.trial(4,{...c,scenario:'film'});
+  assert.equal(film.run.outcome,'blocked');
+  assert(!L.answer(4,film,'allowClamp').pass);
+  assert(L.answer(4,film,'keepLocked').pass);
   assert(L.answer(5,e,'friction').pass && !L.answer(5,e,'pressure').pass);
   const f=L.trial(6,L.lesson(6,c));
   assert.equal(f.run.outcome,'late');
@@ -50,5 +57,27 @@ for(let start=0;start<72;start++){
 for (const input of [null,{}, {version:1,settings:{}},{version:1,settings:{...L.lesson('free'),scenario:'obstacle'}},{version:1,settings:{...L.lesson('free'),force:1}},{version:2,settings:L.lesson('free')}]){
   assert.equal(L.validate(input),null);
 }
-console.log('PASS: all six lessons with 72 initial positions, reference validation, localisation and syntax');
+for(let start=0;start<58;start++){
+  const result=L.answer(6,L.trial(6,{...L.lesson(6),start}),'pin');
+  assert.equal(result.pass,start===53);
+  if (!result.pass) assert(L.view(6,result).samples.every(p=>!p.clamp));
+}
+for(const tool of ['guide','slide']) for(const start of [0,53]) for(const variant of [0,1,2]){
+  const settings={...L.lesson('free'),tool,start,variant,scenario:'film',force:100,timeout:500};
+  const r=M.run(settings);
+  assert.equal(r.outcome,'blocked');
+  const stop=r.samples.at(-1);
+  assert.equal(stop.x,99.9);
+  assert.equal(stop.phase,'fault');
+  assert.equal(M.protection(r).block,stop);
+  assert(r.samples.every(p=>p.phase!=='contact' && p.phase!=='clamp' && p.clamp===0));
+  assert.equal(L.canSave(settings,r),false);
+  const early=M.run({...settings,timeout:1});
+  assert.equal(early.outcome,'timeout');
+  assert(!M.protection(early).block);
+  assert.equal(M.run({...settings,scenario:'clean'}).outcome,'closed');
+  const rows=require(path.join(dir,'trend.js')).series(settings).rows;
+  assert.equal(rows.filter(row=>row.outcome==='blocked' && row.clamp===0).length,3);
+}
+console.log('PASS: all six lessons with film check and 72 initial positions, reference validation, localisation and syntax');
 

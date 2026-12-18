@@ -29,6 +29,11 @@
       return Object.assign(result, {title,body,pass,answers});
     }
     if (run.outcome === 'late') return feedback('late','lateBody');
+    // The target offset belongs to this exercise only. Keep the full
+    // adjustment range in the sandbox and in saved reference profiles.
+    if ((step === 1 || step === 6) && settings.start !== run.entry - 5) {
+      return feedback('miss','missBody');
+    }
     if (step === 2) {
       if (batch.some(r => r.slowed || r.outcome !== 'closed')) return feedback('dragLoss','tooLow');
       if (settings.force > ref.minForce) return feedback('more','high');
@@ -43,6 +48,10 @@
       if (settings.timeout > ref.minTimeout) return feedback('more','long');
       return feedback('ok','good3',true);
     }
+    if (settings.scenario === 'film' && run.outcome === 'blocked') {
+      return step === 4 ? feedback('filmFound','filmAsk',false,['allowClamp','keepLocked'])
+                        : feedback('filmFound','filmWhy');
+    }
     if (step === 4 && run.outcome === 'blocked') return feedback('jam','locked',false,['extend','inspect']);
     if (step === 5 && run.slowed) {
       return feedback(run.outcome==='timeout'?'timeLimit':'dragLoss','compare5',false,['friction','pressure']);
@@ -56,16 +65,18 @@
     return run.slowed ? feedback('dragLoss','speedDrop') : feedback('normal','freeGood',true);
   }
   function answer(step, result, choice) {
-    const key = {1:'build',4:'inspect',5:'friction',6:'pin'}[step];
+    const film = step===4 && result.answers.includes('keepLocked');
+    const key = film ? 'keepLocked' : {1:'build',4:'inspect',5:'friction',6:'pin'}[step];
     if (!result.answers.includes(choice) || !key) return result;
-    if (choice !== key) return { ...result, wrong:true, body:{1:'notYet',4:'locked',5:'wrong5',6:'wrong6'}[step] };
-    return { ...result, title:step===6?'mastered':'ok', body:'good'+step, answers:[], pass:true, wrong:false };
+    if (choice !== key) return { ...result, wrong:true, body:film?'filmWhy':{1:'notYet',4:'locked',5:'wrong5',6:'wrong6'}[step] };
+    if (step===4 && !film) return { ...result, nextFilm:true, answers:[], wrong:false };
+    return { ...result, title:step===6?'mastered':'ok', body:film?'filmWhy':'good'+step, answers:[], pass:true, wrong:false };
   }
 
   function view(step, result) {
     // At station 1 the operator must confirm clamping. This restriction
     // also applies to the time slider, graph, replay and reduced-motion mode.
-    if (step!==1 || result.pass || result.run.outcome!=='closed') return result.run;
+    if ((step!==1 && result.title!=='miss') || result.pass || result.run.outcome!=='closed') return result.run;
     return { ...result.run, outcome:'contact', samples: result.run.samples.filter(p=>p.phase!=='clamp') };
   }
   function canSave(settings, run) {

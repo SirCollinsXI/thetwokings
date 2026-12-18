@@ -302,3 +302,9 @@ dt{color:var(--fg);font-weight:bold;margin-bottom:.25rem}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+
+#filmDetail:not([hidden]) {
+  display:flex; align-items:center; gap:12px; padding:8px 12px;
+  background:#102533; color:#ffda90; font-size:.875rem; line-height:1.35;
+}
+#filmDetail svg { flex:none; width:36%; max-width:152px; overflow:hidden; }

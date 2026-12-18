@@ -16,7 +16,7 @@
       scenario: 'clean', variant: 0, ...input
     };
     if (!['guide', 'slide'].includes(s.tool)) throw new RangeError('tool');
-    if (!['clean', 'obstacle', 'wear'].includes(s.scenario)) throw new RangeError('scenario');
+    if (!['clean', 'obstacle', 'film', 'wear'].includes(s.scenario)) throw new RangeError('scenario');
     for (const [key, min, max] of [
       ['start', 0, 100], ['speed', 20, 60], ['force', 1, 100],
       ['timeout', 1, 500], ['variant', 0, 2]
@@ -93,14 +93,23 @@
       // A physical obstruction has no finite force demand for the target
       // speed. Never interpret it as a request for a larger drive limit.
       sample(switchTime + elapsed, x, 'protected', v, target, drive, 0, blocked ? null : demand);
-      if (v === 0 || elapsed + 1 / v > budget + EPS) {
+      // The virtual film trips a separate end-position check in the last
+      // interval. This illustrative coordinate is not a thickness conversion.
+      const film = s.scenario === 'film' && x === 99;
+      const distance = film ? 0.9 : 1;
+      if (v === 0 || elapsed + distance / v > budget + EPS) {
         // Stop exactly at the time limit, even between two sample positions.
         const stop = x + v * (budget - elapsed);
         elapsed = budget;
         sample(switchTime + elapsed, stop, 'fault');
         return finish(blocked ? 'blocked' : v === 0 ? 'stall' : 'timeout');
       }
-      elapsed += 1 / v;
+      elapsed += distance / v;
+      if (film) {
+        elapsed = Math.min(elapsed, budget);
+        sample(switchTime + elapsed, x + distance, 'fault');
+        return finish('blocked');
+      }
     }
 
     // Contact confirmation and clamp force are separate phases. The drive

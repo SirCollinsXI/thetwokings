@@ -304,6 +304,9 @@
       box(PARTING-BLOCK/2,Y+0.388,0.661,BLOCK,0.23,0.438,stop,0.023);
       box(PARTING-0.05,Y+0.388,0.913,0.096,0.133,0.137,amber,0.018);
     });
+    group('film',()=>{
+      box(PARTING-STROKE*0.0005,Y+0.388,0.661,STROKE*0.001,0.23,0.438,amber);
+    });
     group('wear',()=>{
       X(PARTING-0.023,PARTING+0.019,Y+0.535,0.543,0.114,amber,16);
       X(PARTING-0.027,PARTING,Y+0.535,0.543,0.074,dark,16);
@@ -479,7 +482,7 @@
         const solids=()=>{
           draw('base');
           if(frame.tool==='slide') draw('slide');
-          if(frame.scenario==='wear'||frame.scenario==='obstacle') draw(frame.scenario);
+          if(frame.scenario==='wear'||frame.scenario==='obstacle'||frame.scenario==='film') draw(frame.scenario);
         };
         const key=frame.x+':'+frame.tool+':'+frame.scenario;
         if(shadows && lastShadow!==key) {
