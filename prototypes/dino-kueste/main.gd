@@ -23,6 +23,7 @@ var nursery := Node3D.new()
 var hatch_time := 0.0
 var light_tick := 0.0
 var rescue_camera := 0.0
+var flank_camera := 0.0
 var last_mode := -1
 var camera := Camera3D.new()
 var web
@@ -380,7 +381,8 @@ func _hatch(dt:float):
 		nursery.visible=true
 		hatchling.set_markings(journey.egg_genes)
 		nursery.position=dino.to_global(Vector3(1.46,0,-1.47))
-		nursery.position.y=world.floor_at(-nursery.position.z,nursery.position.x)
+		nursery.position.y=world.floor_at(-nursery.position.z,nursery.position.x)+.18
+		world.cradle.position=nursery.position-Vector3.UP*.18
 		nursery.rotation.y=heading
 	hatch_time+=dt
 	var t:=hatch_time
@@ -395,7 +397,7 @@ func _hatch(dt:float):
 		piece.position=radial*(.2+(.47+i*.022)*u)+Vector3.UP*(.076+.28*(1-u)+sin(u*PI)*(.3+i*.038))
 		piece.rotation=Vector3(i+u*5,2*i,u*7)
 	hatchling.visible=t>=.86
-	hatchling.scale=Vector3.ONE*(.11+.23*smoothstep(.0,.48,u))
+	hatchling.scale=Vector3.ONE*(.11+.31*smoothstep(.0,.48,u))
 	hatchling.rotation.y=-.83+.28*sin(t*1.7)
 	hatchling.position.y=.24*sin(PI*u)
 	hatchling.focus=sin(t*2.7)
@@ -419,6 +421,11 @@ func _view(dt:float):
 	pitch=lerpf(pitch,orbit.y,k)
 	var span:=minf(1.0,aspect)
 	var fov:float=58.0 if tall else clampf(76.0/aspect,42.0,55.0)
+	var closer:bool=not mounted or side or mode==3
+	flank_camera=move_toward(flank_camera,1.0 if closer else 0.0,1.0 if dt==0 or reduce else dt*3.0)
+	if flank_camera>0:
+		var angle:=rad_to_deg(2.0*atan(2.95/(7.12*span)))
+		fov=lerpf(fov,maxf(fov,angle),flank_camera)
 	var dist:=maxf(5.5,2.95/(tan(deg_to_rad(fov*.5))*span))
 	var radius:=lerpf(7.7 if tall else 7.0,dist,show_t)
 	if side: radius=maxf(radius,dist)

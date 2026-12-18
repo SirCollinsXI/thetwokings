@@ -170,7 +170,7 @@ func setup(world: Node3D,quality: int) -> void:
 			var title := String(child.name)
 			if title == "Lagoon":
 				child.material_override = _water
-			elif title.begins_with("Canopy "):
+			elif title.begins_with("Canopy ") or title.begins_with("Obstacle tree "):
 				child.material_override = _canopy
 			elif title.begins_with("Coast "):
 				child.material_override = _ground

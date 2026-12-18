@@ -27,6 +27,7 @@ var _boat: MeshInstance3D
 var _time := 0.0
 const SUMMIT := Vector3(-23,17.4,-68)
 var dangers: Array[Dictionary] = []
+var cradle: MeshInstance3D
 var _egg: MeshInstance3D
 var _lanterns := PackedVector3Array()
 var _windows: Array[Vector3] = []
@@ -1041,7 +1042,6 @@ func _village() -> void:
 			_pillar(p,p+UP*1.96,.07,.07,WOOD,5)
 			_lantern(p+UP*2.1)
 	# Empty cradle at the end of the run. The game places the hatchling.
-	_nest(_path(201.8,.7))
 	var homes := _batch("Landmarks Village")
 	homes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	for o in _lanterns:
@@ -1051,10 +1051,14 @@ func _village() -> void:
 		var w := _windows[j+1]
 		_quad(pane-w-UP*.33,pane+w-UP*.33,pane+w+UP*.33,pane-w+UP*.33,Color("ffcf64"))
 	_batch("Lanterns",true).material_override = _gold
+	_nest(Vector3.ZERO)
+	cradle=_batch("Village nest")
+	cradle.position=_path(201.8,.7)
 
 func set_cargo(taken:bool) -> void:
 	if _egg: _egg.visible = not taken
 	if not taken and _repair:
+		cradle.position=_path(201.8,.7)
 		_fix = 0.0
 		_drop = 0.0
 		_stress = 0.0

@@ -39,6 +39,7 @@ jobs:
           GODOT=./Godot_v4.7.2-stable_linux.x86_64 python3 prototypes/dino-kueste/core/check.py 2>&1 | tee test.log
           GODOT=./Godot_v4.7.2-stable_linux.x86_64 python3 prototypes/dino-kueste/core/roam_check.py 2>&1 | tee -a test.log
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/dino-kueste --script stunt_test.gd 2>&1 | tee -a test.log
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/dino-kueste --script sight_test.gd 2>&1 | tee -a test.log
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/dino-kueste --script scene_test.gd 2>&1 | tee -a test.log
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --main-pack prototypes/dino-kueste/coast.zip --quit-after 10 2>&1 | tee ready.log
           if grep -E 'SCRIPT ERROR:|^ERROR:' test.log ready.log; then exit 1; fi

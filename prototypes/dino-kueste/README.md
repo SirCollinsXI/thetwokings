@@ -60,6 +60,7 @@ Die separate C++17-Referenz in `core/roam.hpp` deckt Bodenhaftung, Absprung und 
 python3 core/check.py
 python3 core/roam_check.py
 godot --headless --path . --script stunt_test.gd
+godot --headless --path . --script sight_test.gd
 godot --headless --path . --script scene_test.gd
 python3 pack.py
 godot --headless --main-pack coast.zip --quit-after 10
