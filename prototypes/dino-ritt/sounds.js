@@ -209,6 +209,24 @@
         strike('air',1830,305,.27,.54);
         strike('air',920,540,.35,.23,.119,.022);
         break;
+      case 'launch':
+        strike('air',900,2840,.35,.32);
+        strike('sine',235,740,.3,.085);
+        break;
+      case 'spring':
+        strike('sine',120,57,.16,.18);strike('triangle',437,641,.1,.047,.09);
+        break;
+      case 'fish':
+        strike('air',460,3150,.25,.47);
+        strike('sine',375,76,.138,.26);
+        for(let i=0;i<4;i++)strike('sine',580+i*90,980+i*130,.095,.058,.07+i*.068);
+        break;
+      case 'gull':
+        strike('air',820,1620,.32,.23);
+        strike('triangle',730,1260,.22,.076,0,.052);
+        strike('triangle',1230,790,.28,.062,.18,.043);
+        strike('triangle',870,1190,.15,.051,.49,.032);
+        break;
       case 'coconut':
         // Hollow shell, ringing helmet, then a smaller bounce.
         strike('triangle',454,258,.133,.237);

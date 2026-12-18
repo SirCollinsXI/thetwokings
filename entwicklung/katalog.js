@@ -133,11 +133,11 @@ window.ttkDevelopment = (() => {
     },
     {
       id:'dino-ritt', group:'brainstorming', icon:'dino', kind:'sketch', title:['Dino-Ritt','Dino ride','骑乘恐龙'],
-      keywords:'Reiten Reittier Triceratops Raptor Rex Sattel Sattelfest Handy neigen Kippfunktion Balance Sensor Wind Leuchtturm tilt Kokosnuss Helm Abwurf Ragdoll Zeitlupe Reiten slip replay',
-      summary:['Ein Stiefel hängt in der Luft, eine Hand hält noch den Sattel. Schaffst du es zurück, bevor die Kokosnuss deinen Helm testet?', 'One boot in the air, one hand on the saddle. Can you recover before a coconut tests your helmet?', '一只脚悬空，一只手还抓着鞍。椰子砸到头盔前，你能稳住吗？'],
-      try:['Beginne auf dem Triceratops. Aktiviere den Ton und neige das Handy gegen den Wind. Nach einem Abwurf kannst du die Szene in Zeitlupe teilen. Pflege im Küstenritt stärkt das Vertrauen.', 'Start on the Triceratops. Switch on sound and tilt against the wind. Share a slow-motion replay after a fall. Grooming on the coastal ride builds trust.', '先骑三角龙，开启声音，迎风倾斜。落地后可分享慢动作回放。在海岸骑行中照料恐龙可增加信任。'],
+      keywords:'Reiten Reittier Triceratops Raptor Rex Sattel Sattelfest Handy neigen Kippfunktion Balance Sensor Wind Leuchtturm tilt Kokosnuss Helm Abwurf Ragdoll Zeitlupe Reiten slip replay Flugschule Zucht Federung Sprung Kino Ritt',
+      summary:['Die Wurzel hebt dich aus dem Sattel. Schaffst du es, noch im Flug zurückzulenken und die Landung abzufedern?', 'A root sends you flying. Can you steer back over the saddle and cushion the landing?', '树根把你弹了起来。能在空中回到鞍座上并缓冲着陆吗？'],
+      try:['Beginne in der Flugschule. Steuere seitlich zum Sattel. Leuchtet er grün, zieh das Handy zu dir. Danach geht es mit deinem eigenen Nachwuchs über die Küste oder über Baumstämme.', 'Try flight school first. Steer sideways towards the saddle. When it turns green, tilt back. Then ride a dino you bred along the coast or over fallen logs.', '从飞行练习开始。左右移动对准鞍座，绿色亮起时向后倾斜。然后骑上自己培育的恐龙，走海岸或倒木捷径。'],
       url:'/prototypes/dino-ritt/?balance=1', action:'play',
-      links:[['/prototypes/dino-ritt/', ['Küstenritt · Pflegen, satteln und reiten','Coastal ride · Groom, saddle and ride','海岸骑行 · 照料、备鞍、骑乘']]]
+      links:[['/prototypes/dino-ritt/?balance=1&route=practice',['Flugschule · Landung üben','Flight school · Practise landing','飞行练习 · 练习着陆']],['/prototypes/dino-ritt/', ['Küstenritt · Pflegen, satteln und reiten','Coastal ride · Groom, saddle and ride','海岸骑行 · 照料、备鞍、骑乘']]]
 
     },
     {

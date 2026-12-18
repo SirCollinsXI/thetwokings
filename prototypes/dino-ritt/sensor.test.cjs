@@ -181,3 +181,72 @@ test('late permission cannot restart a cancelled sensor or supersede another tap
   t.sensor.stop();
   assert.equal(t.timers.size,0);
 });
+
+test('forward speeds up, back cushions, in upright and both landscape orientations',async () => {
+  for (const [angle,neutral,forward,back] of [
+    [0,[0,0],[-18,0],[18,0]], [0,[50,0],[32,0],[68,0]],
+    [180,[-50,0],[-32,0],[-68,0]],
+    [90,[0,-50],[0,-32],[0,-68]],
+    [-90,[0,50],[0,32],[0,68]], [270,[0,50],[0,32],[0,68]],
+    // Crossing vertical in landscape can flip beta by 180° and reverse gamma.
+    [90,[0,-85],[0,-67],[180,77]], [270,[0,85],[0,67],[180,-77]],
+    [0,[90,0],[72,0],[108,0]]
+  ]) {
+    const t=fixture(angle);
+    assert.equal(t.sensor.pitch,0);
+    await t.sensor.start();
+    t.sample(...neutral);t.wait(500);
+    assert.equal(t.sensor.pitch,0);
+    t.sample(...forward);
+    assert.equal(t.sensor.pitch,0);
+    t.wait(40);
+    assert.ok(t.sensor.pitch>.3 && t.sensor.pitch<.75);
+    t.wait(500);
+    assert.ok(t.sensor.pitch>.99 && t.sensor.pitch<=1);
+    assert.equal(t.sensor.value,0);
+    t.sample(...back);t.wait(500);
+    assert.ok(t.sensor.pitch<-.99 && t.sensor.pitch>=-1);
+    assert.equal(t.sensor.value,0);
+    t.sensor.stop();assert.equal(t.sensor.pitch,0);
+  }
+});
+
+test('both controls are independent across Euler wrap, neutral jitter and an edge-on device',async () => {
+  const t=fixture();
+  await t.sensor.start();
+  t.sample(179,0);t.wait(500);t.sample(-179.5,0);t.wait(200);
+  assert.equal(t.sensor.pitch,0);
+  t.sample(170,-25);t.wait(500);
+  assert.ok(t.sensor.value>.99 && t.sensor.pitch>.4 && t.sensor.pitch<.6);
+  t.sample(0,90);t.wait(500);
+  assert.ok(t.sensor.value>.99 && Math.abs(t.sensor.pitch)<.001);
+  t.sensor.zero();
+  t.sample(0,90);t.wait(600);
+  assert.equal(t.states.at(-1),'calibrate');
+  t.sample(0,0);t.wait(600);t.sample(-20,25);t.wait(500);
+  assert.ok(t.sensor.value>.99 && t.sensor.pitch>.99);
+  t.wait(12000);
+  assert.equal(t.states.at(-1),'lost');
+  assert.equal(t.sensor.pitch,0);
+});
+
+test('pitch must be still on calibration and resets on reorientation or manual zero',async () => {
+  const t=fixture();
+  await t.sensor.start();
+  t.sample(15);t.wait(350);t.sample(45);t.wait(200);
+  assert.equal(t.states.at(-1),'calibrate');
+  t.wait(300);assert.equal(t.states.at(-1),'ready');
+  t.sample(43.2);t.wait(200);assert.equal(t.sensor.pitch,0);
+  t.sample(27);t.wait(450);assert.ok(t.sensor.pitch>.99);
+  t.orientation.angle=90;
+  t.orientation.dispatchEvent(new Event('change'));
+  assert.equal(t.sensor.pitch,0);
+  t.sample(0,-46);t.wait(550);
+  t.sample(0,-36.5);t.wait(430);
+  assert.ok(t.sensor.pitch>.49 && t.sensor.pitch<=.5);
+  t.sensor.zero();assert.equal(t.sensor.pitch,0);
+  t.sample(0,-36.5);t.wait(500);
+  assert.equal(t.prompts(),1);
+  assert.equal(t.sensor.pitch,0);
+  t.sensor.stop();
+});

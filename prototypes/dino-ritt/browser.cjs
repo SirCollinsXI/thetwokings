@@ -44,7 +44,7 @@ async function runCase(browser, width, height, permission, test) {
     assert.deepEqual(errors,[]);
     console.log('PASS',engine,width+'×'+height,permission,test.name);
   } catch (e) {
-    console.error('Last screen',await by('balance').getAttribute('data-state',{timeout:1000}).catch(()=>null),errors);
+    console.error('Last screen',await by('balance').evaluate(el=>({...el.dataset}),null,{timeout:1000}).catch(()=>null),errors);
     await snapshot('failure').catch(()=>{});
     throw e;
   } finally { await page.close(); }
@@ -67,25 +67,32 @@ async function coastAndTilt({page,by,tap,status,layout,calls,snapshot}){
   assert.equal(await calls(),0);
   await tap('byTilt');
   await status('calibrate');
-  const sample = (degrees,count) => page.evaluate(async ({degrees,count})=>{
+  const sample = (degrees,count,forward=0) => page.evaluate(async ({degrees,count,forward})=>{
     const a=(screen.orientation?.angle ?? window.orientation ?? 0)*Math.PI/180;
     const readings=[];
     for (let i=0;i<count;i++) {
       const e = new Event('deviceorientation');
-      Object.assign(e,{beta:Math.sin(a)*degrees,gamma:Math.cos(a)*degrees});
+      Object.assign(e,{
+        beta:Math.sin(a)*degrees-Math.cos(a)*forward,
+        gamma:Math.cos(a)*degrees+Math.sin(a)*forward
+      });
       window.dispatchEvent(e);
       await new Promise(resolve=>setTimeout(resolve,40));
-      readings.push(Number(document.querySelector('#balance').dataset.lean));
+      const {lean,pitch}=document.querySelector('#balance').dataset;
+      readings.push([Number(lean),Number(pitch)]);
     }
     return readings;
-  },{degrees,count});
+  },{degrees,count,forward});
   await sample(0,23);
   await status('run');
   assert.equal(await calls(),1);
-  const right=await sample(18,14);
-  assert(Math.max(...right)>0.05,'rightward balance response '+right.join(','));
+  const right=await sample(9,12,7);
+  assert(right.some(([lean,pitch])=>lean>.05 && pitch>.05),
+    'simultaneous roll and pitch response '+JSON.stringify(right));
   await layout();
   await snapshot('neigung');
+  const centered=await sample(0,8);
+  assert(centered.at(-1)[1]<right.at(-1)[1],'releasing the forward tilt reduces pitch');
   await tap('pauseRide');
   await status('pause');
   await tap('resumeTouch');
@@ -121,6 +128,8 @@ async function denial({page,by,tap,status,layout,calls,snapshot}){
   await status('run');
   await layout();
   await tap('rightRide');
+  await tap('upRide');
+  await tap('downRide');
   await snapshot('touch');
   await tap('pauseRide');
   await status('pause');
@@ -186,17 +195,22 @@ async function throwAndReplay({page,by,tap,status,layout,calls,snapshot}){
   await page.keyboard.down('a');
   await grip('recover');
   await page.keyboard.up('a');
+  // Cross the first root at walking speed, so this run exercises the
+  // one-handed slip rather than the separate airborne landing test.
+  await page.keyboard.down('s');
   await page.keyboard.down('d');
   await snapshot('rettung');
   await grip('slip');
   await snapshot('slip');
   await status('fall');
   await page.keyboard.up('d');
+  await page.keyboard.up('s');
   await page.waitForFunction(()=>document.querySelector('#balance[data-state=fall][data-plonk="1"]'));
   await snapshot('kokosnuss');
   await status('fail');
   await layout();
   await snapshot('result');
+  await by('fixRide').waitFor();
   await tap('replayRide');
   await status('replay');
   await tap('skipRide');
@@ -206,7 +220,7 @@ async function throwAndReplay({page,by,tap,status,layout,calls,snapshot}){
   const clip = new URL(await page.evaluate(()=>window.sharedClip),base);
   assert.equal(clip.pathname,base.pathname);
   assert.equal(clip.searchParams.get('balance'),'1');
-  assert(clip.searchParams.get('clip'),'the replay URL contains a clip');
+  assert.match(clip.searchParams.get('clip'),/^3_/,'the replay uses the new take-off snapshot');
   assert.equal(await calls(),0);
   // Also exercise the deployed link on the local test server before release.
   await page.goto(new URL(clip.search,base).href);
@@ -215,6 +229,141 @@ async function throwAndReplay({page,by,tap,status,layout,calls,snapshot}){
   await page.waitForFunction(()=>document.querySelector('#balance[data-state=replay][data-plonk="1"]'));
   assert.equal(await calls(),0,'no motion permission on a shared replay');
   assert.equal(await page.evaluate(()=>window.audioStarts),0,'no autoplay on a shared replay');
+  await page.goto(new URL('?balance=1&lang=de',base).href);
+  await status('setup');
+  await by('fixRide').waitFor();
+  await tap('fixRide');
+  await by('fixRide').waitFor({state:'hidden'});
+  await page.reload();
+  await status('setup');
+  assert.equal(await by('fixRide').isVisible(),false,'the repaired strap remains fixed after reload');
+  await by('recordsRide').locator('summary').tap();
+  await tap('showBestRide');
+  await status('replay');
+  await tap('skipRide');
+  await status('fail');
+  assert.equal(await by('fixRide').isVisible(),false,'watching a record cannot damage gear');
+  // An existing link from the coconut release must still play.
+  await page.goto(new URL('?balance=1&lang=de&clip=1_0_10659_1_89_78_6009_23',base).href);
+  await status('replay');
+  await tap('skipRide');
+  await status('fail');
+  assert.equal(await calls(),0,'archived clips never request motion permission');
+}
+
+async function catchSaddle({page,by,tap,status,layout,calls,snapshot}){
+  await page.goto(new URL('?balance=1&lang=de',base).href);
+  await status('setup');
+  await tap('practiceRide');
+  await status('run');
+  // Follow the same steering hints as the player. Sending key events from
+  // inside the page avoids network round trips throughout a short flight.
+  const flight = page.evaluate(()=>new Promise(resolve=>{
+    const b=document.querySelector('#balance').dataset;
+    const start=performance.now(), path=[];
+    let held='';
+    function steer(key){
+      if(key===held)return;
+      const send=(type,k)=>document.body.dispatchEvent(new KeyboardEvent(type,
+        {key:k,code:'Key'+k.toUpperCase(),bubbles:true,cancelable:true}));
+      if(held)send('keyup',held);
+      if(key)send('keydown',key);
+      held=key;
+    }
+    function pilot(){
+      if(b.flight==='air'){
+        if(path.at(-1)!==b.target)path.push(b.target);
+        steer(({left:'a',right:'d',center:'s'})[b.target] || '');
+      }else steer('');
+      if(b.state!=='run' || b.flight==='landed' || performance.now()-start>8500){
+        steer('');
+        resolve({path,landing:b.flight,state:b.state});
+      }else requestAnimationFrame(pilot);
+    }
+    pilot();
+  }));
+  await page.waitForFunction(()=>{
+    const b=document.querySelector('#balance').dataset;
+    return (b.flight==='air' && b.target==='center')||b.state!=='run';
+  });
+  await snapshot('flug');
+  const result=await flight;
+  assert(result.path.some(t=>t==='left'||t==='right') && result.path.includes('center') &&
+    result.landing==='landed','steer, recenter and absorb landing '+JSON.stringify(result));
+  await status('won');
+  await snapshot('landung');
+  await layout();
+  assert.equal(await calls(),0,'practice does not start the sensor');
+}
+
+async function flyByTilt({page,by,tap,status,layout,calls,snapshot}){
+  await page.goto(new URL('?balance=1&route=practice&lang=de',base).href);
+  await status('setup');
+  assert.equal(await by('routeRide').inputValue(),'practice');
+  await tap('byTilt');
+  await status('calibrate');
+  // Simulate a phone held at 30°, steering with the same two axes used
+  // on the coastal path. No access to the game internals or keyboard.
+  const path=await page.evaluate(()=>new Promise(resolve=>{
+    const b=document.querySelector('#balance').dataset, seen=[];
+    const start=performance.now();
+    function move(){
+      const target=b.flight==='air'?b.target:'';
+      if(target && seen.at(-1)!==target)seen.push(target);
+      const e=new Event('deviceorientation');
+      const a=(screen.orientation?.angle ?? window.orientation ?? 0)*Math.PI/180;
+      const side=target==='right'?13:target==='left'?-13:0;
+      const back=30+(target==='center'?14:0);
+      Object.assign(e,{beta:Math.cos(a)*back+Math.sin(a)*side,
+        gamma:Math.cos(a)*side-Math.sin(a)*back});
+      window.dispatchEvent(e);
+      if(['won','fall','fail'].includes(b.state)||performance.now()-start>13500)
+        resolve({seen,state:b.state});
+      else requestAnimationFrame(move);
+    }
+    move();
+  }));
+  assert(path.seen.includes('right')&&path.seen.includes('center')&&path.state==='won',
+    'tilt-only flight and landing '+JSON.stringify(path));
+  assert.equal(await calls(),1);
+  await layout();
+  await snapshot('kippflug');
+}
+
+async function breedingAndCinema({page,by,tap,status,layout,calls,snapshot}){
+  await page.goto(new URL('?balance=1&lang=de',base).href);
+  await status('setup');
+  const openStud=async()=>{
+    if(!(await by('studMount').isVisible()))await tap('studOpen');
+    await by('studMount').waitFor();
+  };
+  await openStud();
+  const founder=await by('studMount').inputValue();
+  await tap('studBreed');
+  await openStud();
+  const child=await by('studMount').inputValue();
+  assert(child && child!==founder,'the hatchling becomes the active mount');
+  await layout();
+  await by('studMount').scrollIntoViewIfNeeded();
+  await snapshot('nachwuchs');
+  await page.reload();
+  await status('setup');
+  await openStud();
+  assert.equal(await by('studMount').inputValue(),child,'active animal survives a page reload');
+  await tap('studOpen');
+  assert.equal(await by('routeRide').inputValue(),'coast');
+  await by('routeRide').selectOption('ridge');
+  assert.equal(await by('routeRide').inputValue(),'ridge');
+  await tap('cinemaRide');
+  await tap('byTouch');
+  await status('run');
+  await layout();
+  assert.equal(await by('balance').getAttribute('data-cinema'),'true');
+  assert.equal(await by('balanceBar').isVisible(),false,'cinema hides the gauge');
+  await snapshot('kino');
+  await tap('rideCanvas');
+  await status('pause');
+  assert.equal(await calls(),0);
 }
 
 async function main(){
@@ -224,6 +373,9 @@ async function main(){
     await runCase(browser,844,390,'denied',denial);
     await runCase(browser,320,568,'granted',languages);
     await runCase(browser,393,852,'granted',throwAndReplay);
+    await runCase(browser,412,915,'granted',catchSaddle);
+    await runCase(browser,402,874,'granted',flyByTilt);
+    await runCase(browser,852,393,'denied',breedingAndCinema);
   } finally { await browser.close(); }
 }
 main().catch(e=>{ console.error(e); process.exitCode=1; });
