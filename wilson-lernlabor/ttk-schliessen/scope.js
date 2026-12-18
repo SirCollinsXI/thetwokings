@@ -304,7 +304,8 @@
       if (!span || !sample) return;
       // Outside the protected phase show a labelled bookmark, never values
       // from approach, a late setup mark or the subsequent clamp cycle.
-      const pinned = sample.phase !== 'protected';
+      const atBlock = span.block?.phase === 'fault' && sample.t === span.end;
+      const pinned = sample.phase !== 'protected' && !atBlock;
       const p = pinned ? focus : sample;
       for (const ruler of rulers) ruler.setAttribute('d', 'M'+x(p.t)+' 0v100');
       const pos = (pinned ? label('bookmark')+' ' : '') + ms(p)+' ms · '+number(p.x,1)+' %';
@@ -319,12 +320,15 @@
       host.setAttribute('aria-valuetext',[pos,label('demand')+' '+need,label('drive')+' '+p.drive,
         label('targetV')+' '+number(p.target,1),label('actual')+' '+number(p.v,1)].join(', '));
     }
+    // The usual right edge belongs to contact or timeout. Only include it
+    // when it is itself the obstruction marker.
+    const seekEnd = () => span.block?.phase === 'fault' ? span.end : span.end - 1e-8;
     function drag(event) {
       if (!span) return;
       const box = force.getBoundingClientRect();
       if (box.width) {
         const f = bound((event.clientX-box.left)/box.width, 0, 1);
-        onSeek(Math.min(span.end - 1e-8, span.start + (span.end-span.start)*f));
+        onSeek(f === 1 ? seekEnd() : Math.min(seekEnd(), span.start + (span.end-span.start)*f));
       }
     }
     host.addEventListener('pointerdown', event => {
@@ -340,9 +344,9 @@
       const points = span.points;
       const value = Number(host.getAttribute('aria-valuenow'));
       if (event.key==='Home') onSeek(span.start);
-      else if (event.key==='End') onSeek(span.end - 1e-8);
+      else if (event.key==='End') onSeek(seekEnd());
       else if (['ArrowRight','ArrowUp'].includes(event.key)) {
-        onSeek(points.find(p=>ms(p)>value)?.t ?? span.end - 1e-8);
+        onSeek(points.find(p=>ms(p)>value)?.t ?? seekEnd());
       } else if (['ArrowLeft','ArrowDown'].includes(event.key)) {
         onSeek(points.findLast(p=>ms(p)<value)?.t ?? span.start);
       } else return;

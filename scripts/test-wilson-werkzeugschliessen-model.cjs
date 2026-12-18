@@ -172,6 +172,23 @@ assert.equal(shortWear.drag.point.demand,32);
 assert.equal(shortWear.drag.extra,5);
 assert.equal(protection(run(demo),referenceThree).drag,undefined);
 assert.equal(protection(run({...demo,scenario:'obstacle'}),referenceThree).drag,undefined);
+// The obstruction may coincide exactly with the timeout. The marker must
+// identify the stop even when no protected interval begins there.
+for (const timeout of [59,60,61]) {
+  const edge = run({...demo,start:68,force:40,scenario:'obstacle',timeout});
+  const window = protection(edge);
+  assert.equal(edge.outcome,timeout===59?'timeout':'blocked');
+  assert.equal(last(edge).clamp,0);
+  if (timeout===59) {
+    assert.equal(window.block,undefined);
+    assert(last(edge).x<92);
+  } else {
+    assert.equal(window.block.x,92);
+    assert.equal(window.block.demand,null);
+    near(window.block.t-window.start,0.60);
+    assert.equal(window.block.phase,timeout===60?'fault':'protected');
+  }
+}
 const dual = protection(run({...demo,scenario:'obstacle'}));
 assert.equal(dual.loss.x,77);
 assert.equal(dual.block.x,92);

@@ -158,9 +158,13 @@
     const points = result.samples.filter(p => p.phase === 'protected');
     if (!points.length) return null;
     const start = points[0].t;
-    const end = result.samples.find(p => p.phase === 'contact' || p.phase === 'fault').t;
+    const terminal = result.samples.find(p => p.phase === 'contact' || p.phase === 'fault');
+    const end = terminal.t;
     const loss = points.find(p => p.demand !== null && p.v < p.target);
-    const block = points.find(p => p.demand === null);
+    // At the exact deadline there is no further drive interval. Keep the
+    // real stop as a bookmark without adding a fictitious load or dwell.
+    const block = points.find(p => p.demand === null) ??
+      (result.outcome === 'blocked' ? terminal : undefined);
     const peak = points.reduce((a,b) => b.demand > a.demand ? b : a);
     // Compare at equal travel and speed command, even when the current
     // cycle times out before a reference peak. A jam has no numeric demand.

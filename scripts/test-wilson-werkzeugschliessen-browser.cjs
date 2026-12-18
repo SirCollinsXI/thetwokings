@@ -215,6 +215,22 @@ async function exercise(browser, width, height, lang) {
     assert.equal(await el('#need').textContent(),'—');
     await press('#cycle');
     await check({travel:92,outcome:'blocked',clamp:0});
+    // At 40 travel units/s, the 24 units from 68 to 92 take exactly 600 ms.
+    await range('start',68);
+    await range('timeout',59);
+    assert.equal(await finding(),'timeLimit');
+    await range('timeout',60);
+    assert.equal(await finding(),'jam');
+    await el('#guardTrace').press('Home');
+    await press('#locate');
+    await check({travel:92,phase:'fault',clamp:0});
+    assert.equal(await el('#guardTrace').getAttribute('aria-valuenow'),'600');
+    assert.equal(await el('#need').textContent(),'—');
+    await el('#guardTrace').press('ArrowLeft');
+    assert.equal(await metric('need'),35);
+    await el('#guardTrace').press('End');
+    assert.equal(await el('#need').textContent(),'—');
+    await range('timeout',160);
     await el('#tool').selectOption('slide');
     assert.ok(await el('#start').isVisible());
     assert.equal(await finding(),'late');
