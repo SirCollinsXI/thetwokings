@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {onRequest} from '../functions/api/forum.js';
 import {forumApi} from '../functions/_lib/forum.mjs';
+import {autoReplyOptions} from '../functions/_lib/forum-policy.mjs';
 
 // Only an isolated, in-memory database. Never write test content to production.
 const sql = new DatabaseSync(':memory:');
@@ -244,5 +245,104 @@ sql.prepare("INSERT INTO forum_photos VALUES (?, 'fixture', 1)").run(dishId);
 assert.equal(checked(releaseSql,dishId).run().changes,0,'Text-only operator command must skip photos');
 assert.equal(checked(rejectSql,dishId).run().changes,1);
 assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM forum_photos').get().n,0);
+
+// Only a deliberately migrated, enabled deployment offers optional review.
+sql.exec('DELETE FROM forum_posts');
+const shadow = 'shadow-v1', auto = 'auto-v1';
+const route = (mode, body, suffix = '?category=all') => onRequest({
+  request:new Request(url+(body?'':suffix),body?{method:'POST',headers,body:JSON.stringify(body)}:{}),
+  env:{PUBLIC_TRACES_DB:db,FORUM_REVIEW_OFFER:mode}
+});
+const submit = async (mode, body) => json(await route(mode,body),202);
+const install = () => sql.exec(readFileSync(new URL('../workers/forum-moderation/schema.sql',import.meta.url),'utf8'));
+const decisions = () => sql.prepare('SELECT COUNT(*) AS n FROM forum_review_choices').get().n;
+const decision = data => sql.prepare('SELECT * FROM forum_review_choices WHERE post_id=?').get(stored(data.requestId).public_id);
+for (const mode of [shadow, auto]) {
+  for (const method of ['GET','POST']) {
+    const request = new Request('https://review.forum.pages.dev./api/forum?category=all',{method});
+    const res = await onRequest({request,env:{PUBLIC_TRACES_DB:db,FORUM_REVIEW_OFFER:mode}});
+    assert.equal(res.status,method==='GET'?200:403);
+    assert.deepEqual(await res.json(),{available:false,preview:true});
+  }
+}
+assert.equal((await json(await route(shadow))).reviewOffer,undefined);
+const missingTable=ask({reviewChoice:shadow});
+assert.equal((await submit(shadow,missingTable)).reviewChoice,undefined);
+assert.equal(count(),1);
+install();
+assert.equal((await submit(shadow,missingTable)).reviewChoice,undefined);
+assert.equal(count(),1);
+assert.equal(decisions(),0);
+for (const mode of [null, '', 'off', 'shadow', 'AUTO-V1',true,1]) {
+  assert.equal((await json(await route(mode))).reviewOffer,undefined);
+}
+for (const mode of [shadow,auto]) assert.equal((await json(await route(mode))).reviewOffer,mode);
+for (const reviewChoice of [true,false,'shadow','AUTO-V1',1,{},['shadow-v1'],null]) {
+  await json(await route(shadow,ask({reviewChoice})),400);
+}
+const refused = async (mode, data) => {
+  const res=await submit(mode,data);
+  assert.deepEqual(res,{status:'pending',receipt:data.requestId});
+  assert.equal(stored(data.requestId).consent_version,1);
+  assert.equal(stored(data.requestId).published_at,null);
+  assert.equal(decision(data),undefined);
+  sql.prepare('DELETE FROM forum_posts WHERE request_key=?').run(data.requestId);
+};
+await refused(shadow,ask());
+await refused(null,ask({reviewChoice:shadow}));
+await refused(shadow,ask({reviewChoice:auto}));
+await refused(auto,ask({reviewChoice:shadow}));
+await refused(shadow,ask({reviewChoice:shadow,nick:'Guest'}));
+await refused(shadow,ask({reviewChoice:shadow,nick:' '}));
+await refused(auto,ask({category:'games',title:'Dino-Insel',text:'Wie baue ich eine Brücke?',reviewChoice:auto}));
+const opted = ask({reviewChoice:shadow});
+assert.equal((await submit(shadow,opted)).reviewChoice,shadow);
+const originalChoice=decision(opted);
+assert.equal(originalChoice.version,shadow);
+assert.ok(Number.isInteger(originalChoice.chosen_at));
+assert.equal(stored(opted.requestId).consent_version,1);
+assert.equal((await submit(shadow,opted)).reviewChoice,shadow);
+assert.equal((await submit(auto,{...opted,reviewChoice:auto})).reviewChoice,undefined);
+assert.deepEqual(decision(opted),originalChoice);
+assert.equal(decisions(),1);
+await json(await route(shadow,{...opted,text:'Geändert'}),409);
+approve(opted.requestId);
+const publiclyVisible = await json(await route(shadow));
+assert.equal(publiclyVisible.threads.length,1);
+assert.doesNotMatch(JSON.stringify(publiclyVisible),/reviewChoice|chosen_at|request_key|consent_version/);
+const response = (category,text,language='de')=>reply('ttk-'+category,{category,text,language,nick:'',reviewChoice:auto});
+await refused(auto,{...response('music','Danke!'),thread:stored(opted.requestId).public_id});
+for (const category of categories) {
+  const data = await json(await route(auto,null,'?category='+category+'&thread=ttk-'+category));
+  for (const language of ['de','en','zh']) {
+    const allowed = autoReplyOptions(category,language);
+    assert.deepEqual(data.autoReplies[language],allowed);
+    for (const text of allowed) {
+      const item=response(category,text,language);
+      assert.equal((await submit(auto,item)).reviewChoice,auto);
+      assert.equal(decision(item).version,auto);
+      assert.equal(stored(item.requestId).published_at,null);
+      sql.prepare('DELETE FROM forum_posts WHERE request_key=?').run(item.requestId);
+      assert.equal(decisions(),1);
+    }
+  }
+}
+await refused(auto,response('music','Danke!'));
+for (const text of ['Danke! ','Danke!!','thanks!', 'Danke! Noch etwas.', 'Thanks!']) {
+  await refused(auto,response('games',text));
+}
+const ordinary=response('games','Danke!');
+await submit(auto,{...ordinary,reviewChoice:undefined});
+await refused(auto,ordinary);
+sql.exec("CREATE TRIGGER broken_review BEFORE INSERT ON forum_review_choices BEGIN SELECT RAISE(ABORT,'error'); END");
+const broken = ask({reviewChoice:shadow});
+await json(await route(shadow,broken),503);
+assert.equal(stored(broken.requestId),undefined);
+sql.exec('DROP TRIGGER broken_review');
+await submit(shadow,broken);
+assert.equal(decisions(),2);
+sql.exec('DELETE FROM forum_posts');
+assert.equal(decisions(),0);
+console.log('Forum review passed. Opt-in, migration fallback, D1 rollback, stale versions, preview, exact replies, privacy and cascade.');
 sql.close();
 console.log('Forum API passed. All nine categories, moderation, input, quota, privacy, expiry, pagination and withdrawals.');

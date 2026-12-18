@@ -1,5 +1,7 @@
 # TheTwoKings-Forum moderieren
 
+Dieses Dokument beschreibt den manuellen Standardbetrieb. Die [optionale Vorprüfung](forum-vorpruefung.md) und die [persönliche Anmeldung](forum-access.md) werden getrennt eingerichtet. Beide sind im Auslieferungszustand ausgeschaltet.
+
 Alle Beiträge und Antworten landen zuerst in einer privaten Warteschlange.
 Die öffentliche API kann keine Freigaben erteilen. Nur das zuständige Team
 bearbeitet diese Warteschlange im Admin Center oder in Cloudflare D1.

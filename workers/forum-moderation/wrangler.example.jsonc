@@ -1,0 +1,18 @@
+{
+  "name": "ttk-forum-moderation",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": [] },
+  "ai": { "binding": "AI" },
+  "vars": {
+    "REVIEW_MODE": "off",
+    "REVIEW_FROM": "",
+    "NOTICE_VERSION": "",
+    "AUTO_ACCEPTED": "",
+    "AUTO_BOARDS": ""
+  }
+  // Without D1 this example can only test invented cases.
+  // Provide FORUM in a private config after acceptance and NOTICE_STATE only for auto.
+}

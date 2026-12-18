@@ -15,7 +15,7 @@
   <script src="/music/catalog.js?v=restlicht-06" defer></script>
   <script src="/music/playback.js?v=restlicht-06" defer></script>
   <script src="/music/overlay.js?v=restlicht-06" defer></script>
-  <script type="module" src="/forum/forum.mjs?v=6"></script>
+  <script type="module" src="/forum/forum.mjs?v=7"></script>
 </head>
 <body>
   <a class="skip" href="#content" data-i="skip">Zum Inhalt</a>
@@ -138,6 +138,9 @@
           </label>
         </div>
         <label class="consent"><input type="checkbox" required id="consent"><span data-i="consent">Ich willige ein, dass mein Beitrag und mein optionales Pseudonym zur Prüfung gespeichert und nach Freigabe öffentlich angezeigt werden. Ich kann die Einwilligung jederzeit widerrufen.</span></label>
+        <div id="review-offer" hidden>
+          <label class="consent"><input type="checkbox" id="review-choice" autocomplete="off" disabled><span id="review-label"></span></label>
+        </div>
         <div class="service">
           <a target="_blank" rel="noopener" data-legal href="/nutzungsregeln.html#forum" data-i="rules">Regeln</a>
           <a target="_blank" rel="noopener" data-legal href="/datenschutz.html#forum" data-i="privacy">Datenschutz</a>

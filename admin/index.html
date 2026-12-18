@@ -5,17 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Admin Center · TheTwoKings</title>
-<link rel="stylesheet" href="/admin/review.css?v=3">
-<script type="module" src="/admin/review.mjs?v=4"></script>
+<link rel="stylesheet" href="/admin/review.css?v=6">
+<script type="module" src="/admin/review.mjs?v=7"></script>
 </head>
 <body>
-<header><div class="bar"><a href="/" class="brand"><svg aria-hidden="true" viewBox="0 0 78 34" width="64" height="32"><path d="M3 7l9 8 7-12 7 12 9-8-4 18H7zM8 30h22M43 7l9 8 7-12 7 12 9-8-4 18H47zM48 30h22"/></svg>TheTwoKings</a><a href="/forum/?lang=de">Zum Forum ↗</a></div></header>
+<header><div class="bar"><a href="/" class="brand"><svg aria-hidden="true" viewBox="0 0 78 34" width="64" height="32"><path d="M3 7l9 8 7-12 7 12 9-8-4 18H7zM8 30h22M43 7l9 8 7-12 7 12 9-8-4 18H47zM48 30h22"/></svg>TheTwoKings</a><a href="/forum/?lang=de">Zum Forum</a></div></header>
 <main>
 <div class="bar"><div><div class="tag">Admin Center</div><h1>Forum moderieren</h1></div><button hidden id="logout">Abmelden</button></div>
 <p role="status" id="status">Zugriff wird geprüft …</p>
 <noscript>Bitte aktiviere JavaScript.</noscript>
 <section id="gate" hidden>
 <h2>Geschützter Bereich</h2>
+<div id="mail-login" hidden>
+<form id="mail-request" method="post">
+<p>Melde dich mit einem Einmalcode an. Die Sitzung gilt für eine Stunde.</p>
+<label for="mail-address">Freigegebene E-Mail-Adresse</label>
+<input id="mail-address" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required aria-describedby="mail-delivery" enterkeyhint="send">
+<p id="mail-delivery">Die Zustellung kann ein bis zwei Minuten dauern. Gib den Code nur hier in diesem Browser ein.</p>
+<div class="mail-actions"><button type="submit" class="primary" id="mail-send">Code anfordern</button>
+<button type="button" id="mail-existing">Ich habe einen Code</button></div>
+</form>
+<form id="mail-verify" method="post" hidden>
+<p id="mail-validity">Der Code ist ab Anforderung zehn Minuten lang in diesem Browser gültig. Du hast höchstens fünf Versuche. Gib ihn niemals weiter.</p>
+<label for="mail-code">Achtstelliger Einmalcode</label>
+<input id="mail-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" minlength="8" required aria-describedby="mail-validity" enterkeyhint="done" spellcheck="false">
+<div class="mail-actions"><button type="submit" class="primary" id="mail-check">Anmelden</button>
+<button type="button" id="mail-back">Zurück zur E-Mail-Adresse</button></div>
+</form>
+<details id="pilot-device" hidden><summary>Bisherige Gerätefreigabe</summary>
+<p>Im Testbetrieb kannst du einen bereits freigeschalteten Browser weiterverwenden.</p>
+<button type="button" id="pilot-retry">Vorhandenen Zugang prüfen</button></details>
+</div>
+<div id="device-login" hidden>
 <p>Nur freigeschaltete Browser können Beiträge lesen und moderieren. Verwende dafür ein privates Gerät.</p>
 <button class="primary" id="pair">Gerät verbinden</button>
 <div id="setup" hidden><p>Bestätige diesen Gerätecode in der Cloudflare-Konsole. Die Freigabe gilt bis zu 30 Tage. Prüfe immer, dass der Code von deinem eigenen Gerät stammt.</p>
@@ -23,15 +44,30 @@
 <details><summary>Einrichtung in Cloudflare D1</summary>
 <p>Öffne in der Produktionsdatenbank des Forums den Reiter „Console“. Führe diesen Befehl für dein Gerät aus und prüfe anschließend den Zugang.</p>
 <pre id="command"></pre><button id="copy">Befehl kopieren</button></details></div>
-<button id="retry">Zugang prüfen</button>
+</div>
+<p id="access-help" hidden>Öffne das Admin Center erneut und melde dich mit deiner freigegebenen E-Mail-Adresse an. Nach einer Abmeldung bitte mindestens 30 Sekunden warten.</p>
+<p id="logout-fallback" hidden><a href="/cdn-cgi/access/logout">Abmeldung bei Cloudflare abschließen</a></p>
+<div class="buttons" id="gate-actions"><button id="retry">Zugang prüfen</button><a id="signin" href="/admin/">Erneut anmelden</a></div>
 </section>
 <div id="panel" hidden>
-<div class="bar controls"><nav aria-label="Ansicht"><button id="pending" aria-pressed="true">Offen</button><button id="live" aria-pressed="false">Veröffentlicht</button></nav>
-<button id="refresh">Aktualisieren</button></div>
+<div class="bar" id="mail-session" hidden><span id="session-label"></span><button type="button" id="mail-test" hidden>E-Mail-Anmeldung testen</button></div>
+<div class="bar controls"><nav aria-label="Ansicht"><button id="pending" aria-pressed="true">Offen</button><button id="live" aria-pressed="false">Veröffentlicht</button><button id="dashboard" aria-pressed="false" aria-controls="pdca">Dashboard</button>
+<button id="refresh">Aktualisieren</button></nav></div>
+<div id="pdca" hidden></div>
 <div id="cards"></div>
 <div class="bar" id="pager"><button id="prev">Zurück</button><span id="pages"></span><button id="next">Weiter</button></div>
-<footer>Geplante Prüfungen um 6, 9, 12, 15, 17, 19, 21 und 23 Uhr (Berlin). Die tatsächliche Freigabe hängt von Zugang und Inhalt ab. <a href="/nutzungsregeln.html#forum">Forumregeln ↗</a></footer>
+<footer id="queue-note">Hinweise auf neue Beiträge sind für 06 und 19 Uhr (Berlin) geplant. Prüfe jede offene Einsendung selbst. Die Einschätzung kannst du zum Vergleich aufklappen. <a href="/nutzungsregeln.html#forum">Forumregeln ↗</a></footer>
 </div></main>
+<dialog id="mail-logout" aria-labelledby="mail-logout-title">
+<h2 id="mail-logout-title">Aus dem Admin Center abmelden?</h2>
+<p>Die Sitzung endet sofort. Eine bisherige Gerätefreigabe in diesem Browser wird ebenfalls aufgehoben.</p>
+<div class="buttons"><button id="mail-cancel" autofocus>Abbrechen</button><button id="mail-confirm" class="primary">Jetzt abmelden</button></div>
+</dialog>
+<dialog id="access-logout" aria-labelledby="logout-title">
+<h2 id="logout-title">Bei Cloudflare Access abmelden?</h2>
+<p>Das beendet auch deine Access-Sitzungen in anderen Anwendungen desselben Teams. Warte vor der nächsten Anmeldung mindestens 30 Sekunden.</p>
+<div class="buttons"><button id="logout-cancel" autofocus>Abbrechen</button><button id="logout-confirm" class="primary">Jetzt abmelden</button></div>
+</dialog>
 <dialog id="decision" aria-labelledby="question"><h2 id="question"></h2><p id="warning"></p><blockquote id="preview"></blockquote>
 <p id="photo-status" role="status"></p>
 <div id="photo-preview"></div>
