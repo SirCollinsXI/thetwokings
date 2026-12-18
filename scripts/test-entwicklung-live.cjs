@@ -21,10 +21,10 @@ for (const name of ['app.js', 'katalog.js', 'style.css']) {
   add('entwicklung/' + name, '/entwicklung/' + source[1]);
 }
 for (const name of ['dorf.svg','gatter.svg','hafen.svg','hof.svg','insel.svg',
-  'klima.svg','m01.svg','rex.webp','wehrgang.svg']) add('entwicklung/art/' + name);
+  'klima.svg','kueste.svg','m01.svg','rex.webp','wehrgang.svg']) add('entwicklung/art/' + name);
 for (const lab of ['reitlabor','zuchtlabor']) add('entwicklung/' + lab + '/index.html');
 for (const [game, pack] of [['inselwirtschaft','dorf.zip'], ['inselwacht','insel.zip'],
-  ['inselwacht-3d','insel3d.zip'], ['wehrgang','wehrgang.zip']]) {
+  ['inselwacht-3d','insel3d.zip'], ['wehrgang','wehrgang.zip'], ['dino-kueste','coast.zip']]) {
   add('prototypes/' + game + '/index.html');
   add('prototypes/' + game + '/' + pack);
 }

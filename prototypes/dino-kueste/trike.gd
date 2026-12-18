@@ -17,6 +17,38 @@ const FACE := Color("c97543")
 const WHITE := Color("fffdf1")
 const STRIDE := 2.85
 var bank := 0.0
+# Public controls for the coast simulation. All values are local to this animal.
+var cargo := false
+var egg_health := 100.0
+var swing := 0.0
+var traction := Vector4.ONE
+var air := 0.0
+var focus := 0.0
+var emotion := "calm"
+var fallen := false
+var markings := 0
+var _hatchling := false
+var _dye_id := 0
+var _skin_parts: Array[MeshInstance3D] = []
+var _base_skin: Array[Mesh] = []
+var _saddle: MeshInstance3D
+var _bridle: MeshInstance3D
+var _iris: MeshInstance3D
+var _brows: Array[MeshInstance3D] = []
+var _lid: MeshInstance3D
+var _horns: MeshInstance3D
+var _scar: MeshInstance3D
+var _crest_variants: Array[MeshInstance3D] = []
+var _straps: Array[MeshInstance3D] = []
+var _basket: MeshInstance3D
+var _shell: MeshInstance3D
+var _cracks: Array[MeshInstance3D] = []
+var _basket_angle := 0.0
+var _basket_rate := 0.0
+var _attention := 0.0
+var _mood := Vector4.ZERO
+var _intent := Vector2.ZERO
+var _blink := 1.0
 const STAGGER := [0.0,.5,.25,.75]
 const TAIL_PITCH := [.26,.085,-.196]
 
@@ -103,6 +135,9 @@ func _piece(parent: Node3D, label: String) -> MeshInstance3D:
 	part.mesh = mesh
 	part.material_override = _material
 	parent.add_child(part)
+	if label in ["Mira","Sunburst","Chin","Eyelids","Horns"] or label.begins_with("Thigh") or label.begins_with("Tail") or label.begins_with("Shin") or label.begins_with("Paw") or label.begins_with("Brow"):
+		_skin_parts.append(part)
+		_base_skin.append(mesh)
 	_v = PackedVector3Array()
 	_n = PackedVector3Array()
 	_c = PackedColorArray()
@@ -116,6 +151,9 @@ func _ready() -> void:
 	_skull()
 	_legs_and_tail()
 	_rider()
+	_carry()
+	set_markings(markings)
+	set_hatchling(_hatchling)
 	pose(0,0,0,0,0,0,0,Vector4.ZERO)
 
 func _barrel() -> void:
@@ -126,6 +164,20 @@ func _barrel() -> void:
 		[.28,.62,.56,-.01,JADE,PALE],[.52,.62,.55,.01,JADE,PALE,MINT],
 		[.69,.61,.54,.01,JADE,PALE,DEEP],[.91,.54,.49,-.02,JADE,PALE],
 		[1.13,.37,.36,-.06,JADE,PALE,DEEP],[1.33,0,0,-.1,DEEP]],14)
+	# Offset lines of raised scutes over the flank and rump.
+	for side: int in [-1,1]:
+		for i in 6:
+			var z := .48 + i*.107
+			var width := .62 - .35*maxf(0,z-.65) - .22*maxf(0,z-.93)
+			for j in 3:
+				var a := .37+.23*j+.12*(i%2)
+				var tint := [MINT,JADE,DEEP][(i+j)%3] as Color
+				var p := Vector3(side*width*cos(a),(.55-.18*(z-.48))*sin(a),z)
+				_scale_plate(p,Vector3(side*cos(a),sin(a),maxf(0,z-.62)),.068,tint)
+		for j in 3:
+			var top := Vector3(.54*side,.33,-.74+.09*j)
+			_rod(top,top+Vector3(.067*side,-.21,.04),.019,.008,DEEP,5)
+	_body = _piece(self,"Mira")
 	# Fitted blanket, girth, leather seat and raised cantle.
 	_form(Vector3.ZERO,Vector3.BACK,[[-.38,0,0,.31,CORAL],
 		[-.38,.58,.34,.31,CORAL],[-.32,.594,.35,.31,GOLD],
@@ -136,11 +188,9 @@ func _barrel() -> void:
 		_egg(Vector3(s*.618,-.02,-.16),.04,.082,.084,GOLD)
 		_rod(Vector3(s*.48,.46,.39),Vector3(s*.59,.1,.4),.065,.077,RUSSET)
 		_egg(Vector3(s*.567,.26,.38),.059,.054,.044,GOLD)
-		for j in 3:
-			_egg(Vector3(s*(.533-.051*j),.274+j*.044,.66+.117*j),.062,.054,.072,PALE)
 	_egg(Vector3(0,.61,.01),.43,.105,.39,LEATHER,10)
 	_egg(Vector3(0,.655,.30),.38,.114,.103,RUSSET)
-	_body = _piece(self,"Mira")
+	_saddle = _piece(_body,"Saddle")
 
 func _frill_point(i: int,r: float,rear: bool) -> Vector3:
 	var a := TAU*i/32.0
@@ -195,30 +245,73 @@ func _skull() -> void:
 		[-.04,.463,.394,.071,JADE,PALE],[.29,.34,.32,.034,JADE],
 		[.5,0,0,.03,JADE]],12)
 	for s in [-1,1]:
-		# Swept, tapered brow horns, growing paler towards each tip.
-		_form(Vector3(s*.30,.272,-.267),Vector3.FORWARD,[
-			[-.08,0,0,0,DEEP],[0,.163,.16,0,DEEP],[.094,.157,.157,-.057,PALE],
-			[.32,.120,.123,-.163,HORN],[.63,.085,.084,-.247,HORN],
-			[.926,.042,.044,-.322,PALE],[1.10,0,0,-.42,HORN]],9)
 		_egg(Vector3(s*.272,-.036,-.834),.032,.044,.069,DEEP)
 		_egg(Vector3(s*.295,-.037,-.824),.018,.027,.039,INK)
 		_egg(Vector3(s*.459,-.038,-.271),.052,.085,.127,MINT)
 		for j in 3:
 			_egg(Vector3(s*.508,-.017-j%2*.028,-.339+.071*j),.012,.021,.022,PALE,6)
-		_rod(Vector3(s*.34,.124,-.586),Vector3(s*.312,-.31,-.636),.035,.029,LEATHER)
-		_egg(Vector3(s*.343,-.212,-.632),.039,.066,.062,GOLD)
+		for j in 3:
+			var p := Vector3(s*(.265-.031*j),.142+.02*j,-.615-.039*j)
+			_scale_plate(p,Vector3(.65*s,.77,-.27),.052-j*.006,MINT)
 	_rod(Vector3(0,.046,-.81),Vector3(0,.355,-1.03),.134,.009,HORN,9)
 	_egg(Vector3(0,-.31,-.672),.314,.066,.361,INK,10)
 	_head = _piece(_body,"Sunburst")
 	for s in [-1,1]:
+		# Swept, tapered brow horns, growing paler towards each tip.
+		_form(Vector3(s*.30,0,0),Vector3.FORWARD,[
+			[-.08,0,0,0,DEEP],[0,.163,.16,0,DEEP],[.094,.157,.157,-.057,PALE],
+			[.32,.120,.123,-.163,HORN],[.63,.085,.084,-.247,HORN],
+			[.926,.042,.044,-.322,PALE],[1.10,0,0,-.42,HORN]],9)
+	_horns = _piece(_head,"Horns")
+	_horns.position = Vector3(0,.272,-.267)
+	# Distinct motifs also identify the bloodline without relying on colour.
+	for kind in 2:
+		for rear in [false,true]:
+			var normal := Vector3.BACK if rear else Vector3.FORWARD
+			for i in [3,8,13]:
+				if kind==0:
+					# A broken pearl arc across the blue crest.
+					for j in [-1,0,1]:
+						var p := _frill_point(i+j,.745,rear)
+						_scale_plate(p,normal,.066 if j==0 else .036,Color("d9edf4"))
+				else:
+					# A pair of mint chevrons on the amber crest.
+					for s in [-1,1]:
+						var a := _frill_point(i+s,.655,rear)
+						var b := _frill_point(i,.786,rear)
+						_rod(a,b,.012,.026,Color("85f8d3"),5)
+		var pattern := _piece(_head,"Crest%d"%kind)
+		pattern.visible = false
+		_crest_variants.append(pattern)
+	for s in [-1,1]:
+		# A leather guide runs around the outer rim of the frill.
+		_rod(Vector3(s*.84,.145,-.057),Vector3(s*.84,.171,.128),.029,.033,LEATHER)
+		_egg(Vector3(.844*s,.145,-.057),.046,.048,.042,GOLD)
+		_egg(Vector3(.84*s,.171,.128),.046,.048,.042,GOLD)
+		_rod(Vector3(s*.34,.124,-.586),Vector3(s*.312,-.31,-.636),.035,.029,LEATHER)
+		_egg(Vector3(s*.343,-.212,-.632),.039,.066,.062,GOLD)
+	_bridle = _piece(_head,"Bridle")
+	for s in [-1,1]:
 		_egg(Vector3(s*.41,-.016,-.459),.096,.146,.147,DEEP,10)
 		_egg(Vector3(s*.437,-.024,-.471),.093,.125,.129,WHITE,10)
+	_eyes = _piece(_head,"Amber")
+	_eyes.position.y = .123
+	for s in [-1,1]:
 		_egg(Vector3(s*.468,-.022,-.516),.079,.106,.102,INK,10)
 		_egg(Vector3(s*.48,-.043,-.533),.068,.076,.073,Color("d77722"))
 		_egg(Vector3(s*.497,-.019,-.528),.058,.084,.071,INK)
 		_egg(Vector3(s*.542,.016,-.555),.022,.032,.031,WHITE)
-	_eyes = _piece(_head,"Amber")
-	_eyes.position.y = .123
+	_iris = _piece(_eyes,"Iris")
+	# Upper lids descend as the opening narrows. Keep the brows independent.
+	for s in [-1,1]:
+		_egg(Vector3(.439*s,0,-.469),.094,.083,.131,JADE,10)
+		_rod(Vector3(.487*s,-.026,-.356),Vector3(.532*s,-.051,-.471),.018,.021,DEEP)
+		_rod(Vector3(.532*s,-.051,-.471),Vector3(.49*s,-.026,-.595),.021,.014,DEEP)
+	_lid = _piece(_head,"Eyelids")
+	for s in [-1,1]:
+		_rod(Vector3(.023*s,0,.116),Vector3(-.036*s,.032,-.122),.043,.051,DEEP)
+		_rod(Vector3(.026*s,.026,.116),Vector3(-.035*s,.054,-.122),.033,.042,MINT)
+		_brows.append(_piece(_head,"BrowL" if s<0 else "BrowR"))
 	_form(Vector3.ZERO,Vector3.BACK,[
 		[-.719,0,0,-.098,HORN],[-.636,.174,.059,-.089,HORN],
 		[-.43,.292,.082,-.081,PALE],[-.288,.326,.095,-.066,PALE],
@@ -238,6 +331,8 @@ func _legs_and_tail() -> void:
 			[.69,.13,.117,0,DEEP],[.72,0,0,0,DEEP]],10)
 		for j in 3:
 			_egg(Vector3(s*.23,.002+j*.052,.097-j*.075),.027,.049,.043,MINT)
+		for j in 3:
+			_rod(Vector3(s*.168,.23+j*.041,-.174), Vector3(s*.218,.23+j*.041,-.027),.016,.005,DEEP,5)
 		_legs.append(_piece(self,"Thigh%d"%i))
 		_form(Vector3.ZERO,Vector3.UP,[[-.16,0,0,0,DEEP],[-.077,.156,.157,0,DEEP],
 			[.083,.192,.182,0,JADE],[.306,.175,.164,0,JADE],[.44,.156,.149,0,MINT],
@@ -249,6 +344,12 @@ func _legs_and_tail() -> void:
 		for j in [-1,0,1]:
 			_egg(Vector3(j*.118,.073,-.23+.053*absf(j)),.060,.059,.078,PALE,6)
 		_legs.append(_piece(self,"Paw%d"%i))
+	# A healed slash follows the left haunch as the thigh flexes.
+	_rod(Vector3(-.183,-.10,-.194),Vector3(-.232,-.014,-.085),.008,.021,PALE,5)
+	_rod(Vector3(-.232,-.014,-.085),Vector3(-.246,.068,-.022),.021,.014,HORN,5)
+	_rod(Vector3(-.246,.068,-.022),Vector3(-.221,.136,.125),.014,.006,PALE,5)
+	_rod(Vector3(-.222,-.064,-.127),Vector3(-.247,-.012,-.021),.004,.012,PALE,5)
+	_scar = _piece(_legs[6],"OldScar")
 	var parent := _body
 	var widths := [.373,.236,.123,.007]
 	for j in 3:
@@ -262,6 +363,13 @@ func _legs_and_tail() -> void:
 		for k in 2:
 			var size := (a if k==0 else c)
 			_rod(Vector3(0,size*.74,.08+.27*k),Vector3(0,size*1.35,.20+.27*k),size*.30,.003,GOLD)
+		if j<2:
+			for s: int in [-1,1]:
+				for k in 6:
+					var f := float(k)/6
+					var r := lerpf(a,b,f)
+					var ang := .12+.4*(k%2)
+					_scale_plate(Vector3(s*cos(ang)*r,sin(ang)*r,.662*f),Vector3(s*cos(ang),sin(ang),.25),r*.235,DEEP if k%3==0 else MINT)
 		var tip := _piece(parent,"Tail%d"%j)
 		_tail.append(tip)
 		tip.position = Vector3(0,-.071,.91) if j==0 else Vector3(0,0,.658)
@@ -367,8 +475,8 @@ func foot_probe(i: int,dt: float,travel: float,speed: float) -> Vector3:
 	var pos := _curve(i,p,_next_gait(dt,speed))
 	return Vector3(pos.x,0,pos.z)
 
-# While a foot is planted, its local Z displacement exactly cancels -Z travel.
-# The return path uses a cubic ease and peaks halfway through the swing.
+# At full grip and stride the planted foot cancels the forward displacement.
+# Loose surfaces let each foot skid outwards until the return swing.
 func _curve(i: int,p: float,gait: float) -> Vector3:
 	var side := -1.0 if i%2==0 else 1.0
 	var base_z := -.75 if i<2 else .73
@@ -376,7 +484,12 @@ func _curve(i: int,p: float,gait: float) -> Vector3:
 	var flight := clampf((p-contact)/(1.0-contact),0.0,1.0)
 	var arc := sin(PI*flight)
 	var dz := STRIDE*(p-.5*contact-smoothstep(0.0,1.0,flight))
-	return Vector3(side*(.44+.046*arc*gait),.253*arc*arc*gait,base_z+dz*gait)
+	var slide := 1.0-clampf(traction[i],0.0,1.0)
+	var slip := slide*sin(PI*clampf(p/.77,0.0,1.0))*gait
+	var tuck := smoothstep(.0,.57,air)
+	var x := side*(.44+.046*arc*gait+.155*slip-.04*tuck)
+	var z := base_z+dz*gait*(1-.82*tuck)+.18*slip+.19*tuck
+	return Vector3(x,.253*arc*arc*gait+.206*tuck-.023*slip*arc,z)
 
 func _step(i: int,phase: float,ground: float) -> void:
 	var side := -1.0 if i%2==0 else 1.0
@@ -385,8 +498,9 @@ func _step(i: int,phase: float,ground: float) -> void:
 	var p := fposmod(phase+STAGGER[i],1.0)
 	var flight := clampf((p-.39)/.61,0.0,1.0)
 	var foot := _legs[i*3+2]
-	foot.position = _curve(i,p,_gait)+Vector3.UP*ground
-	foot.rotation = Vector3(sin(TAU*flight)*.19*_gait,-side*.074,0.0)
+	var tuck := smoothstep(.0,.57,air)
+	foot.position = _curve(i,p,_gait)+Vector3.UP*ground*(1-tuck)
+	foot.rotation = Vector3(sin(TAU*flight)*.19*_gait-.55*tuck,-side*.074,0.0)
 	var hip := _body.transform*Vector3(.425*side,.0 if front else -.035,base_z)
 	var ankle := foot.transform*(Vector3.UP*.172)
 	var lower := ankle-hip
@@ -395,17 +509,23 @@ func _step(i: int,phase: float,ground: float) -> void:
 	var knee := hip.lerp(ankle,.5)+hinge*bend
 	_bone(_legs[3*i],hip,knee,.596)
 	_bone(_legs[3*i+1],knee,ankle,.596)
+	# Preserve muscle volume during flexion without scaling along the ankle axis.
+	var volume := clampf(.596/maxf(.16,hip.distance_to(knee)),.84,1.13)
+	var loaded := (1.0-sin(PI*flight))*_gait*(1.0-tuck)
+	var radius := sqrt(volume)*(1.0+.065*loaded+.037*absf(_weight))
+	_legs[3*i].scale_object_local(Vector3(radius,1.0,radius))
+	_legs[3*i+1].scale_object_local(Vector3(1+.033*loaded,1.0,1+.033*loaded))
 
-func _limbs(i: int,t: float,swing: float) -> void:
+func _limbs(i: int,t: float,swing_pose: float) -> void:
 	var s := -1.0 if i==0 else 1.0
 	var hip := _pilot.transform*Vector3(.133*s,.012,0)
 	var planted := Vector3(-1.09+s*.129,.115,-.047)
 	var stirrup := _body.transform*Vector3(.705*s,.193,-.043)
 	var shoe := planted.lerp(stirrup,t)
-	shoe.y += swing*(1.55 if i==1 else .66)
-	shoe.z += swing*(.46 if i==1 else -.14)
+	shoe.y += swing_pose*(1.55 if i==1 else .66)
+	shoe.z += swing_pose*(.46 if i==1 else -.14)
 	if i==1:
-		shoe.x -= .32*swing
+		shoe.x -= .32*swing_pose
 	var knee := hip.lerp(shoe,.5)+Vector3(s*.105*t,.046*t,-.067-.17*t)
 	_bone(_knees[3*i],hip,knee)
 	_bone(_knees[3*i+1],knee,shoe)
@@ -415,18 +535,20 @@ func _limbs(i: int,t: float,swing: float) -> void:
 	var hang := _pilot.transform*Vector3(.239*s,-.073,-.049)
 	var grip := _body.transform*Vector3(.239*s,1.021+.075*_lift,-.414)
 	var hand := hang.lerp(grip,t)
-	hand.y += .14*swing
+	hand.y += .14*swing_pose
 	hand.x += (shoulder.x-grip.x)*.45*t
 	hand.z += (-.065*forward_lean-.042*_lift)*t
-	var elbow := shoulder.lerp(hand,.43)+Vector3(.065*s,-.114*t,-.071+.132*t)
+	var brace := maxf(_mood.w,absf(_weight)*.62)*t
+	hand.y += brace*.074
+	var elbow := shoulder.lerp(hand,.43)+Vector3((.065+.074*brace)*s,-.114*t,-.071+.132*t)
 	_bone(_arms[3*i],shoulder,elbow)
 	_bone(_arms[3*i+1],elbow,hand)
 	_arms[3*i+2].position = hand
-	var bridle := _body.transform*(_head.transform*Vector3(.35*s,-.202,-.632))
-	var end := (_body.transform*Vector3(.249*s,.67,-.239)).lerp(hand,t)
-	var loop := bridle.lerp(end,.51)+Vector3(.397*s,-.13-.037*sin(4*_time),0)
-	_bone(_rein[2*i],bridle,loop)
-	_bone(_rein[2*i+1],loop,end)
+	var face := _body.transform*_head.transform
+	var bridle := face*Vector3(.35*s,-.202,-.632)
+	var end := (_body.transform*Vector3(.249*s,.67,-.239)).lerp(hand,0.0 if fallen else t)
+	_bone(_rein[2*i],bridle,face*Vector3(.84*s,.145,-.057))
+	_bone(_rein[2*i+1],face*Vector3(.84*s,.171,.128),end)
 
 func pose(dt: float,travel: float,speed: float,balance: float,stand: float,compression: float,steer: float,feet: Vector4) -> void:
 	if not is_node_ready() and _body==null:
@@ -450,25 +572,264 @@ func pose(dt: float,travel: float,speed: float,balance: float,stand: float,compr
 	var glance := sin(_time*1.77)*.115*(1-_gait)
 	_head.rotation = Vector3(.053+.034*cos(2*beat)*_gait-.06*compression+.021*breath,
 		-.23*_turn+glance-.038*sin(beat)*_gait,-.036*_weight-.034*sin(beat)*_gait)
-	_eyes.scale.y = maxf(.047,smoothstep(.018,.103,absf(fposmod(_time,4.27)-2.01)))
 	_jaw.rotation.x = -.029-.022*breath-.085*sprint
 	for i in 3:
 		var lag := float(i)*.83
 		var sway := .145*sin(beat-lag)*_gait+.109*sin(_time*2.35-lag)
 		_tail[i].rotation = Vector3(TAIL_PITCH[i]+.053*sin(beat-lag)*_gait,sway-.193*_turn,0)
+	_expression(dt,beat,breath)
 	for i in 4:
 		_step(i,phase,feet[i])
+	_rider_visibility()
+	if _hatchling:
+		return
 	var t := smoothstep(0.0,1.0,mount)
-	var swing := sin(PI*t)
+	var swing_pose := sin(PI*t)
 	var seat := _body.transform*Vector3(.14*_weight,.761+.188*_lift-.03*compression,-.077*_lift)
-	_pilot.position = Vector3(-1.09,.857,-.02).lerp(seat,t)+Vector3(-.165,.549,.0)*swing
-	_pilot.rotation = Vector3((-.055-.18*_lift-.113*sprint-.384*forward_lean+.161*compression)*t-.32*swing,
-		-1.10*(1-t)-.113*_turn,(-.573*_weight-.064*sin(beat-.4)*_gait)*t-.16*swing)
-	_helmet.rotation = Vector3(-_pilot.rotation.x*.52+.043*sin(beat)*_gait,
-		-.311*_turn+.163*sin(_time*1.61)*(1-_gait),.129*_weight)
+	_pilot.position = Vector3(-1.09,.857,-.02).lerp(seat,t)+Vector3(-.165,.549,.0)*swing_pose
+	_pilot.rotation = Vector3((-.055-.18*_lift-.113*sprint-.384*forward_lean+.161*compression)*t-.32*swing_pose,
+		-1.10*(1-t)-.113*_turn,(-.573*_weight-.064*sin(beat-.4)*_gait)*t-.16*swing_pose)
+	# Follow Mira’s gaze, brace against a jump, check on a swaying egg.
+	var glance_back := smoothstep(.16,.42,absf(_basket_angle))*signf(_basket_angle)
+	_pilot.rotation.x -= (.131*_mood.w+.082*smoothstep(0,.4,air))*t
+	_helmet.rotation = Vector3(-_pilot.rotation.x*.52+.043*sin(beat)*_gait-.128*absf(glance_back),
+		-.311*_turn+.163*sin(_time*1.61)*(1-_gait)-.36*_attention-.82*glance_back,
+		.129*_weight-.116*glance_back)
 	for i in 3:
 		var lag := float(i)*.69
 		_silk[i].rotation = Vector3((.733-.79*sprint if i==0 else .19-.23*sprint)+.102*sin(_time*9-lag),
-			-.137+.166*sin(_time*4.7-lag)-.225*_turn,.253*sin(_time*6.4-lag))
+			-.137+.166*sin(_time*4.7-lag)-.225*_turn-(.9 if cargo and i==0 else 0.0),.253*sin(_time*6.4-lag))
 	for i in 2:
-		_limbs(i,t,swing)
+		_limbs(i,t,swing_pose)
+	_nest_motion(dt,beat,sprint,compression)
+
+# Retain a pristine skin for each joint. Swapping the phenotype modifies the
+# vertex colours once, never the rider, leatherwork, egg or body transforms.
+func set_markings(value: int) -> void:
+	markings = clampi(value,0,2)
+	if _skin_parts.is_empty() or _dye_id==markings:
+		return
+	_dye_id = markings
+	for i in _crest_variants.size():
+		_crest_variants[i].visible = markings==i+1
+	var pigment := {}
+	if markings==1:
+		pigment = {JADE.to_rgba32():Color("4174bf"),MINT.to_rgba32():Color("78cede"),
+			DEEP.to_rgba32():Color("313665"),GOLD.to_rgba32():Color("ffbb44"),
+			CORAL.to_rgba32():Color("da548f"),PALE.to_rgba32():Color("d9edf4")}
+	elif markings==2:
+		pigment = {JADE.to_rgba32():Color("c25b34"),MINT.to_rgba32():Color("ffa54c"),
+			DEEP.to_rgba32():Color("642748"),GOLD.to_rgba32():Color("5ae1c2"),
+			CORAL.to_rgba32():Color("237070"),PALE.to_rgba32():Color("ffe1ad")}
+	# The shaded half of each raised scale inherits the same pigment.
+	for base in [JADE,MINT,DEEP]:
+		if markings:
+			var tone: Color = pigment[base.to_rgba32()]
+			pigment[base.darkened(.115).to_rgba32()] = tone.darkened(.115)
+	for i in _skin_parts.size():
+		if markings==0:
+			_skin_parts[i].mesh = _base_skin[i]
+			continue
+		var arrays := _base_skin[i].surface_get_arrays(0)
+		var tones: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		for k in tones.size():
+			tones[k] = pigment.get(tones[k].to_rgba32(),tones[k])
+		arrays[Mesh.ARRAY_COLOR] = tones
+		var painted := ArrayMesh.new()
+		painted.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		_skin_parts[i].mesh = painted
+
+func set_hatchling(value: bool) -> void:
+	_hatchling = value
+	if _body:
+		_head.scale = Vector3.ONE*1.085 if _hatchling else Vector3.ONE
+		_horns.scale = Vector3(.94,.53,.38) if _hatchling else Vector3.ONE
+		_scar.visible = not _hatchling
+		_rider_visibility()
+
+func _rider_visibility() -> void:
+	var visible_rider := not (fallen or _hatchling)
+	if visible_rider != _pilot.visible:
+		_pilot.visible = visible_rider
+		for limb in _arms:
+			limb.visible = visible_rider
+		for limb in _knees:
+			limb.visible = visible_rider
+	if _saddle.visible == _hatchling:
+		_saddle.visible = not _hatchling
+		_bridle.visible = not _hatchling
+		for line in _rein:
+			line.visible = not _hatchling
+	_basket.visible = visible_rider and cargo
+	# Stunt renders an empty copy of the basket while the shell is airborne.
+	if _straps[0].visible != (cargo and not _hatchling):
+		for strap in _straps:
+			strap.visible = cargo and not _hatchling
+	if _dye_id!=markings:
+		set_markings(markings)
+
+# Six-sided individual plates lie against the neck, flanks and tail.
+func _scale_plate(p: Vector3,out: Vector3,r: float,tint: Color) -> void:
+	var n := out.normalized()
+	var h := Vector3.UP.cross(n).normalized()
+	var v := n.cross(h)
+	var apex := p+n*(r*.54)
+	for k in 6:
+		var a := TAU*k/6.0
+		var b := TAU*(k+1)/6.0
+		var x := p+r*(h*cos(a)+v*sin(a)*.92)-n*.011
+		var y := p+r*(h*cos(b)+v*sin(b)*.92)-n*.011
+		_tri(apex,y,x,tint if k<3 else tint.darkened(.115))
+
+const PROFILE := [[-.365,0.0],[-.317,.144],[-.20,.238],[-.07,.277],[.055,.258],[.185,.207],[.292,.132],[.347,.071],[.365,0.0]]
+
+func _shell_point(a:float, y:float, delta:=.0) -> Vector3:
+	var rad := 0.0
+	for k in range(1,PROFILE.size()):
+		if y<=PROFILE[k][0]:
+			var lo:Array = PROFILE[k-1]
+			var hi:Array = PROFILE[k]
+			rad = lerpf(lo[1],hi[1],inverse_lerp(lo[0],hi[0],y))
+			break
+	return Vector3(sin(a)*(rad+delta),y,cos(a)*(rad+delta))
+
+func _carry() -> void:
+	# Oval willow wicker cradle, crossed lashings and a soft turquoise rim.
+	var weave := Color("bd6523")
+	var honey := Color("ea9839")
+	var cord := Color("ffcb69")
+	var pad := Color("138282")
+	_form(Vector3.ZERO,Vector3.UP,[
+		[-.072,0,0,0,LEATHER],[-.072,.255,.215,0,LEATHER],
+		[.014,.343,.285,0,LEATHER],[.075,.37,.31,0,honey],
+		[.122,.389,.326,0,weave],[.185,.405,.345,0,honey],
+		[.24,.427,.364,0,weave],[.272,.43,.364,0,LEATHER],
+		[.295,.408,.344,0,cord],[.305,0,0,0,pad]],18)
+	for i in 16:
+		var a := TAU*i/16
+		var b := TAU*(i+1)/16
+		var ca := cos(a)
+		var sa := sin(a)
+		var rim := Vector3(.394*ca,.313,.32*sa)
+		_rod(rim,Vector3(.394*cos(b),.313,.32*sin(b)),.063,.063,pad if i%2==0 else Color("28ada3"),7)
+		_rod(Vector3(.345*ca,.019,.286*sa), Vector3(.431*ca,.25,.367*sa),.014,.012,LEATHER,5)
+		_rod(Vector3(.374*ca,.088,.317*sa),Vector3(.374*cos(b),.088,.317*sin(b)),.012,.012,cord,5)
+		if i%2==0:
+			_egg(Vector3(.31*ca,.33,.278*sa),.073,.046,.065,PALE,6)
+	for s in [-1,1]:
+		_rod(Vector3(.225*s,-.013,.228),Vector3(.245*s,.286,.309),.039,.037,LEATHER)
+		_rod(Vector3(.245*s,.286,.309),Vector3(.344*s,.481,.095),.028,.023,RUSSET)
+		_rod(Vector3(.344*s,.481,.095),Vector3(.247*s,.25,-.262),.024,.029,RUSSET)
+		_egg(Vector3(.245*s,.175,.294),.05,.043,.029,GOLD)
+	# A crown clasp, always visible over the rump.
+	_egg(Vector3(0,.136,.343),.105,.078,.031,INK)
+	for i in [-1,0,1]:
+		_rod(Vector3(i*.033,.109,.376),Vector3(i*.057,.164+.023*(1-absf(i)),.376),.018,.012,GOLD,5)
+	_rod(Vector3(-.052,.101,.376),Vector3(.052,.101,.376),.012,.012,GOLD,5)
+	_basket = _piece(_body,"Nest")
+	# Two tension straps pivot independently between the saddle and nest.
+	for i in 2:
+		_rod(Vector3.ZERO,Vector3.UP,.04,.031,LEATHER,7)
+		_rod(Vector3.UP*.59,Vector3.UP*.7,.044,.043,GOLD,7)
+		_straps.append(_piece(_body,"Strap%d"%i))
+	var shell_colors := [Color("af5034"),Color("dc691a"),Color("ef8522"),Color("f8a11e"),Color("ffbd39"),Color("ffd359"),Color("ffe599"),Color("ffeeb2"),Color("fff2cb")]
+	var rows := []
+	for i in PROFILE.size():
+		var pair:Array = PROFILE[i]
+		rows.append([pair[0],pair[1],pair[1],0,shell_colors[i]])
+	_form(Vector3.ZERO,Vector3.UP,rows,18)
+	# Irregular, deliberately placed spots with a dark oxide edge.
+	for i in 7:
+		var a := TAU*i/7+.13
+		var h := .033+.065*sin(a*3.0)
+		var p := _shell_point(a,h,-.007)
+		var size := .049+.018*cos(a*2)
+		_egg(p,size,size*1.14,size,DEEP,7)
+		_egg(p+Vector3(sin(a),.25,cos(a))*.013,size*.93,size*.91,size*.93,Color("108484"),7)
+		_egg(_shell_point(a+.29,h+.071),.021,.025,.021,Color("d6512e"),6)
+		_egg(_shell_point(a+.46,.197+.043*cos(a*4.0)),.028,.036,.028,DEEP,6)
+	_shell = _piece(_basket,"GoldenEgg")
+	_shell.position = Vector3(0,.422,0)
+	# Three progressively branching fractures avoid a detached floating decal.
+	var lines := [
+		[[.11,.345],[.00,.253],[.22,.192],[-.21,.113],[-.12,.025]],
+		[[-.21,.113],[-.71,.078],[-.82,.095],[-1.03,-.065]],
+		[[.22,.192],[.72,.133],[.52,.11],[.76,-.063]]]
+	for i in 3:
+		var line:Array = lines[i]
+		for j in range(1,line.size()):
+			var r0:Array = line[j-1]
+			var r1:Array = line[j]
+			var p := _shell_point(r0[0],r0[1],.005)
+			for k in 3:
+				var t := (k+1)/3.0
+				var q := _shell_point(lerpf(r0[0],r1[0],t),lerpf(r0[1],r1[1],t),.005)
+				_rod(p,q,.009,.009,LEATHER,4)
+				p = q
+		_cracks.append(_piece(_shell,"Crack%d"%i))
+
+func _nest_motion(dt: float,beat: float,sprint: float,compression: float) -> void:
+	if not cargo:
+		_basket_angle = 0.0
+		_basket_rate = 0.0
+		return
+	# A damped mounting strap lags behind the body. The shell can rattle
+	# independently inside the lining but stays within the woven rim.
+	var rest := .46*clampf(swing,-1,1)-.10*bank-.04*_weight
+	var left := minf(dt,.10)
+	while left>.00001:
+		var step := minf(.0167,left)
+		_basket_rate += (66.0*(rest-_basket_angle)-8.8*_basket_rate)*step
+		_basket_angle = clampf(_basket_angle+_basket_rate*step,-.67,.67)
+		left -= step
+	var hop := smoothstep(.0,.58,air)
+	_basket.position = Vector3(.081*_basket_angle,.602+.018*sin(beat*2.0)*sprint+.062*hop-.043*compression,.779)
+	_basket.rotation = Vector3(-.048+.073*compression+.047*hop,-.056*_turn,-_basket_angle)
+	for i in 2:
+		var s := -1.0 if i==0 else 1.0
+		_bone(_straps[i],Vector3(.56*s,.264,.38),_basket.transform*Vector3(.362*s,.172,.143))
+	_shell.position = Vector3(.041*_basket_angle,.428+.095*hop-.023*compression,.0)
+	_shell.rotation = Vector3(.038*sin(beat*2)*sprint,.025*sin(_time*2.2),_basket_angle*.13)
+	for i in 3:
+		_cracks[i].visible = egg_health < 100.0 - i*32.0
+
+func _expression(dt: float,beat: float,breath: float) -> void:
+	var t := 1.0-exp(-dt*6.7)
+	_attention = lerpf(_attention,clampf(focus,-1.0,1.0),t)
+	var mood := Vector4(1 if emotion=="happy" else 0,1 if emotion=="tired" else 0,
+		1 if emotion=="curious" else 0,1 if emotion=="afraid" else 0)
+	_mood = _mood.lerp(mood,t)
+	_intent = _intent.lerp(Vector2(1 if emotion=="defiant" else 0,1 if emotion=="rescue" else 0),t)
+	var joy := _mood.x
+	var fatigue := _mood.y
+	var wonder := _mood.z
+	var fear := _mood.w
+	var stubborn := _intent.x
+	var rescue := _intent.y
+	var lift := smoothstep(.0,.55,air)
+	var puff := sin(_time*6.8+beat*.1)
+	var sag := -.159*fatigue-.12*stubborn+.143*rescue+.052*fear+.064*lift
+	if _hatchling:
+		_head.rotation.x += .048*sin(_time*7.9)
+		_head.rotation.z += .07*sin(_time*2.7)
+	_head.position.y += sag+.032*joy*sin(_time*7.0)
+	_head.rotation.x += -.197*fatigue-.137*stubborn+.075*puff*joy+.128*lift+.121*fear+.355*rescue
+	_head.rotation.y += -_attention*(.37+.20*rescue+.07*wonder)+.18*stubborn*sin(_time*10.0)+.032*fear*puff
+	_head.rotation.z += -.123*wonder*_attention+.091*joy*sin(_time*3.84)-.16*rescue*_attention
+	_jaw.rotation.x -= .132*joy+.138*fatigue*(.83+.41*puff)+.097*fear+.074*rescue
+	var blink_time := 3.92-.72*fatigue+1.15*fear
+	var close := smoothstep(.018,.111,absf(fposmod(_time,blink_time)-2.01))
+	var aperture := (1.0-.39*fatigue+.12*fear+.046*wonder-.21*stubborn)*close
+	_blink = lerpf(_blink,aperture,1.0-exp(-dt*52.0))
+	_eyes.scale.y = maxf(.041,_blink)
+	_lid.scale.y = maxf(.08,1.0-_blink*.96)
+	_lid.position.y = .169+.052*_blink
+	_iris.position = Vector3(.014*_attention,.012*wonder-.021*fatigue+.023*rescue,.011*breath)
+	for i in 2:
+		var sign_x := -1.0 if i==0 else 1.0
+		var brow := _brows[i]
+		brow.position = Vector3(sign_x*.456,.084+.125*_blink+.022*fear+.052*wonder,-.453)
+		brow.rotation.x = .55*stubborn-.35*fear-.43*wonder*sign_x*_attention
+	for i in 3:
+		_tail[i].rotation.y += .17*sin(_time*7.5-i*.89)*joy
+		_tail[i].rotation.x += .07*fatigue-.096*fear-.074*lift

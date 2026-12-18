@@ -1,48 +1,68 @@
-# Wilde Blutlinien · Smaragdküste
+# Wilde Blutlinien · Das letzte Ei
 
-Mira trägt dich auf einem 200 Meter langen Weg an der Küste entlang, durch den Wald, über eine Holzbrücke und zum Leuchtturm. Beim ersten Ritt kannst du die Hände vom Gerät nehmen. Die fünf Bodenwellen sind eine Einladung zum Üben. An der Ziellinie siehst du die Zeit und wie oft du aktiv abgefedert hast.
+[An der Smaragdküste losreiten](https://thetwokings.de/prototypes/dino-kueste/?lang=de) · [2D-Fassung im Entwicklungsbereich](https://thetwokings.de/entwicklung/?lang=de#dino-ritt)
 
-Dieser erste 3D-Versuch hat keinen eigenen Spielstand. Die Tiere, Zeiten und Zuchtlinien aus dem [2D-Ritt](../dino-ritt/) bleiben getrennt. Dort gibt es die Stufen Spaziergang, Abenteuer und Wildtier sowie eine eigene Flugschule.
+Am Vulkan liegt ein verlassenes Nest. Nimm das Ei bei Meter 12 mit und bring es auf Miras Rücken ins Dorf beim Leuchtturm. Die Strecke ist 200 Meter lang. Am Ziel schlüpft dein nächstes Reittier.
 
-## Steuerung im Browser
+## Erster Ritt
 
-| Bewegung | Maus und Tastatur | Handy oder Tablet |
+Im Einstieg hält Mira die gewählte Spur, federt gewöhnliche Bodenwellen ab und hilft über den Baumstamm. Lass sie in Ruhe anlaufen. Halte vor der ersten Welle bei Meter 44 „Aufstehen“ gedrückt und lass bei Grün los. Das erhält Schwung und stärkt das Vertrauen. Für den zweiten Ritt lohnt sich der trockene Rand rechts neben dem Schlamm bei Meter 85. Wähle im Menü den freien Ritt, wenn du alle Kurven selbst nehmen möchtest.
+
+| Handlung | Handy und Tablet | Desktop |
 | --- | --- | --- |
-| Spur und Tempo | A/D und W/S. Ohne Eingabe folgt Mira dem Weg. | Linken Kreis seitlich oder vor und zurück ziehen. |
-| Sprint | Umschalttaste | Sprint halten oder den Kreis ganz nach vorn ziehen. |
-| Körpergewicht | Mit gedrückter linker Maustaste seitlich und vor oder zurück ziehen. Loslassen zentriert den Reiter. | Im Bild ziehen oder vor dem Ritt „Handy neigen“ wählen und kurz ruhig halten. Eine Drehung kalibriert die Neigung erneut. |
-| Abfedern | Vor der Welle die Leertaste halten. Kurz vor dem Aufsetzen oder direkt danach loslassen. | „Aufstehen“ halten und bei Grün loslassen. |
-| Kamera | Rechts ziehen zum Umschauen. C wechselt zwischen Seite und Verfolgung. | Kamerasymbol für die Seitenansicht. |
-| Absteigen und Aufsitzen | E | Schaltfläche über dem Steuerkreis. |
-| Pause | Escape | Pausensymbol. Dort kannst du auch neu starten. |
+| Lenken, beschleunigen, abbremsen | Linken Kreis ziehen | A/D und W/S |
+| Gewicht verlagern | Über das Bild ziehen oder vor dem Ritt „Handy neigen“ wählen | Mit linker Maustaste ziehen |
+| Abfedern | „Aufstehen“ halten, beim Landen loslassen | Leertaste |
+| Springen, beim Sturz festhalten | Mit Anlauf „Springen“ antippen, im Flug „Fangen“ halten | J oder F |
+| Sprint | Sprint halten oder Kreis ganz nach vorn ziehen | Umschalttaste |
+| Absteigen, aufsitzen | Taste über dem Steuerkreis | E |
+| Kamera | Kamerasymbol | C oder mit rechter Maustaste ziehen |
+| Pause | Pausensymbol | Escape |
 
-Die Neigung bleibt freiwillig. Erst wenn du „Handy neigen“ antippst, wird der Sensor angefordert. Der Ritt liest die Werte lokal. Nach einer Pause wählst du erneut, ob du mit Neigung weiterspielst. Ton ist beim Start aus.
+Die Neigung und der Ton sind freiwillig. Vor einer neuen Kalibrierung das Gerät kurz in der bequemen Spielposition halten. Im Browser bleiben Freischaltungen, Auswahl, Vertrauen, Brückenerinnerung und Einstellungen lokal gespeichert. Das Profil heißt `ttk.coast.lastEgg.v1`. Ohne verfügbaren Browserspeicher gilt der Fortschritt nur bis zum Neuladen. Keine Übernahme oder Änderung von 2D-Spielständen.
 
-## Drei Vergleiche
+## 20 Punkte der 3D-Fassung
 
-1. Reite die ersten Meter ohne Eingabe. Halte anschließend A oder D gedrückt und lehne den Reiter mit der Maus gegen die Bewegung. Achte auf den zeitlichen Versatz zwischen Reiter und Tier.
-2. Nimm einmal die Mitte und einmal den trockenen rechten Rand zwischen Meter 85 und 103. Im Matsch sinkt das Tempo und die Spur wird schwerer zu halten.
-3. Überquere die fünf Wellen bei Meter 44, 92, 123, 146 und 177. Vergleiche einen Ritt im Sitzen mit einem Ritt, bei dem du gezielt aufstehst und federst. Bloßes Gedrückthalten zählt nicht.
+1. **Frei lenken.** Einlenken, Wenden und Zurückreiten sind innerhalb des Küstenabschnitts möglich. Bei gedrückter Bremse lässt sich das Tier auf der Stelle drehen.
+2. **Springen.** Anlauf, Bodenhaftung, Körperstreckung und Last bestimmen den Absprung. Die Höhe der Landefläche entscheidet über den Bodenkontakt.
+3. **Aktive Federung.** Rechtzeitiges Loslassen vor oder nach dem Aufsetzen schützt das Ei. Dauerhaftes Stehen bringt keine gewertete Landung.
+4. **Kurven.** Tempo und Lenkwinkel treiben den Körper nach außen. Gewichtsverlagerung nach innen entlastet die äußeren Füße.
+5. **Sturz und Rettung.** Wer abrutscht, kann sich am Sattel halten oder Ei und Sitz im Flug retten. Ein vereinfachtes Gelenkmodell berechnet Fall und Bodenkontakt. Bei Fehlversuchen geht es zurück zum letzten Wegpunkt.
+6. **Schwerpunkt.** Der Korb schwingt nach. Seine Beladung verändert das Aufspringen, die Last auf den Füßen und die Kippbewegung.
+7. **Vier Fußkontakte.** Die Füße erfassen Untergrund und Haftung einzeln. Eine Seite kann bereits im Matsch stehen, während die andere weiter greift.
+8. **Beine und Muskeln.** Gelenke folgen der Schrittlänge und dem Gelände. Bei Last ändern sich Beugung und Muskelquerschnitt.
+9. **Spuren.** Die Hufe drücken die Schlammfläche ein. Die folgenden Schritte tasten diese Vertiefungen ab. Ein neuer Ritt setzt den Boden zurück.
+10. **Hindernisse.** Fünf Kollisionsstellen umfassen Bäume, Fels, Zaun und Stamm. Die Brücke biegt sich, bei Überlast bricht eine Planke. Zwei Dorfbewohner reparieren die Stelle.
+11. **Miras Haut.** Schuppen, Falten, Narbe und unterschiedlich gefärbte Zeichnungen entstehen direkt am 3D-Modell.
+12. **Meer und Furt.** Wellen, Tiefenfarben, Lichtreflexe und Spritzer markieren den Übergang ins Wasser. In der Furt sinken Haftung und Tempo.
+13. **Pflanzen.** Gras und Blattwerk weichen dem Tier aus und bewegen sich im Wind.
+14. **Tageslicht.** Der Ritt führt durch Morgenlicht, wandernde Wolkenschatten und Lichtstrahlen. Über der nassen Strecke zieht Regen auf.
+15. **Effekte und Leistung.** Staub, Atem, Schweiß, Tropfen und Blätter teilen sich einen festen Vorrat an Partikeln. Mobil, Standard und Ultra regeln Auflösung, Schatten, Gras und Wasserdetails.
+16. **Blick.** Mira richtet Kopf und Augen auf Nest, Vulkan, Stamm oder Reiter aus.
+17. **Stimmung.** Augenlider, Kopfhaltung und Bewegungen verraten unter anderem Neugier, Müdigkeit, Angst und Freude.
+18. **Eigenwillen.** Ohne Anlauf verweigert Mira den Sprung. Vor der Brücke zögert sie bei zu hohem Tempo. Nach einem langen Sprint braucht sie Erholung.
+19. **Vertrauen.** Wer weich landet und sich fängt, baut Vertrauen auf. Ab 80 Prozent kann das Tier im Flug mit dem Kopf helfen.
+20. **Lernen.** Ein Bruch macht die nächste Überquerung vorsichtiger. Eine ruhige Passage baut die gespeicherte Angst wieder ab.
 
-## Technik
+## Schale und Nachwuchs
 
-Das 3D-Modell entsteht aus eigenen, prozedural erzeugten Geometrien. Die Füße tasten die Fahrbahn ab. Zwei verbundene Beinsegmente führen die Füße, Trägheit und Dämpfung steuern Körper und Reiter. Die Kamera berücksichtigt die Fensterform. Der Weg ist geführt, die Spurwahl ist seitlich begrenzt. Absteigen zeigt den Übergang in den Stand. Freies Herumlaufen, physische Stürze und bleibende Bodenverformungen sind noch offen.
+Drei sichtbare Rissstufen zeigen Schaden durch harte Landungen und Kollisionen. Bei einem Bruch lässt sich der letzte erreichte Abschnitt mit einem intakten Ei wiederholen. Die Wegpunkte liegen bei 16, 72, 112 und 154 Metern. An der Küste schlüpfen abwechselnd Saphir mit längerer Sprintausdauer und Bernstein mit schnellerer Gleichgewichtserholung. Beide behalten ihre Zeichnung und ihren Vorteil beim nächsten Ritt. Diese beiden festen Varianten sind die erste Stufe der Vererbung. Ein Stammbaum und Kreuzungen bleiben dem Zuchtprojekt vorbehalten.
 
-Im Web läuft die Godot-Fassung aus `ride.gd` mit einem festen Zeitschritt von 1/60 s. Das unabhängige C++17-Modell in `core/ride.hpp` ist der erste Versuch für die spätere TTK-Engine. Der Browser lädt diese C++-Datei nicht. Der Test spielt dieselben Eingaben in beiden Implementierungen ab und vergleicht 16 Zustandswerte für jeden Schritt.
+## Technik und Grenzen
 
-### Lokal prüfen
+Godot 4.7.2 führt im Browser `roam.gd` und `expedition.gd` in 60 festen Schritten pro Sekunde aus. `trike.gd` verwendet prozedurale Geometrie, `stunt.gd` löst die Gelenke in Teilschritten. Die Spielphysik ist auf das Reiten abgestimmt. Es gibt keinen freien Fußweg nach dem Absteigen. Lichtschächte, Wasserreflexe und Regen sind für WebGL stilisiert. Der Vulkan ist Teil der Inszenierung. Der Weg hat keine ablaufende Frist. Die Brückenreparatur ist ein lokaler Ablauf in dieser Szene.
 
-Im Ordner `prototypes/dino-kueste` mit Godot 4.7.2, Python 3 und einem C++17-Compiler ausführen.
+Die separate C++17-Referenz in `core/roam.hpp` deckt Bodenhaftung, Absprung und Landestoß ab. Das ältere Paar `ride.gd` und `core/ride.hpp` bleibt als Vergleich für die vorherige Spurführung erhalten. Das Webpaket enthält nur die neue Szene. Es verwendet die geteilte Godot-Laufzeit unter `/das-wehr/` und den vorhandenen Neigungssensor des 2D-Spiels. Der letzte 2D-Stand ist in [PR 121](https://github.com/SirCollinsXI/thetwokings/pull/121) gesichert.
+
+### Tests aus dem Spielordner
 
 ```sh
 python3 core/check.py
+python3 core/roam_check.py
+godot --headless --path . --script stunt_test.gd
 godot --headless --path . --script scene_test.gd
 python3 pack.py
 godot --headless --main-pack coast.zip --quit-after 10
 ```
 
-Der Webstart nutzt dieselbe Godot-Laufzeit wie der Wehrgang unter `/das-wehr/` und den Bewegungssensor aus `../dino-ritt/sensor.js`. Starte den HTTP-Server im Repository-Stamm. Die automatisierten Browserprüfungen stehen in `browser.cjs`. Für den echten Neigungstest auf dem Handy eine HTTPS-Vorschau verwenden.
-
-## Nächste Entscheidung
-
-Vor dem Ausbau der Insel auf dem iPhone und dem Desktop vergleichen, ob die Bodenwellen rechtzeitig erkennbar sind, ob die Maus beim Gewichtswechsel ruhig zurückkehrt und ob Mira in der Kurve gut zu sehen bleibt. Bildrate, Eingabeverzögerung und Ladezeit auf echter Hardware getrennt erfassen. Erst danach über aktive Sturzphysik, verformbaren Schlamm, individuelle Tierreaktionen und eine Einbindung des C++-Kerns entscheiden.
+Der Browserlauf nutzt Playwright mit Chromium und Software-WebGL. `browser.cjs` öffnet die Seite unter `BASE_URL` oder einem lokalen HTTP-Server auf Port 8080 im Repository-Stamm. Die Tests simulieren Touch und Neigung. Auf einem echten iPhone oder Tablet bleiben Bildschirmdrehung, Sensorverzögerung, Bildrate und Erwärmung getrennt zu prüfen.

@@ -42,6 +42,16 @@ window.ttkDevelopment = (() => {
       ]
     },
     {
+      id:'dino-kueste', group:'prototypen', art:'kueste', kind:'game',
+      title:['Das letzte Ei · Smaragdküste','The Last Egg · Emerald Coast','最后一枚蛋 · 翡翠海岸'],
+      keywords:'Dino-Ritt 3D Dinosaurier Mira Triceratops Reiten Federung Balance Handy neigen Kippfunktion Ragdoll Küste Vertrauen Eierschale Leuchtturm',
+      summary:['200 Meter bis zum Leuchtturm. Bring mit Mira das letzte Ei über die Holzbrücke. Hält die Schale bis zum Ziel?', 'The lighthouse is 200 metres away. Ride Mira across the wooden bridge. Can you keep the last egg intact?', '灯塔就在 200 米外。骑着米拉过木桥，你能让最后一枚蛋完好抵达吗？'],
+      try:['Hol das Ei beim Nest nach 12 Metern ab. Mit dem linken Stick lenkst du und bestimmst das Tempo. Zieh über die Landschaft oder neige dein Handy, um dich in die Kurve zu legen.', 'Pick up the egg at the nest 12 metres in. Use the left stick for speed and steering. Drag on the scenery or tilt your phone to lean into turns.', '在 12 米处的巢里取蛋。用左侧摇杆控制方向和速度。拖动画面或倾斜手机来压弯。'],
+      note:['Halte vor einer Bodenwelle „Aufstehen“ gedrückt und lass beim Landen los. Rutschst du ab, lehn dich zurück zum Sattel und halte „Fangen“.', 'Hold Rise before a bump and release as you land. If you slip, lean back towards the saddle and hold Catch.', '在颠簸前按住“起身”，落地时松开。若滑出鞍座，向鞍座倾斜并按住“抓住”。'],
+      url:'/prototypes/dino-kueste/', action:'play',
+      links:[['/prototypes/dino-ritt/?balance=1',['Dino-Ritt · Letzte 2D-Version v0.4','Dino Ride · Final 2D version v0.4','恐龙骑行 · 2D 最终版 v0.4']]]
+    },
+    {
       id:'m01', group:'prototypen', art:'m01', kind:'lab', title:['TTK M01 · WZ-Sicherung','TTK M01 · Mould protection','TTK M01 · 模具保护'],
       keywords:'Spritzguss Spritzgiessen Schutzzeit Kunststoff Maschine Werkzeugschliessen Wilson',
       summary:['Genügt eine Stufe mehr Kraft? Verfolge in zwei Kurven, wann das Werkzeug langsamer wird.', 'Is one more step enough? Trace the exact moment the mould slows down on two linked plots.', '驱动力只差一档吗？通过两条同步曲线找出模具减速的时刻。'],
@@ -132,13 +142,17 @@ window.ttkDevelopment = (() => {
       url:'/entwicklung/zuchtlabor/', action:'test'
     },
     {
-      id:'dino-ritt', group:'brainstorming', icon:'dino', kind:'sketch', title:['Dino-Ritt','Dino ride','骑乘恐龙'],
-      keywords:'Reiten Reittier Triceratops Raptor Rex Sattel Sattelfest Handy neigen Kippfunktion Balance Sensor Wind Leuchtturm tilt Kokosnuss Helm Abwurf Ragdoll Zeitlupe Reiten slip replay Flugschule Zucht Federung Sprung Kino Ritt Spaziergang 3D Smaragdküste Mira',
-      summary:['Starte mit einem entspannten Spaziergang in 2D oder folge Mira in 3D über die Holzbrücke bis zum Leuchtturm.', 'Start with a relaxed 2D stroll or ride Mira across the wooden bridge to the lighthouse in 3D.', '从轻松的 2D 散步开始，或在 3D 中骑着米拉过木桥，前往灯塔。'],
-      try:['Beim Spaziergang hilft dein Dino beim Balancieren. In der Flugschule lenkst du zurück in den Sattel. Probiere danach Abenteuer oder Wildtier. Die 3D-Strecke ist ein eigener Versuch ohne Spielstandtransfer.', 'Your dino helps you balance on the stroll. Try steering back into the saddle at flight school, then try Adventure or Wild. The 3D trail is a separate experiment without shared saves.', '散步时恐龙会帮你保持平衡。在飞行练习中回到鞍座，然后挑战冒险或野性模式。3D 路线为独立体验，不共享存档。'],
+      id:'dino-ritt', group:'brainstorming', icon:'dino', kind:'classic',
+      title:['Dino-Ritt · 2D','Dino Ride · 2D','恐龙骑行 · 2D'],
+      keywords:'Reiten Reittier Triceratops Raptor Rex Sattel Sattelfest Handy neigen Kippfunktion Balance Sensor Wind Leuchtturm tilt Kokosnuss Helm Abwurf Ragdoll Zeitlupe Reiten slip replay Flugschule Zucht Federung Sprung Kino Ritt Spaziergang 2D Archiv',
+      summary:['Die letzte 2D-Version v0.4 bleibt hier spielbar. Übe das Balancieren beim Spaziergang oder die Landung in der Flugschule.', 'The final 2D release v0.4 is preserved here. Practise balancing on a stroll or landing at flight school.', '这里保留了可玩的 2D 最终版 v0.4。散步时练习平衡，或在飞行学校练习着陆。'],
+      try:['Beim Spaziergang hilft dein Dino beim Balancieren. In der Flugschule lenkst du zurück in den Sattel. Neue Abenteuer entstehen an der Smaragdküste in 3D. Die Spielstände bleiben getrennt.', 'Your dino helps you balance on the stroll. At flight school, steer back into the saddle. The adventure continues in 3D on the Emerald Coast with a separate save.', '散步时恐龙会帮你保持平衡。在飞行练习中回到鞍座。新冒险在 3D 翡翠海岸展开，存档独立。'],
       url:'/prototypes/dino-ritt/?balance=1', action:'play',
-      links:[['/prototypes/dino-kueste/', ['Smaragdküste · 200 m in 3D','Emerald Coast · 200 m in 3D','翡翠海岸 · 200 米 3D 骑行']],['/prototypes/dino-ritt/?balance=1&route=practice',['Flugschule · Landung üben','Flight school · Practise landing','飞行练习 · 练习着陆']],['/prototypes/dino-ritt/', ['Küstenritt · Pflegen, satteln und reiten','Coastal ride · Groom, saddle and ride','海岸骑行 · 照料、备鞍、骑乘']]]
-
+      links:[
+        ['/prototypes/dino-kueste/', ['Das letzte Ei · Smaragdküste in 3D','The Last Egg · Emerald Coast in 3D','最后一枚蛋 · 3D 翡翠海岸']],
+        ['/prototypes/dino-ritt/?balance=1&route=practice',['Flugschule · Landung üben','Flight school · Practise landing','飞行练习 · 练习着陆']],
+        ['/prototypes/dino-ritt/', ['Küstenritt · Pflegen, satteln und reiten','Coastal ride · Groom, saddle and ride','海岸骑行 · 照料、备鞍、骑乘']]
+      ]
     },
     {
       id:'seekarte', group:'brainstorming', icon:'map', kind:'classic', title:['Die Seekarte · Minispiele','The sea chart · Minigames','海图 · 小游戏'],

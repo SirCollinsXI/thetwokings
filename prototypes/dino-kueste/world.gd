@@ -25,6 +25,32 @@ var _foam: MeshInstance3D
 var _gulls: MeshInstance3D
 var _boat: MeshInstance3D
 var _time := 0.0
+const SUMMIT := Vector3(-23,17.4,-68)
+var dangers: Array[Dictionary] = []
+var _egg: MeshInstance3D
+var _lanterns := PackedVector3Array()
+var _windows: Array[Vector3] = []
+var _gold := StandardMaterial3D.new()
+var _plumes: Array[MeshInstance3D] = []
+var _sparks: Array[MeshInstance3D] = []
+var _deck: Array[MeshInstance3D] = []
+var _bend := 0.0
+var _stress := 0.0
+var _timber: MeshInstance3D
+var _splinters: MeshInstance3D
+var _repair: Node3D
+var _crew: Array[MeshInstance3D] = []
+var _fix := 0.0
+var _drop := 0.0
+var _sway := 0.0
+var _impact := 0.0
+
+var _mud: Array[MeshInstance3D] = []
+var _ruts := PackedFloat32Array()
+const COLUMNS := 27
+const ROWS := 90
+const STEP_X := 5.85/COLUMNS
+const STEP_S := 18.0/ROWS
 
 static func center(s: float) -> float:
 	return 3.8*sin(s*.045)+.48*sin(s*.087)
@@ -42,21 +68,53 @@ static func ground(s: float, _x: float) -> float:
 	var a := floorf(s)
 	return lerpf(_height(a),_height(a+1.0),s-a)
 
+static func _waterline(s: float) -> float:
+	return smoothstep(48.0,58.0,s)*(1.0-smoothstep(74.0,82.0,s))
+
+static func _vista(s: float) -> float:
+	return smoothstep(4,11,s)*(1.0-smoothstep(58,78,s))
+
 static func _side_height(s: float, side: float) -> float:
 	var h := ground(s,0)
-	if absf(side) <= 4.3:
-		return h
-	if side > 0.0:
+	if side > 1.8:
+		# A shallow ford runs beside the fallen log. The low bank starts
+		# under the sand so that players can actually enter the water.
+		var low := lerpf(h,-.29,smoothstep(1.8,7.2,side))
 		h -= smoothstep(5.5,11.0+1.6*sin(s*.16),side)*(h-.22)
+		h += .11*sin(s*.54+side)*smoothstep(4.3,7.0,side)
+		h = lerpf(h,low,_waterline(s))
 		h -= smoothstep(11.0,19.5,side)*1.3
-	else:
-		h += smoothstep(5.5,22.0,-side)*(5.0+3.0*cos(s*.099))
+	elif side < -4.3:
+		h += smoothstep(5.5,22.0,-side)*(5.0+3.0*cos(s*.099))*(1.0-.71*_vista(s))
 		h -= smoothstep(20.0,41.0,-side)*22.0
-		# Open an inlet behind the starting line. Keep the rider's outline
-		# legible from the low introductory camera.
 		var inlet := 1.0-smoothstep(2.0,11.0,s)
 		h = lerpf(h,-.68,inlet*smoothstep(5.3,11.8,-side))
-	return h+.18*sin(s*.54+side)*smoothstep(4.3,7.0,absf(side))
+		h += .18*sin(s*.54+side)*smoothstep(4.3,7.0,-side)
+	return h
+
+static func surface(s: float, x: float) -> float:
+	# Barycentric interpolation over the same diagonal used by _quad.
+	# x is an absolute coordinate (not the offset from the centre line).
+	var offset := x-center(s)
+	if (offset >= -4.04 and (offset <= 1.75 or (offset <= 3.82 and (s<=48 or s>=82)))) or (s>=122 and s<=148):
+		return ground(s,x)
+	var t := floorf(s)
+	var u := s-t
+	var i := 9 if offset>0 else 0
+	var left := _rim(int(t),i)
+	var far_left := _rim(int(t+1),i)
+	while i+1<LAND_EDGE.size():
+		i += 1
+		var right := _rim(int(t),i)
+		var far_right := _rim(int(t+1),i)
+		if x<=lerpf(right.x,far_right.x,u) or i+1==LAND_EDGE.size():
+			var diag := left.lerp(far_right,u)
+			if x<=diag.x:
+				return diag.y+(x-diag.x)*(far_right.y-far_left.y)/(far_right.x-far_left.x)
+			return diag.y+(x-diag.x)*(right.y-left.y)/(right.x-left.x)
+		left = right
+		far_left = far_right
+	return ground(s,x)
 
 static func _path(s: float, side: float = 0.0) -> Vector3:
 	return Vector3(center(s)+side,ground(s,side),-s)
@@ -142,7 +200,7 @@ func _land_tone(strip: int,s: float) -> Color:
 	var forest := smoothstep(22,39,s)*(1.0-smoothstep(77,100,s))
 	if strip <= 1:
 		return Color("627761")
-	if strip >= 14:
+	if strip >= 14 or (strip>=11 and _waterline(s)>.35):
 		return Color("f5cb81")
 	if strip in [2,3,4,12,13]:
 		if strip >= 12 and forest < .25:
@@ -158,13 +216,14 @@ func _land_tone(strip: int,s: float) -> Color:
 		path = path.darkened(.09)
 	return path.lerp(Color("8b5244"),mud)
 
-func _rim(s: int, station: int) -> Vector3:
+static func _rim(s: int, station: int) -> Vector3:
 	var d: float = LAND_EDGE[station]
 	if station == 10:
-		var wet := smoothstep(81,85,s)*(1.0-smoothstep(103,106,s))
-		d = lerpf(2.55+.33*sin(s*.27),1.51+.16*sin(s*.84)+.10*sin(s*2.7),wet)
+		var wet := smoothstep(44,48,s)*(1.0-smoothstep(103,106,s))
+		d = lerpf(2.55+.33*sin(s*.27),1.8,wet)
 	elif station == 6 or station == 11:
-		d += .17*sin(s*.64+station)+.048*sin(s*2.43)
+		if station!=6 or s<85 or s>103:
+			d += .17*sin(s*.64+station)+.048*sin(s*2.43)
 	elif station == 5 or station == 12:
 		d += signf(d)*(.15+.18*sin(s*.74+station))
 	elif station == 4 or station == 13:
@@ -173,6 +232,7 @@ func _rim(s: int, station: int) -> Vector3:
 
 func _hillside(s: int) -> void:
 	for j in LAND_EDGE.size()-1:
+		if s>=85 and s<103 and j>=7 and j<10: continue
 		var tone := _land_tone(j,s+.5).darkened(_r(-.027,.028))
 		if s<4 and j<=3:
 			tone = Color("efc379")
@@ -181,24 +241,18 @@ func _hillside(s: int) -> void:
 	for j in 3:
 		var d := _r(-3.85,3.85)
 		var t := s+_r(.18,.82)
-		var in_mud := s>=85 and s<103 and d<1.46
-		var tint := Color("bd7962") if in_mud else Color("f9d999")
-		var w := _r(.04,.21)
-		if in_mud and j == 0:
-			w = _r(.46,1.05)
-			d = clampf(d,-3.0,.62)
-			tint = Color("6e4240")
-		var p := _path(t,d)+UP*.022
-		_dart(p,w,w*.43,tint.darkened(_r(-.07,.15)))
-		if w>.45:
-			_dart(p+UP*.011+R*w*.22,w*.38,w*.069,Color("d9a377"))
+		var in_mud := s>=85 and s<103 and d<1.80
+		if not in_mud:
+			var p := _site(t,d)+UP*.022
+			var w := _r(.04,.21)
+			_dart(p,w,w*.43,Color("f9d999").darkened(_r(-.07,.15)))
 	if s == 121 or s == 148:
 		var t := 122.0 if s==121 else 148.0
 		for i in LAND_EDGE.size()-1:
 			var a := _rim(int(t),i)
 			var b := _rim(int(t),i+1)
 			_quad(a,b,b-UP*14,a-UP*14,ROCK.darkened(.08))
-		for sign_value in [-1,1]:
+		for sign_value:int in [-1,1]:
 			for i in 4:
 				_stone(_site(t,sign_value*(5.6+i*1.93))-UP*4.4,1.7,4.5,ROCK.darkened(_r(0,.35)),6)
 
@@ -211,6 +265,13 @@ func _bridge(s: int) -> void:
 		var q := _path(s+.5*j+.488)+UP*.009
 		var w := _r(4.42,4.6)
 		var tint := Color("d58d54").darkened(_r(-.12,.15))
+		if s==134 or s==135:
+			tint = tint.darkened(.21)
+			for k:int in [-1,1]:
+				var side:=R*k
+				var x:=p+side*2.7+UP*.012
+				var y:=q+side*3.1+UP*.012
+				_quad(x,y,y+side*.36,x+side*.36,SUN)
 		_quad(p-R*w,p+R*w,q+R*w,q-R*w,tint)
 		var mark := p.lerp(q,.5)
 		_dart(mark+UP*.012+R*_r(-1,1),_r(.42,2.8),.025,tint.darkened(.19))
@@ -280,18 +341,27 @@ func _fern(base: Vector3, h: float, bloom: bool) -> void:
 			_tri(p,p+Vector3(-.055,.36,.15)*h,p+Vector3(.12,.21,-.08)*h,color.lightened(.28))
 
 func _vegetation(s: int) -> void:
+	if s>=178 and s<=214:
+		if s%3==0:
+			_fern(_site(s,-6.1),1.2,true)
+			_fern(_site(s,6.1),.7,true)
+		return
+	# The lava stream must be visible between the palms on the approach.
+	var clearing := _vista(s)
 	if s%3==0 and s>=9:
-		var h := _r(3.0,8.0)
+		var h := _r(3.0,8.0)*(1.0-.77*clearing)
 		_stone(_site(s,-_r(12,19))-UP*2.0,_r(3,5.4),h+2.0,ROCK.darkened(_r(-.04,.23)))
-		_tree(_site(s,-_r(9,15)),_r(4.7,8.8))
+		_tree(_site(s,-_r(9,15)),_r(4.7,8.8)*(1.0-.75*clearing))
 	for k: int in [-1,1]:
 		var side := float(k)
+		var canopy := 1.0-.70*clearing if k<0 else 1.0
 		if s%2==0:
 			_fern(_site(s,side*_r(5.16,6.42)),_r(.6,1.18),s%4==0)
 			if _r()<.65:
 				var w := _r(.18,.8)
-				_stone(_site(s+.45,side*_r(5.6,6.5))-UP*.12,w,w*_r(.63,1.64),ROCK.darkened(_r(.11,.42)),5)
+				_stone(_site(s+.45,side*_r(5.6,6.5))-UP*.12,w,w*_r(.17,.43),ROCK.darkened(_r(.11,.42)),5)
 		var dense := (s>=31 and s<78) or (s>=90 and s<107)
+		if k>0 and s>=48 and s<=81: continue
 		if k<0 and s<7:
 			if s==-29 or s==4:
 				_palm(_site(s,-6.9),6.4,1.0)
@@ -299,13 +369,13 @@ func _vegetation(s: int) -> void:
 		if k==1 and (s<15 or s>=189):
 			continue
 		if dense and s%4==0:
-			_tree(_site(s,side*_r(10.0,11.8) if k>0 else -_r(6.6,8.2)),_r(6.6,9.3))
+			_tree(_site(s,side*_r(10.0,11.8) if k>0 else -_r(7.7,8.4)),_r(6.6,9.3)*canopy)
 		elif (s+2*k)%12==0 and s<198:
-			_palm(_site(s,side*_r(9.8,10.6) if k>0 else -_r(6.6,8.5)),_r(6.15,8.55),-side)
+			_palm(_site(s,side*_r(9.8,10.6) if k>0 else -_r(6.6,8.5)),_r(6.15,8.55)*canopy,-side)
 		if s%6==0 and (k<0 or dense):
-			_stone(_site(s,side*_r(6.7,8.0))-UP*.37,1.23,_r(1.46,2.36),PINE.lightened(_r(.02,.2)),6)
+			_stone(_site(s,side*(_r(10.2,10.8) if k>0 else _r(7.4,8.0)))-UP*.37,1.23,_r(1.46,2.36),PINE.lightened(_r(.02,.2)),6)
 		if s%18==0 and s<200:
-			_waymark(_site(s+.9,side*5.58),side)
+			_waymark(_site(s+.9,(9.86 if k>0 else -7.58)),side)
 
 func _waymark(o: Vector3,side: float) -> void:
 	var p := o+UP*2.35
@@ -318,11 +388,11 @@ func _waymark(o: Vector3,side: float) -> void:
 	_tri(p+R*.15*side-UP*.11-F*.024,p+R*.15*side-UP*.57-F*.024,tip.lerp(p,.12)-F*.024,IVORY)
 
 func _gate(s: float) -> void:
-	var left := _path(s,-4.86)
-	var right := _path(s,4.86)
+	var left := _path(s,-7.1)
+	var right := _path(s,9.9)
 	var finish := s==200.0
 	for p: Vector3 in [left,right]:
-		_pillar(p-UP*.35,p+UP*5.93,.25,.19,WOOD,6)
+		_pillar(p-UP*4.6,p+UP*5.93,.25,.19,WOOD,6)
 		for y in [1.12,1.52,4.18,5.35]:
 			_pillar(p+UP*y,p+UP*(y+.17),.25,.25,IVORY,6)
 		_stone(p+UP*5.91,.24,.31,SUN,6)
@@ -355,23 +425,27 @@ func _springs() -> void:
 				var p := _path(t+.56)+UP*.039
 				var q := _path(t,1.25*side)+UP*.039
 				_quad(p,q,q+F*.27,p+F*.27,IVORY)
-		# A raised wooden strip across the path, embedded in the ridge.
-		for i in 12:
-			var a := -4.04+i*.67
-			var b := a+.67
-			var p := _path(s,a)+UP*.022
-			var q := _path(s,b)+UP*.022
-			var tone := WOOD.lightened(_r(.08,.27))
-			var stroke := F*.18
-			_quad(p-stroke,q-stroke,q,p,tone.darkened(.21))
-			_quad(p,q,q+stroke,p+stroke,tone)
-		for d in [-1,1]:
-			var p := _path(s,d*4.46)
-			_pillar(p-UP*.38,p+UP*1.95,.088,.071,NAVY,5)
-			var m := p+UP*1.69
-			_quad(m-UP*.51,m+R*.51,m+UP*.51,m-R*.51,SUN)
-			m -= F*.021
-			_tri(m-R*.27-UP*.10,m+R*.27-UP*.10,m+UP*.21,NAVY)
+		if s!=123 and s!=146: _ridge(s)
+
+func _ridge(s:int) -> void:
+	# A raised wooden strip across the path, embedded in the ridge.
+	for i in 12:
+		var a := -4.04+i*.67
+		var b := a+.67
+		var p := _path(s,a)+UP*.022
+		var q := _path(s,b)+UP*.022
+		var tone := WOOD.lightened(_r(.08,.27))
+		var stroke := F*.18
+		_quad(p-stroke,q-stroke,q,p,tone.darkened(.21))
+		_quad(p,q,q+stroke,p+stroke,tone)
+	for d in [-1,1]:
+		var shore := s!=123 and s!=146
+		var p := _path(s,(-6.96 if d<0 else 9.73) if shore else d*4.46)
+		_pillar(p-UP*(4.3 if shore else .38),p+UP*1.95,.088,.071,NAVY,5)
+		var m := p+UP*1.69
+		_quad(m-UP*.51,m+R*.51,m+UP*.51,m-R*.51,SUN)
+		m -= F*.021
+		_tri(m-R*.27-UP*.10,m+R*.27-UP*.10,m+UP*.21,NAVY)
 
 func _lighthouse() -> void:
 	var base := _path(214,-2.0)-UP*.42
@@ -469,6 +543,10 @@ func _ocean() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_eruption()
+	_flex(delta)
+	_shake(delta)
+	if _egg.visible: _egg.rotation.y = .36*sin(_time*1.1)
 	_foam.position = Vector3(.34*sin(_time*.48),.013*sin(_time*.74),.27*sin(_time*1.12))
 	_boat.rotation.z = .047*sin(_time*1.64)
 	_boat.position.y = .056*sin(_time*1.84)
@@ -478,19 +556,21 @@ func _process(delta: float) -> void:
 
 func _ready() -> void:
 	_rng.seed = 30714
-	for material in [_earth,_sky]:
+	for material in [_earth,_sky,_gold]:
 		material.vertex_color_use_as_albedo = true
 		material.vertex_color_is_srgb = true
 		material.roughness = 1.0
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_gold.emission_enabled = true
+	_gold.emission = Color("7e380f")
+	_gold.emission_energy_multiplier = .5
 	_ocean()
 	# Short sections keep the dense forest behind the camera out of the draw list.
 	for start in range(-32,224,32):
 		for s in range(start,start+32):
-			if s>=122 and s<148:
-				_bridge(s)
-			else:
+			if s<122 or s>=148:
 				_hillside(s)
 		_batch("Coast %d" % start)
 		for s in range(start,start+32):
@@ -503,3 +583,486 @@ func _ready() -> void:
 	_springs()
 	_lighthouse()
 	_batch("Landmarks")
+
+	_mire()
+	_span()
+	_volcano()
+	_sea_arch()
+	_village()
+	_nest(_path(12.0,.2))
+	_batch("Rescue cradle")
+	_egg_mesh()
+	_hazard("log",60.0,0.0,1.30,.52)
+	_hazard("tree",39.0,-4.95,.52,6.6)
+	_hazard("rock",76.0,-3.4,1.1,1.42)
+	_hazard("fence",108.0,3.8,1.25,1.05)
+	_hazard("tree",159.0,6.7,.56,6.6)
+
+# Three six-metre patches share a depth array. A hoof updates only the one
+# or two patches it touched. The same array displaces the feet and shadows.
+func _mud_row(s:float,x:float) -> Vector2:
+	var line := lerpf(center(floorf(s)),center(floorf(s)+1.0),s-floorf(s))
+	return Vector2((x-line+4.05)/STEP_X,(s-85.0)/STEP_S)
+
+func _depth(col:int,row:int) -> float:
+	return _ruts[row*(COLUMNS+1)+col]
+
+func floor_at(s:float,x:float) -> float:
+	var y := surface(s,x)
+	if s>=122 and s<=148:
+		return y+_load_at(s)
+	if s<85.0 or s>=103.0 or _ruts.is_empty(): return y
+	var a := _mud_row(s,x)
+	if a.x<0 or a.x>=COLUMNS or a.y<0 or a.y>=ROWS: return y
+	var col := floori(a.x)
+	var row := floori(a.y)
+	var prev := lerpf(_depth(col,row),_depth(col+1,row),a.x-col)
+	var next := lerpf(_depth(col,row+1),_depth(col+1,row+1),a.x-col)
+	return y-lerpf(prev,next,a.y-row)
+
+func dig(s:float,x:float,strength:float) -> void:
+	if s<85 or s>103 or strength<=0 or _mud.is_empty(): return
+	var a := _mud_row(s,x)
+	if a.x<0 or a.x>COLUMNS: return
+	var r := roundi(a.y)
+	var c := roundi(a.x)
+	var radius := 1.1+minf(1.0,strength)*1.13
+	for row in range(maxi(1,r-2),mini(ROWS,r+3)):
+		for col in range(maxi(1,c-2),mini(COLUMNS,c+3)):
+			var d2 := Vector2(col,row).distance_squared_to(a)
+			var footprint := maxf(0.0,1.0-d2/(radius*radius))
+			var idx := row*(COLUMNS+1)+col
+			_ruts[idx] = minf(.17,_ruts[idx]+footprint*(.055+.083*minf(1,strength)))
+	for patch in 3:
+		if r+2>=30*patch and r-2<=30+30*patch: _mesh_mud(patch)
+
+func _mesh_mud(patch:int) -> void:
+	var vertices := PackedVector3Array()
+	var colors := PackedColorArray()
+	var normals := PackedVector3Array()
+	var faces := PackedInt32Array()
+	for i in 31:
+		var row := patch*30+i
+		var s := 85.0+row*STEP_S
+		var x := lerpf(center(floorf(s)),center(floorf(s)+1.0),s-floorf(s))-4.05
+		var h := ground(s,x)
+		for j in COLUMNS+1:
+			var depth := _depth(j,row)
+			var slope := _depth(mini(COLUMNS,j+1),row)-_depth(maxi(0,j-1),row)
+			var rise := _depth(j,maxi(0,row-1))-_depth(j,mini(ROWS,row+1))
+			var v := Vector3(x+j*STEP_X,h-depth,-s)
+			vertices.append(v)
+			normals.append(Vector3(slope,.38,rise).normalized())
+			var grain := .04*sin(v.x*1.35+s*2.7)+.073*cos(v.x*5.2+s*.72)
+			var seam := sin(v.x*2.1+s*.87)+cos(v.x*1.55-s*3.1)
+			var tint := Color("754137").lerp(Color("ac6350"),.5+.25*seam)
+			if seam>1.45: tint = Color("ab8571")
+			colors.append(tint.darkened(grain+minf(.63,depth*5.4)))
+			if i==30 or j==COLUMNS: continue
+			var p := i*(COLUMNS+1)+j
+			var q := p+COLUMNS+1
+			faces.append_array(PackedInt32Array([p,q+1,p+1,p,q,q+1]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = faces
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	mesh.surface_set_material(0,_earth)
+	_mud[patch].mesh = mesh
+
+func _mire() -> void:
+	_ruts.resize((ROWS+1)*(COLUMNS+1))
+	_ruts.fill(0.0)
+	for i in 3:
+		var item := MeshInstance3D.new()
+		item.name = "Wet road %d" % i
+		item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(item)
+		_mud.append(item)
+		_mesh_mud(i)
+
+# End-capped beams along any axis (posts use _pillar instead).
+func _bar(a:Vector3,b:Vector3,r:float,tone:Color,ends:Color=Color("f1bd76")) -> void:
+	var across := (b-a).normalized().cross(UP)
+	if across.length_squared()<.001: across = R
+	across = across.normalized()*r
+	var rise := across.cross((b-a).normalized())
+	var prev := across
+	for i in 8:
+		var angle := (i+1)*PI/4
+		var nxt := across*cos(angle)+rise*sin(angle)
+		_quad(a+prev,b+prev,b+nxt,a+nxt,tone.darkened(.04*sin(i*7.0)))
+		_tri(a,a+prev,a+nxt,ends)
+		_tri(b,b+nxt,b+prev,ends)
+		prev = nxt
+
+func _hazard(kind:String,s:float,d:float,radius:float,height:float) -> void:
+	var x := center(s)+d
+	var p := Vector3(x,surface(s,x),-s)
+	match kind:
+		"tree":
+			_tree(Vector3.ZERO,6.6)
+			_pillar(UP*.76,UP*.91,.42,.414,SUN,8)
+			_pillar(UP*.91,UP*1.04,.416,.415,CORAL,8)
+		"rock":
+			_stone(Vector3.ZERO,radius,height,ROCK.darkened(.41),8)
+			_stone(R*.53+UP*.04,radius*.61,height*.83,Color("755750"),6)
+			_stone(-R*.49+UP*.14,radius*.47,height*.5,Color("6b635b"),5)
+		"fence":
+			for sign_value:int in [-1,1]:
+				var root := R*radius*sign_value
+				_pillar(root-UP*.32,root+UP*height,.14,.12,WOOD,5,true)
+				_pillar(root+UP*.83,root+UP*.98,.155,.14,TEAL,5)
+			for y in [.28,.76]:
+				_bar(-R*radius+UP*y,R*radius+UP*y,.078,Color("af7550"))
+			for j in 5:
+				var a := R*((j-2.5)*.49)+UP*.8-F*.11
+				_tri(a,a+R*.46,a+R*.23-UP*.29,IVORY if j%2 else CORAL)
+		"log":
+			_bar(-R*radius+UP*.235,R*radius+UP*.26,.26,Color("7d4438"))
+			for k: int in [-1,1]:
+				var a := R*k*(radius-.21)+UP*.25
+				_bar(a-R*.074,a+R*.074,.274,SUN,SUN)
+				_bar(a-R*.027,a+R*.027,.279,CORAL,CORAL)
+				_bar(R*k*.64+UP*.24,R*k*.94+UP*.50-F*.23,.085,WOOD)
+			for j in 6:
+				_fern(Vector3(-1.06+j*.35,0,-.18),.24,false)
+	var item := _batch("Obstacle %s %d" % [kind,int(s)])
+	item.position = p
+	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	dangers.append({"x":x,"s":s,"radius":radius,"height":height,"kind":kind,"node":item,"home":p,"shake":0.0})
+
+func strike(index:int) -> void:
+	if index>=0 and index<dangers.size():
+		dangers[index].shake = .72
+
+func _shake(dt:float) -> void:
+	for e in dangers:
+		if e.shake<=0: continue
+		var node:Node3D = e.node
+		e.shake = maxf(0,e.shake-dt)
+		var u:float = e.shake/.72
+		var wobble := u*sin((1.0-u)*PI*3.0)
+		match e.kind:
+			"tree": node.rotation.z = .13*wobble
+			"rock": node.position = e.home+UP*.085*absf(wobble)
+			"fence": node.rotation.x = -.72*wobble
+			"log":
+				node.position = e.home+(F*.46+UP*.15)*absf(wobble)
+				node.rotation.x = -1.65*wobble
+
+# Hinged two-metre sections follow the weight of the animal. At a damaged
+# central seam, both panels dip but either edge of a panel stays connected.
+func _load_at(s:float) -> float:
+	var t := clampf((s-122.0)/26.0,0.0,1.0)
+	var u := clampf(1.0-absf(s-135.0),0,1)
+	return -_bend*sin(PI*t)-u*_drop
+
+func bridge(s:float,load:float) -> void:
+	var local := clampf((s-122.0)/26,0,1)
+	_stress = clampf(load,0,1)*sin(PI*local)
+
+func break_board() -> void:
+	if _fix<=0.0:
+		_fix = 6.2
+		_impact = .8
+		_repair.visible = true
+		_splinters.visible = true
+		_timber.visible = true
+
+func _crewman(tint:Color) -> void:
+	for d: int in [-1,1]:
+		var step := R*d*.105
+		_pillar(step,step+UP*.34,.089,.073,NAVY,5)
+		var q := step*1.52+UP*.52
+		_bar(q,q-F*.27,.079,tint)
+	_pillar(UP*.29,UP*.66,.215,.246,tint,6)
+	_stone(UP*.64,.21,.34,Color("c2784a"),8)
+	_pillar(UP*.898,UP*.954,.326,.276,SUN,8)
+	_pillar(UP*.954,UP*1.07,.227,.167,SUN,8,true)
+	for d: int in [-1,1]:
+		_stone(UP*.78-F*.182+R*.072*d,.028,.052,NAVY)
+	var hand := _batch("Bridge builder")
+	hand.reparent(_repair,false)
+	_crew.append(hand)
+
+func _bridge_crew() -> void:
+	_repair = Node3D.new()
+	_repair.name = "Bridge repair"
+	add_child(_repair)
+	_crewman(TEAL)
+	_crewman(CORAL)
+	_bar(-R*3.86,R*3.86,.158,Color("edb567"))
+	for d: int in [-1,1]:
+		_bar(R*2.7*d,R*2.93*d,.172,NAVY,NAVY)
+	_timber = _batch("Replacement beam")
+	_timber.scale.y = .55
+	_timber.reparent(_repair,false)
+	_repair.visible = false
+
+func _flex(delta:float) -> void:
+	var idle := _stress<.001 and _fix<=0 and absf(_bend)<.0001 and absf(_sway)<.0001
+	if idle: return
+	_impact = maxf(0.0,_impact-delta)
+	var target := (.165+.052*sin(_time*7.0))*_stress
+	_sway += (target-_bend)*minf(.06,delta)*67.0
+	_sway *= exp(-delta*5.1)
+	_bend = clampf(_bend+_sway*delta,-.10,.36)
+	_drop = 0.0
+	if _fix>0:
+		_fix = maxf(0.0,_fix-delta)
+		var elapsed := 6.2-_fix
+		_drop = (.35+.07*sin(_time*11.7)*_impact)*smoothstep(0,.27,elapsed)*smoothstep(1.50,2.4,_fix)
+		var entry := smoothstep(.1,3.8,elapsed)
+		var exit := smoothstep(0,1.6,_fix)
+		var s := lerpf(148.0,135.02,entry*exit)
+		var at := _path(s)
+		_repair.position = at+UP*_load_at(s)
+		_repair.visible = _fix>0
+		for i in 2:
+			var bob := absf(sin(elapsed*10+i))*.085
+			_crew[i].position = Vector3((i*2-1)*3.54,.04+bob,-.16)
+			_crew[i].rotation.y = PI if _fix<1.6 else 0
+		_timber.visible = _fix>1.55
+		_splinters.visible = _fix>1.55
+		_timber.position = -F*.11+UP*(.08+.5*smoothstep(1.55,2.52,_fix))
+	# Rotate each section about its first cross-section. The next one
+	# meets it at the displaced height despite the moving pivot.
+	for item in _deck:
+		var s:float = item.get_meta("start")
+		var n:float = item.get_meta("length")
+		var y := _load_at(s)
+		var p := _path(s)
+		var b := Basis(R,atan((_load_at(s+n)-y)/n))
+		item.transform = Transform3D(b,p+UP*y-b*p)
+
+func _span() -> void:
+	var t := 122
+	while t<148:
+		var n := 1 if t==134 or t==135 else 2
+		for i in range(t,t+n):
+			_bridge(i)
+			if i==123 or i==146: _ridge(i)
+		var section := _batch("Planks %d" % t)
+		section.set_meta("start",t)
+		section.set_meta("length",n)
+		_deck.append(section)
+		if t==134:
+			# Hand-split wood follows the same transform as the failing board.
+			for i in 12:
+				var p := _path(134.87,-4.2+i*.71)+UP*.024
+				var tip := p+R*.52+UP*(.08+.22*absf(sin(i*13.72)))+F*.18
+				_tri(p,p+R*.61,tip,Color("f6c278"))
+				_tri(p,p+R*.61,p+R*.43-F*.22,Color("462827"))
+			_splinters = _batch("Splinters")
+			_splinters.reparent(section,false)
+			_splinters.visible = false
+		t += n
+	_bridge_crew()
+
+# Facets align across rings so that each strand of molten rock follows an
+# actual ridge. The cooled crust and fresh lava have independent lighting.
+func _volcano() -> void:
+	var rings := []
+	var shades := [Color("423a54"),Color("594151"),Color("733e48"),Color("952f31")]
+	for i in 5:
+		var h:float = [-19.0,-9.6,-5.7,-1.4,0][i]
+		var r:float = [21.0,12,7.5,4.2,3.75][i]
+		var belt := _ring(SUMMIT+UP*h,r,24,.04*i)
+		for j in belt.size():
+			belt[j] += _dir(.04*i+j*TAU/24)*_r(-.047,.047)*r
+			belt[j].y += _r(-.71,.41)
+		if i: _join(rings[i-1],belt,shades[i-1],.17)
+		rings.append(belt)
+	_batch("Caldera")
+	for j in 24:
+		var p:Vector3 = rings[4][j]
+		var q:Vector3 = rings[4][(j+1)%24]
+		_tri(SUMMIT+UP*.22,p,q,Color("ff7422"))
+		_quad(p,q,q-UP*.51,p-UP*.51,Color("f94e18"))
+	for j in [0,2,4,7,10,14,18,22]:
+		for i in range(4,0,-1):
+			var a:Vector3 = rings[i][j]
+			var b:Vector3 = rings[i-1][j]
+			var d:Vector3 = (a-SUMMIT)*Vector3(1,0,1)
+			d = d.normalized()
+			var w := d.cross(UP)
+			var r := .33+.07*i
+			a += d*.31
+			b += d*.32
+			_quad(a-w*r,b-w*r*.54,b+w*r*.67,a+w*r,Color("ff4318"))
+			_quad(a+d*.07-w*r*.4,b+d*.07-w*.06,b+d*.07+w*.09,a+d*.07+w*r*.41,Color("ffb735"))
+	var lava := _batch("Lava",true)
+	lava.material_override = _gold
+	for i in 5:
+		for j in 3:
+			var p := _dir(2*j)*_r(.6,1.16)
+			_stone(p,1.38,1.74,Color("655267").lightened(.047*i),7)
+		_plumes.append(_batch("Ash"))
+	for i in 7:
+		_stone(Vector3.ZERO,.32,.71,Color("ff9826"))
+		var spark := _batch("Eruption",true)
+		spark.material_override = _gold
+		_sparks.append(spark)
+
+func _eruption() -> void:
+	for i in _plumes.size():
+		var f := fposmod(_time*.112+i*.2,1.0)
+		var scale_factor := .87+f*1.18
+		_plumes[i].position = SUMMIT+UP*(f*14.0)+R*(cos(_time*.5+i)+f*f*10)-F*f*1.92
+		_plumes[i].scale = Vector3.ONE*scale_factor*(1.0-smoothstep(.71,1.0,f))+.0005*Vector3.ONE
+	for i in _sparks.size():
+		var f := fposmod(_time*(.32+.027*i)+i*.184,1.0)
+		_sparks[i].position = SUMMIT+UP*((19+i)*f*(1.0-f)-1)+_dir(i*1.79)*f*6.4
+		_sparks[i].rotation.z = 3.0*f
+
+# Back across the bay, a basalt arch frames the sailing skiff.
+func _sea_arch() -> void:
+	var o := Vector3(-38.0,-.8,11.0)
+	var across := Vector3(-.57,0,-.82).normalized()
+	var normal := across.cross(UP)
+	for j in 12:
+		var a := PI*j/12.0
+		var b := PI*(j+1)/12.0
+		var inner_a := o+across*(cos(a)*4.29)+UP*(sin(a)*6.92)
+		var inner_b := o+across*(cos(b)*4.29)+UP*(sin(b)*6.92)
+		var outer_a := o+across*(cos(a)*9.1)+UP*(sin(a)*10.18)
+		var outer_b := o+across*(cos(b)*9.1)+UP*(sin(b)*10.18)
+		var stone := Color("bd7152").darkened(_r(-.19,.21))
+		_quad(inner_a,inner_b,outer_b,outer_a,stone)
+		_quad(inner_a-normal*3,inner_b-normal*3,inner_b,inner_a,stone.darkened(.41))
+		_quad(outer_a-normal*3,outer_b-normal*3,outer_b,outer_a,stone.lightened(.18))
+		_stone(outer_a-normal*1.68-UP*.84,1.9,1.87,Color("98bf42"),6)
+	for i in 2:
+		var p := o+across*(-5.9 if i==0 else 5.9)-normal
+		_stone(p,3.54,8.52,Color("a36156"),8)
+		_stone(p+UP*7.61,3.24,2.4,PINE.lightened(.19),7)
+		_palm(p+UP*9.27,5.27+1.65*i,-1 if i else 1)
+	for i in 5:
+		_stone(o-across*(8.92+i)+normal*2.03,_r(1.0,2.67),_r(1.17,4.52),Color("78485a"))
+	_batch("Twin palms")
+
+func _nest(o:Vector3) -> void:
+	_pillar(o-UP*.06,o+UP*.18,.62,.80,WOOD,12,true)
+	for j in 17:
+		var radial := _dir(j*TAU/17)
+		var d := radial.cross(UP)
+		var stick := o+UP*(.24+.043*cos(4.0*j))+radial*.71
+		var twig := d*.315+UP*.11
+		_bar(stick-twig,stick+twig,.065,Color("d9873d").lightened(_r(-.31,.27)))
+		var p := stick+radial*.07
+		_tri(p-d*.095,p+d*.095,p+radial*.37+UP*_r(.21,.41),GREEN if j%2 else PINE)
+	for k in 5:
+		var p := o+_dir(k*1.28)*.93
+		_fern(p,.54,k%2==0)
+
+func _egg_mesh() -> void:
+	var bands := [Color("ef8522"),Color("faaf38"),Color("ffd359"),Color("ffe39d"),Color("ffeed1")]
+	var stack := []
+	for i in 6:
+		var h:float = [0,.117,.274,.486,.623,.73][i]
+		var r:float = [.012,.206,.275,.232,.157,.008][i]
+		var belt := _ring(UP*h,r,14,.0)
+		if i: _join(stack[i-1],belt,bands[i-1],.032)
+		stack.append(belt)
+	for i in 19:
+		var t := i*2.39
+		var d := _dir(t)
+		var k := 1+i%3
+		var pos:Vector3 = stack[k][0].lerp(stack[k+1][0],_r(.25,.78))
+		var r := _r(.030,.064)
+		_stone(UP*(pos.y-r)+d*(pos.x-.006),r*.9,r*2.0,TEAL if i%4 else CORAL,7)
+	_egg = _batch("Sunstone Egg")
+	_egg.material_override = _gold
+	_egg.position = _path(12.0,.2)+UP*.225
+	_egg.scale = Vector3.ONE*1.37
+
+func _lantern(o:Vector3) -> void:
+	_pillar(o-UP*.19,o-UP*.136,.13,.166,NAVY,6)
+	_pillar(o+UP*.136,o+UP*.223,.20,.092,NAVY,6,true)
+	_lanterns.append(o)
+	for d in 3:
+		var pin := o+_dir(d*TAU/3+.78)*.158
+		_pillar(pin-UP*.16,pin+UP*.146,.017,.017,WOOD,4)
+
+func _hut(s:float,side:float,tone:Color) -> void:
+	var sign_x := signf(side)
+	var o := _path(s,side)
+	var inwards := -R*sign_x
+	var across := F*sign_x
+	var w := 2.26
+	# Octagonal bamboo hut on stilts with projecting porch, shaded
+	# windows and three overlapping rows of coloured roof shingles.
+	for j in 8:
+		var d := _dir(PI*.125+j*PI/4)
+		var post := o+d*w
+		_pillar(post-UP*5,post+UP*2.24,.146,.1,WOOD,5)
+		_pillar(post+UP*1.47,post+UP*1.57,.12,.12,IVORY,5)
+		var n := _dir(j*PI/4)
+		if absf(n.z)>.1:
+			var pane := o+n*2.087+UP*1.48
+			var h := n.cross(UP)*.44
+			_quad(pane-h-UP*.4,pane+h-UP*.4,pane+h+UP*.4,pane-h+UP*.4,NAVY)
+			_windows.append(pane+n*.016)
+			_windows.append(h*.77)
+			_bar(pane-h+n*.04,pane+h+n*.04,.036,WOOD)
+	_pillar(o-UP*.17,o+UP*.2,2.54,2.54,WOOD,8,true)
+	_pillar(o+UP*.2,o+UP*2.4,2.03,2.06,IVORY.lerp(Color("eeb373"),.48),8)
+	for i in 3:
+		var eave := 2.39+.65*i
+		_pillar(o+UP*eave,o+UP*(eave+.084),2.88-.86*i,2.87-.86*i,tone.darkened(.4),12)
+		_pillar(o+UP*(eave+.085),o+UP*(eave+.89),2.87-.86*i,1.66-.82*i,tone.darkened(.06*i),12,true)
+	_pillar(o+UP*4.48,o+UP*5.2,.27,.078,WOOD,6)
+	_tri(o+UP*5.14,o+UP*4.68,o+UP*4.97+across*.89,SUN)
+	var door := o+inwards*2.087+UP*.2
+	_quad(door-across*.61,door+across*.61,door+across*.61+UP*1.87,door-across*.61+UP*1.87,NAVY)
+	door += inwards*.036
+	_quad(door-across*.45,door+across*.45,door+across*.45+UP*1.71,door-across*.45+UP*1.71,tone)
+	_stone(door+across*.28+UP*.77+inwards*.032,.079,.12,SUN,6)
+	for i in 3:
+		var p := o+inwards*(2.18+.32*i)+UP*(.085-.12*i)
+		_bar(p-across*.73,p+across*.73,.148,Color("ac663e"))
+	for k:int in [-1,1]:
+		var p := door+inwards*.35+UP*1.45+across*k*.86
+		_pillar(p,p+UP*.86,.019,.018,NAVY,4)
+		_lantern(p)
+
+func _village() -> void:
+	for i in 4:
+		var s := 181.0+9.0*i
+		_hut(s,-9.6,CORAL if i%2 else TEAL)
+		_hut(s+2,12.35,TEAL if i%2 else Color("da5939"))
+	for i in 6:
+		for k:int in [-1,1]:
+			var p := _site(177.0+5.0*i,9.33 if k==1 else -6.94)
+			_pillar(p,p+UP*1.96,.07,.07,WOOD,5)
+			_lantern(p+UP*2.1)
+	# Empty cradle at the end of the run. The game places the hatchling.
+	_nest(_path(201.8,.7))
+	var homes := _batch("Landmarks Village")
+	homes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	for o in _lanterns:
+		_pillar(o-UP*.136,o+UP*.136,.141,.161,Color("ffe678"),6,true)
+	for j in range(0,_windows.size(),2):
+		var pane := _windows[j]
+		var w := _windows[j+1]
+		_quad(pane-w-UP*.33,pane+w-UP*.33,pane+w+UP*.33,pane-w+UP*.33,Color("ffcf64"))
+	_batch("Lanterns",true).material_override = _gold
+
+func set_cargo(taken:bool) -> void:
+	if _egg: _egg.visible = not taken
+	if not taken and _repair:
+		_fix = 0.0
+		_drop = 0.0
+		_stress = 0.0
+		_bend = 0.0
+		_sway = 0.0
+		_repair.visible = false
+		_splinters.visible = false
+		for section in _deck: section.transform = Transform3D.IDENTITY
+		if _ruts.count(0.0) != _ruts.size():
+			_ruts.fill(0.0)
+			for patch in 3: _mesh_mud(patch)
