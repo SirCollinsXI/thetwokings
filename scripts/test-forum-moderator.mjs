@@ -78,6 +78,21 @@ test('Off and synthetic cannot read posts or publish. Three model binding cases'
   assert.match(calls[0].messages[0].content,/dinosaur island/i);
   assert.match(calls[1].messages[0].content,/Feierabend/);
   assert.equal(calls[2].messages.length,2);
+  assert.match(calls[0].messages[0].content,/bridge to the mainland/i);
+  assert.match(calls[1].messages[0].content,/learning the German word/i);
+  for(const call of calls) {
+    const sys=call.messages[0].content;
+    assert.match(sys,/title field is empty by design/);
+    assert.match(sys,/related follow-up questions/);
+    assert.doesNotMatch(sys,/Wilson|Sami|Eine Brücke zum Festland|How do you pronounce/i);
+  }
+});
+test('Standalone topics never receive editorial context',async()=>{
+  const {env,calls,add}=await fixture();
+  add({thread:'',title:'Brücke'});
+  await inspect(env);
+  assert.equal(calls.length,1);
+  assert.ok(!calls[0].input.messages[0].content.includes('title field is empty by design'));
 });
 test('Unknown or incomplete deployment cannot reach AI or write',async()=>{
   const {env,calls,add,hint}=await fixture('auto');
@@ -274,6 +289,19 @@ test('Pages production requires independent D1 arming, successful synthetic run 
   assert.equal((await request()).reviewOffer,undefined);
   assert.equal((await request({...post,requestId:crypto.randomUUID()})).reviewChoice,undefined);
   assert.equal(calls.length,4);
+});
+test('A mixed review/review/safe probe keeps the shadow offer disabled',async()=>{
+  const {request,sql,state}=await production();
+  sql.exec(runtime);
+  sql.exec("UPDATE forum_review_runtime SET state='probe'");
+  await request(null,{FORUM_AI:{run(model,{messages}) {
+    return JSON.parse(messages[1].content).language==='zh' ? ok : {response:'{"decision":"review"}'};
+  }}});
+  const {de,en,zh}=state();
+  assert.deepEqual([de,en,zh],['review','review','safe']);
+  assert.equal(state().state,'failed');
+  sql.exec("UPDATE forum_review_runtime SET state='shadow',started_at=unixepoch()");
+  assert.equal((await request()).reviewOffer,undefined);
 });
 test('Binding failure disables AI without blocking the public forum or leaking model data',async()=>{
   const {request,sql,calls,state}=await production();
