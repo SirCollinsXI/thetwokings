@@ -1,5 +1,6 @@
 'use strict';
-// A landscape phone simulated in Chromium. No production endpoints.
+// Landscape touch simulation. Loading the live page is opt-in. The village
+// state and all interaction stay inside the local browser session.
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright-core');
 
@@ -22,7 +23,8 @@ async function run() {
     page.on('response', r => {
       if (!r.ok() && !r.url().endsWith('favicon.ico')) errors.push(r.url() + ' ' + r.status());
     });
-    await page.goto('http://127.0.0.1:8080/prototypes/inselwirtschaft/');
+    await page.goto(process.env.VILLAGE_URL || 'http://127.0.0.1:8080/prototypes/inselwirtschaft/');
+    assert.equal(await page.locator('#back').getAttribute('href'), '/das-wehr/?lang=de');
     const status = page.locator('output');
     async function expectStatus(pattern) {
       try {
@@ -39,10 +41,12 @@ async function run() {
     // Godot keeps the 1056 × 624 viewport centered inside the canvas.
     const box = await page.locator('canvas').boundingBox();
     const scale = Math.min(box.width / 1056, box.height / 624);
-    const tap = i => page.touchscreen.tap(
-      box.x + box.width / 2 + (100 + i * 171 - 528) * scale,
-      box.y + box.height / 2 + (573 - 312) * scale
+    const point = (x, y) => page.touchscreen.tap(
+      box.x + box.width / 2 + (x - 528) * scale,
+      box.y + box.height / 2 + (y - 312) * scale
     );
+    const tap = i => point(100 + i * 171, 573);
+    const plant = () => point(476, 169);
     await tap(0);
     const before = await expectStatus(/Pause .*Schiff aktiv/);
     const tick = Number(before.match(/Takt (\d+)/)[1]);
@@ -52,8 +56,28 @@ async function run() {
     await expectStatus(new RegExp('Pause · Takt ' + (tick + 1) + ' · Schiff gestoppt'));
     await tap(5);
     await expectStatus(/Läuft · Takt 0 · Schiff aktiv · Häuser 0 · Wall 0/);
+    await tap(0);
+    const fresh = await expectStatus(/Pause .*Aufforsten an/);
+    let at = Number(fresh.match(/Takt (\d+)/)[1]);
+    assert(at < 5, 'Expected a fresh village after restart');
+    await plant();
+    await expectStatus(/Pause .*Aufforsten aus/);
+    async function until(tick) {
+      while (at < tick) {
+        await tap(1);
+        await expectStatus(new RegExp('Pause · Takt ' + (++at) + ' ·'));
+      }
+      return status.textContent();
+    }
+    assert.match(await until(8), /Aufforsten aus .*Stümpfe [1-4] · Wald 16/);
+    await plant();
+    await expectStatus(/Pause .*Aufforsten an/);
+    assert.match(await until(14), /Jungbäume 6 · Stümpfe 0 · Wald 12/);
+    await page.screenshot({path: 'dorf-jungwald.png'});
+    assert.match(await until(34), /Häuser 3 .*Jungbäume 0 · Stümpfe 0 · Wald 24/);
+    await page.screenshot({path: 'dorf-wald.png'});
     assert.deepEqual(errors, []);
-    console.log('Godot web · Pause, Schiff, Einzelschritt, Neustart OK');
+    console.log('Godot web · Pause, Schiff, Einzelschritt, Neustart und Aufforstung OK');
   } finally {
     if (errors.length) console.error(errors);
     await browser.close();

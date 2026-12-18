@@ -7,17 +7,22 @@
 <title>Inselwirtschaft · Dorf am Meer</title>
 <style>
 *{box-sizing:border-box}body{margin:0;position:fixed;inset:0;background:#123348;color:#fff4d0;font:600 16px system-ui;display:flex;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-canvas{display:block;width:100%;height:100%;min-width:0;touch-action:none;outline:0}
+body{flex-direction:column}
+a{align-self:flex-start;display:flex;align-items:center;justify-content:center;min-height:44px;background:#1a5864;color:#fff4d0;border-radius:12px;padding:0 12px;font-size:15px;text-align:center;text-decoration:none}
+a:focus-visible,a:hover{color:#102939;background:#8ae8cd}
+@media(min-aspect-ratio:19/10){body{flex-direction:row}a{flex:0 0 86px;min-height:60px}}
+canvas{display:block;flex:1 1 0;width:100%;height:100%;min-width:0;min-height:0;touch-action:none;outline:0}
 main{text-align:center;position:absolute;inset:0;display:grid;place-content:center;background:radial-gradient(ellipse at bottom,#318e86,#123348);padding:16px}
 main[hidden]{display:none}h1{font-size:clamp(34px,10vw,76px);margin:0;text-shadow:0 5px #0e3244;letter-spacing:-.04em}
 button{color:#14374c;background:#ffd36b;box-shadow:0 5px #bc5b38;padding:16px;border:0;border-radius:12px;font:inherit;cursor:pointer}
 small{display:block;color:#a8e7d5;letter-spacing:.2em}
 aside{display:none}
-@media (orientation:portrait){aside{display:block;position:absolute;inset:6vh 0 auto;text-align:center;padding:0 12px;color:#8ae8cd;pointer-events:none}}
+@media (orientation:portrait){aside{display:block;position:absolute;inset:max(54px,8vh) 0 auto;text-align:center;padding:0 12px;color:#8ae8cd;pointer-events:none}}
 output{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 <output aria-live="polite"></output>
-<canvas id="canvas" tabindex="0" aria-label="Inselwirtschaft. Mit Tab zu den Tasten wechseln. Das Schiff stoppen, Schäden auslösen oder den Ablauf einzeln durchgehen."></canvas>
+<a id="back" href="/das-wehr/?lang=de" aria-label="Zurück zu Das Wehr">← Das Wehr</a>
+<canvas id="canvas" tabindex="0" aria-label="Inselwirtschaft. Mit Tab zu den Tasten wechseln. Bäume nachpflanzen lassen, das Schiff stoppen, Schäden auslösen oder den Ablauf einzeln durchgehen."></canvas>
 <aside>Für größere Tasten das Gerät quer drehen.</aside>
 <main><small>HOLZFÄLLERINSEL · DINO-INSEL</small><h1>Inselwirtschaft</h1><p role="status">Die Insel taucht auf …</p><button hidden>Noch einmal laden</button></main>
 <script>
@@ -33,6 +38,8 @@ window.fetchDinoAsset = async (file, options) => {
 </script>
 <script src="/das-wehr/engine-1b0e53e05581b69f.js"></script>
 <script>
+const lang = new URLSearchParams(location.search).get("lang");
+if (["en","zh"].includes(lang)) document.querySelector("#back").href = "/das-wehr/?lang=" + lang;
 const canvas = document.querySelector('canvas'), curtain = document.querySelector('main');
 function fit(){
   const density = Math.min(1.75, window.devicePixelRatio || 1, Math.sqrt(1400000 / Math.max(1, canvas.clientWidth * canvas.clientHeight)));

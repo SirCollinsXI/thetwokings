@@ -55,3 +55,21 @@ zh:{
  finger:'按住向左或向右，松开回到中间。',phone:'稍微左右倾斜。也可以随时使用按键。',
  privacy:'传感器为可选功能。读数仅在本机使用，海岸骑行进度不受影响。',course:'路段',perfect:'三顶皇冠！换一只恐龙试试？',restart:'重新开始'
 }};
+Object.assign(saddleWords.de,{
+ setup:['Halt dich im Sattel!','Lehn dich gegen den Wind. Rutscht dein Fuß aus dem Bügel, lenk sofort gegen, solange noch eine Hand am Sattel ist.'],
+ fail:['Helm hält. Kokosnuss auch.','Lass dir den Sturz in Zeitlupe zeigen oder teile ihn als abspielbaren Link.'],
+ fall:['Festhalten …',''],replay:['Zeitlupe · ½×','Achte auf die Palme.'],skip:'Überspringen',replayLabel:'↻ Zeitlupe',share:'Link teilen',copied:'Der Link zur Zeitlupe ist kopiert.',
+ sound:['Ton aus','Ton an'],simple:['Mit Anzeige','Ohne Anzeige'],trust:'Vertrauen',care:'Pflege & Etappenziele stärken das Vertrauen.',full:'Fängt dich einmal auf, wenn du loslässt.',save:'Gerettet!',dinoSave:'Dein Dino fängt dich auf!',hold:'Noch eine Hand!',gain:'Vertrauen',hand:'Jetzt gegenlenken!',unavailable:'Ton nicht verfügbar'
+});
+Object.assign(saddleWords.en,{
+ setup:['Stay in the saddle!','Lean into the wind. When a foot slips out, lean back the other way while one hand still grips the saddle.'],
+ fail:['Good thing you wore a helmet.','Watch your tumble in slow motion or share a link to the replay.'],
+ fall:['Hold on …',''],replay:['Slow motion · ½×','Watch the palm tree.'],skip:'Skip',replayLabel:'↻ Slow motion',share:'Share link',copied:'Replay link copied.',
+ sound:['Sound off','Sound on'],simple:['HUD on','HUD off'],trust:'Trust',care:'Grooming and checkpoints build trust.',full:'Let go and your dino can catch you once.',save:'Great save!',dinoSave:'Your dino caught you!',hold:'One hand left!',gain:'Trust',hand:'Countersteer now!',unavailable:'Sound unavailable'
+});
+Object.assign(saddleWords.zh,{
+ setup:['坐稳了！','迎风倾斜。脚一滑出马镫，趁还有一只手抓着鞍，马上向反方向倾斜。'],
+ fail:['幸好戴了头盔！','慢动作重看这次落地，或分享回放链接。'],
+ fall:['抓紧了……',''],replay:['慢动作 · ½×','注意看那棵椰子树。'],skip:'跳过',replayLabel:'↻ 慢动作',share:'分享链接',copied:'已复制回放链接。',
+ sound:['声音关','声音开'],simple:['显示仪表','隐藏仪表'],trust:'信任',care:'照料和完成路段可以增加信任。',full:'松手后，恐龙能接住你一次。',save:'稳住了！',dinoSave:'恐龙接住了你！',hold:'只剩一只手！',gain:'信任',hand:'快向反方向倾斜！',unavailable:'声音不可用'
+});

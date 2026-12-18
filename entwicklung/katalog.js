@@ -90,9 +90,9 @@ window.ttkDevelopment = (() => {
     },
     {
       id:'dorf', group:'prototypen', art:'dorf', kind:'game', title:['Inselwirtschaft','Island economy','岛屿经济'],
-      keywords:'Holzfäller Holz Dorf Bewohner Kreislaufwirtschaft Dino Insel Wiederaufbau Schiff Maurer Zimmerer Mauer',
-      summary:['Halte ein volles Holzschiff an, beschädige ein Haus und beobachte, wer im Dorf noch arbeiten kann.', 'Stop a ship full of timber, damage a house and see who can still work in the village.', '让满载木材的船停下，损坏一所房子，看看村里谁还能继续干活。'],
-      try:['Vier Stämme braucht ein Haus. Stoppe das Schiff, wenn es voll ist. Starte die Lieferung wieder und folge dem Holz bis ins Lager. Wer seine eigene Arbeit beendet, hilft beim Nachbarn.', 'One house needs four logs. Pause a loaded ship, resume and follow the timber to storage. Workers help one another once their own job is done.', '一座房子需要四根原木。满船时暂停，再恢复航运，观察原木入库。工人完成本职工作后会相互帮忙。'],
+      keywords:'Holzfäller Holz Dorf Bewohner Kreislaufwirtschaft Dino Insel Wiederaufbau Schiff Maurer Zimmerer Mauer Wald Aufforsten Wiederaufforstung Försterin Jungbaum Anpflanzen',
+      summary:['Ein Baum fällt, zwei Stämme fahren zum Dorf. Wer pflanzt den nächsten Baum, wenn die Häuser wieder aufgebaut sind?', 'One tree falls and two logs sail to the village. Who plants the next tree while the houses are rebuilt?', '一棵树倒下，两根原木运往村庄。村民重建房屋时，谁来种下一棵树？'],
+      try:['Schalte „Aufforsten“ aus und löse Schäden aus. Sobald das Holz knapp wird, lass die Försterin wieder pflanzen. Nach 20 Takten ist ein neuer Baum erntereif.', 'Turn off replanting and damage the village. When timber runs low, turn replanting back on. Each sapling matures in 20 ticks.', '关闭补种并破坏房屋。木材不足时重新开启补种。经过 20 回合，幼苗就能长成可采伐的大树。'],
       note:['Im Querformat mit WebGL 2 ausprobieren. Trümmer bergen und wiederverwenden ist ein nächster Entwurf.', 'Try landscape with WebGL 2. Recovering and reusing debris is a future idea.', '建议开启 WebGL 2 并使用横屏。回收再利用碎片仍在构思中。'],
       sequence:[
         [['Die Lehmbucht','Clay Bay','黏土湾'],['Aus einer Hütte wächst ein Dorf. Die Bewohner sollen Holz verkohlen, aus Quarzsand Glas herstellen und sich um ihre Häuser kümmern.', 'A hut grows into a village. Villagers would make charcoal, turn silica sand into glass and maintain their homes.', '从小屋到村庄，村民把木材烧成木炭，用石英砂制玻璃，自己维修房屋。']],
@@ -133,9 +133,9 @@ window.ttkDevelopment = (() => {
     },
     {
       id:'dino-ritt', group:'brainstorming', icon:'dino', kind:'sketch', title:['Dino-Ritt','Dino ride','骑乘恐龙'],
-      keywords:'Reiten Reittier Triceratops Raptor Rex Sattel Sattelfest Handy neigen Kippfunktion Balance Sensor Wind Leuchtturm tilt',
-      summary:['Schaffst du es im Sattel bis zum Leuchtturm? Balanciere auf drei Dinos mit dem Handy oder zwei Tasten.', 'Ride to the lighthouse. Stay in the saddle on three different dinos using tilt or buttons.', '骑恐龙奔向灯塔，倾斜手机或用按键在三种坐骑上保持平衡。'],
-      try:['Beginne mit dem Triceratops. Wähle „Handy neigen“, halte das Handy kurz ruhig und lehne dich gegen die Böen. Bleibt der Zeiger im grünen Feld, winkt eine Krone je Abschnitt.', 'Start on the Triceratops. Choose Tilt phone, hold still, then lean into gusts. Keep the marker in the green for up to three crowns.', '先试试三角龙，选择倾斜手机，稳定片刻后迎风倾斜。指针停留在绿色区域可赢得皇冠。'],
+      keywords:'Reiten Reittier Triceratops Raptor Rex Sattel Sattelfest Handy neigen Kippfunktion Balance Sensor Wind Leuchtturm tilt Kokosnuss Helm Abwurf Ragdoll Zeitlupe Reiten slip replay',
+      summary:['Ein Stiefel hängt in der Luft, eine Hand hält noch den Sattel. Schaffst du es zurück, bevor die Kokosnuss deinen Helm testet?', 'One boot in the air, one hand on the saddle. Can you recover before a coconut tests your helmet?', '一只脚悬空，一只手还抓着鞍。椰子砸到头盔前，你能稳住吗？'],
+      try:['Beginne auf dem Triceratops. Aktiviere den Ton und neige das Handy gegen den Wind. Nach einem Abwurf kannst du die Szene in Zeitlupe teilen. Pflege im Küstenritt stärkt das Vertrauen.', 'Start on the Triceratops. Switch on sound and tilt against the wind. Share a slow-motion replay after a fall. Grooming on the coastal ride builds trust.', '先骑三角龙，开启声音，迎风倾斜。落地后可分享慢动作回放。在海岸骑行中照料恐龙可增加信任。'],
       url:'/prototypes/dino-ritt/?balance=1', action:'play',
       links:[['/prototypes/dino-ritt/', ['Küstenritt · Pflegen, satteln und reiten','Coastal ride · Groom, saddle and ride','海岸骑行 · 照料、备鞍、骑乘']]]
 
