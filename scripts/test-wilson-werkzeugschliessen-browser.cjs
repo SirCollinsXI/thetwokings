@@ -54,7 +54,32 @@ async function exercise(browser, width, height, lang) {
   await page.route(/^https?:/, route => { errors.push('Unexpected request'); return route.abort(); });
   try {
     await page.goto(url.href + '?lang=' + lang);
+    await el('#play').waitFor();
+    assert.ok(await el('#play').evaluate(b=>{
+      const r=b.getBoundingClientRect();
+      return r.top>=0 && r.bottom<=innerHeight+1 && r.height>=44;
+    }),context);
+    const idle={clamp:0,passed:'false',outcome:'idle'};
+    await check({...idle,travel:0});
+    assert.ok(!await el('#advice').isVisible());
+    await press('#play');
+    await check({...idle,travel:100,phase:'contact'});
+    await press('#play');
+    await check({...idle,travel:100,clamp:100,phase:'clamp'});
+    for (const [probe,travel] of [['film',99.9],['paper',99.6]]) {
+      await press('#'+probe+'Probe');
+      await check({...idle,travel:0});
+      assert.ok(!await el('#diagnosis').isVisible());
+      await press('#play');
+      await check({...idle,travel,phase:'fault'});
+      assert.ok(!await el('#advice').isVisible());
+    }
+    await press('#practice');
     await el('#start').waitFor();
+    if (width===390) assert.ok(await el('#run').evaluate(b=>{
+      const r=b.getBoundingClientRect();
+      return r.top>=0 && r.bottom<=innerHeight+1;
+    }),context);
     assert.equal(await el('#loading').isVisible(),false);
     await language(lang);
     await check({ step: '1' });
@@ -70,6 +95,13 @@ async function exercise(browser, width, height, lang) {
     assert.equal(await el('[data-answer=build]').count(),0);
     await range('start', mobile ? 67 : 68);
     if (!mobile) await el('#start').press('ArrowLeft');
+    await press('#watch');
+    await press('#play');
+    await press('[data-lang='+(lang==='en'?'zh':'en')+']');
+    await press('#learn');
+    assert.equal(await el('#start').inputValue(),'67');
+    await press('[data-lang='+lang+']');
+    await language(lang);
     if (mobile) await press('#run');
     else await el('#run').press('Enter');
     await check({ phase: 'contact', travel: 100, clamp: 0 });
@@ -106,7 +138,10 @@ async function exercise(browser, width, height, lang) {
     await press('[data-answer=inspect]');
     await check({ step:'4',passed:'false',clamp:0 });
     assert.ok(await el('#filmDetail').isVisible());
+    assert.ok(!await el('#graph').isVisible());
+    assert.ok(await el('#position').isDisabled());
     await press('#run');
+    assert.ok(await el('#position').isEnabled());
     await check({ step:'4',outcome:'blocked',travel:99.9,phase:'fault',clamp:0 });
     await press('[data-answer=allowClamp]');
     await check({ passed:'false',clamp:0 });
@@ -283,7 +318,7 @@ async function exercise(browser, width, height, lang) {
     });
     assert.ok(clock[0]>1 && clock[1]>=clock[0],JSON.stringify(clock));
     await real.close();
-    for (const missing of ['panel.css','model.js','trend.js']) {
+    for (const missing of ['panel.css','model.js','trend.js','mixed']) {
       const page = await browser.newPage();
       const base = 'https://simulation.invalid/';
       const assets = ['panel.css','model.js','lab.js','section.js','machine.js','scope.js','trend.js','words.js','panel.js'];
@@ -294,13 +329,20 @@ async function exercise(browser, width, height, lang) {
         if (u.pathname==='/') return route.fulfill({path:require('node:url').fileURLToPath(url)});
         const file = u.pathname.split('/').pop();
         if (!assets.includes(file) || (omit && file===missing)) return route.abort();
-        return route.fulfill({path:join(__dirname,'../wilson-lernlabor/ttk-schliessen',file)});
+        const src=join(__dirname,'../wilson-lernlabor/ttk-schliessen',file);
+        if (omit && missing==='mixed' && file==='model.js') {
+          const stale=require('node:fs').readFileSync(src,'utf8').replace(/release:'[^']+'/, "release:'older'");
+          return route.fulfill({contentType:'application/javascript',body:stale});
+        }
+        return route.fulfill({path:src});
       });
       await page.goto(base+'?lang=de');
       assert.ok(await page.locator('#retry').isVisible(),missing);
       assert.ok(!await page.locator('main').isVisible(),missing);
+      if (missing==='mixed') assert.ok(await page.locator('#updateNote').isVisible());
       omit = false;
       await page.locator('#retry').click();
+      await page.locator('#practice').click({timeout:6000});
       await page.locator('#start').waitFor({timeout:6000});
       console.log(engine,'PASS: retry after missing',missing);
       await page.close();

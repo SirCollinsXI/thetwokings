@@ -16,7 +16,7 @@
       scenario: 'clean', variant: 0, ...input
     };
     if (!['guide', 'slide'].includes(s.tool)) throw new RangeError('tool');
-    if (!['clean', 'obstacle', 'film', 'wear'].includes(s.scenario)) throw new RangeError('scenario');
+    if (!['clean', 'obstacle', 'film', 'paper', 'wear'].includes(s.scenario)) throw new RangeError('scenario');
     for (const [key, min, max] of [
       ['start', 0, 100], ['speed', 20, 60], ['force', 1, 100],
       ['timeout', 1, 500], ['variant', 0, 2]
@@ -93,10 +93,9 @@
       // A physical obstruction has no finite force demand for the target
       // speed. Never interpret it as a request for a larger drive limit.
       sample(switchTime + elapsed, x, 'protected', v, target, drive, 0, blocked ? null : demand);
-      // The virtual film trips a separate end-position check in the last
-      // interval. This illustrative coordinate is not a thickness conversion.
-      const film = s.scenario === 'film' && x === 99;
-      const distance = film ? 0.9 : 1;
+      // Illustrative final-interval stops only (99.6 / 99.9). Neither
+      // position represents a real thickness or a machine setting.
+      const distance = x !== 99 ? 1 : s.scenario === 'paper' ? 0.6 : s.scenario === 'film' ? 0.9 : 1;
       if (v === 0 || elapsed + distance / v > budget + EPS) {
         // Stop exactly at the time limit, even between two sample positions.
         const stop = x + v * (budget - elapsed);
@@ -105,7 +104,7 @@
         return finish(blocked ? 'blocked' : v === 0 ? 'stall' : 'timeout');
       }
       elapsed += distance / v;
-      if (film) {
+      if (distance < 1) {
         elapsed = Math.min(elapsed, budget);
         sample(switchTime + elapsed, x + distance, 'fault');
         return finish('blocked');
@@ -190,5 +189,5 @@
     return { points, start, end, loss, block, peak, drag };
   }
 
-  return Object.freeze({ run, reference, at, protection });
+  return Object.freeze({ release:'m01-060', run, reference, at, protection });
 });

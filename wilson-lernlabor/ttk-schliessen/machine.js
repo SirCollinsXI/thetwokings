@@ -307,6 +307,12 @@
     group('film',()=>{
       box(PARTING-STROKE*0.0005,Y+0.388,0.661,STROKE*0.001,0.23,0.438,amber);
     });
+    group('paper',()=>{
+      // Two offset leaves within the illustrative gap at 99.6.
+      const leaf=STROKE*0.002;
+      box(PARTING-leaf/2,Y+0.32,0.704,leaf,0.19,0.498,cream);
+      box(PARTING-leaf*1.5,Y+0.305,0.735,leaf,0.16,0.436,stone);
+    });
     group('wear',()=>{
       X(PARTING-0.023,PARTING+0.019,Y+0.535,0.543,0.114,amber,16);
       X(PARTING-0.027,PARTING,Y+0.535,0.543,0.074,dark,16);
@@ -482,7 +488,7 @@
         const solids=()=>{
           draw('base');
           if(frame.tool==='slide') draw('slide');
-          if(frame.scenario==='wear'||frame.scenario==='obstacle'||frame.scenario==='film') draw(frame.scenario);
+          if(frame.scenario==='wear'||frame.scenario==='obstacle'||frame.scenario==='film'||frame.scenario==='paper') draw(frame.scenario);
         };
         const key=frame.x+':'+frame.tool+':'+frame.scenario;
         if(shadows && lastShadow!==key) {
@@ -529,6 +535,10 @@
       de:'TTK Spritzgießmaschine. Ziehen oder Pfeiltasten zum Drehen, zwei Finger oder Plus und Minus zum Zoomen, 0 zum Zurücksetzen.',
       en:'TTK injection moulding machine. Drag or use arrow keys to rotate, pinch or use plus and minus to zoom. Press 0 to reset.',
       zh:'TTK 注塑机。拖动或按方向键旋转，双指捏合或用加减键缩放，按 0 键重置。'
+    };
+    const inserts={
+      paper:{de:'Gefaltetes Papier',en:'Folded paper',zh:'折叠纸'},
+      film:{de:'Klebefilm',en:'Tape',zh:'胶带'}
     };
     const defaults=()=>({yaw:0.335,pitch:0.262,zoom:1,panX:0,panY:0});
     let camera=defaults(),frame={x:0,clamp:0,phase:'approach',tool:'guide',scenario:'clean'};
@@ -619,9 +629,10 @@
     if(observer)observer.observe(canvas);
     else root.addEventListener('resize',refresh);
     function render(sample,settings,lang) {
-      if(language!==lang) {
+      if(language!==lang||frame.scenario!==settings.scenario) {
         language=lang;
-        canvas.setAttribute('aria-label',descriptions[lang]||descriptions.de);
+        const insert=inserts[settings.scenario]?.[lang];
+        canvas.setAttribute('aria-label',[descriptions[lang]||descriptions.de,insert].filter(Boolean).join(' · '));
       }
       const x=limit(sample.x/100,0,1), clamp=limit(sample.clamp/100,0,1);
       const {tool,scenario}=settings, phase=sample.phase;
@@ -641,5 +652,5 @@
       canvas.remove();
     }};
   }
-  root.TTKMachine=Object.freeze({mount});
+  root.TTKMachine=Object.freeze({release:'m01-060',mount});
 })(window);

@@ -48,6 +48,7 @@
       if (settings.timeout > ref.minTimeout) return feedback('more','long');
       return feedback('ok','good3',true);
     }
+    if (settings.scenario === 'paper' && run.outcome === 'blocked') return feedback('paperFound','paperWhy');
     if (settings.scenario === 'film' && run.outcome === 'blocked') {
       return step === 4 ? feedback('filmFound','filmAsk',false,['allowClamp','keepLocked'])
                         : feedback('filmFound','filmWhy');
@@ -91,5 +92,14 @@
       return canSave(candidate, model.run(candidate)) ? candidate : null;
     } catch { return null; }
   }
-  return Object.freeze({lesson,trial,answer,view,canSave,validate});
+  // Keep the example isolated from grading, lesson settings and stored references.
+  function demonstration(scenario) {
+    if (!['clean','film','paper'].includes(scenario)) throw new RangeError('demonstration');
+    const settings = { ...base, scenario };
+    const run = model.run(settings);
+    const stops = run.samples.filter(p=>p.phase==='contact' || p.phase==='fault');
+    if (run.outcome==='closed') stops.push(run.samples.at(-1));
+    return {settings,run,stops};
+  }
+  return Object.freeze({release:'m01-060',lesson,trial,answer,view,canSave,validate,demonstration});
 });

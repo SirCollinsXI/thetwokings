@@ -355,5 +355,5 @@
     return { plot, cursor };
   }
 
-  window.TTKScope = { mount, mountGuard };
+  window.TTKScope = { release:'m01-060', mount, mountGuard };
 })();

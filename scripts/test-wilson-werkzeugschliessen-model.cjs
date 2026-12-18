@@ -87,7 +87,11 @@ function checkSamples(r, s) {
     assert.equal(last(r).phase, 'fault');
     assert.equal(last(r).v, 0);
     assert.equal(last(r).drive, 0);
-    assert.equal(r.protectionTime, r.outcome === 'late' ? 0 : s.timeout / 100);
+    if (r.outcome === 'blocked' && (s.scenario === 'paper' || s.scenario === 'film')) {
+      assert(r.protectionTime <= s.timeout / 100);
+      assert.equal(last(r).x, s.scenario === 'paper' ? 99.6 : 99.9);
+      assert.equal(protection(r).block, last(r));
+    } else assert.equal(r.protectionTime, r.outcome === 'late' ? 0 : s.timeout / 100);
   }
 }
 
@@ -122,6 +126,30 @@ for (const { tool, start, entry, peak, budget, times } of tools) {
   const hidden = exercise({ ...limit, force: 100, scenario: 'wear' }, 'closed');
   assert(!hidden.slowed && hidden.peak > peak);
   assert.equal(hidden.protectionTime, times[2]);
+  // Thin inserts trip the position check, with no dwell or fictional force peak.
+  for (const [scenario, stop] of [['paper', 99.6], ['film', 99.9]]) {
+    assert.deepEqual(reference({ ...base, scenario }), ref);
+    for (const variant of [0, 1, 2]) {
+      const r = exercise({ scenario, variant }, 'blocked');
+      near(r.protectionTime, times[variant] - (100 - stop) / 20);
+      assert.equal(r.peak, ref.runs[variant].peak);
+      const before = at(r, last(r).t - 0.001);
+      assert(before.x < stop && before.phase === 'protected');
+      assert(!r.slowed && !r.samples.some(p => p.x > stop));
+    }
+    const short = exercise({ ...limit, scenario, timeout: budget - 3 }, 'timeout');
+    near(last(short).x, 99.4);
+    assert.equal(protection(short).block, undefined);
+    const stalled = exercise({ ...limit, scenario, force: 1 }, 'stall');
+    assert.equal(protection(stalled).block, undefined);
+    assert.equal(protection(exercise({ scenario, start: entry }, 'late')), null);
+  }
+  // Exactly at the virtual paper stop, the tape has not yet been reached.
+  const boundary = { ...limit, timeout: budget - 2 };
+  exercise({ ...boundary, scenario: 'paper' }, 'blocked');
+  const beforeTape = exercise({ ...boundary, scenario: 'film' }, 'timeout');
+  near(last(beforeTape).x, 99.6);
+  assert.equal(protection(beforeTape).block, undefined);
   const jam = exercise({ ...limit, scenario: 'obstacle' }, 'blocked');
   assert.equal(last(jam).x, 92);
   assert(jam.samples.some(p => p.x === 92 && p.v === 0 && p.phase === 'protected'));
