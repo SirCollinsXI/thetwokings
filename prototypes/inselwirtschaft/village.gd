@@ -1,14 +1,33 @@
 extends RefCounted
 
 # A tick represents one action per worker. No visual or wall-clock dependencies.
-const FOREST := 24
+const SITES := 12
+const YIELD_PER_TREE := 2
+const FOREST := SITES * YIELD_PER_TREE
+const GROW_TICKS := 20
 const LOGS_PER_HOUSE := 4
 const CAPACITY := 4
 const CROSSING := 4
 const WALL_SIZE := 12
 const SUPPLY := {"Erde": 8, "Stein": 6, "Eisen": 4}
 
-var forest := FOREST
+# Only harvestable timber counts as supply. Each empty plot is either
+# waiting in the planting queue or growing one sapling, never both.
+var timber: Array[int] = []
+var growth: Array[int] = []
+var stumps: Array[int] = []
+var forest: int:
+	get:
+		var available := 0
+		for amount in timber:
+			available += amount
+		return available
+var planting := true
+var trees_grown := 0
+var planter_site := -1
+var logger_site := -1
+var next_site := SITES - 1
+
 var dock := 0
 var cargo := 0
 var depot := 0
@@ -32,6 +51,55 @@ var carpenter_job := "Bereit"
 var mason_job := "Bereit"
 
 
+func _init() -> void:
+	timber.resize(SITES)
+	timber.fill(YIELD_PER_TREE)
+	growth.resize(SITES)
+	growth.fill(0)
+
+
+func young_trees() -> int:
+	return SITES - growth.count(0)
+
+
+func next_growth() -> int:
+	var soonest := GROW_TICKS + 1
+	for remaining in growth:
+		if remaining > 0:
+			soonest = mini(soonest, remaining)
+	return soonest if soonest <= GROW_TICKS else 0
+
+
+func _tend_forest() -> void:
+	# Saplings grow independently of transport and of the planter's next job.
+	planter_site = -1
+	for i in SITES:
+		if growth[i] <= 0:
+			continue
+		growth[i] -= 1
+		if growth[i] == 0:
+			timber[i] = YIELD_PER_TREE
+			trees_grown += 1
+	if planting and not stumps.is_empty():
+		planter_site = stumps.pop_front()
+		growth[planter_site] = GROW_TICKS
+
+
+func _log() -> void:
+	# Finish one tree before moving on. Cycle through the plots so younger
+	# trees don't continually replace the oldest ones in the cutting order.
+	for i in SITES:
+		if timber[next_site] > 0:
+			logger_site = next_site
+			timber[logger_site] -= 1
+			dock += 1
+			if timber[logger_site] == 0:
+				stumps.append(logger_site)
+				next_site = posmod(next_site - 1, SITES)
+			return
+		next_site = posmod(next_site - 1, SITES)
+
+
 func missing_wood() -> int:
 	var missing := 0
 	for used in houses:
@@ -41,13 +109,14 @@ func missing_wood() -> int:
 
 func step() -> void:
 	tick += 1
+	_tend_forest()
+	logger_site = -1
 	var need := missing_wood() - dock - cargo - depot
 	if need > 0 and forest > 0:
-		forest -= 1
-		dock += 1
+		_log()
 		logger_job = "Fällt Holz"
 	else:
-		logger_job = "Wald leer" if forest == 0 else "Vorrat reicht"
+		logger_job = "Wartet auf Holz" if need > 0 else "Vorrat reicht"
 
 	if sailing:
 		_move_ship()

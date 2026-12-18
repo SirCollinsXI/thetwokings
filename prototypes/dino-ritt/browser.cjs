@@ -42,7 +42,7 @@ async function runCase(browser, width, height, permission, test) {
   try {
     await test({page,by,tap,status,layout,calls,snapshot});
     assert.deepEqual(errors,[]);
-    console.log('PASS',engine,width+'×'+height,permission);
+    console.log('PASS',engine,width+'×'+height,permission,test.name);
   } catch (e) {
     console.error('Last screen',await by('balance').getAttribute('data-state',{timeout:1000}).catch(()=>null),errors);
     await snapshot('failure').catch(()=>{});
@@ -58,6 +58,10 @@ async function coastAndTilt({page,by,tap,status,layout,calls,snapshot}){
   assert(saved && JSON.parse(saved).mounted && JSON.parse(saved).x>0,'classic ride saved');
   await tap('openBalance');
   await status('setup');
+  await by('trustRide').waitFor();
+  const trust = async () => Number((await by('trustRide').innerText()).match(/(\d+)\s*%/)?.[1]);
+  const earned = await trust();
+  assert(earned>55 && earned<=100,'grooming earns trust for the balance ride');
   await layout();
   await snapshot('start');
   assert.equal(await calls(),0);
@@ -97,6 +101,10 @@ async function coastAndTilt({page,by,tap,status,layout,calls,snapshot}){
   await tap('load');
   assert.match(await by('mode').textContent(),/Sattel/);
   assert.equal(await calls(),1);
+  await page.goto(new URL('?balance=1&lang=de',base).href);
+  await status('setup');
+  assert((await trust())>=earned,'earned trust survives a fresh page load');
+  assert.equal(await calls(),0);
 }
 
 async function denial({page,by,tap,status,layout,calls,snapshot}){
@@ -139,12 +147,83 @@ async function languages({page,by,tap,status,layout,calls,snapshot}){
   assert.equal(await calls(),0);
 }
 
+async function throwAndReplay({page,by,tap,status,layout,calls,snapshot}){
+  // Capture the share sheet locally. No OS handoff and no external recipient.
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{
+      window.sharedClip = data.url;
+    }});
+    Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
+    window.audioStarts=0;
+    for (const key of ['AudioContext','webkitAudioContext']){
+      if(!window[key] || !Object.getOwnPropertyDescriptor(window,key)?.configurable) continue;
+      const audio = new Proxy(window[key],{construct(target,args){
+        window.audioStarts++;
+        return Reflect.construct(target,args);
+      }});
+      Object.defineProperty(window,key,{configurable:true,value:audio});
+    }
+  });
+  await page.goto(new URL('?balance=1&lang=de',base).href);
+  await status('setup');
+  assert.equal(await by('soundRide').getAttribute('aria-pressed'),'false');
+  assert.equal(await page.evaluate(()=>window.audioStarts),0,'sound is opt-in');
+  await tap('soundRide');
+  assert.equal(await by('soundRide').getAttribute('aria-pressed'),'true');
+  await tap('simpleRide');
+  await tap('byTouch');
+  await status('run');
+  assert.equal(await by('balanceBar').isVisible(),false,'the rider is the only balance indicator');
+  await by('rightRide').waitFor();
+  // Recover once by countersteering. On the next slip, hold until thrown.
+  const grip = expected => page.waitForFunction(value=>{
+    const b = document.querySelector('#balance').dataset;
+    return b.state==='run' && b.grip===value;
+  },expected);
+  await page.keyboard.down('d');
+  await grip('slip');
+  await page.keyboard.up('d');
+  await page.keyboard.down('a');
+  await grip('recover');
+  await page.keyboard.up('a');
+  await page.keyboard.down('d');
+  await snapshot('rettung');
+  await grip('slip');
+  await snapshot('slip');
+  await status('fall');
+  await page.keyboard.up('d');
+  await page.waitForFunction(()=>document.querySelector('#balance[data-state=fall][data-plonk="1"]'));
+  await snapshot('kokosnuss');
+  await status('fail');
+  await layout();
+  await snapshot('result');
+  await tap('replayRide');
+  await status('replay');
+  await tap('skipRide');
+  await status('fail');
+  await tap('shareRide');
+  await page.waitForFunction(()=>window.sharedClip);
+  const clip = new URL(await page.evaluate(()=>window.sharedClip),base);
+  assert.equal(clip.pathname,base.pathname);
+  assert.equal(clip.searchParams.get('balance'),'1');
+  assert(clip.searchParams.get('clip'),'the replay URL contains a clip');
+  assert.equal(await calls(),0);
+  // Also exercise the deployed link on the local test server before release.
+  await page.goto(new URL(clip.search,base).href);
+  await status('replay');
+  await layout();
+  await page.waitForFunction(()=>document.querySelector('#balance[data-state=replay][data-plonk="1"]'));
+  assert.equal(await calls(),0,'no motion permission on a shared replay');
+  assert.equal(await page.evaluate(()=>window.audioStarts),0,'no autoplay on a shared replay');
+}
+
 async function main(){
   const browser = await playwright[engine].launch(options);
   try {
     await runCase(browser,390,844,'granted',coastAndTilt);
     await runCase(browser,844,390,'denied',denial);
     await runCase(browser,320,568,'granted',languages);
+    await runCase(browser,393,852,'granted',throwAndReplay);
   } finally { await browser.close(); }
 }
 main().catch(e=>{ console.error(e); process.exitCode=1; });

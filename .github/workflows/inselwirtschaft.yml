@@ -5,6 +5,11 @@ on:
     paths:
       - 'prototypes/inselwirtschaft/**'
       - '.github/workflows/inselwirtschaft.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'prototypes/inselwirtschaft/**'
+      - '.github/workflows/inselwirtschaft.yml'
 permissions:
   contents: read
 jobs:
@@ -31,6 +36,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/dorf" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           "$RUNNER_TEMP/dorf/node_modules/.bin/playwright-core" install --only-shell chromium
       - name: Webstart und Eingaben im Querformat
+        if: github.event_name == 'pull_request'
         env:
           NODE_PATH: ${{ runner.temp }}/dorf/node_modules
         run: |
@@ -53,3 +59,30 @@ jobs:
             sleep 7
           done
           echo "::warning::Die aktuelle Branch-Vorschau konnte noch nicht bestätigt werden."
+
+      - name: Dorf und Aufforstung auf TTK prüfen
+        if: github.event_name == 'push' && github.repository == 'SirCollinsXI/thetwokings'
+        env:
+          NODE_PATH: ${{ runner.temp }}/dorf/node_modules
+          VILLAGE_URL: https://thetwokings.de/prototypes/inselwirtschaft/
+        run: |
+          cd prototypes/inselwirtschaft
+          for i in {1..18}; do
+            if curl -fsS --max-time 10 "$VILLAGE_URL" | cmp -s index.html - &&
+               curl -fsS --max-time 10 "${VILLAGE_URL}dorf.zip" | cmp -s dorf.zip -; then
+              echo "Dorf und Paket stimmen mit TTK überein."
+              cd ../..
+              node prototypes/inselwirtschaft/browser.cjs
+              exit 0
+            fi
+            sleep 7
+          done
+          echo "::error::TTK stimmt noch nicht mit dem neuen Dorf überein."
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dorf-wachstum
+          path: dorf-*.png
+          retention-days: 7
+          if-no-files-found: ignore

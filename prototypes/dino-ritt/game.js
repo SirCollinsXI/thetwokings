@@ -7,7 +7,23 @@
   const less=matchMedia('(prefers-reduced-motion: reduce)');
   const choice=$('riderChoice'), lang=$('rideLang');
   const params=new URLSearchParams(location.search);
-  const animalKeys=Object.keys(Saddle.animals);
+  let film=null, motion=null, shared=false, mutedFilm=false;
+  let simple=Trail.read('simple')==='1',sound=Trail.read('sound')==='1';
+  const audio=RideSounds;
+  function enableAudio(){
+    if(sound&&!audio.unlock()){
+      sound=false;set('rideHint',words.unavailable);
+    }
+  }
+  function cue(name){
+    if(sound&&!mutedFilm)audio.cue(name,ride.kind);
+  }
+  function settings(){
+    page.dataset.simple=String(simple);
+    for(const [id,value,list] of [['soundRide',sound,words.sound],['simpleRide',simple,words.simple]]){
+      $(id).setAttribute('aria-pressed',String(value));set(id,list[Number(value)]);
+    }
+  }
   const sensor=new RideSensor(transitionSensor);
   let state='setup', words, ride, tilt=false, countdown=0, frameId=0, last=0;
   let clock=0, lastDraw=0, press=0, heldKey=0, heldPointer=null;
@@ -23,33 +39,41 @@
     const url=new URL(location.href);
     if(open) url.searchParams.set('balance','1');else url.searchParams.delete('balance');
     url.searchParams.set('lang',lang.value);
+    if(!open||!shared)url.searchParams.delete('clip');
     try{history.replaceState(null,'',url);}catch{}
   }
   function newRide(zone=0) {
-    ride=Saddle.make(choice.value,zone,zone?ride.marks:[]);
+    if(shared){shared=false;address(true);}
+    film=null;motion=RiderMotion.make();mutedFilm=false;page.dataset.plonk='0';
+    ride=Saddle.make(choice.value,zone,zone?ride.marks:[],Trail.trust(choice.value));
     stateTo('setup');
   }
   function stateTo(next) {
     state=next;
     page.dataset.state=next;
     if(next!=='run') release();
-    if(['pause','fail','won','setup','denied','missing','lost'].includes(next)){
+    if(['pause','setup','denied','missing','lost'].includes(next))audio.stop();
+    if(['pause','fail','won','setup','denied','missing','lost','fall','replay'].includes(next)){
       sensor.stop();tilt=false;
     }
     const setup=next==='setup',pause=next==='pause',run=next==='run', result=next==='won'||next==='fail';
     const blocked=['lost','denied','missing'].includes(next);
+    const scene=next==='replay'||next==='fall';
     show('choiceRow',setup);
+    show('rideSettings',setup||pause||next==='fail');
+    show('replayRide',next==='fail');show('shareRide',next==='fail');
+    show('clipUrl',false);show('skipRide',scene);
     show('pauseRide',run||next==='countdown');
     show('rideLang',!run&&next!=='countdown');
     show('ridePads',run);
-    show('balanceBar',run||pause||next==='countdown');
+    show('balanceBar',!simple&&(run||pause||next==='countdown'));
     show('countRide',next==='countdown');
     show('startActions',!run&&next!=='countdown');
-    show('byTouch',!pause&&!result);
+    show('byTouch',!pause&&!result&&!scene);
     show('byTilt',setup||pause||blocked);
     show('resumeTouch',pause);
     show('againRide',pause||result);
-    show('retryZone',next==='fail'&&ride.zone>0);
+    show('retryZone',next==='fail'&&!shared&&ride.zone>0);
     show('zeroRide',run&&tilt);
     show('ridePrivacy',setup||blocked);
     if(next==='countdown')countdown=2.2;
@@ -64,7 +88,10 @@
     for(const o of choice.options)o.textContent=t[o.value];
     $('pauseRide').setAttribute('aria-label',t.pause);
     $('rideDev').href='/entwicklung/?lang='+lang.value+'#dino-ritt';
-    set('rideTrait',t.traits[choice.selectedIndex]+' · '+ride.p.seconds+' '+t.seconds);
+    settings();
+    set('rideTrait',t.traits[choice.selectedIndex]+' · ≈ '+ride.p.seconds+' '+t.seconds);
+    set('trustRide',t.trust+'  '+ride.trust+' %');$('bondMeter').value=ride.trust;
+    set('bondHint',ride.trust===100?t.full:t.care);
     set('againRide',state==='pause'?t.restart:t.again);
     if(state!=='run'){
       set('rideHeading',t[state][0]);
@@ -79,25 +106,29 @@
     else stateTo(signal);
   }
   function startTouch(){
-    sensor.stop();tilt=false;stateTo('countdown');
+    enableAudio();sensor.stop();tilt=false;stateTo('countdown');
   }
   function pause(){
     if(!page.hidden&&['countdown','run','calibrate','asking'].includes(state))stateTo('pause');
   }
-  function launch(){
+  function launch(key){
+    const clip=Trail.unpack(key);shared=!!clip;
     stop(); // release any held direction from the classic ride
-    choice.value=$('animal').value;
+    choice.value=clip?clip.kind:$('animal').value;
     changeLang($('lang').value);
     $('rideClassic').hidden=true;page.hidden=false;
     address(true);
     clock=0;
-    newRide();
+    if(clip){
+      ride=Saddle.make(clip.kind,Math.min(2,Math.floor(clip.progress*3)));motion=RiderMotion.make();
+      playFilm(key,true,true);
+    }else newRide();
     window.scrollTo(0,0);
     cancelAnimationFrame(frameId);
     frameId=requestAnimationFrame(loop);
   }
   function close(){
-    cancelAnimationFrame(frameId);sensor.stop();release();
+    cancelAnimationFrame(frameId);sensor.stop();release();audio.stop();
     page.hidden=true;$('rideClassic').hidden=false;
     address(false);document.title=copy[lang.value].title+' · Dino-Ritt';
     render();window.scrollTo(0,0);
@@ -114,6 +145,7 @@
     course.forEach((v,i)=>v.style.setProperty('--p',Math.min(100,Math.max(0,(progress*3-i)*100)).toFixed(2)+'%'));
     if(state==='countdown')set('countRide',String(Math.ceil(countdown)));
     page.dataset.lean=x.balance.toFixed(3);
+    page.dataset.grip=x.hanging?'slip':x.recover>0?'recover':'steady';
     bar.style.left=(50+Math.max(-1,Math.min(1,x.balance))*50)+'%';
     strain.style.transform='scaleX('+x.strain.toFixed(3)+')';
     set('rideWind',Math.abs(x.wind)<.1?t.calm:t.wind+(x.wind>0?'  →→':'  ←←'));
@@ -121,27 +153,63 @@
       const input=press||heldKey||(tilt?sensor.value:0);
       const dir=x.wind*.88+x.balance*.3;
       const push=Math.abs(x.wind)>.22&&Math.abs(x.wind+input)>.38;
-      set('rideHeading',x.hurt>.1?t.ouch:push?(dir>0?t.pushLeft:t.pushRight):
+      set('rideHeading',x.hanging?(x.side>0?t.pushLeft:t.pushRight):x.recover>0?(x.caught&&x.assist>.32?t.dinoSave:t.save):push?(dir>0?t.pushLeft:t.pushRight):
         Math.abs(x.wind)<.22&&Math.abs(input)>.33?t.relax:x.strain>.38?t.slip:t.middle);
-      set('rideHint',tilt?t.phone:t.finger);
+      set('rideHint',x.hanging?t.hold+' '+t.hand:tilt?t.phone:t.finger);
     }
   }
-  function paint(){
-    const m=ride;
-    const running=state==='run';
-    const phase=running||m.time>0?m.time*m.p.stride*Math.PI*2:.7;
-    const lean=Math.max(-1,Math.min(1,m.balance));
-    drawCoast(ctx,720,440,m.time/m.p.seconds,m.wind,clock,less.matches);
-    ctx.save();ctx.translate(305,350);
-    ctx.fillStyle='rgba(25,36,41,.25)';
-    ctx.beginPath();ctx.ellipse(0,1,128,12,0,0,2*Math.PI);ctx.fill();
-    const scale=1.27;
-    ctx.scale(scale,scale);
-    drawDino(ctx, m.kind,phase,lean,m.hurt,m.wind,less.matches);
-    ctx.restore();
-    if(m.strain>.35){
-      ctx.strokeStyle='rgba(255,97,54,'+(m.strain-.25)+')';ctx.lineWidth=16;
-      ctx.strokeRect(0,0,720,440);
+  function paint(){Stage.frame(ctx,ride,clock,motion,film,less.matches);}
+  function playFilm(key,slow,silent=false){
+    film=Stage.capture(key);
+    mutedFilm=silent;
+    page.dataset.plonk='0';
+    stateTo(slow?'replay':'fall');
+    cue('fall');
+  }
+  function finishFilm(){
+    Acrobat.step(film.rig,3.8);page.dataset.plonk='1';
+    stateTo('fail');
+  }
+  function advanceFilm(dt){
+    if(document.hidden)return;
+    const r=film.rig, landed=r.landed, hit=r.hit;
+    Acrobat.step(r,dt*(state==='replay' ? .5 : 1));
+    if(!landed&&r.landed)cue('land');
+    if(!hit&&r.hit){cue('coconut');page.dataset.plonk='1';}
+    if(r.time>=3.8)finishFilm();
+    else paint();
+  }
+  async function shareReplay(){
+    const url=new URL(location.pathname,location.origin);
+    url.searchParams.set('balance','1');url.searchParams.set('lang',lang.value);
+    url.searchParams.set('clip',film.key);
+    const item={title:words.title+' · Dino-Ritt',url:url.href};
+    try{
+      if(navigator.share&&(!navigator.canShare||navigator.canShare(item))){
+        await navigator.share(item);return;
+      }
+    }catch(error){if(error.name==='AbortError')return;}
+    try{
+      await navigator.clipboard.writeText(url.href);
+      if(state==='fail')set('rideHint',words.copied);
+    }catch{
+      if(state!=='fail')return;
+      $('clipUrl').value=url.href;show('clipUrl',true);$('clipUrl').select();
+    }
+  }
+  function advanceRide(dt){
+    const m=ride,zone=m.zone,saves=m.rescues;
+    Saddle.step(m,press||heldKey||(tilt?sensor.value:0),dt);
+    const {air,event}=m.ground;
+    RiderMotion.step(motion,dt,m.phase,m.balance,m.wind,{slip:m.slip,side:m.side,recover:m.recover,assist:m.assist,air});
+    if(m.status==='fail'){playFilm(Trail.pack(m),false);return;}
+    if(sound)audio.update({kind:m.kind,phase:m.phase,wind:m.wind,slip:m.slip,zone:m.zone,air,event,assist:m.assist});
+    if(saves!==m.rescues)cue('rescue');
+    if(zone!==m.zone||m.status==='won'){
+      Trail.reward(m.kind,m.status==='won'?5:2);
+      m.trust=Trail.trust(m.kind);
+      if(m.status==='won'){cue('win');stateTo('won');}
+      else labels();
     }
   }
   function loop(now){
@@ -152,12 +220,8 @@
     if(state==='countdown'){
       countdown-=dt;
       if(countdown<=0) stateTo('run');
-    }else if(state==='run'){
-      const zone=ride.zone;
-      Saddle.step(ride,press||heldKey||(tilt?sensor.value:0),dt);
-      if(ride.status!=='run') stateTo(ride.status);
-      else if(ride.zone!==zone)labels();
-    }
+    }else if(state==='run')advanceRide(dt);
+    else if(state==='fall'||state==='replay')advanceFilm(dt);
     if(state==='run'||state==='countdown'||state==='setup'){
       clock+=dt;
       if(now-lastDraw>=(state==='run'?15:66)){
@@ -197,15 +261,27 @@
   addEventListener('pagehide',pause);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   $('pauseRide').onclick=pause;
-  $('byTilt').onclick=()=>{tilt=true;sensor.start();};
+  $('byTilt').onclick=()=>{tilt=true;sensor.start();enableAudio();};
+  $('soundRide').onclick=()=>{
+    sound=!sound;
+    if(sound)enableAudio();else audio.stop();
+    Trail.save('sound',Number(sound));settings();
+  };
+  $('simpleRide').onclick=()=>{
+    simple=!simple;Trail.save('simple',Number(simple));
+    show('balanceBar',!simple&&state==='pause');settings();
+  };
+  $('shareRide').onclick=shareReplay;
+  $('replayRide').onclick=()=>{enableAudio();playFilm(film.key,true);};
+  $('skipRide').onclick=()=>{audio.stop();finishFilm();};
   $('zeroRide').onclick=()=>sensor.zero();
   $('byTouch').onclick=$('resumeTouch').onclick=startTouch;
   $('exitRide').onclick=close;
-  $('openBalance').onclick=launch;
+  $('openBalance').onclick=()=>launch();
   $('againRide').onclick=()=>newRide();
   $('retryZone').onclick=()=>{newRide(ride.zone);stateTo('pause');};
   choice.onchange=()=>newRide();
   lang.onchange=()=>{changeLang(lang.value);address(true);labels();};
   changeLang(params.get('lang')||'de');
-  if(params.get('balance')==='1')launch();
+  if(params.get('balance')==='1')launch(params.get('clip'));
 })();

@@ -18,6 +18,7 @@ var pause_button: Button
 var ship_button: Button
 var house_button: Button
 var wall_button: Button
+var planting_button: Button
 
 
 func _ready() -> void:
@@ -27,6 +28,13 @@ func _ready() -> void:
 	house_button = _button("Haus treffen", func(): world.hit_house(), true)
 	wall_button = _button("Wall treffen", func(): world.hit_wall(), true)
 	reset_button = _button("Neustart", _reset)
+	planting_button = _button("Aufforsten", func(): world.planting = not world.planting)
+	planting_button.position = Vector2(357, 134)
+	planting_button.size = Vector2(238, 70)
+	planting_button.add_theme_font_size_override("font_size", 20)
+	planting_button.add_theme_color_override("font_color", INK)
+	planting_button.add_theme_color_override("font_hover_color", INK)
+	planting_button.add_theme_color_override("font_pressed_color", INK)
 	_sync()
 	_report()
 
@@ -60,8 +68,9 @@ func _button(title: String, action: Callable, damage := false) -> Button:
 func _report() -> void:
 	var mode := "Pause" if paused else "Läuft"
 	var ship := "aktiv" if world.sailing else "gestoppt"
-	print("Inselwirtschaft · %s · Takt %d · Schiff %s · Häuser %d · Wall %d" % [
-		mode, world.tick, ship, world.houses.count(world.LOGS_PER_HOUSE), world.wall.size()
+	print("Inselwirtschaft · %s · Takt %d · Schiff %s · Häuser %d · Wall %d · Aufforsten %s · Jungbäume %d · Stümpfe %d · Wald %d" % [
+		mode, world.tick, ship, world.houses.count(world.LOGS_PER_HOUSE), world.wall.size(),
+		"an" if world.planting else "aus", world.young_trees(), world.stumps.size(), world.forest
 	])
 
 
@@ -92,6 +101,13 @@ func _sync() -> void:
 	ship_button.text = "Schiff stoppen" if world.sailing else "Schiff starten"
 	house_button.disabled = not world.houses.has(world.LOGS_PER_HOUSE)
 	wall_button.disabled = world.wall.is_empty()
+	planting_button.text = "Aufforsten    AN" if world.planting else "Aufforsten    AUS"
+	for state in ["normal", "hover", "pressed"]:
+		var panel := planting_button.get_theme_stylebox(state) as StyleBoxFlat
+		var base := MINT if world.planting else GOLD
+		panel.bg_color = base.lightened(0.1) if state == "hover" else base
+		if state == "pressed":
+			panel.bg_color = base.darkened(0.12)
 	queue_redraw()
 
 
@@ -114,20 +130,45 @@ func _worker(at: Vector2, color: Color) -> void:
 	draw_rect(Rect2(at + Vector2(-11, -30), Vector2(22, 6)), INK)
 
 
+func _plot(i: int) -> Vector2:
+	return Vector2(91 + 54 * (i % 4), 216 + 46 * floori(i / 4.0))
+
+
 func _forest() -> void:
-	# Two logs per tree, one stump when its second log is taken.
-	for i in 12:
-		var x := 91 + 54 * (i % 4)
-		var y := 216 + 46 * floori(i / 4.0)
-		draw_rect(Rect2(x - 5, y - 7, 10, 9), TIMBER)
-		if i * 2 < world.forest:
-			draw_colored_polygon([Vector2(x - 23, y - 8), Vector2(x, y - 63), Vector2(x + 23, y - 8)], Color("165748"))
-			draw_colored_polygon([Vector2(x - 17, y - 28), Vector2(x, y - 63), Vector2(x + 17, y - 28)], Color("377d46"))
-	if world.forest > 0:
-		var tree := floori((world.forest - 1) / 2.0)
-		_worker(Vector2(109 + 54 * (tree % 4), 232 + 46 * floori(tree / 4.0)), Color("9c462f"))
-	else:
-		_worker(Vector2(188, 346), Color("9c462f"))
+	for i in world.SITES:
+		var at := _plot(i)
+		draw_set_transform(at)
+		draw_circle(Vector2.ZERO, 9, Color("709947"))
+		if world.growth[i] > 0:
+			# A seedling sprouts two leaves, then fills out over its growth cycle.
+			var progress := 1.0 - float(world.growth[i]) / world.GROW_TICKS
+			var h := 17.0 + 34.0 * progress
+			draw_rect(Rect2(-2, -h + 4, 4, h), TIMBER)
+			for side in [-1, 1]:
+				var end := Vector2(side * (9 + 6 * progress), -h)
+				draw_line(Vector2(0, -h + 10), end, Color("165748"), 7, true)
+				draw_line(Vector2(0, -h + 8), end, Color("d2f37e"), 4, true)
+			if progress >= 0.3:
+				var r := 6.0 + 12.0 * progress
+				draw_colored_polygon([Vector2(-r, -7), Vector2(0, -h), Vector2(r, -7)], Color("25865f"))
+				draw_colored_polygon([Vector2(-r * 0.7, -15), Vector2(0, -h), Vector2(r * 0.7, -15)], Color("8bdd79"))
+		elif world.timber[i] == 0:
+			draw_rect(Rect2(-8, -8, 16, 11), TIMBER)
+			draw_rect(Rect2(-8, -8, 16, 4), GOLD)
+		else:
+			draw_rect(Rect2(-5, -12, 10, 14), TIMBER)
+			draw_colored_polygon([Vector2(-23, -8), Vector2(0, -63), Vector2(23, -8)], Color("165748"))
+			draw_colored_polygon([Vector2(-17, -28), Vector2(0, -63), Vector2(17, -28)], Color("377d46"))
+			if world.timber[i] == 1:
+				draw_rect(Rect2(0, -5, 6, 3), GOLD)
+	draw_set_transform(Vector2.ZERO)
+	var cutter := _plot(world.logger_site) + Vector2(18, 18) if world.logger_site >= 0 else Vector2(210, 347)
+	_worker(cutter, Color("9c462f"))
+	var planter := _plot(world.planter_site) + Vector2(18, 19) if world.planter_site >= 0 else Vector2(153, 347)
+	_worker(planter, Color("00845d"))
+	draw_rect(Rect2(planter + Vector2(-11, -30), Vector2(22, 6)), MINT if world.planting else GOLD)
+	draw_line(planter + Vector2(-9, -18), planter + Vector2(-13, 1), TIMBER, 4)
+	draw_circle(planter + Vector2(-13, 1), 4, PAPER)
 	for i in world.dock:
 		draw_rect(Rect2(281 + 8 * (i % 3), 297 - 9 * floori(i / 3.0), 7, 8), TIMBER)
 
@@ -173,12 +214,16 @@ func _village() -> void:
 
 
 func _prompt() -> String:
+	if not world.planting and not world.stumps.is_empty():
+		return "Schalte das Aufforsten wieder ein. Die Försterin bepflanzt zuerst die ältesten Stümpfe."
 	if world.missing_wood() > 0 and world.forest + world.dock + world.cargo + world.depot == 0:
-		return "Kein Holz mehr. Starte neu, um den Wald zurückzusetzen."
+		return "Alle Bäume sind gefällt. Sobald die ersten nachgewachsen sind, geht der Wiederaufbau weiter."
 	if world.wall.size() < world.WALL_SIZE and world.stock.values().max() == 0:
 		return "Das Lager ist leer. Der Wall bleibt beschädigt. Mit Neustart füllst du das Lager."
 	if not world.sailing:
 		return "Schiff gestoppt. Erst nach der Ankunft können die Bauleute das Holz verwenden."
+	if world.planter_site >= 0 or world.tick <= 3:
+		return "Die Försterin pflanzt nach jeder Fällung einen Baum. Nach 20 Takten liefert er zwei Stämme."
 	if world.missing_wood() > 0:
 		return "Vier Stämme pro Haus. Stoppe das Schiff und beobachte den Holzvorrat am Kai."
 	return "Triff ein Haus oder den Wall. Wer fertig ist, hilft beim Wiederaufbau."
@@ -201,6 +246,15 @@ func _draw() -> void:
 	_note(362, 112, "FRACHT  %d/4" % world.cargo, 21)
 	_note(633, 112, "DINO-INSEL", 21)
 	_note(22, 404, "Wald  %d    ·    Kai  %d" % [world.forest, world.dock])
+	_note(361, 315, "Jungbäume   %d" % world.young_trees(), 20, MINT)
+	var remaining := world.next_growth()
+	if remaining > 0:
+		_note(361, 344, "Ernte in %d %s" % [remaining, "Takt" if remaining == 1 else "Takten"], 18)
+		draw_rect(Rect2(361, 355, 218, 7), INK)
+		draw_rect(Rect2(361, 355, 218.0 * (1.0 - float(remaining) / world.GROW_TICKS), 7), MINT)
+	else:
+		var work := "Stümpfe   %d" % world.stumps.size() if not world.stumps.is_empty() else "Nachgewachsen   %d" % world.trees_grown
+		_note(361, 344, work, 18, GOLD)
 	var status := "Rückfahrt" if world.returning else ("Zum Dorf" if world.cargo else "Am Kai")
 	_note(362, 404, status if world.sailing else "Gestoppt")
 	_note(633, 404, "Holz %d    Erde %d    Stein %d    Eisen %d" % [world.depot, world.stock.Erde, world.stock.Stein, world.stock.Eisen])
