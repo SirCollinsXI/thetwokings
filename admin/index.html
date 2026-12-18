@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Admin Center · TheTwoKings</title>
-<link rel="stylesheet" href="/admin/review.css?v=3">
-<script type="module" src="/admin/review.mjs?v=4"></script>
+<link rel="stylesheet" href="/admin/review.css?v=4">
+<script type="module" src="/admin/review.mjs?v=5"></script>
 </head>
 <body>
 <header><div class="bar"><a href="/" class="brand"><svg aria-hidden="true" viewBox="0 0 78 34" width="64" height="32"><path d="M3 7l9 8 7-12 7 12 9-8-4 18H7zM8 30h22M43 7l9 8 7-12 7 12 9-8-4 18H47zM48 30h22"/></svg>TheTwoKings</a><a href="/forum/?lang=de">Zum Forum ↗</a></div></header>
@@ -16,6 +16,7 @@
 <noscript>Bitte aktiviere JavaScript.</noscript>
 <section id="gate" hidden>
 <h2>Geschützter Bereich</h2>
+<div id="device-login" hidden>
 <p>Nur freigeschaltete Browser können Beiträge lesen und moderieren. Verwende dafür ein privates Gerät.</p>
 <button class="primary" id="pair">Gerät verbinden</button>
 <div id="setup" hidden><p>Bestätige diesen Gerätecode in der Cloudflare-Konsole. Die Freigabe gilt bis zu 30 Tage. Prüfe immer, dass der Code von deinem eigenen Gerät stammt.</p>
@@ -23,15 +24,23 @@
 <details><summary>Einrichtung in Cloudflare D1</summary>
 <p>Öffne in der Produktionsdatenbank des Forums den Reiter „Console“. Führe diesen Befehl für dein Gerät aus und prüfe anschließend den Zugang.</p>
 <pre id="command"></pre><button id="copy">Befehl kopieren</button></details></div>
-<button id="retry">Zugang prüfen</button>
+</div>
+<p id="access-help" hidden>Öffne das Admin Center erneut und melde dich mit deiner freigegebenen E-Mail-Adresse an. Nach einer Abmeldung bitte mindestens 30 Sekunden warten.</p>
+<p id="logout-fallback" hidden><a href="/cdn-cgi/access/logout">Abmeldung bei Cloudflare abschließen</a></p>
+<div class="buttons"><button id="retry">Zugang prüfen</button><a id="signin" href="/admin/">Erneut anmelden</a></div>
 </section>
 <div id="panel" hidden>
 <div class="bar controls"><nav aria-label="Ansicht"><button id="pending" aria-pressed="true">Offen</button><button id="live" aria-pressed="false">Veröffentlicht</button></nav>
 <button id="refresh">Aktualisieren</button></div>
 <div id="cards"></div>
 <div class="bar" id="pager"><button id="prev">Zurück</button><span id="pages"></span><button id="next">Weiter</button></div>
-<footer>Geplante Prüfungen um 6, 9, 12, 15, 17, 19, 21 und 23 Uhr (Berlin). Die tatsächliche Freigabe hängt von Zugang und Inhalt ab. <a href="/nutzungsregeln.html#forum">Forumregeln ↗</a></footer>
+<footer>Hinweise auf neue Beiträge sind für 06 und 19 Uhr (Berlin) geplant. Prüfe jede offene Einsendung selbst. Die Einschätzung kannst du zum Vergleich aufklappen. <a href="/nutzungsregeln.html#forum">Forumregeln ↗</a></footer>
 </div></main>
+<dialog id="access-logout" aria-labelledby="logout-title">
+<h2 id="logout-title">Bei Cloudflare Access abmelden?</h2>
+<p>Das beendet auch deine Access-Sitzungen in anderen Anwendungen desselben Teams. Warte vor der nächsten Anmeldung mindestens 30 Sekunden.</p>
+<div class="buttons"><button id="logout-cancel" autofocus>Abbrechen</button><button id="logout-confirm" class="primary">Jetzt abmelden</button></div>
+</dialog>
 <dialog id="decision" aria-labelledby="question"><h2 id="question"></h2><p id="warning"></p><blockquote id="preview"></blockquote>
 <p id="photo-status" role="status"></p>
 <div id="photo-preview"></div>

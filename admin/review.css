@@ -41,3 +41,8 @@ dialog::backdrop{background:#071d28ab}
 #photo-reviewed{width:22px;height:22px;flex:none;margin:2px 0;accent-color:var(--teal)}
 [hidden]{display:none!important}
 @media(max-width:600px){main,header>div{padding-inline:15px}main{padding-top:25px}article,section,dialog{padding:17px}button{padding:8px 11px}nav{gap:6px}.brand{font-size:17px}svg{width:48px}h2{font-size:19px}.controls>button{width:100%}.buttons button{flex:1}}
+.hint{margin:0 0 16px;padding:0 14px;border:1px solid var(--line);border-radius:11px;background:var(--tint);overflow-wrap:anywhere}
+.hint summary{color:var(--teal);padding:11px 0;min-height:44px}
+.hint.priority{border-inline-start:4px solid var(--red);background:var(--paper)}
+.hint.priority summary{color:var(--red)}
+.hint p{padding:0 0 12px}

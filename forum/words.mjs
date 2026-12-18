@@ -46,6 +46,36 @@ export const boards = {
   }
 };
 export const words = {
+  hintAuto:[
+    'Keine echten Namen, Kontaktdaten, Links oder Firmengeheimnisse. Nur bei passender Kurzantwort und eigener Zustimmung ist eine automatische Freigabe möglich.',
+    'Leave out real names, contact details, links and company secrets. Only eligible short replies with separate consent can be approved automatically.',
+    '请勿填写真实姓名、联系方式、链接或商业机密。只有符合条件且另行同意的简短回复才可能自动发布。'
+  ],
+  reviewShadow:[
+    'Freiwillig · Ich erlaube Cloudflare Workers AI, meinen Text und ggf. den Titel für einen Moderationstest zu prüfen. Nur das Team entscheidet. Auch ohne Zustimmung kann ich posten. Ich kann jederzeit widerrufen.',
+    'Optional · I agree to Cloudflare Workers AI checking my text and any title for a moderation trial. Only the team decides. I can post without agreeing and withdraw consent at any time.',
+    '自愿选择 · 我同意由 Cloudflare Workers AI 分析本次投稿的正文和标题（如有），用于审核测试。是否发布由团队决定。我可以不勾选此项直接投稿，也可以随时撤回同意。'
+  ],
+  reviewAuto:[
+    'Freiwillig · Ich erlaube die Prüfung dieser Kurzantwort durch Cloudflare Workers AI und die automatische Veröffentlichung ohne vorherige Prüfung durch das Team, wenn der Wortlaut genau zur freigegebenen Liste passt und alle Prüfungen bestanden sind. Sonst prüft das Team. Ich kann jederzeit widerrufen.',
+    'Optional · I agree to Cloudflare Workers AI checking this short reply and to automatic publication without prior human review if it exactly matches approved wording and passes all checks. Otherwise the team reviews it. I can withdraw consent at any time.',
+    '自愿选择 · 我同意由 Cloudflare Workers AI 辅助审核本条简短回复。若与团队预先核准的用语完全一致并通过全部检查，我同意系统无需事先人工审核即可发布。其他情况由团队审核。我可以随时撤回同意。'
+  ],
+  moderatedAuto:[
+    'Kein Konto nötig. Das Team prüft deine Beiträge. Nur bestimmte Kurzantworten können mit deiner ausdrücklichen Zustimmung automatisch erscheinen.',
+    'No account needed. The team reviews posts. Only specific short replies can be published automatically with your express consent.',
+    '无需注册。帖子由团队审核。只有部分简短回复可在你明确同意后自动发布。'
+  ],
+  receivedAuto:[
+    'Danke! Deine Kurzantwort ist eingegangen. Sie kann nach den angekündigten Prüfungen automatisch erscheinen. Bei Unklarheiten prüft das Team.',
+    'Thank you! We received your short reply. It may be published automatically after the checks described above. The team reviews any uncertain cases.',
+    '谢谢！已收到你的简短回复。通过上述检查后，系统可能会自动发布。如有疑问，交由团队审核。'
+  ],
+  reviewUnconfirmed:[
+    'Dein Beitrag ist eingegangen. Die Zusatzprüfung wurde nicht bestätigt. Bitte sende den Beitrag nicht erneut. Bei Fragen hilft das Team mit deiner Vorgangsnummer.',
+    'We received your post. The optional check was not confirmed. Please do not resubmit. Contact the team with your reference if you have questions.',
+    '已收到投稿，暂未确认可选审核。请勿重复提交。如有疑问，请凭回执编号联系团队。'
+  ],
   recipeBook:['Zum Kochbuch','Open the cookbook','查看食谱集'],
   recipeNew:['Rezept einreichen','Submit a recipe','提交食谱'],
   recipeTitle:['Name des Gerichts','Dish name','菜名'],

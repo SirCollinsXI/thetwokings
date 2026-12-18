@@ -1,4 +1,4 @@
-import {boards, words} from './words.mjs?v=6';
+import {boards, words} from './words.mjs?v=7';
 import {recipePhoto} from './recipe-photo.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -19,6 +19,43 @@ const t = key => label(words[key]);
 const photo = recipePhoto(t);
 const categoryName = key => key === 'all' ? t('all') : label(boards[key].name);
 const available = () => listing?.available === true && !!crypto.randomUUID;
+const reviewChoice = $('review-choice');
+let chosenFor = null;
+const currentOffer = () => available() && !listing.preview && !location.hostname.replace(/\.$/,'').endsWith('.pages.dev')
+  ? listing.reviewOffer : null;
+
+// Keep the choice in this dialog only. A changed draft needs a fresh opt-in.
+function applicableOffer() {
+  const mode = currentOffer();
+  if (!mode || $('nick').value || !$('photo-remove').hidden || !$('category').value ||
+      !$('text').value.trim() || (!composingReply && !$('title').value.trim())) return null;
+  if (mode === 'shadow-v1') return mode;
+  if (mode === 'auto-v1' && composingReply && thread === 'ttk-' + area &&
+      listing.autoReplies?.[$('original').value]?.includes($('text').value)) return mode;
+  return null;
+}
+function draftKey() {
+  return JSON.stringify([applicableOffer(),composingReply,lang,$('category').value,$('original').value,
+    $('title').value,$('text').value,$('nick').value]);
+}
+function resetChoice() {
+  chosenFor = null;
+  reviewChoice.checked = false;
+  const mode = applicableOffer();
+  reviewChoice.disabled = sending || !mode;
+  $('review-offer').hidden = !mode;
+  $('review-label').textContent = mode ? t(mode === 'shadow-v1' ? 'reviewShadow' : 'reviewAuto') : '';
+}
+reviewChoice.addEventListener('change',()=>{
+  if (reviewChoice.checked && !reviewChoice.disabled && applicableOffer()) chosenFor = draftKey();
+  else resetChoice();
+});
+for (const id of ['text','title','nick','original','category','recipe-file']) {
+  $(id).addEventListener('input',resetChoice);
+  $(id).addEventListener('change',resetChoice);
+}
+$('photo-remove').addEventListener('click',resetChoice);
+$('consent').addEventListener('change',()=>{ if (!$('consent').checked) resetChoice(); });
 
 function preferredLanguage() {
   let saved;
@@ -93,6 +130,7 @@ function translate() {
     $('categories').append(el);
     if (key !== 'all') $('category').add(new Option(categoryName(key),key));
   }
+  resetChoice();
   render();
 }
 for (const el of document.querySelectorAll('[data-lang]')) el.addEventListener('click', () => {
@@ -231,6 +269,7 @@ function showThread() {
   if (location.hash.startsWith('#post-')) $(location.hash.slice(1))?.scrollIntoView();
 }
 function render() {
+  document.querySelector('[data-i="moderated"]').textContent = t(currentOffer() === 'auto-v1' ? 'moderatedAuto' : 'moderated');
   $('new').disabled = !available();
   $('new').hidden = problem === 'preview';
   $('heading').textContent = categoryName(area);
@@ -343,10 +382,13 @@ function showPreview({category, title, text, language, photo}) {
 window.addEventListener('pagehide',()=>{
   $('previews').replaceChildren();
   photo.reset();
+  resetChoice();
   attempt = null;
 });
+window.addEventListener('pageshow',resetChoice);
 
 function composerLabels() {
+  $('form').querySelector('[data-i="hint"]').textContent = t(currentOffer()==='auto-v1'?'hintAuto':'hint');
   const recipe = !composingReply && $('category').value === 'kitchen';
   $('compose-title').textContent = composingReply ? t('response') + ' · ' + $('heading').textContent
     : t(recipe ? 'recipeNew' : 'new');
@@ -369,6 +411,7 @@ function compose(reply) {
   $('category').value = area === 'all' ? '' : area;
   composerLabels();
   $('original').value = lang;
+  resetChoice();
   $('sent').hidden = $('error').hidden = true;
   $('form').hidden = false;
   $('length').textContent = '0 / 1200';
@@ -377,6 +420,7 @@ function compose(reply) {
 }
 function busy(value) {
   sending = value;
+  reviewChoice.disabled = value || !applicableOffer();
   photo.busy(value);
   for (const id of ['cancel','send','close','text','code-block','nick','original','consent']) $(id).disabled = value;
   $('category').disabled = $('title').disabled = value || composingReply;
@@ -390,6 +434,7 @@ $('new').addEventListener('click',()=>compose(false));
 $('compose').addEventListener('cancel',e => { if (sending) e.preventDefault(); });
 $('compose').addEventListener('close',() => {
   photo.reset();
+  resetChoice();
   attempt = null;
 });
 for (const id of ['close','cancel','done']) $(id).addEventListener('click',()=>$('compose').close());
@@ -422,9 +467,13 @@ $('form').addEventListener('submit',async e => {
       if (attachment) body.photo = attachment;
     } catch { return showError('photoFailed'); }
   }
-  // A retry after a lost response must not create another submission.
+  // Keep the receipt stable even if an optional choice changes after a lost
+  // response. The original, accepted submission always wins on the server.
   const signature = JSON.stringify(body);
   if (attempt?.signature !== signature) attempt = {signature, requestId:crypto.randomUUID()};
+  const offer = applicableOffer();
+  if (offer && !body.photo && !body.nick && reviewChoice.checked && !reviewChoice.disabled &&
+      !$('review-offer').hidden && chosenFor === draftKey()) body.reviewChoice = offer;
   busy(true);
   $('error').hidden = true;
   try {
@@ -435,6 +484,10 @@ $('form').addEventListener('submit',async e => {
       $('compose-title').textContent = t('pending');
       $('form').reset();
       photo.reset();
+      resetChoice();
+      const notice = body.reviewChoice && data.reviewChoice !== body.reviewChoice ? 'reviewUnconfirmed'
+        : data.reviewChoice === 'auto-v1' ? 'receivedAuto' : 'received';
+      $('sent').querySelector('[data-i="received"]').textContent = t(notice);
       $('form').hidden = true;
       $('sent').hidden = false;
       $('done').focus();

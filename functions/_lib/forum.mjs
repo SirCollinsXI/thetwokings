@@ -1,7 +1,9 @@
 import {jpegResponse, maxPhotoBytes, normalizePhoto} from './recipe-photo.mjs';
+import {autoReplyOptions, safeForAuto} from './forum-policy.mjs';
 
 const categories = new Set(['languages', 'pc', 'molding', 'music', 'games', 'dev', 'ai', 'lounge', 'kitchen']);
 const fields = ['requestId', 'category', 'thread', 'title', 'text', 'nick', 'language', 'consent'];
+const reviewVersions = new Set(['shadow-v1', 'auto-v1']);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const perPage = 20;
 const photoCapacity = 500;
@@ -79,7 +81,9 @@ async function parse(request) {
     }
     const data = JSON.parse(body + decoder.decode());
     const hasPhoto = data && Object.hasOwn(data, 'photo');
-    if (!data || (!hasPhoto && bytes > 16384) || Object.keys(data).length !== fields.length + (hasPhoto ? 1 : 0)
+    const hasChoice = data && Object.hasOwn(data, 'reviewChoice');
+    if (!data || (!hasPhoto && bytes > 16384) || Object.keys(data).length !== fields.length + Number(hasPhoto) + Number(hasChoice)
+        || (hasChoice && !reviewVersions.has(data.reviewChoice))
         || !fields.every(k => Object.hasOwn(data, k))
         || data.consent !== true || typeof data.requestId !== 'string' || !uuid.test(data.requestId)
         || !categories.has(data.category) || !['de','en','zh'].includes(data.language)
@@ -90,7 +94,12 @@ async function parse(request) {
     if (!text || nick === null || (data.thread ? title !== '' : !title)) return null;
     const jpeg = hasPhoto && data.category === 'kitchen' && data.thread === '' ? normalizePhoto(data.photo) : null;
     if (hasPhoto && !jpeg) return {error:'photo'};
-    return {...data, jpeg, requestId:data.requestId.toLowerCase(), thread:data.thread.toLowerCase(), title, text, nick};
+    // Whitespace, normalisation or a pasted nickname must never turn a different
+    // submission into a match for the exact, anonymous automatic review offer.
+    const exact = data.nick === '' && !hasPhoto && data.title === title && data.text === text;
+    return {...data, jpeg, requestId:data.requestId.toLowerCase(), thread:data.thread.toLowerCase(), title, text, nick,
+      reviewChoice: hasChoice && data.nick === '' && !hasPhoto && (data.reviewChoice !== 'auto-v1' || exact)
+        ? data.reviewChoice : null};
   } catch {
     return null;
   } finally { reader.releaseLock(); }
@@ -169,7 +178,7 @@ async function detail(db, category, id, page) {
   return json(200, {...pagination(category, page, row.replies), thread, replies:rows.results.map(post)});
 }
 
-async function enqueue(db, data, now) {
+async function enqueue(db, data, now, choice) {
   // D1 executes the batch atomically. Never accept a reply to another reply,
   // an unpublished topic, or a topic from another category.
   const {requestId, category, thread, title, text, nick, language, jpeg} = data;
@@ -193,7 +202,14 @@ async function enqueue(db, data, now) {
   // replay of an old receipt may add or replace a photo after moderation.
   if (jpeg) statements.push(db.prepare(`INSERT INTO forum_photos(post_id,jpeg,consent_version)
     SELECT public_id, ?, 1 FROM forum_posts WHERE public_id=? AND request_key=?`).bind(jpeg,publicId,requestId));
-  statements.push(db.prepare(`SELECT category, thread_id, title, body, nick, language, (f.jpeg IS ?) AS same_photo
+  // This fresh, server-generated ID can only belong to this insertion. A retry
+  // cannot opt in an earlier post or change the version chosen for it.
+  if (choice) statements.push(db.prepare(`INSERT INTO forum_review_choices(post_id, version)
+    SELECT public_id, ? FROM forum_posts
+    WHERE public_id=? AND request_key=? AND nick='' AND published_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM forum_photos WHERE post_id=?)`).bind(choice,publicId,requestId,publicId));
+  const choiceColumn = choice ? ', (SELECT version FROM forum_review_choices WHERE post_id=p.public_id) AS chosen' : '';
+  statements.push(db.prepare(`SELECT category, thread_id, title, body, nick, language, (f.jpeg IS ?) AS same_photo${choiceColumn}
     FROM forum_posts p LEFT JOIN forum_photos f ON f.post_id=p.public_id WHERE request_key = ?`).bind(jpeg,requestId));
   if (needsParent) statements.push(db.prepare(parent).bind(thread, category));
   const result = await db.batch(statements);
@@ -208,7 +224,7 @@ async function enqueue(db, data, now) {
       || saved.body !== text || saved.nick !== nick || saved.language !== language || !saved.same_photo) {
     return json(409, {error:'conflict'});
   }
-  return json(202, {status:'pending', receipt:requestId});
+  return json(202, {status:'pending', receipt:requestId, ...(choice && saved.chosen === choice ? {reviewChoice:choice} : {})});
 }
 
 async function publicPhoto(db, id) {
@@ -227,7 +243,26 @@ async function read(db, {category, thread, page}, now) {
   return thread ? detail(db, category, thread, page) : list(db, category, page);
 }
 
-export async function forumApi(request, db, clock = Date.now()) {
+// Publication consent remains version 1. Opt-in is available only after the
+// separate migration. A missing table must never cause a second submission.
+async function activeOffer(db, version) {
+  if (!reviewVersions.has(version)) return null;
+  try {
+    await db.prepare('SELECT post_id, version, chosen_at FROM forum_review_choices LIMIT 0').first();
+    return version;
+  } catch { return null; }
+}
+
+function eligibleChoice(data, version) {
+  if (!data.reviewChoice || data.reviewChoice !== version || data.nick || data.jpeg) return false;
+  if (version === 'shadow-v1') return true;
+  return version === 'auto-v1' && data.thread === 'ttk-' + data.category && safeForAuto({
+    category:data.category, language:data.language, title:data.title, body:data.text,
+    nick:data.nick, thread_id:data.thread, photo:false
+  });
+}
+
+export async function forumApi(request, db, clock = Date.now(), reviewOffer = null) {
   const url = new URL(request.url);
   const now = Math.floor(clock / 1000);
   let execute;
@@ -239,7 +274,8 @@ export async function forumApi(request, db, clock = Date.now()) {
     const data = await parse(request);
     if (!data || url.searchParams.get('category') === 'all') return json(400, {error:'validation'});
     if (data.error === 'photo') return json(400, {error:'photo'});
-    execute = () => enqueue(db, data, now);
+    execute = async () => enqueue(db, data, now,
+      eligibleChoice(data, reviewOffer) ? await activeOffer(db, reviewOffer) : null);
   } else if (request.method === 'GET' && url.searchParams.has('photo')) {
     const id = url.searchParams.get('photo');
     if (!uuid.test(id) || [...url.searchParams].length !== 1) return json(400,{error:'validation'});
@@ -251,7 +287,18 @@ export async function forumApi(request, db, clock = Date.now()) {
     if (!/^[1-9]\d{0,5}$/.test(page) || (category !== 'all' && !categories.has(category))
         || (thread && (category === 'all' || !validThread(thread, category))))
       return json(400, {error:'validation'});
-    execute = () => read(db, {category, page:Number(page), thread:thread.toLowerCase()}, now);
+    execute = async () => {
+      const response = await read(db, {category, page:Number(page), thread:thread.toLowerCase()}, now);
+      if (!response.ok || !reviewVersions.has(reviewOffer)) return response;
+      const offer = await activeOffer(db, reviewOffer);
+      if (!offer) return response;
+      const listing = await response.json();
+      if (offer === 'auto-v1' && thread === 'ttk-' + category) {
+        listing.autoReplies = Object.fromEntries(['de','en','zh'].map(lang =>
+          [lang, autoReplyOptions(category, lang)]));
+      }
+      return json(200, {...listing, reviewOffer:offer});
+    };
   } else {
     return json(405, {error:'method'}, {Allow:'GET, POST'});
   }

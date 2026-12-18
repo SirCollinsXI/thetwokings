@@ -1,6 +1,9 @@
 import {ensurePhotoTable} from '../_lib/forum.mjs';
 
-// The only enrollment authority is the D1 dashboard. No public registration or password.
+import {addHints} from '../_lib/forum-hints.mjs';
+import {accessSession,useAccess} from '../_lib/forum-access.mjs';
+
+// The default device mode and the optional Access mode are mutually exclusive.
 const origin = 'https://thetwokings.de';
 const cookie = '__Host-ttk-review';
 const hex = bytes => Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2,'0')).join('');
@@ -13,7 +16,9 @@ function reply(status, data, token) {
     '; Max-Age='+(token ? 2592000 : 0)+'; Secure; HttpOnly; SameSite=Strict; Path=/';
   return Response.json(data,{status,headers});
 }
-const permitted = 'EXISTS (SELECT 1 FROM forum_devices WHERE fingerprint=? AND expires_at>unixepoch())';
+const devicePermission = 'EXISTS (SELECT 1 FROM forum_devices WHERE fingerprint=? AND expires_at>unixepoch())';
+// Recheck expiry and the local logout watermark in the same SQL as the operation.
+const accessPermission = '(unixepoch()<? AND NOT EXISTS (SELECT 1 FROM forum_access_logout WHERE id=1 AND blocked_through>=?))';
 const valid = 'p.consent_version=1 AND (p.published_at IS NOT NULL OR p.submitted_at>unixepoch()-2592000)';
 const recipe = "p.category='kitchen' AND p.thread_id=''";
 const hasPhoto = `(${recipe} AND EXISTS (SELECT 1 FROM forum_photos f
@@ -23,12 +28,13 @@ const activeParent = `(p.thread_id='' OR p.thread_id='ttk-'||p.category OR EXIST
  (SELECT 1 FROM forum_posts t WHERE t.public_id=p.thread_id AND t.category=p.category
  AND t.thread_id='' AND t.consent_version=1 AND t.published_at IS NOT NULL))`;
 
-async function list(db, fp, input) {
+async function list(db, actor, input, hints) {
+  const {permitted,bindings,access}=actor;
   const {page=1,live=false}=input;
   if (!Number.isInteger(page) || page<1 || page>100000 || typeof live!=='boolean') return reply(400,{});
   const [counts,rows]=await db.batch([
     db.prepare(`SELECT count(p.published_at) AS live, count(*)-count(p.published_at) AS pending
-      FROM forum_posts p WHERE ${valid} AND ${permitted}`).bind(fp),
+      FROM forum_posts p WHERE ${valid} AND ${permitted}`).bind(...bindings),
     db.prepare(`SELECT p.public_id AS id,p.category,p.nick,p.language,p.title,p.body,p.thread_id AS thread,
       p.submitted_at AS submitted,p.published_at AS published,t.title AS parent,
       (${children}) AS children, ${activeParent} AS eligible, ${hasPhoto} AS photo,
@@ -37,12 +43,14 @@ async function list(db, fp, input) {
         (r.published_at=p.published_at AND r.public_id<p.public_id))) AS preceding
       FROM forum_posts p LEFT JOIN forum_posts t ON t.public_id=p.thread_id
       WHERE ${valid} AND p.published_at IS ${live?'NOT ':''}NULL AND ${permitted}
-      ORDER BY ${live?'p.published_at DESC':'p.submitted_at ASC'},p.public_id LIMIT 20 OFFSET ?`).bind(fp,(page-1)*20)
+      ORDER BY ${live?'p.published_at DESC':'p.submitted_at ASC'},p.public_id LIMIT 20 OFFSET ?`).bind(...bindings,(page-1)*20)
   ]);
-  return reply(200,{...counts.results[0],items:rows.results.map(row=>({...row,photo:!!row.photo}))});
+  const items=rows.results.map(row=>({...row,photo:!!row.photo}));
+  if(hints && !live) await addHints(db,actor,items);
+  return reply(200,{...(access?{auth:'access'}:{}),...counts.results[0],items});
 }
 
-async function act(db,fp,{action,id,photoReviewed}) {
+async function act(db,{permitted,bindings},{action,id,photoReviewed}) {
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(String(id))
       || typeof id!=='string') return reply(400,{});
   // Only a single selected photo may leave the moderation API. Recheck access
@@ -50,7 +58,7 @@ async function act(db,fp,{action,id,photoReviewed}) {
   if (action==='photo') {
     const row=await db.prepare(`SELECT f.jpeg FROM forum_photos f JOIN forum_posts p ON p.public_id=f.post_id
       WHERE p.public_id=? AND f.consent_version=1 AND ${recipe} AND ${valid} AND ${permitted}`)
-      .bind(id,fp).first();
+      .bind(id,...bindings).first();
     return row?reply(200,{jpeg:row.jpeg}):reply(404,{error:'not-found'});
   }
   // Immutable submissions. State, TTL, device and references are checked within the write.
@@ -67,7 +75,7 @@ async function act(db,fp,{action,id,photoReviewed}) {
     sql=`DELETE FROM forum_posts AS p WHERE p.public_id=? AND ${permitted} AND ${valid}
       AND p.published_at IS ${action==='remove'?'NOT ':''}NULL AND (${children})=0`;
   } else return reply(400,{});
-  const result=await db.prepare(sql).bind(id,fp).run();
+  const result=await db.prepare(sql).bind(id,...bindings).run();
   return result.meta.changes===1?reply(200,{ok:true}):reply(409,{error:'stale'});
 }
 
@@ -87,24 +95,46 @@ export async function onRequest({request,env}) {
     input=JSON.parse(buf);
     if (!input || typeof input.action!=='string') return reply(400,{});
   } catch {return reply(400,{});}
-  const raw=(h.get('Cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(cookie+'='))?.slice(cookie.length+1);
-  const token=tokenPattern.test(raw||'')?raw:'';
-  if(input.action==='pair') {
-    const key=token||hex(crypto.getRandomValues(new Uint8Array(32)));
-    return reply(200,{fingerprint:await digest(key)},token?undefined:key);
-  }
-  if(!token) return reply(401,{});
   const db=env.PUBLIC_TRACES_DB;
-  const fp=await digest(token);
+  const access=useAccess(env);
   try {
-    if(input.action==='logout') {
-      await db.prepare('DELETE FROM forum_devices WHERE fingerprint=?').bind(fp).run();
-      return reply(200,{ok:true},'');
+    let actor;
+    if(access) {
+      const session=await accessSession(env,h);
+      if(!session || input.action==='pair') return reply(401,{error:'access-required',auth:'access'});
+      const {issued,expires}=session;
+      if(input.action==='logout') {
+        // One allowed identity. Invalidate all earlier sessions immediately.
+        // A replay of an already logged-out token cannot move this cutoff.
+        const result=await db.prepare(`INSERT INTO forum_access_logout(id,blocked_through)
+          SELECT 1,unixepoch()+30 WHERE unixepoch()<?
+          ON CONFLICT(id) DO UPDATE SET blocked_through=excluded.blocked_through
+          WHERE forum_access_logout.blocked_through<?`).bind(expires,issued).run();
+        if(result.meta.changes!==1) return reply(401,{error:'access-required',auth:'access'});
+        return reply(200,{ok:true,auth:'access'},'');
+      }
+      actor={access:true,permitted:accessPermission,bindings:[expires,issued]};
+      const active=await db.prepare('SELECT 1 AS active WHERE '+accessPermission).bind(...actor.bindings).first();
+      if(!active) return reply(401,{error:'access-required',auth:'access'});
+    } else {
+      const raw=(h.get('Cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(cookie+'='))?.slice(cookie.length+1);
+      const token=tokenPattern.test(raw||'')?raw:'';
+      if(input.action==='pair') {
+        const key=token||hex(crypto.getRandomValues(new Uint8Array(32)));
+        return reply(200,{fingerprint:await digest(key)},token?undefined:key);
+      }
+      if(!token) return reply(401,{auth:'device'});
+      const fp=await digest(token);
+      if(input.action==='logout') {
+        await db.prepare('DELETE FROM forum_devices WHERE fingerprint=?').bind(fp).run();
+        return reply(200,{ok:true},'');
+      }
+      const device=await db.prepare('SELECT expires_at FROM forum_devices WHERE fingerprint=? AND expires_at>unixepoch()').bind(fp).first();
+      if(!device) return reply(401,{auth:'device'});
+      actor={access:false,permitted:devicePermission,bindings:[fp]};
     }
-    const device=await db.prepare('SELECT expires_at FROM forum_devices WHERE fingerprint=? AND expires_at>unixepoch()').bind(fp).first();
-    if(!device) return reply(401,{});
     await ensurePhotoTable(db);
-    if(input.action==='list') return await list(db,fp,input);
-    return await act(db,fp,input);
-  } catch {return reply(503,{error:'unavailable'});}
+    if(input.action==='list') return await list(db,actor,input,env.FORUM_REVIEW_HINTS==='1');
+    return await act(db,actor,input);
+  } catch {return reply(503,{error:'unavailable',...(access?{auth:'access'}:{})});}
 }

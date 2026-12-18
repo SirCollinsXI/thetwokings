@@ -1,31 +1,57 @@
-import {boards} from '/forum/words.mjs?v=5';
+import {boards} from '/forum/words.mjs?v=7';
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls='')=>{const n=document.createElement(tag); n.textContent=text;n.className=cls;return n};
 const btn=(text,handler,cls='')=>{const b=el('button',text,cls);b.onclick=handler;return b};
-let live=false,page=1,busy=false,choice=null;
+let live=false,page=1,busy=false,choice=null,access=false;
 const dt=new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Berlin'});
 function message(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error)}
 function lock(){
   $('cards').replaceChildren();$('panel').hidden=true;$('logout').hidden=true;$('gate').hidden=false;
-  $('decision').close();clearDecision();
+  $('decision').close();$('access-logout').close();clearDecision();
+  $('pending').textContent='Offen';$('live').textContent='Veröffentlicht';$('pages').textContent='';
+  $('device-login').hidden=true;$('access-help').hidden=!access;$('logout-fallback').hidden=true;
+  $('retry').hidden=false;$('signin').hidden=false;
   $('setup').hidden=true;$('command').textContent='';$('fingerprint').textContent='';
 }
 async function call(action,data={}){
   const res=await fetch('/api/forum-admin',{method:'POST',headers:{'X-TTK-Review':'1','Content-Type':'application/json'},
     credentials:'same-origin',cache:'no-store',redirect:'error',body:JSON.stringify({action,...data}),signal:AbortSignal.timeout(15000)});
-  if(!res.ok) throw new Error(String(res.status));
+  if(!res.ok) {
+    const err=new Error(String(res.status));
+    if(res.headers.get('Content-Type')?.split(';')[0].trim()==='application/json') {
+      const problem=await res.json().catch(()=>null);
+      err.auth=problem?.auth;
+    }
+    throw err;
+  }
   return res.json();
+}
+function handleError(e) {
+  // Only an explicit device challenge may expose the D1 pairing instructions.
+  const device=e.message==='401'&&e.auth==='device';
+  if(device)access=false;
+  if(e.auth==='access')access=true;
+  lock();
+  if(location.hostname.endsWith('.pages.dev')) {
+    message('Vorschau · Moderation nur auf thetwokings.de verfügbar.',true);
+    return;
+  }
+  $('device-login').hidden=!device;
+  $('signin').hidden=device;
+  message(device?'Dieser Browser ist noch nicht freigeschaltet oder die Sitzung ist abgelaufen.':
+    e.message==='409'?'Der Beitrag wurde bereits bearbeitet oder hat Antworten. Bitte neu laden.':
+    access&&e.message==='401'?'Die Access-Sitzung ist abgelaufen oder ungültig.':
+    access&&e.message==='503'?'Der geschützte Zugang ist vorübergehend nicht verfügbar.':
+    'Status unklar. Prüfe den Zugang und lade den aktuellen Stand vor der nächsten Aktion.',!device);
 }
 async function run(fn){
   if(busy)return;
   busy=true;document.querySelector('main').inert=true;
-  try{await fn()}catch(e){
-    lock();message(location.hostname.endsWith('.pages.dev')?'Vorschau · Moderation nur auf thetwokings.de verfügbar.':e.message==='401'?'Dieser Browser ist noch nicht freigeschaltet oder die Sitzung ist abgelaufen.':
-      e.message==='409'?'Der Beitrag wurde bereits bearbeitet oder hat Antworten. Bitte neu laden.':
-      'Status unklar. Prüfe den Zugang und lade den aktuellen Stand vor der nächsten Aktion.',e.message!=='401');
-  }finally{busy=false;document.querySelector('main').inert=false}
+  try{await fn()}catch(e){handleError(e)}
+  finally{busy=false;document.querySelector('main').inert=false}
 }
 $('pair').onclick=()=>run(async()=>{
+  if($('gate').hidden||$('device-login').hidden||access)return;
   const {fingerprint:fp}=await call('pair');
   if(!/^[a-f0-9]{64}$/.test(fp))throw new Error();
   $('fingerprint').textContent=fp;
@@ -36,7 +62,27 @@ $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText($('command').textContent);$('copy').textContent='Kopiert'}
   catch{$('copy').textContent='Bitte Befehl manuell kopieren'}
 };
-$('logout').onclick=()=>run(async()=>{await call('logout');lock();message('Gerätefreigabe aufgehoben.')});
+function logout(){
+  run(async()=>{
+    // Remove private data before waiting for a network round-trip.
+    lock();
+    message('Abmeldung läuft …');
+    try {
+      const result=await call('logout');
+      if(!result.ok||access!==(result.auth==='access'))throw new Error();
+      if(access){
+        message('Ansicht gesperrt. Abmeldung bei Cloudflare läuft …');
+        location.replace('/cdn-cgi/access/logout');
+      }else message('Gerätefreigabe aufgehoben.');
+    }catch{
+      $('logout-fallback').hidden=!access;
+      message('Ansicht gesperrt. Die Abmeldung konnte nicht bestätigt werden.',true);
+    }
+  });
+}
+$('logout').onclick=()=>{if(access)$('access-logout').showModal();else logout()};
+$('logout-cancel').onclick=()=>$('access-logout').close();
+$('logout-confirm').onclick=logout;
 function clearDecision(){
   choice=null;
   $('preview').textContent='';
@@ -65,8 +111,8 @@ async function showPhoto(pending,title){
     }
   }catch(error){
     if(choice!==pending)return;
-    if(error.message==='401'){
-      lock();message('Die Sitzung ist abgelaufen. Bitte den Zugang prüfen.',true);
+    if(['401','403','503'].includes(error.message)||error instanceof TypeError){
+      handleError(error);
       return;
     }
     $('photo-status').textContent='Foto nicht verfügbar. Bitte den aktuellen Stand neu laden.';
@@ -149,7 +195,13 @@ function card(row){
   const subject=row.title||row.parent||board.title[0];
   const body=el('p',row.body,'body');body.lang=row.language;body.dir='auto';
   const actions=el('div','','buttons'),out=el('blockquote','');out.hidden=true;
-  n.append(meta,el('h2',(row.thread?'Antwort auf „'+subject+'“':subject)),body,out,actions);
+  n.append(meta,el('h2',(row.thread?'Antwort auf „'+subject+'“':subject)),body,out);
+  if(!live && row.hint) {
+    const hint=el('details','',row.hint.priority?'hint priority':'hint');
+    hint.append(el('summary',row.hint.label+' · Einschätzung anzeigen'),el('p',row.hint.text));
+    n.append(hint);
+  }
+  n.append(actions);
   if(!live){
     if(row.eligible)actions.append(btn(row.photo?'Rezept und Foto prüfen':'Freigeben',
       ()=>decide('approve',row,row.photo?'Rezept und Foto freigeben':'Freigeben'),'primary'));
@@ -175,6 +227,9 @@ function card(row){
 }
 async function refresh(note=''){
   const data=await call('list',{live,page});
+  access=data.auth==='access';
+  $('device-login').hidden=true;$('setup').hidden=true;
+  $('fingerprint').textContent='';$('command').textContent='';
   const max=Math.max(1,Math.ceil((live?data.live:data.pending)/20));
   if(page>max){page=max;return refresh(note)}
   $('gate').hidden=true;$('panel').hidden=false;$('logout').hidden=false;
