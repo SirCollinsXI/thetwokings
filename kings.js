@@ -13,6 +13,8 @@
     menu.open = false;
     if (narrow.matches) {
       more.prepend(learn, music);
+      const dev = more.querySelector('[data-copy="developmentLabel"]');
+      if (dev) more.prepend(dev);
     }
     else menu.before(music, lab, learn);
     nav.classList.add('nav-ready');
