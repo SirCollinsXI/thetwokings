@@ -116,7 +116,7 @@ Object.assign(copy, {
   description: ["Hör Restlicht, erkunde Samis Dino-Insel und lerne Spritzguss in Wilsons 3D-Labor. Teile im Forum deine Ideen zu Sprachen, Technik, Games, Musik und KI.", "Listen to Restlicht, explore Sami’s Dino Island and try Wilson’s 3D moulding lab. Join conversations on languages, technology, games, music and AI.", "聆听《Restlicht》，探索 Sami 的恐龙岛，在 Wilson 的三维实验室了解注塑。在论坛中交流语言、技术、游戏、音乐和人工智能。"],
   kingsOne: ["Zwei Könige.", "Two kings.", "两位国王，"],
   kingsTwo: ["Viele Welten.", "Many worlds.", "万千世界。"],
-  kingsLead: ["Spiel auf Samis Dino-Insel, lerne Spritzguss mit Wilson oder hör unsere neue Single „Restlicht“.", "Play on Sami’s Dino Island, explore injection moulding with Wilson or listen to our new single, “Restlicht”.", "去 Sami 的恐龙岛冒险，跟 Wilson 学注塑，或听听我们的新单曲《Restlicht》。"],
+  kingsLead: ['Stell in 3D deinen ersten Ring her. Oder entdecke Samis Dino-Insel, Bildkarten und Musik.', 'Make your first ring in 3D or explore Sami’s Dino Island, picture cards and music.', '在三维模型里制作你的第一个环，或去探索 Sami 的恐龙岛、图卡和音乐。'],
   kingsExplore: ["Projekte entdecken", "Explore projects", "探索项目"],
   kingsForum: ["Zum Forum", "Join the forum", "进入论坛"],
   board: ["Forum", "Forum", "论坛"],
@@ -143,10 +143,14 @@ Object.assign(copy, {
   labName: ['Wilsons Lernlabor', 'Wilson’s Learning Lab', 'Wilson 的学习实验室'],
   headline: ['Spritzguss in 3D.', 'Injection moulding in 3D.', '三维探索注塑成型'],
   intro: [
-    'Dreh die Spritzgießmaschine, verfolge den Weg vom Granulat zum Formteil und lerne die Fachwörter auf Deutsch, Englisch und Chinesisch.',
-    'Rotate the injection moulding machine, follow the journey from pellets to moulded part and learn the terms in German, English and Chinese.',
-    '旋转三维注塑机，跟随塑料粒料从进料到成型的过程，用德语、英语和中文学习专业词汇。'
+    'Ein Ring fehlt noch für die letzte Fähre. Folge dem Granulat durch die Maschine und finde heraus, warum der zweite Versuch stoppt.',
+    'The last ferry needs one more ring. Follow the pellets through the machine and find out why the second run stops.',
+    '末班渡轮还差一个环。跟着颗粒走进注塑机，看看第二次运行为什么停了下来。'
   ],
+  firstRing: ['Ersten Ring herstellen', 'Make your first ring', '制作第一个环'],
+  openRing: ['Ersten Ring an der 3D-Maschine herstellen', 'Make your first ring on the 3D machine', '用三维注塑机制作第一个环'],
+  ringTime: ['ca. 1 Min.', '≈ 1 min', '约 1 分钟'],
+  moreLab: ['Vertiefung und Fragen', 'More to explore and discuss', '拓展学习与讨论'],
   labLaunch: ['Lernlabor starten', 'Launch the lab', '进入学习实验室'],
   islandJump: ['Zur Dino-Insel', 'Explore Dino Island', '去恐龙岛看看'],
   machineView: [

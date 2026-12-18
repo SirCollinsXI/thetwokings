@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Nachtschicht am Kai · TheTwoKings</title>
+  <link rel="stylesheet" href="nachtschicht.css?v=1">
+  <script defer src="scene.js?v=ring-1"></script>
+  <script defer src="nachtschicht.js?v=1"></script>
+</head>
+<body data-step="intro">
+  <header>
+    <a id="back" href="/?lang=de#welten"><span aria-hidden="true">←</span> TheTwoKings</a>
+    <nav aria-label="Sprache">
+      <button lang="de" data-lang="de">DE</button>
+      <button lang="en" data-lang="en">EN</button>
+      <button lang="zh-Hans" data-lang="zh">中文</button>
+    </nav>
+  </header>
+  <main>
+    <div class="mast">
+      <svg viewBox="0 0 42 32" width="38" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 19h36l-6 7H10zM10 19v-8h14l4 4h6v4M14 11V5h5v6M13 15h3m3 0h3M2 29q4-3 9 0t10 0 10 0 9 0"/><circle cx="34" cy="6" r="4" fill="currentColor"/>
+      </svg>
+      <span id="name">Nachtschicht am Kai</span>
+      <span id="number">01 / 02</span>
+    </div>
+    <section>
+      <figure>
+        <div class="view">
+          <canvas id="machine" tabindex="0" aria-describedby="gesture"></canvas>
+          <svg viewBox="0 0 650 316" role="img" aria-labelledby="picture" id="picturePanel" hidden="hidden">
+          <title id="picture">Schematische Modellansicht</title>
+          <defs><pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#aadce0" stroke-opacity=".13"/></pattern>
+          <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#f0fafb"/><stop offset=".18" stop-color="#8badbe"/><stop offset=".36" stop-color="#4f7588"/><stop offset=".65" stop-color="#284959"/><stop offset="1" stop-color="#789baa"/></linearGradient>
+          <linearGradient id="plate"><stop stop-color="#c5dae0"/><stop offset=".28" stop-color="#728c9c"/><stop offset=".91" stop-color="#466370"/><stop offset="1" stop-color="#aec8cc"/></linearGradient>
+          <linearGradient id="copper" x2="0" y2="1"><stop stop-color="#f3cd95"/><stop offset=".2" stop-color="#df9650"/><stop offset=".7" stop-color="#884426"/><stop offset="1" stop-color="#e7ad6e"/></linearGradient>
+          <linearGradient id="mint" x1="0" x2=".95" y1=".1" y2="1"><stop stop-color="#b9ffcf"/><stop offset=".45" stop-color="#4febb0"/><stop offset="1" stop-color="#009679"/></linearGradient>
+          <linearGradient id="rim"><stop stop-color="#117556"/><stop offset=".24" stop-color="#55cca0"/><stop offset=".65" stop-color="#04694e"/><stop offset="1" stop-color="#35b181"/></linearGradient>
+          <g id="product"><path d="M-145 0v29a145 82 0 0 0 290 0V0Z" fill="url(#rim)"/><ellipse rx="117" ry="65" fill="#115749"/><ellipse cy="28" rx="97" ry="55" fill="#122f35"/><path d="M-145 0a145 82 0 1 1 290 0a145 82 0 1 1-290 0M-91 0a91 50 0 1 0 182 0a91 50 0 1 0-182 0" fill-rule="evenodd" fill="url(#mint)" stroke="#98ffd4" stroke-width="2"/><path d="M-144 10Q-138 80 0 86T144 10" stroke="#bcf5cf" opacity=".35" fill="none"/></g>
+          <g id="bolt"><circle r="6" fill="#163340" stroke="#99b5bc"/><path d="M-3 0L-1-3H2L4 0 2 3H-1Z" fill="#688796"/></g>
+          </defs>
+          <rect width="650" height="316" fill="url(#grid)"/>
+          <g id="ringScene"><g stroke="#77b4b8" fill="none" opacity=".62"><ellipse cx="325" cy="158" rx="241" ry="111" stroke-dasharray="4 9"/><path d="M34 158H616M325 20V295M95 42h45m-45 0v30M555 42h-45m45 0v30M95 274h45m-45 0v-30M555 274h-45m45 0v-30"/></g><ellipse cx="325" cy="222" rx="160" ry="52" fill="#061c23" opacity=".56"/><use href="#product" transform="translate(325 147)rotate(-12)"/></g>
+          <g id="machineScene" display="none" stroke="#0a222c" stroke-width="2">
+          <rect x="36" y="235" width="575" height="41" rx="6" fill="#15474b"/><path d="M48 241H602" stroke="#52908e"/><rect x="55" y="277" width="60" height="8" fill="#0c1b21"/><rect x="527" y="277" width="60" height="8" fill="#0c1b21"/>
+          <rect x="64" y="84" width="271" height="12" rx="4" fill="url(#steel)"/><rect x="64" y="211" width="271" height="12" rx="4" fill="url(#steel)"/>
+          <rect x="44" y="64" width="32" height="171" rx="3" fill="url(#plate)"/>
+          <g id="moving"><rect x="-45" y="135" width="162" height="40" fill="url(#steel)"/><rect x="114" y="64" width="35" height="171" rx="4" fill="url(#plate)"/><rect x="149" y="102" width="33" height="102" fill="url(#plate)"/><path d="M182 135H203V171H182" fill="url(#steel)"/><use href="#bolt" x="131" y="108"/><use href="#bolt" x="131" y="194"/><path d="M151 127h31m-31 52h31" stroke="#d4e5e9" stroke-width="4"/><g id="inside" fill="#54e9ad" stroke="none"><path d="M182 121h20v14h-20zm0 50h20v14h-20z"/></g></g>
+          <path d="M260 102H297V204H260V185H280V121H260Z" fill="url(#plate)"/><rect x="297" y="64" width="36" height="171" rx="4" fill="url(#plate)"/><use href="#bolt" x="315" y="108"/><use href="#bolt" x="315" y="194"/>
+          <path d="M295 153L368 128V178Z" fill="url(#steel)"/><rect x="364" y="126" width="201" height="56" fill="url(#steel)"/><rect x="559" y="115" width="46" height="78" rx="5" fill="#2a6966"/>
+          <path d="M385 126V182M417 126V182M449 126V182M481 126V182" stroke="url(#copper)" stroke-width="15"/>
+          <path d="M366 152h196" stroke="#132e3a" stroke-width="21"/><path d="M396 152h169" stroke="#809eaa" stroke-width="8"/><path d="M393 143l11 18m10-18 11 18m10-18 11 18m10-18 11 18m10-18 11 18m10-18 11 18m10-18 11 18m10-18 11 18" stroke="#d1dde2" stroke-width="4"/>
+          <path d="M485 35H579V69L543 111V126H522V111L485 69Z" fill="url(#plate)"/><ellipse cx="532" cy="35" rx="47" ry="9" fill="#132f39"/>
+          <g fill="#e4ab58" stroke="#ffcf80" stroke-width="1"><circle cx="501" cy="34" r="5"/><circle cx="516" cy="31" r="7"/><circle cx="533" cy="35" r="5"/><circle cx="548" cy="31" r="6"/><circle cx="560" cy="35" r="6"/></g>
+          <g id="grain" fill="none"><circle cx="532" cy="34" r="24" stroke="#76ffc5" stroke-dasharray="6 4" stroke-width="3"/><circle cx="532" cy="34" r="9" fill="#65ffb9"/><path d="M499 33H437" stroke="#a2fbcb"/></g>
+          <path id="flow" d="M532 49V152H274" stroke="#83ffc6" stroke-dasharray="8 7" stroke-width="5" fill="none"/>
+          <g id="drop"><use href="#product" transform="translate(218 218)scale(.23)"/></g>
+          </g>
+          <g id="mystery" display="none"><rect x="66" y="46" width="518" height="222" rx="16" stroke="#537281" fill="#102d36"/><g stroke="#395766"><path d="M91 96H557M91 153H557M91 211H557M195 76V232M325 76V232M455 76V232" stroke-dasharray="5 6"/></g><path d="M93 223L160 191 235 156 315 127 407 105 483 87H562" fill="none" stroke="#6bdeb9" stroke-width="5"/><path d="M93 223L160 191 235 156 315 127 407 105 483 97H562" fill="none" stroke="#f6b366" stroke-width="5" stroke-dasharray="10 8"/><circle cx="483" cy="97" r="6" fill="#feb96a"/><path d="M483 103V153H441" fill="none" stroke="#ffbd77" stroke-width="2"/><text x="355" y="189" fill="#ffcc89" font-size="35" font-family="monospace" font-weight="bold" id="mysteryText">99,9 %</text><text x="92" y="88" fill="#7beac2" font-size="22" font-family="monospace">100 %</text></g>
+          </svg>
+          <button id="pin" hidden></button>
+        </div>
+        <figcaption>
+          <span id="gesture"></span>
+          <button id="reset" hidden></button>
+        </figcaption>
+      </figure>
+      <div class="story">
+        <div role="status" aria-atomic="true">
+          <p id="label" class="tag"></p>
+          <h1 id="title"></h1>
+          <p id="lead"></p>
+        </div>
+        <div id="clock" hidden>
+          <div class="readout"><b id="phase" aria-live="polite"></b><span id="time"></span></div>
+          <progress id="meter" max="29000" value="0"></progress>
+        </div>
+        <div id="actions">
+          <button class="primary" id="follow">Dem Korn folgen</button>
+          <button class="primary" id="cycle" hidden></button>
+          <button id="pause" hidden></button>
+          <button class="text" id="skip" hidden></button>
+          <button class="primary" id="case" hidden></button>
+          <button id="lost" hidden></button>
+          <button id="stop" hidden></button>
+          <button class="text" id="radio" hidden></button>
+          <a class="primary" id="probe" hidden href="werkzeugschliessen?lang=de&amp;mode=probe"></a>
+          <button class="text" id="again" hidden></button>
+        </div>
+        <p id="feedback" role="status" hidden></p>
+        <noscript>Bitte aktiviere JavaScript. / Enable JavaScript to play. / 请启用 JavaScript。</noscript>
+      </div>
+    </section>
+    <aside><span id="note"></span><a id="lab" href="./?lang=de">Wilsons Lernlabor</a></aside>
+  </main>
+  <footer>
+    <a id="legal" href="/impressum.html">Impressum</a>
+    <a id="privacy" href="/datenschutz.html">Datenschutz</a>
+  </footer>
+</body>
+</html>

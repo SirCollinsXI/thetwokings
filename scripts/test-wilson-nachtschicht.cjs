@@ -1,0 +1,154 @@
+'use strict';
+// node scripts/test-wilson-nachtschicht.cjs chromium|webkit [https://preview-or-production]
+// Local files are served in memory to give the isolated storageState a real origin.
+// Touch and viewport simulation do not constitute a physical device test.
+const assert = require('node:assert/strict');
+const { existsSync } = require('node:fs');
+const { join } = require('node:path');
+const { setTimeout: wait } = require('node:timers/promises');
+const engine = process.argv[2] || 'chromium';
+assert.ok(['chromium', 'webkit'].includes(engine));
+const remote = process.argv[3];
+const origin = new URL(remote || 'https://nacht.invalid').origin;
+const entry = '/wilson-lernlabor/nachtschicht';
+const files = join(__dirname, '../wilson-lernlabor');
+const languages = ['de', 'en', 'zh'];
+const old = {
+  'ttk-wilson-im-mission-v1': JSON.stringify({
+    version: 1, phase: 'explore', language: 'de', selected: 'hopper',
+    explored: ['hopper'], elapsedMs: 4567, view: {chapter: 0, step: 1}
+  }, null, 2),
+  'ttk.m01.reference.v1': JSON.stringify({
+    version: 1, settings: {
+      tool: 'guide', scenario: 'clean', start: 0, force: 40, speed: 40, timeout: 500, variant: 2
+    }
+  })
+};
+const storageState = {cookies: [], origins: [{origin, localStorage:
+  Object.entries(old).map(([name,value]) => ({name,value}))}]};
+
+async function fromDisk(route) {
+  const url = new URL(route.request().url());
+  const file = url.pathname.match(/^\/wilson-lernlabor\/([\w.-]+\.(?:html|css|js|svg|webp))$/);
+  if (url.origin !== origin || !file) return route.abort();
+  const path = join(files, file[1]);
+  if (!existsSync(path)) return route.fulfill({status: 404, body: ''});
+  return route.fulfill({path});
+}
+
+async function exercise(browser, lang, width, colorScheme, blocked = false) {
+  const touch = width === 390;
+  const label = [engine, lang, width, colorScheme, blocked ? 'blocked scene.js' : 'regular'].join(' ');
+  const ctx = await browser.newContext({
+    storageState, viewport: {width, height: touch ? 844 : 800}, hasTouch: touch, isMobile: touch,
+    colorScheme, serviceWorkers: 'block', reducedMotion: 'reduce'
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  let interrupted = false;
+  page.on('pageerror', e => errors.push(e.message));
+  page.setDefaultTimeout(15000);
+  if (!remote) await page.route('**/*', fromDisk);
+  if (blocked) await page.route(/\/scene\.js(?:\?|$)/, route => {
+    interrupted = true;
+    return route.abort();
+  });
+  const el = id => page.locator('#' + id);
+  const checkStorage = async () => {
+    const raw = await page.evaluate(keys =>
+      Object.fromEntries(keys.map(k => [k,localStorage.getItem(k)])), Object.keys(old));
+    assert.deepEqual(raw, old, label + ' altered prior progress');
+  };
+  const state = async name => {
+    await page.locator('body[data-step="' + name + '"]').waitFor({state: 'attached'});
+    assert.deepEqual(errors, [], label);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      label + ' horizontal overflow at ' + name);
+  };
+  const action = async (id, next) => {
+    // A deliberate action follows the accidental double-tap window.
+    await wait(360);
+    if (touch) await el(id).tap();
+    else await el(id).press('Enter');
+    await state(next);
+  };
+  try {
+    const url = new URL(entry + (remote ? '' : '.html'), origin);
+    url.searchParams.set('lang', lang);
+    url.searchParams.set('from', 'homepage');
+    const response = await page.goto(url.href, {timeout: 35000});
+    assert.equal(response.status(), 200);
+    await state('intro');
+    await page.locator('body[data-view="webgl"], body[data-view="fallback"]').waitFor({state:'attached'});
+    const view = await page.locator('body').getAttribute('data-view');
+    if (blocked) {
+      assert.ok(interrupted, 'scene.js was not intercepted');
+      assert.equal(view, 'fallback');
+    }
+    assert.equal((await page.locator('html').getAttribute('lang')).split('-')[0], lang);
+    const back = new URL(await el('back').getAttribute('href'), page.url());
+    assert.equal(back.origin, origin);
+    assert.equal(back.pathname, '/');
+    assert.equal(back.hash, '#welten');
+    assert.equal(back.searchParams.get('lang'), lang);
+    await checkStorage();
+    assert.ok(await el('follow').evaluate(b => {
+      const r = b.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight + 1 && r.height >= 42 &&
+        b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    }), label + ' primary action is not fully available');
+    const caption = (await el('follow').innerText()).trim();
+    assert.ok(caption, label);
+    if (touch) {
+      // Trigger both actions synchronously: rendering/CPU speed must not hide a missing guard.
+      await page.evaluate(() => {
+        document.querySelector('#follow').click();
+        document.querySelector('#cycle').click();
+      });
+      await wait(370);
+      await state('path');
+    } else await action('follow', 'path');
+    await action('cycle', 'cycle');
+    await action('skip', 'ring');
+    await checkStorage();
+    await action('case', 'case');
+    await action('lost', 'case');
+    await el('feedback').waitFor();
+    assert.ok((await el('feedback').innerText()).trim());
+    assert.ok(!await el('probe').isVisible(), label + ' solution revealed too early');
+    await action('radio', 'case');
+    await action('stop', 'solved');
+    await el('probe').waitFor();
+    const probe = new URL(await el('probe').getAttribute('href'), page.url());
+    assert.equal(probe.origin, origin);
+    assert.match(probe.pathname, /^\/wilson-lernlabor\/werkzeugschliessen(?:\.html)?$/);
+    assert.equal(probe.searchParams.get('lang'), lang);
+    assert.equal(probe.searchParams.get('mode'), 'probe');
+    await action('again', 'intro');
+    await action('follow', 'path');
+    await checkStorage();
+    if (blocked) {
+      await action('cycle', 'cycle');
+      await page.reload({timeout:35000});
+      await state('intro');
+      await checkStorage();
+    }
+    console.log('PASS', label, view);
+    return caption;
+  } catch (e) {
+    console.error(label, 'at', page.url(), errors);
+    throw e;
+  } finally { await ctx.close(); }
+}
+
+(async () => {
+  const browser = await require('playwright-core')[engine].launch({headless:true});
+  try {
+    for (const width of [390,1280]) for (const scheme of ['light','dark']) {
+      const labels = new Set();
+      for (const lang of languages) labels.add(await exercise(browser,lang,width,scheme));
+      assert.equal(labels.size, languages.length, 'Start action must be localized');
+    }
+    await exercise(browser,'de',390,'dark',true);
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -4,6 +4,7 @@
   const nav = menu.closest('nav');
   const more = menu.querySelector('div');
   const lab = nav.querySelector('[data-copy="labNav"]');
+  const music = nav.querySelector('[data-copy="musicNav"]');
   const learn = nav.querySelector('[data-link-language="home-only"]');
   const narrow = matchMedia('(max-width:51rem)');
 
@@ -11,11 +12,11 @@
   function fit() {
     menu.open = false;
     if (narrow.matches) {
-      more.prepend(lab,learn);
+      more.prepend(learn, music);
       const dev = more.querySelector('[data-copy="developmentLabel"]');
       if (dev) more.prepend(dev);
     }
-    else menu.before(lab,learn);
+    else menu.before(music, lab, learn);
     nav.classList.add('nav-ready');
   }
   fit();
