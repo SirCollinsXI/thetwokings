@@ -8,15 +8,15 @@ assert(['chromium','webkit'].includes(engine));
 const options = engine === 'chromium' && process.env.CHROME ? {executablePath:process.env.CHROME} : {};
 const saveKey = 'ttk.coast-ride.v1';
 
-async function runCase(browser, width, height, permission, test) {
-  const page = await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,
+async function runCase(browser, width, height, permission, test, mobile=true) {
+  const page = await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,
     deviceScaleFactor:1,serviceWorkers:'block'});
   page.setDefaultTimeout(10500);
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
   page.on('response', r => {if (r.status()>=400) errors.push(r.status()+' '+r.url());});
   const by = id => page.locator('#'+id);
-  const tap = id => by(id).tap();
+  const tap = id => mobile ? by(id).tap() : by(id).click();
   const status = state => page.locator('#balance[data-state="'+state+'"]').waitFor({state:'visible'});
   const calls = () => page.evaluate(()=>window.orientationRequests);
   const snapshot = label => page.screenshot({path:'dino-ritt-'+engine+'-'+width+'-'+label+'.png'});
@@ -59,6 +59,8 @@ async function coastAndTilt({page,by,tap,status,layout,calls,snapshot}){
   await tap('openBalance');
   await status('setup');
   await by('trustRide').waitFor();
+  assert.equal(await by('easyRide').getAttribute('aria-pressed'),'true');
+  assert.equal(await by('coast3d').getAttribute('href'),'../dino-kueste/');
   const trust = async () => Number((await by('trustRide').innerText()).match(/(\d+)\s*%/)?.[1]);
   const earned = await trust();
   assert(earned>55 && earned<=100,'grooming earns trust for the balance ride');
@@ -91,6 +93,7 @@ async function coastAndTilt({page,by,tap,status,layout,calls,snapshot}){
     'simultaneous roll and pitch response '+JSON.stringify(right));
   await layout();
   await snapshot('neigung');
+  assert.equal(await by('balance').getAttribute('data-throttle'),'0.000','tilt cannot trigger a sprint');
   const centered=await sample(0,8);
   assert(centered.at(-1)[1]<right.at(-1)[1],'releasing the forward tilt reduces pitch');
   await tap('pauseRide');
@@ -130,6 +133,8 @@ async function denial({page,by,tap,status,layout,calls,snapshot}){
   await tap('rightRide');
   await tap('upRide');
   await tap('downRide');
+  await tap('slowRide');
+  await tap('fastRide');
   await snapshot('touch');
   await tap('pauseRide');
   await status('pause');
@@ -175,6 +180,8 @@ async function throwAndReplay({page,by,tap,status,layout,calls,snapshot}){
   });
   await page.goto(new URL('?balance=1&lang=de',base).href);
   await status('setup');
+  await tap('adventureRide');
+  assert.equal(await by('balance').getAttribute('data-difficulty'),'adventure');
   assert.equal(await by('soundRide').getAttribute('aria-pressed'),'false');
   assert.equal(await page.evaluate(()=>window.audioStarts),0,'sound is opt-in');
   await tap('soundRide');
@@ -254,6 +261,7 @@ async function throwAndReplay({page,by,tap,status,layout,calls,snapshot}){
 async function catchSaddle({page,by,tap,status,layout,calls,snapshot}){
   await page.goto(new URL('?balance=1&lang=de',base).href);
   await status('setup');
+  await tap('adventureRide');
   await tap('practiceRide');
   await status('run');
   // Follow the same steering hints as the player. Sending key events from
@@ -273,7 +281,7 @@ async function catchSaddle({page,by,tap,status,layout,calls,snapshot}){
     function pilot(){
       if(b.flight==='air'){
         if(path.at(-1)!==b.target)path.push(b.target);
-        steer(({left:'a',right:'d',center:'s'})[b.target] || '');
+        steer(({left:'a',right:'d',center:'ArrowDown'})[b.target] || '');
       }else steer('');
       if(b.state!=='run' || b.flight==='landed' || performance.now()-start>8500){
         steer('');
@@ -297,9 +305,10 @@ async function catchSaddle({page,by,tap,status,layout,calls,snapshot}){
 }
 
 async function flyByTilt({page,by,tap,status,layout,calls,snapshot}){
-  await page.goto(new URL('?balance=1&route=practice&lang=de',base).href);
+  await page.goto(new URL('?balance=1&route=practice&lang=de&difficulty=adventure',base).href);
   await status('setup');
   assert.equal(await by('routeRide').inputValue(),'practice');
+  assert.equal(await by('balance').getAttribute('data-difficulty'),'adventure');
   await tap('byTilt');
   await status('calibrate');
   // Simulate a phone held at 30°, steering with the same two axes used
@@ -366,6 +375,55 @@ async function breedingAndCinema({page,by,tap,status,layout,calls,snapshot}){
   assert.equal(await calls(),0);
 }
 
+async function desktopRide({page,by,tap,status,layout,calls,snapshot}){
+  await page.goto(new URL('?balance=1&lang=de',base).href);
+  await status('setup');
+  await tap('wildRide');
+  assert.equal(await by('wildRide').getAttribute('aria-pressed'),'true');
+  await page.reload();
+  await status('setup');
+  assert.equal(await by('balance').getAttribute('data-difficulty'),'wild','difficulty survives reload');
+  await tap('easyRide');
+  await snapshot('menu');
+  await tap('byTouch');
+  await status('run');
+  await layout();
+  const axis=(key,lo,hi)=>page.waitForFunction(([k,a,b])=>{
+    const v=Number(document.querySelector('#balance').dataset[k]);
+    return v>=a && v<=b;
+  },[key,lo,hi]);
+  const box=await by('rideCanvas').boundingBox();
+  const x=box.x+box.width*.5,y=box.y+box.height*.5;
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  await page.mouse.move(x+52,y,{steps:4});
+  await axis('lean',.2,1);
+  await snapshot('maus');
+  await page.mouse.up();
+  await axis('lean',-.18,.18);
+  await page.keyboard.down('w');
+  await axis('throttle',.6,1);
+  assert.equal(await by('balance').getAttribute('data-pitch'),'0.000','speed does not raise the rider');
+  await page.keyboard.up('w');
+  await axis('throttle',0,.08);
+  await page.keyboard.down('Space');
+  await axis('pitch',.6,1);
+  await snapshot('aufstehen');
+  await page.keyboard.up('Space');
+  await axis('pitch',-1,-.28);
+  assert(Number(await by('balance').getAttribute('data-throttle'))<.08,'spring does not speed up');
+  await page.keyboard.down('s');
+  await axis('throttle',-1,-.55);
+  await page.keyboard.up('s');
+  await page.keyboard.press('Escape');
+  await status('pause');
+  await tap('resumeTouch');
+  await status('run');
+  await axis('throttle',-.02,.02);
+  await axis('pitch',-.02,.02);
+  assert.equal(await calls(),0);
+}
+
 async function main(){
   const browser = await playwright[engine].launch(options);
   try {
@@ -376,6 +434,7 @@ async function main(){
     await runCase(browser,412,915,'granted',catchSaddle);
     await runCase(browser,402,874,'granted',flyByTilt);
     await runCase(browser,852,393,'denied',breedingAndCinema);
+    await runCase(browser,1280,800,'denied',desktopRide,false);
   } finally { await browser.close(); }
 }
 main().catch(e=>{ console.error(e); process.exitCode=1; });

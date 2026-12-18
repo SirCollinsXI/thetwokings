@@ -1,0 +1,75 @@
+'use strict';
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+const url=process.env.BASE_URL||'http://127.0.0.1:8080/prototypes/dino-kueste/';
+async function test(browser,phone){
+  const first=phone?{width:390,height:844}:{width:1180,height:760};
+  const page=await browser.newPage({viewport:first,isMobile:phone,hasTouch:phone,deviceScaleFactor:1});
+  const errors=[];
+  page.on('console',e=>{const s=e.text();if(/SCRIPT ERROR|^ERROR:|RuntimeError|Parse Error|WebGL context lost/i.test(s))errors.push(s.slice(0,350));if(e.type()==='error'||s.includes('SMARAGD'))console.log(s.slice(0,350))});
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
+  const shot=async label=>page.screenshot({path:'coast-'+(phone?'phone-':'desktop-')+label+'.jpg',type:'jpeg',quality:90});
+  const wait=async scene=>page.waitForSelector('body[data-scene="'+scene+'"]',{timeout:45000});
+  const fire=id=>page.locator('#'+id)[phone?'tap':'click']();
+  try{
+    await page.goto(url);
+    await wait('start');
+    await page.waitForTimeout(600);
+    await shot('start');
+    if(phone){
+      await page.setViewportSize({width:844,height:390});
+      await page.waitForTimeout(550);
+      await shot('landscape');
+    }
+    await fire('go');
+    await wait('run');
+    await page.waitForFunction(()=>+document.body.dataset.travel>1.8);
+    if(phone){
+      const stick=await page.locator('#stick').boundingBox();
+      assert(stick&&stick.x>0);
+      await page.touchscreen.tap(stick.x+stick.width*.8,stick.y+stick.height*.5);
+      await fire('rise');
+      await shot('ride');
+      await fire('cam');
+      await page.waitForTimeout(950);
+      await shot('side');
+      await fire('mount');
+      await page.waitForFunction(()=>+document.body.dataset.mount===0);
+      await shot('walk');
+      await fire('mount');
+      await page.waitForFunction(()=>+document.body.dataset.mount===1);
+      await fire('pause');
+    }else{
+      await page.keyboard.down('d');
+      await page.keyboard.down('w');
+      await page.keyboard.down('Space');
+      await page.waitForFunction(()=>+document.body.dataset.offset>1&&+document.body.dataset.stand>.6);
+      await page.keyboard.up('Space');await page.keyboard.up('d');await page.keyboard.up('w');
+      await page.mouse.move(450,360);
+      await page.mouse.down();
+      await page.mouse.move(555,345);
+      await page.waitForFunction(()=>+document.body.dataset.balance>.49);
+      await shot('lean');
+      await page.mouse.up();
+      await page.mouse.down({button:'right'});
+      await page.mouse.move(762,360);
+      await page.waitForTimeout(600);
+      await shot('look');
+      await page.mouse.up({button:'right'});
+      await page.keyboard.press('Escape');
+    }
+    await wait('pause');
+    await fire('reset');
+    await wait('start');
+    assert.deepEqual(errors,[]);
+    console.log('PASS COAST',phone?'Touch + landscape':'Keyboard + mouse');
+  }catch(err){
+    await shot('failure').catch(()=>{});
+    console.log('Screen',await page.evaluate(()=>[document.body.innerText,document.body.dataset]).catch(()=>null),errors.slice(0,4));throw err;
+  }finally{await page.close()}
+}
+(async()=>{
+  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+  try{await test(browser,true);await test(browser,false)}finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});
