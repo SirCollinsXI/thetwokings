@@ -96,14 +96,14 @@ async function devices(browser, width, height) {
     if(width===1280 || width===390) await shot(page,width===1280?'desktop':'mobile');
     const ids = await visible.evaluateAll(nodes => nodes.map(n=>n.dataset.id));
     assert.equal(new Set(ids).size, ids.length, 'Duplicate projects');
-    for (const id of ['m01','inselwacht-3d','inselwacht','gezeitenbruch','dorf','hof','holstein','dino-ritt','klimakleber'])
+    for (const id of ['m01','inselwacht-3d','inselwacht','gezeitenbruch','dorf','hof','holstein','dino-ritt','dino-kueste','klimakleber'])
       assert(ids.includes(id), 'Missing '+id);
     assert.equal(await el(project('klimakleber')+' .launch').count(),0);
     const localGames={
       wehrgang:'/prototypes/wehrgang/', 'inselwacht-3d':'/prototypes/inselwacht-3d/',
       inselwacht:'/prototypes/inselwacht/', gezeitenbruch:'/prototypes/gezeitenbruch-mobile/Gezeitenbruch',
       hof:'/wilde-blutlinien/hof/', dorf:'/prototypes/inselwirtschaft/',
-      holstein:'/wilde-blutlinien/', 'dino-ritt':'/prototypes/dino-ritt/'
+      holstein:'/wilde-blutlinien/', 'dino-ritt':'/prototypes/dino-ritt/', 'dino-kueste':'/prototypes/dino-kueste/'
     };
     for(const [id,path] of Object.entries(localGames)){
       const dest=new URL(await el(project(id)+' a.launch').first().getAttribute('href'));
@@ -111,7 +111,8 @@ async function devices(browser, width, height) {
       assert.equal(dest.pathname,path,id);
     }
     assert.equal(new URL(await el('#quick-wehrgang').getAttribute('href')).pathname,localGames.wehrgang);
-    assert.equal(ids.length,22);
+    assert.equal(ids.length,23);
+    assert.deepEqual(ids.slice(0,2),['wehrgang','dino-kueste']);
     assert.equal(await el(project('wehrgang')+' .launch').count(),1);
     await hit('#quick-tierwelt');
     await dialog.waitFor();
@@ -126,6 +127,7 @@ async function devices(browser, width, height) {
     await hit('#playable');
     await hit(filter('prototypen'));
     await el('#search').fill('Neigung');
+    await page.waitForURL(u => u.searchParams.get('q')==='Neigung');
     const chosen=new URL(page.url());
     assert.equal(chosen.hash,'#prototypen');
     for (const [k,v] of [['q','Neigung'],['play','1'],['fav','1']]) assert.equal(chosen.searchParams.get(k),v);
@@ -143,7 +145,7 @@ async function devices(browser, width, height) {
     await hit('#clear');
     assert.equal(await visible.count(),ids.length);
     await hit('#playable');
-    assert.equal(await visible.count(),16);
+    assert.equal(await visible.count(),17);
     assert(!await el(project('blutlinien')).isVisible());
     await hit('#clear');
     await el(project('wehrgang')+' img').evaluate(img=>img.decode());
@@ -176,10 +178,30 @@ async function devices(browser, width, height) {
     await hit('#mode');
     await hit(filter('prototypen'));
     assert(await el(project('m01')).isVisible());
+    assert(await el(project('dino-kueste')).isVisible());
+    assert(!await el(project('dino-ritt')).isVisible());
+    await el(project('dino-kueste')+' img').evaluate(img=>img.decode());
+    await hit(project('dino-kueste')+' .open');
+    await dialog.waitFor();
+    assert.match(await dialog.innerText(),/Das letzte Ei/);
+    const original=new URL(await el('#detail .sublinks a[href*="/dino-ritt/"]').getAttribute('href'));
+    assert.equal(original.pathname,localGames['dino-ritt']);
+    assert.equal(original.searchParams.get('balance'),'1');
+    await layout(page,'Smaragdküste '+width);
+    await hit('#close');
+    await closed();
     assert(!await el(project('klimakleber')).isVisible());
     await hit(filter('brainstorming'));
     assert(await el(project('holstein')).isVisible());
     assert(await el(project('dino-ritt')).isVisible());
+    assert(!await el(project('dino-kueste')).isVisible());
+    assert.match(await el(project('dino-ritt')).innerText(),/2D-Version v0\.4/);
+    await hit(project('dino-ritt')+' .open');
+    await dialog.waitFor();
+    const coast=new URL(await el('#detail .sublinks a[href*="/dino-kueste/"]').getAttribute('href'));
+    assert.equal(coast.pathname,localGames['dino-kueste']);
+    await hit('#close');
+    await closed();
     await hit(filter('konzepte'));
     assert(await el(project('klimakleber')).isVisible());
     assert(!await el(project('m01')).isVisible());
@@ -347,7 +369,7 @@ async function linkChecks() {
   for(const failure of failures) console.warn('::warning::Preview '+failure);
 
   // The branch alias can lag the CI run. A mismatch never counts as delivery.
-  const files = ['start.css','index.html','katalog.js','app.js','style.css','art/rex.webp','art/wehrgang.svg','reitlabor/index.html','zuchtlabor/index.html'];
+  const files = ['start.css','index.html','katalog.js','app.js','style.css','art/rex.webp','art/wehrgang.svg','art/kueste.svg','reitlabor/index.html','zuchtlabor/index.html'];
   for (let attempt=0;attempt<10;attempt++) {
     if(attempt) await delay(8000);
     try {
@@ -356,7 +378,7 @@ async function linkChecks() {
         if(!body.equals(readFileSync('entwicklung/'+name))) throw Error(name+' differs');
       }));
       assert.deepEqual(failures,[],'Unavailable preview');
-      console.log('PASS Pages · HTML + catalogue + app + CSS + both images + 2 labs identical');
+      console.log('PASS Pages · HTML + catalogue + app + CSS + images + 2 labs identical');
       return;
     } catch(e) { console.log('Waiting for Pages',attempt+1,e.message); }
   }

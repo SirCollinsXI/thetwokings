@@ -1,5 +1,6 @@
 /* Only the shared Godot 4.7.2 runtime. No data or savegames from Das Wehr. */
 window.fetchDinoAsset = async (file, options) => {
+  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=6";
   if(file!=='/das-wehr/index.wasm')return fetch(file,options);
   const r=await fetch('/das-wehr/engine-0-fb5b94f7619eb49f.bin',options);
   if(!r.ok)throw Error('WASM '+r.status);
@@ -21,30 +22,75 @@ const l=lang==='en'?1:lang==='zh'?2:0;
 const t=(...s)=>s[l];
 const touch=matchMedia('(any-pointer:coarse),(max-width:700px)');
 const track=t('Smaragdküste','Emerald Coast','翡翠海岸');
-const name=t('WILDE BLUTLINIEN','WILD BLOODLINES','荒野血脉')+'   /   3D';
-const intro=t('Reite mit Mira 200 Meter bis zum Leuchtturm. Sie findet den Weg auch allein.','Ride Mira 200 metres to the lighthouse. She can find her own way.','和米拉骑行 200 米前往灯塔。她自己也能找到路。');
-const help=t('W/S Tempo · A/D lenken · Leertaste halten und loslassen · E absteigen','W/S speed · A/D steer · Hold and release Space · E dismount','W/S 速度 · A/D 转向 · 按住并松开空格键 · E 下坐骑');
-const phone=t('Links lenken und Tempo wählen. Rechts aufstehen und vor dem Aufsetzen loslassen.','Steer and set the speed on the left. Hold the right button to rise, then release at touchdown.','左侧控制方向和速度。按住右侧按钮起身，落地时松开。');
-const desktop=t('Maus ziehen zum Balancieren. Rechts ziehen zum Umschauen. Umschalt sprintet, C wechselt die Kamera.','Drag to balance. Right-drag to look around. Shift sprints, C switches the camera.','拖动鼠标保持平衡，右键拖动环视。Shift 冲刺，C 切换视角。');
-const notice=t('Neigung nicht verfügbar. Du kannst direkt mit dem Finger steuern.','Tilt unavailable. You can play with touch instead.','无法使用倾斜控制，请使用触控。');
-const tiltLabel=t('Handy neigen','Tilt phone','倾斜手机');
+const mission=t('Das letzte Ei','The Last Egg','最后一枚蛋');
+const help=t('A/D lenken · W/S Tempo · J springen · Leertaste federn · ⇧ Sprint · E absteigen','A/D steer · W/S speed · J jump · Space cushion · ⇧ sprint · E dismount','A/D 转向 · W/S 速度 · J 跳跃 · 空格缓冲 · ⇧ 冲刺 · E 下坐骑');
+const phone=t('Links lenkst du und bestimmst das Tempo. Zieh über die Landschaft oder neige dein Handy, um dich in die Kurve zu legen.','Use the left stick for speed and steering. Drag on the scenery or tilt your phone to lean into turns.','左侧控制方向与速度。拖动画面或倾斜手机来压弯。');
+const desktop=t('Zieh mit der Maus, um dich in die Kurve zu legen. Mit Rechtsklick ziehen zum Umschauen. C wechselt die Kamera.','Drag to lean into turns. Right-drag to look around. C switches cameras.','拖动鼠标压弯，右键拖动环视，C 切换视角。');
+const notice=t('Neigung nicht verfügbar. Du kannst direkt mit dem Finger steuern.','Tilt unavailable. Touch controls are ready.','无法使用倾斜控制，请使用触控。');
+const jump=t('Springen','Jump','跳跃'),rise=t('Aufstehen','Rise','起身'),grab=t('Fangen','Catch','抓住');
+const moods={
+ calm:t('Ruhig','Calm','平静'),tired:t('Müde','Tired','疲惫'),afraid:t('Ängstlich','Scared','害怕'),
+ happy:t('Froh','Happy','开心'),curious:t('Neugierig','Curious','好奇'),defiant:t('Stur','Stubborn','倔强'),rescue:t('Wachsam','Alert','警觉')
+};
+const tips={
+ nest:t('Ei an Bord! Bring es zum Leuchtturm.','Egg on board! Reach the lighthouse.','已拾取蛋！前往灯塔。'),
+ dry:t('Rechts bleibt der Boden trocken →','Dry ground to the right →','右侧是干地 →'),
+ hurt:t('Riss in der Schale · Tempo raus','Shell cracked · Ease off','蛋壳破裂 · 减速'),
+ slip:t('Lehn dich in die Kurve.','Lean into the turn.','向弯道内侧倾斜。'),
+ rescue:t('Wieder im Sattel!','Back in the saddle!','重新骑稳了！'),
+ catch:t('Das Ei ist gerettet!','You saved the egg!','蛋得救了！'),
+ thrown:t('Abgeworfen!','Thrown off!','摔下来了！'),
+ refuse:t('Angst vor der Brücke · Langsam nähern','Bridge nerves · Approach slowly','害怕过桥 · 慢慢靠近'),
+ bridge:t('Langsam über die Brücke','Cross the bridge slowly','缓慢过桥'),
+ bridgebreak:t('Die Crew repariert die Brücke · Bremsen','Crew at work on the bridge · Slow down','正在修桥 · 请减速'),
+ bold:t('Mut gefasst · Vertrauen wächst','Feeling brave · Trust is growing','勇气倍增 · 信任提高'),
+ tired:t('Erschöpft · Tempo raus','Winded · Ease off','体力不足 · 减速'),
+ turn:t('Umkehren · Zurück zum Weg','Turn around · Return to the trail','转身返回小径'),
+ crash:t('Harter Aufprall · Langsamer','Hard impact · Slow down','猛烈撞击 · 减速'),
+ shore:t('Zurück an Land!','Head back to shore!','回到岸上！'),
+ seek:t('Ei vergessen? Zum Nest bei 12 m','Missing the egg? Return to the 12 m nest','忘了蛋？请回到 12 米处的巢')
+};
 const labels={
  music:t('Klang','Sound','声音'),cam:t('Kamera','Camera','视角'),pause:t('Pause','Pause','暂停'),
+ settings:t('Steuerung und Einstellungen','Controls and settings','操作和设置'),close:t('Schließen','Close','关闭'),
  stick:t('Lenken und Tempo','Steer and change speed','方向与速度'),
- distance:t('Weg zum Leuchtturm','Distance to lighthouse','灯塔路程')
+ distance:t('Weg zum Leuchtturm','Distance to lighthouse','灯塔路程'),
+ energy:t('Ausdauer','Stamina','体力'),mood:t('Stimmung','Mood','心情')
 };
-document.documentElement.lang=['de','en','zh'][l];document.title=track+' · '+name;
+const copy={
+ title:mission,kicker:track.toUpperCase()+'   /   3D',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
+ burst:t('Sprint','Sprint','冲刺'),reset:t('Neustart','Restart','重来'),jump,rise,
+ reload:t('Neu laden','Reload','重新加载'),tilt:t('Handy neigen','Tilt phone','倾斜手机'),
+ retry:t('Ab Kontrollpunkt','From checkpoint','从存档点继续'),optsTitle:t('Dein Ritt','Your ride','骑行设置'),
+ difficultyLabel:t('Modus','Mode','模式'),easy:t('Mit Hilfe','Assisted','辅助骑行'),free:t('Freier Ritt','Free ride','自由骑行'),
+ qualityLabel:t('Grafik','Graphics','画质'),mobile:t('Mobil','Mobile','移动'),standard:t('Standard','Standard','标准'),ultra:t('Ultra','Ultra','超高'),
+ mountChoiceLabel:t('Reittier','Mount','坐骑'),helpTitle:t('So schützt du das Ei','Protect the egg','保护恐龙蛋'),
+ objective:t('Halte vor einer Bodenwelle die Taste zum Aufstehen gedrückt. Lass beim Landen los, um den Stoß abzufedern. Wenn du abrutschst, lenke in Pfeilrichtung und halte Fangen.','Hold Rise before a bump. Release on landing to cushion the egg. If you slip, steer with the arrow and hold Catch.','遇到颠簸前按住起身，落地时松开以保护蛋。如果失去平衡，按箭头转向并按住抓住。'),
+ apply:t('Fertig','Done','完成')
+};
+document.documentElement.lang=['de','en','zh'][l];document.title=mission+' · '+track;
 for(const [id,v] of Object.entries(labels)){
  $(id).setAttribute('aria-label',v);$(id).title=v;
 }
+for(const [id,v] of Object.entries(copy))set(id,v);
 $('link').href='../dino-ritt/?balance=1&lang='+document.documentElement.lang;
-set('title',track);set('kicker',name);
-set('subtitle',t('Die Küste entsteht …','Loading the coast …','海岸加载中…'));
-set('burst',t('Sprint','Sprint','冲刺'));set('reset',t('Neustart','Restart','重来'));
-set('reload',t('Neu laden','Reload','重新加载'));set('tilt',tiltLabel);
-set('rise',t('Aufstehen','Rise','起身'));
+$('link').lastChild.textContent=t(' Dino-Ritt 2D',' Dino Ride 2D',' 恐龙骑行 2D');
+const profileKey='ttk.coast.lastEgg.v1';
+let profile={};
+try{profile=JSON.parse(localStorage.getItem(profileKey))||{}}catch{}
+const int=(n,max=100,fallback=0)=>Number.isFinite(n)?clamp(Math.round(n),0,max):fallback;
+const hatches=int(profile.hatches,99);
+function save(){
+ const {trust,memory,hatches,genes,assisted,quality}=api;
+ try{localStorage.setItem(profileKey,JSON.stringify({trust,memory,hatches,genes,assisted,quality}))}catch{}
+}
+function remember(trust,memory){
+ const n=int(trust,100,api.trust),m=int(memory,3,api.memory);
+ if(api.trust!==n||api.memory!==m){api.trust=n;api.memory=m;save()}
+}
+let phase='',inFlight=false,pulse=0,jumpTap=false,result='';
 const pad=$('stick'),finger=pad.firstElementChild,canvas=$('canvas');
-let ready=false, tilt=false, music=false, paused=false, finished=false;
+let ready=false, tilt=false, music=false;
 let padId=null, manual=null, x=0,y=0,aimX=0,aimY=0;
 let message='',until=0;
 const held=new Set(), pointers=new Map();
@@ -63,12 +109,14 @@ const sensor=new RideSensor(signal=>{
 });
 const key=k=>held.has(k);
 const button=id=>[...pointers.values()].includes(id);
+const jumpHeld=()=>api.mounted&&(jumpTap||performance.now()<pulse||button('jump')||key('KeyJ')||key('KeyF'));
+function tapJump(){jumpTap=true;pulse=performance.now()+130}
 function note(v,ms=1600){message=v;until=performance.now()+ms}
 function pressed(id,v){$(id).setAttribute('aria-pressed',String(v))}
 function release(){
- held.clear();pointers.clear();padId=manual=null;
+ jumpTap=false;pulse=0;held.clear();pointers.clear();padId=manual=null;
  x=y=aimX=aimY=api.yaw=api.pitch=0;finger.style.transform='';
- pressed('rise',false);pressed('burst',false);
+ pressed('jump',false);pressed('rise',false);pressed('burst',false);
 }
 function getWeight(axis){
  if(!api.mounted||manual?.look)return 0;
@@ -83,70 +131,135 @@ const api=window.Saddle3D={
  get throttle(){return clamp(y+Number(key('KeyW')||key('ArrowUp'))-Number(key('KeyS')||key('ArrowDown')))},
  get sprint(){return button('burst')||key('ShiftLeft')||key('ShiftRight')||y>.94},
  get rise(){return button('rise')||key('Space')},
+ // Keep a short tap until the physics loop samples it. A missed display
+ // frame must not swallow a tap or turn a catch into a second jump.
+ get jump(){
+  if(jumpTap){pulse=Math.max(pulse,performance.now()+16);jumpTap=false}
+  return jumpHeld();
+ },
+ get catching(){return jumpHeld()},
+ assisted:profile.assisted!==false,quality:int(profile.quality,2,touch.matches?0:1),
+ trust:int(profile.trust,100,55),memory:int(profile.memory,3),
+ hatches,genes:int(profile.genes,Math.min(hatches,2)),eggGenes:1+hatches%2,retry:false,
  booted(){ready=true;menu()},
- showRide(s,speed,warning,saves,landing,saved,balance,mud,done,seconds,offset,stand,mount){
+ showRide(s,speed,warning,saves,landing,saved,balance,mud,done,seconds,offset,stand,mount,health,cargo,stage,emotion,energy,trust,memory,phase,dir,notice,slip,playHeading,airborne){
   if(api.mode!==1)return;
-  if(music)ShoreSound.update(s,api.mounted?speed:0,mud,saves,done);
-  $('distance').value=s;
-  set('metres',Math.floor(s)+' / 200 m');
-  const area=s<44?t('Strand','Beach','沙滩'):s<85?t('Wald','Forest','丛林'):s<104?t('Schlamm','Mud','泥潭'):s<122?t('Bucht','Bay','海湾'):s<148?t('Brücke','Bridge','木桥'):t('Kap','Cape','海角');
-  set('region',area);
-  Object.assign(document.body.dataset,{travel:s.toFixed(2),offset:offset.toFixed(2),balance:balance.toFixed(2),stand:stand.toFixed(2),mount:mount.toFixed(2),saves:String(saves)});
-  if(done){
-    finished=true;api.mode=3;tilt=false;sensor.stop();release();menu();
-    set('subtitle',t('Mit Mira am Ziel','You and Mira made it','和米拉抵达终点')+'   ·   '+seconds.toFixed(1)+' s   ·   '+saves+'/5 '+t('abgefedert','cushioned','次缓冲'));
-    return;
+  if(music)ShoreSound.update(s,api.mounted?speed:0,mud,saves,stage==='hatched',landing,cargo,stage,phase,offset,notice,health);
+  const egg=int(health),stamina=int(energy);
+  inFlight=!!airborne;
+  document.body.dataset.airborne=String(inFlight);
+  remember(trust,memory);
+  Object.assign(document.body.dataset,{travel:s.toFixed(2),offset:offset.toFixed(2),balance:balance.toFixed(2),stand:stand.toFixed(2),mount:mount.toFixed(2),saves:String(saves),stage,cargo,health:egg,energy:stamina,trust:api.trust,memory:api.memory,phase,slip,heading:playHeading,emotion,notice,warning});
+  if(stage==='hatched'||stage==='lost'){
+   const won=stage==='hatched';
+   api.mode=won?3:4;
+   if(won){api.hatches=Math.min(99,api.hatches+1);save()}
+   result=(won?geneNames[api.eggGenes]+' · '+traits[api.eggGenes]+' · '+t('Schale','Shell','蛋壳')+' '+egg+' % · '+t('Vertrauen','Trust','信任')+' '+api.trust+' %':
+     t('Eine sanfte Landung schützt das Ei.','Soft landings protect the egg.','轻柔落地可以保护蛋。'))+
+      ' · '+seconds.toFixed(1)+' s · '+saves+' '+t('abgefedert','soft landings','次缓冲');
+   tilt=false;sensor.stop();release();menu();return;
   }
-  let text='',tone='';
-  if(!api.mounted)text=touch.matches?t('Mira wartet auf dich.','Mira is waiting for you.','米拉在等你。'):t('Pause am Weg · E zum Aufsitzen','At rest · Press E to mount','休息中 · 按 E 上坐骑');
-  else if(saved>0){text='✓ '+t('Sanft gelandet','Soft landing','平稳落地')+'   '+saves+'/5';tone='good'}
-  else if(landing>0||(warning<Math.max(.7,.27*speed)&&api.rise)){text=t('Jetzt loslassen!','Release now!','现在松开！');tone='good'}
-  else if(warning<=Math.max(3,2*speed)){
-    text=api.rise?t('Halten …','Hold …','按住…'):touch.matches?t('Aufstehen gedrückt halten','Hold Rise','按住起身'):t('Leertaste halten','Hold Space','按住空格');
-    tone='gold';
-  }else if(performance.now()<until)text=message;
-  else if(s<18)text=touch.matches?t('Links lenken · Mira hält die Balance mit dir','Steer on the left · Mira helps you balance','左侧转向 · 米拉帮你保持平衡'):t('Maus ziehen zum Balancieren · Rechts ziehen zum Umschauen','Drag to balance · Right-drag to look around','拖动保持平衡 · 右键环视');
-  else if(s>72&&s<85)text=t('Rechts bleibt der Boden trocken.','Dry ground on the right.','右侧是干地。');
-  else if(s>153&&s<165)text=t('Der Leuchtturm ist in Sicht!','Lighthouse ahead!','看到灯塔了！');
-  set('hint',text);$('hint').dataset.tone=tone;
-  set('rise',api.rise?t('Loslassen','Release','松开'):t('Aufstehen','Rise','起身'));
-  pressed('rise',api.rise);pressed('burst',api.sprint);
-  set('desktop',api.mounted?help:t('E  ·  Aufsitzen','E  ·  Mount','E  ·  上坐骑'));
+  $('distance').value=s;set('metres',clamp(Math.floor(s),0,200)+' / 200 m');
+  $('trail').dataset.egg=stage==='nest'?'nest':egg<100?'cracked':'full';
+  set('shellLabel',stage==='nest'?t('Nest','Nest','巢'):egg+' %');
+  set('region',s<44?t('Strand','Beach','沙滩'):s<85?t('Wald','Forest','丛林'):s<104?t('Schlamm','Mud','泥潭'):s<122?t('Bucht','Bay','海湾'):s<148?t('Brücke','Bridge','木桥'):t('Kap','Cape','海角'));
+  set('mood',moods[emotion]||moods.calm);set('energy','ϟ '+stamina+' %');$('energy').dataset.low=stamina<25;
+  guide(s,speed,warning,landing,saved,saves,phase,dir,notice);
  }
 };
+const geneNames=['Mira',t('Saphir','Sapphire','蓝宝石'),t('Bernstein','Amber','琥珀')];
+const traits=[t('Jade','Jade','翡翠'),t('Mehr Ausdauer','Extra stamina','耐力提升'),t('Bessere Balance','Better balance','平衡提升')];
+for(let i=1;i<3;i++)set('dino'+i,geneNames[i]+' · '+traits[i]);
+function guide(s,speed,warning,landing,saved,saves,stunt,dir,code){
+ phase=stunt;
+ const catchable=phase==='grip'||phase==='air';
+ const releaseNow=landing>0||(warning<Math.max(.7,.27*speed)&&api.rise);
+ const arrow=dir<0?'← ':dir>0?'→ ':'';
+ let text='',tone='';
+ if(catchable){
+   text=arrow+(touch.matches?t('Fangen halten!','Hold Catch!','按住抓住！'):t('J halten!','Hold J!','按住 J！'));
+   tone='good';
+ }else if(phase==='ground'){text=tips.thrown;tone='alert'}
+ else if(phase==='return'){text=tips.rescue;tone='good'}
+ else if(!api.mounted)text=touch.matches?t('Dein Dino wartet.','Your dino is waiting.','恐龙在等你。'):t('E zum Aufsitzen','E to mount','按 E 上坐骑');
+ else if(saved>0){text='✓ '+t('Sanft gelandet','Soft landing','平稳落地')+' · '+saves;tone='good'}
+ else if(releaseNow){text=t('Jetzt loslassen!','Release now!','现在松开！');tone='good'}
+ else if(warning<=Math.max(3,2*speed)){
+   text=api.rise?t('Halten …','Hold …','按住…'):touch.matches?t('Aufstehen gedrückt halten','Hold Rise','按住起身'):t('Leertaste halten','Hold Space','按住空格');
+   tone='gold';
+ }else if(code==='log'){
+   text=touch.matches?t('Baumstamm · Springen oder umreiten','Log · Jump or go around','倒木 · 跳过或绕行'):t('Baumstamm · J oder umreiten','Log · J or go around','倒木 · 按 J 或绕行');
+   tone='gold';
+ }else if(code==='refuse'&&s<110){
+   text=t('Zum Springen brauchst du Anlauf.','Get a running start to jump.','跳跃前需要助跑。');
+ }else if(tips[code]){
+   text=(code==='dry'?'':arrow)+tips[code];
+   if(['hurt','slip','crash','bridgebreak','refuse','tired','shore'].includes(code))tone='alert';
+   if(['nest','catch','rescue','bold'].includes(code))tone='good';
+ }else if(dir){text=arrow+t('Zurück zum Weg','Back to the trail','回到小径');tone='gold'}
+ else if(performance.now()<until)text=message;
+ else if(s<11)text=touch.matches?t('Links lenken · Zum Nest bei 12 m','Steer on the left · Nest at 12 m','左侧转向 · 巢在 12 米处'):t('A/D lenken · Zum Nest bei 12 m','A/D to steer · Nest at 12 m','A/D 转向 · 巢在 12 米处');
+ else if(s>153&&s<165)text=t('Der Leuchtturm ist in Sicht!','Lighthouse ahead!','看到灯塔了！');
+ set('hint',text);$('hint').dataset.tone=tone;
+ set('rise',api.rise?(releaseNow?t('Loslassen','Release','松开'):t('Halten','Hold','按住')):rise);
+ set('jump',catchable?grab:jump);$('jump').dataset.catch=catchable;
+ $('mount').disabled=!!phase||inFlight;
+ $('rise').disabled=$('burst').disabled=!!phase;
+ pressed('rise',api.rise);pressed('burst',api.sprint);pressed('jump',jumpHeld());
+ set('desktop',api.mounted?help:t('E  ·  Aufsitzen','E  ·  Mount','E  ·  上坐骑'));
+}
+function settings(){
+ $('difficulty').value=api.assisted?'easy':'free';
+ $('mountChoice').value=String(api.genes);$('quality').value=String(api.quality);
+ for(let i=1;i<3;i++)$('dino'+i).disabled=api.hatches<i;
+ $('mountChoice').disabled=api.mode===2||!api.hatches;
+ $('difficulty').disabled=api.mode===2;
+ set('difficultyInfo',api.assisted?t('Dein Dino folgt dem Weg. Du kannst jederzeit selbst lenken.','Your dino follows the trail. Take over whenever you like.','恐龙跟随小径，可随时接手。'):t('Du lenkst selbst. Nimm das Ei am Nest bei 12 m mit.','Steer yourself. Collect the egg at the 12 m nest.','自主转向，在 12 米处拾取蛋。'));
+ const progress=api.hatches?t('Geschlüpft','Hatched','已孵化')+' '+api.hatches:t('Rette das Ei, um mit Saphir zu reiten.','Save the egg to ride with Sapphire.','保护蛋，解锁蓝宝石。');
+ set('profile',t('Vertrauen','Trust','信任')+' '+api.trust+' % · '+t('Brückenangst','Bridge fear','桥梁恐惧')+' '+api.memory+'/3\n'+progress);
+ set('controls',touch.matches?phone:help+' · '+desktop+' '+t('J oder F zum Springen und Fangen.','J or F to jump and catch.','按 J 或 F 跳跃或抓住。'));
+ set('modeLabel',api.assisted?copy.easy:copy.free);
+}
 function menu(){
- const isRun=api.mode===1;
- document.body.dataset.scene=isRun?'run':finished?'finish':paused?'pause':'start';
+ const isRun=api.mode===1,paused=api.mode===2,won=api.mode===3,lost=api.mode===4;
+ document.body.dataset.scene=isRun?'run':won?'finish':lost?'lost':paused?'pause':'start';
  show('hud',isRun);show('card',!isRun);show('trail',isRun);show('link',!isRun);
- show('pause',isRun);show('cam',isRun);show('music',ready);show('choices',ready&&!isRun);
- show('tilt',!finished&&touch.matches);show('reset',paused);
+ show('pause',isRun);show('cam',isRun);show('music',ready&&!isRun);show('settings',ready&&!isRun);
+ show('choices',ready&&!isRun);show('tilt',!won&&!lost&&touch.matches);show('reset',paused);
+ show('retry',lost);show('baby',won);
  if(isRun)return;
- set('kicker',name);
- set('title',finished?t('Am Leuchtturm','At the lighthouse','抵达灯塔'):paused?t('Verschnaufpause','Take a breath','休息片刻'):track);
- set('subtitle',paused?(touch.matches?phone:desktop):intro);
- set('go',finished?t('Noch einmal','Ride again','再来一次'):paused?t('Weiter','Resume','继续'):t('Losreiten','Ride','出发'));
+ settings();
+ $('go').classList.toggle('sun',!lost&&!won);
+ set('baby',t('Mit ','Ride with ','骑上')+geneNames[api.eggGenes]+t(' reiten','',''));
+ set('title',won?t('Geschlüpft!','Hatched!','孵化啦！'):lost?t('Das Ei zerbrach','The egg broke','蛋碎了'):paused?t('Verschnaufpause','Take a breath','休息片刻'):mission);
+ const intro=t('Hol das Ei am Nest bei 12 m. Bring es heil zum Leuchtturm.','Collect the egg at 12 m. Get it safely to the lighthouse.','在 12 米处拾取蛋，安全送到灯塔。');
+ set('subtitle',won||lost?result:paused?(touch.matches?phone:desktop):intro);
+ set('go',won||lost?t('Neuer Ritt','New ride','重新骑行'):paused?t('Weiter','Resume','继续'):t('Losreiten','Ride','出发'));
 }
 function sound(v){
  music=v&&ShoreSound.enable();
  if(!music)ShoreSound.stop();
  pressed('music',music);
 }
-function play(){
- if(api.mode===1||!ready)return;
- if(finished)restart();
+function play(retry=false){
+ if(api.mode===1||!ready||$('options').open)return;
+ if(api.mode===3||api.mode===4)restart(retry);
  if(!tilt)sensor.stop();
  if(music&&!tilt)sound(true);
- release();paused=false;api.mode=1;menu();
+ release();api.mode=1;menu();
  canvas.focus({preventScroll:true});
 }
 function pause(){
  if(api.mode!==1)return;
- paused=true;api.mode=2;release();sensor.stop();tilt=false;ShoreSound.stop();menu();
+ api.mode=2;release();sensor.stop();tilt=false;ShoreSound.stop();menu();
 }
-function restart(){
- release();sensor.stop();tilt=paused=finished=false;until=0;
- api.mode=0;api.roundId++;api.mounted=true;api.side=false;
+function restart(retry=false){
+ release();sensor.stop();tilt=false;until=0;phase='';inFlight=false;
+ api.mode=0;api.retry=retry;api.mounted=true;api.side=false;
+ if(!retry)api.eggGenes=1+api.hatches%2;
+ api.roundId++;
  pressed('cam',false);mountLabel();ShoreSound.stop();menu();
+ $('mount').disabled=false;set('hint','');
 }
 function swap(){
  if(api.mode!==1)return;
@@ -157,11 +270,17 @@ function mountLabel(){
  show('stick',api.mounted);show('actions',api.mounted);
 }
 function toggleMount(){
- if(api.mode!==1)return;
+ if(api.mode!==1||phase||inFlight||jumpHeld())return;
  api.mounted=!api.mounted;release();mountLabel();
 }
 mountLabel();
-$('go').onclick=play;$('pause').onclick=pause;$('reset').onclick=restart;$('cam').onclick=swap;
+$('go').onclick=()=>play();$('pause').onclick=pause;$('reset').onclick=()=>restart();$('cam').onclick=swap;
+$('retry').onclick=()=>{if(api.mode===4)play(true)};
+$('baby').onclick=()=>{if(api.mode===3){api.genes=api.eggGenes;save();play()}};
+$('settings').onclick=()=>{sensor.stop();tilt=false;menu();$('options').showModal()};
+$('difficulty').onchange=()=>{api.assisted=$('difficulty').value==='easy';save();settings()};
+$('quality').onchange=()=>{api.quality=Number($('quality').value);save()};
+$('mountChoice').onchange=()=>{api.genes=Number($('mountChoice').value);save()};
 $('music').onclick=()=>sound(!music);$('mount').onclick=toggleMount;
 $('tilt').onclick=()=>{sensor.start();if(music)sound(true)};
 $('reload').onclick=()=>location.reload();
@@ -183,9 +302,9 @@ equalEnd(pad,e=>{
  x=y=0;padId=null;finger.style.transform='';
 });
 function equalEnd(el,fn){el.onpointerup=el.onlostpointercapture=el.onpointercancel=fn}
-for(const id of ['rise','burst']){
+for(const id of ['rise','burst','jump']){
  const el=$(id);
- el.onpointerdown=e=>{pointers.set(e.pointerId,id);el.setPointerCapture(e.pointerId)};
+ el.onpointerdown=e=>{if(id==='jump')tapJump();pointers.set(e.pointerId,id);el.setPointerCapture(e.pointerId)};
  equalEnd(el,e=>pointers.delete(e.pointerId));
 }
 canvas.onpointerdown=e=>{
@@ -205,7 +324,7 @@ equalEnd(canvas,e=>{
 });
 document.oncontextmenu=e=>e.preventDefault();
 addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||!ready)return;
+ if(e.metaKey||e.ctrlKey||e.altKey||!ready||$('options').open)return;
  if(api.mode!==1){
   if(!e.repeat&&e.code==='Enter'&&!e.target.closest('button,a'))play();
   return;
@@ -213,7 +332,8 @@ addEventListener('keydown',e=>{
  if(e.code==='Escape'){pause();return}
  if(!e.repeat&&e.code==='KeyC')swap();
  if(!e.repeat&&e.code==='KeyE')toggleMount();
- if(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','ShiftLeft','ShiftRight'].includes(e.code)){
+ if(['KeyJ','KeyF','KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','ShiftLeft','ShiftRight'].includes(e.code)){
+  if(!e.repeat&&(e.code==='KeyJ'||e.code==='KeyF')&&api.mounted)tapJump();
   e.preventDefault();held.add(e.code);
  }
 },true);

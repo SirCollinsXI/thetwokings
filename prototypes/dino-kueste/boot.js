@@ -4,11 +4,11 @@
   const t=(de,en,zh)=>lang==='en'?en:lang==='zh'?zh:de;
   function fit(){
     const area=Math.max(1,canvas.clientWidth*canvas.clientHeight);
-    const scale=Math.min(1.65,devicePixelRatio||1,Math.sqrt(1000000/area));
+    const scale=Math.min(1.65,devicePixelRatio||1,Math.sqrt(([520000,1000000,2000000][window.Saddle3D?.quality]??1000000)/area));
     const w=Math.round(canvas.clientWidth*scale),h=Math.round(canvas.clientHeight*scale);
     if(w>0&&h>0&&(canvas.width!==w||canvas.height!==h)){canvas.width=w;canvas.height=h}
   }
-  new ResizeObserver(fit).observe(canvas);fit();
+  document.querySelector("#quality")?.addEventListener("change",()=>requestAnimationFrame(fit));new ResizeObserver(fit).observe(canvas);fit();
   function fail(error){
     console.error(error);
     document.querySelector('#card').hidden=false;

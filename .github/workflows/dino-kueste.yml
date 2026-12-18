@@ -1,5 +1,10 @@
 name: Smaragdküste · Godot 3D und C++
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'prototypes/dino-kueste/**'
+      - '.github/workflows/dino-kueste.yml'
   pull_request:
     branches: [main]
     paths:
@@ -32,6 +37,9 @@ jobs:
           echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum --check
           unzip -q godot.zip
           GODOT=./Godot_v4.7.2-stable_linux.x86_64 python3 prototypes/dino-kueste/core/check.py 2>&1 | tee test.log
+          GODOT=./Godot_v4.7.2-stable_linux.x86_64 python3 prototypes/dino-kueste/core/roam_check.py 2>&1 | tee -a test.log
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/dino-kueste --script stunt_test.gd 2>&1 | tee -a test.log
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/dino-kueste --script sight_test.gd 2>&1 | tee -a test.log
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/dino-kueste --script scene_test.gd 2>&1 | tee -a test.log
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --main-pack prototypes/dino-kueste/coast.zip --quit-after 10 2>&1 | tee ready.log
           if grep -E 'SCRIPT ERROR:|^ERROR:' test.log ready.log; then exit 1; fi
@@ -45,6 +53,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/wacht" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           "$RUNNER_TEMP/wacht/node_modules/.bin/playwright-core" install --only-shell chromium
       - name: 3D mit Touch, Tastatur und Maus
+        if: github.event_name == 'pull_request'
         env:
           NODE_PATH: ${{ runner.temp }}/wacht/node_modules
         run: |
@@ -53,18 +62,12 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/prototypes/dino-kueste/ >/dev/null
           node prototypes/dino-kueste/browser.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: dino-kueste-bilder
-          path: coast-*.jpg
-          retention-days: 7
-          if-no-files-found: warn
-      - name: Vorschau gegen das geprüfte Paket abgleichen
-        if: github.repository == 'SirCollinsXI/thetwokings' && github.head_ref == 'feature/dinokueste' && github.event.pull_request.head.repo.full_name == github.repository
+      - name: Spielpakete auf Pages abgleichen
+        if: github.repository == 'SirCollinsXI/thetwokings' && (github.event_name == 'push' || (github.head_ref == 'feature/letztes-ei' && github.event.pull_request.head.repo.full_name == github.repository))
         working-directory: prototypes/dino-kueste
         run: |
-          site="https://feature-dinokueste.wuesten-bogen-app.pages.dev/prototypes"
+          site="https://feature-letztes-ei.wuesten-bogen-app.pages.dev/prototypes"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then site="https://thetwokings.de/prototypes"; fi
           # Pages serves directory URLs for index.html. Use the actual play links.
           compare() {
             local url="$1" file="$2"
@@ -78,15 +81,28 @@ jobs:
             compare "$site/dino-kueste/?lang=de" index.html || return 1
             compare "$site/dino-ritt/?balance=1&lang=de" ../dino-ritt/index.html || return 1
             for f in shore.js sound.js boot.js shore.css coast.zip; do
-              compare "$site/dino-kueste/$f" "$f" || return 1
+              compare "$site/dino-kueste/$f?v=6" "$f" || return 1
             done
-            for f in game.js i18n.js balance.js balance.css sensor.js; do
+            for f in game.js i18n.js balance.js balance.css sensor.js terrain.js trail.js lineage.js lineage.css sounds.js acrobat.js coast.js dino.js stage.js; do
               compare "$site/dino-ritt/$f?v=4" "../dino-ritt/$f" || return 1
             done
           }
           for wait in {1..15}; do
-            if check; then echo 'PASS Pages HTML + Spielpaket 2D/3D'; exit 0; fi
+            if check; then echo "PASS $site HTML + Spielpaket 2D/3D"; exit 0; fi
             sleep 7
           done
           echo '::error::Cloudflare-Bereitstellung noch nicht bestätigt'
           exit 1
+      - name: Das letzte Ei im öffentlichen WebGL-Spiel starten
+        if: github.event_name == 'push' && github.repository == 'SirCollinsXI/thetwokings'
+        env:
+          NODE_PATH: ${{ runner.temp }}/wacht/node_modules
+          BASE_URL: https://thetwokings.de
+        run: node prototypes/dino-kueste/browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dino-kueste-bilder
+          path: coast-*.jpg
+          retention-days: 7
+          if-no-files-found: warn

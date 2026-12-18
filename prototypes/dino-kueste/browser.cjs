@@ -1,7 +1,8 @@
 'use strict';
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
-const url=process.env.BASE_URL||'http://127.0.0.1:8080/prototypes/dino-kueste/';
+const base=(process.env.BASE_URL||'http://127.0.0.1:8080').replace(/\/+$/,'');
+const url=base.endsWith('/dino-kueste')?base+'/':base+'/prototypes/dino-kueste/';
 async function test(browser,phone){
   const first=phone?{width:390,height:844}:{width:1180,height:760};
   const page=await browser.newPage({viewport:first,isMobile:phone,hasTouch:phone,deviceScaleFactor:1});
@@ -23,6 +24,15 @@ async function test(browser,phone){
     await wait('start');
     await page.waitForTimeout(600);
     await shot('start');
+    assert.equal(await page.locator('#title').textContent(),'Das letzte Ei');
+    assert.deepEqual(await page.evaluate(()=>[Saddle3D.assisted,Saddle3D.quality,Saddle3D.hatches]),[true,phone?0:1,0]);
+    await fire('settings');
+    await page.selectOption('#difficulty','free');
+    assert.equal(await page.evaluate(()=>Saddle3D.assisted),false);
+    await page.selectOption('#difficulty','easy');
+    // Software WebGL on the runner also exercises the low-cost render path.
+    await page.selectOption('#quality','0');
+    await fire('close');
     if(phone){
       await page.setViewportSize({width:844,height:390});
       await page.waitForTimeout(550);
@@ -32,16 +42,24 @@ async function test(browser,phone){
     await wait('run');
     await page.waitForFunction(()=>+document.body.dataset.travel>1.8);
     if(phone){
+      await page.waitForFunction(()=>document.body.dataset.stage==='ride');
+      assert.equal(await page.getAttribute('body','data-cargo'),'true');
+      assert.equal(await page.getAttribute('body','data-health'),'100');
+      await shot('egg');
       const stick=await page.locator('#stick').boundingBox();
       assert(stick&&stick.x>0);
       await page.touchscreen.tap(stick.x+stick.width*.8,stick.y+stick.height*.5);
-      await fire('rise');
+      await fire('jump');
+      await page.waitForFunction(()=>document.body.dataset.airborne==='true');
       await shot('ride');
+      await fire('rise');
       await fire('cam');
+      assert.equal(await page.evaluate(()=>Saddle3D.side),true);
       await page.waitForTimeout(950);
       await shot('side');
       await fire('mount');
       await page.waitForFunction(()=>+document.body.dataset.mount===0);
+      await page.waitForTimeout(1100);
       await shot('walk');
       await fire('mount');
       await page.waitForFunction(()=>+document.body.dataset.mount===1);
@@ -63,12 +81,18 @@ async function test(browser,phone){
       await page.waitForTimeout(600);
       await shot('look');
       await page.mouse.up({button:'right'});
+      await page.keyboard.down('j');
+      assert.equal(await page.evaluate(()=>Saddle3D.jump),true);
+      await page.keyboard.up('j');
+      await page.keyboard.press('c');
+      assert.equal(await page.evaluate(()=>Saddle3D.side),true);
       await page.keyboard.press('Escape');
     }
     await wait('pause');
     await fire('reset');
     await wait('start');
     if(phone){
+      await page.setViewportSize(first);
       assert.equal(await page.evaluate(()=>window.tiltRequests),0);
       await fire('tilt');
       // Send neutral and rightward gravity through the real opt-in sensor.
@@ -89,6 +113,26 @@ async function test(browser,phone){
       await wait('pause');
       assert.equal(await page.evaluate(()=>window.tiltRequests),1);
       console.log('PASS COAST simulated tilt in Godot');
+      // Continue this assisted ride on touch. The real WebGL client must
+      // complete the hatch, store the unlock, and start with the offspring.
+      if(!process.env.BASE_URL){
+        await fire('go');
+        await page.waitForFunction(()=>+document.body.dataset.travel>=127,null,{timeout:160000});
+        await shot('bridge');
+        await page.waitForSelector('body[data-scene="finish"]',{timeout:140000});
+        await page.waitForTimeout(5500);
+        await shot('hatch');
+        assert.equal(await page.evaluate(()=>Saddle3D.hatches),1);
+        await fire('baby');
+        await wait('run');
+        await page.waitForFunction(()=>document.body.dataset.stage==='nest');
+        assert.deepEqual(await page.evaluate(()=>[Saddle3D.genes,Saddle3D.eggGenes]),[1,2]);
+        await shot('offspring');
+        await page.reload();
+        await wait('start');
+        assert.deepEqual(await page.evaluate(()=>[Saddle3D.genes,Saddle3D.hatches]),[1,1]);
+        console.log('PASS COAST WebGL hatch, new mount and persistence');
+      }
     }
     assert.deepEqual(errors,[]);
     console.log('PASS COAST',phone?'Touch + landscape':'Keyboard + mouse');
