@@ -92,7 +92,10 @@
     show('resumeTouch',pause);show('againRide',pause||result);
     show('retryZone',next==='fail'&&!shared&&!ride.practice&&ride.zone>0);
     show('zeroRide',run&&tilt);show('ridePrivacy',setup||blocked);
-    if(next==='countdown')countdown=2.2;
+    if(next==='countdown'){
+      // Clear input from the previous control scheme. The saddle keeps its momentum.
+      countdown=2.2;ride.input=ride.pitch=0;
+    }
     if(pause||result||next==='countdown'||next==='calibrate'||scene)window.scrollTo(0,0);
     if(cinema&&(pause||result||blocked))exitFull();
     labels();paint();last=0;
@@ -102,7 +105,7 @@
     document.title=t.title+' · Dino-Ritt';
     page.querySelectorAll('[data-r]').forEach(n=>n.textContent=t[n.dataset.r]);
     for(const o of choice.options)o.textContent=t[o.value];
-    $('pauseRide').setAttribute('aria-label',t.pause);
+    $('pauseRide').setAttribute('aria-label',t.pauseButton);
     $('rideDev').href='/entwicklung/?lang='+lang.value+'#dino-ritt';
     settings();equipment();
     if(state==='setup')Lineage.render($('studRide'),choice.value,lang.value,()=>newRide());

@@ -60,11 +60,13 @@ const Saddle = (() => {
     f.time+=dt;
     const grav=m.practice?194:212;
     f.y+=f.v*dt-.5*grav*dt*dt;f.v-=grav*dt;
-    const power=135*m.genes.grip;
+    const power=(m.practice?106:124)*m.genes.grip;
+    const brake=f.time>.55?clamp(-m.pitch*2,0,1):0;
+    f.vx*=Math.exp(-5*brake*dt);
     f.vx+=smooth(m.input*power-f.vx,2.1+Math.abs(m.input)*2,dt);
     f.x=clamp(f.x+f.vx*dt,-108,108);
-    const away=f.x+f.vx*.12;
-    f.target=Math.abs(away)<13?'center':away<0?'right':'left';
+    const away=f.x+f.vx*.21;
+    f.target=Math.abs(away)<(f.target==="center"?22:15)?'center':away<0?'right':'left';
     // Bending the knees before the apex will not store a landing.
     if(f.v<0&&m.pitch<-.24)f.braked=true;
     if(f.y>0||f.v>=0)return;

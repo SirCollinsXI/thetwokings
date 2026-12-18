@@ -54,3 +54,18 @@ test('Wear, personal bests and new replay metadata survive a round trip',()=>{
   assert(T.record('coast',32,true));assert(!T.record('coast',33,true));assert(T.record('coast',28,true));
   assert(T.record('hang',.6));assert(!T.record('hang',.2));assert.equal(T.best('hang'),.6);
 });
+test('A rider following the signals with sensor lag and 300 ms reaction time can land',()=>{
+  for(const kind of Object.keys(S.animals)){
+    for(const amplitude of [.5,.8,1]){
+      const delay=Array(18).fill([0,0]);
+      let hand=[0,0];
+      const m=run(S.make(kind,0,[],55,{practice:true}),state=>{
+        delay.push(pilot(state));
+        const goal=delay.shift();
+        hand=hand.map((v,i)=>v+(goal[i]*amplitude-v)*(1-Math.exp(-1000/(60*62))));
+        return hand;
+      });
+      assert.equal(m.status,'won',kind+' '+amplitude+' → '+m.offset);
+    }
+  }
+});

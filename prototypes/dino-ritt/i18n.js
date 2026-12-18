@@ -2,7 +2,7 @@ const saddleWords={
 de:{
  title:'Sattelfest?',open:'Sattelfest? · Mit dem Handy balancieren',classic:'← Küstenritt',dev:'Entwicklung ↗',
  tilt:'Handy neigen',touch:'Mit Tasten',resume:'Mit Tasten weiter',again:'Neuer Ritt',retry:'Ab Wegpunkt',
- left:'Links',right:'Rechts',pause:'Pause',zero:'Neu ausrichten',partner:'Dein Dino',
+ left:'Links',right:'Rechts',pauseButton:'Pause',zero:'Neu ausrichten',partner:'Dein Dino',
  triceratops:'Triceratops',raptor:'Raptor',trex:'T. rex',
  traits:['Ruhiger Schritt · Gut zum Einsteigen','Schnelle Schritte · Kaum Zeit zum Ausruhen','Schwerer Gang · Früh gegenlenken'],
  zones:['Palmenbucht','Holzsteg','Leuchtfeuer'],balance:'Gleichgewicht',wind:'Wind',calm:'Windstill',seconds:'Sek.',steady:'in der Mitte',
@@ -24,7 +24,7 @@ de:{
 en:{
  title:'Steady in the saddle',open:'Balance ride · Tilt your phone',classic:'← Coastal ride',dev:'Development ↗',
  tilt:'Tilt phone',touch:'Use buttons',resume:'Resume with buttons',again:'New ride',retry:'Checkpoint',
- left:'Left',right:'Right',pause:'Pause',zero:'Recenter',partner:'Your dino',
+ left:'Left',right:'Right',pauseButton:'Pause',zero:'Recenter',partner:'Your dino',
  triceratops:'Triceratops',raptor:'Raptor',trex:'T. rex',
  traits:['Steady pace · A good first ride','Fast steps · Little time to recover','Heavy stride · Counter early'],
  zones:['Palm cove','Wooden pier','Lighthouse'],balance:'Balance',wind:'Wind',calm:'Calm',seconds:'sec',steady:'centred',
@@ -42,7 +42,7 @@ en:{
 zh:{
  title:'坐稳了吗？',open:'平衡挑战 · 倾斜手机',classic:'← 海岸骑行',dev:'开发中 ↗',
  tilt:'倾斜手机',touch:'用按键',resume:'按键继续',again:'重新骑行',retry:'从检查点继续',
- left:'向左',right:'向右',pause:'暂停',zero:'重新校准',partner:'你的恐龙',
+ left:'向左',right:'向右',pauseButton:'暂停',zero:'重新校准',partner:'你的恐龙',
  triceratops:'三角龙',raptor:'迅猛龙',trex:'霸王龙',traits:['步伐平稳 · 适合新手','步伐敏捷 · 反应要快','步伐沉重 · 提前调整'],
  zones:['棕榈湾','木栈桥','灯塔'],balance:'平衡',wind:'风向',calm:'无风',seconds:'秒',steady:'保持平衡',
  setup:['能挺过阵风吗？','恐龙会自动跑。迎风倾斜，让指针停在绿色区域。偏离太久会失去一颗心。'],

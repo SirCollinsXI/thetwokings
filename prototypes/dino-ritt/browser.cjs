@@ -86,11 +86,13 @@ async function coastAndTilt({page,by,tap,status,layout,calls,snapshot}){
   await sample(0,23);
   await status('run');
   assert.equal(await calls(),1);
-  const right=await sample(18,14,12);
+  const right=await sample(9,12,7);
   assert(right.some(([lean,pitch])=>lean>.05 && pitch>.05),
     'simultaneous roll and pitch response '+JSON.stringify(right));
   await layout();
   await snapshot('neigung');
+  const centered=await sample(0,8);
+  assert(centered.at(-1)[1]<right.at(-1)[1],'releasing the forward tilt reduces pitch');
   await tap('pauseRide');
   await status('pause');
   await tap('resumeTouch');
@@ -294,6 +296,40 @@ async function catchSaddle({page,by,tap,status,layout,calls,snapshot}){
   assert.equal(await calls(),0,'practice does not start the sensor');
 }
 
+async function flyByTilt({page,by,tap,status,layout,calls,snapshot}){
+  await page.goto(new URL('?balance=1&route=practice&lang=de',base).href);
+  await status('setup');
+  assert.equal(await by('routeRide').inputValue(),'practice');
+  await tap('byTilt');
+  await status('calibrate');
+  // Simulate a phone held at 30°, steering with the same two axes used
+  // on the coastal path. No access to the game internals or keyboard.
+  const path=await page.evaluate(()=>new Promise(resolve=>{
+    const b=document.querySelector('#balance').dataset, seen=[];
+    const start=performance.now();
+    function move(){
+      const target=b.flight==='air'?b.target:'';
+      if(target && seen.at(-1)!==target)seen.push(target);
+      const e=new Event('deviceorientation');
+      const a=(screen.orientation?.angle ?? window.orientation ?? 0)*Math.PI/180;
+      const side=target==='right'?13:target==='left'?-13:0;
+      const back=30+(target==='center'?14:0);
+      Object.assign(e,{beta:Math.cos(a)*back+Math.sin(a)*side,
+        gamma:Math.cos(a)*side-Math.sin(a)*back});
+      window.dispatchEvent(e);
+      if(['won','fall','fail'].includes(b.state)||performance.now()-start>13500)
+        resolve({seen,state:b.state});
+      else requestAnimationFrame(move);
+    }
+    move();
+  }));
+  assert(path.seen.includes('right')&&path.seen.includes('center')&&path.state==='won',
+    'tilt-only flight and landing '+JSON.stringify(path));
+  assert.equal(await calls(),1);
+  await layout();
+  await snapshot('kippflug');
+}
+
 async function breedingAndCinema({page,by,tap,status,layout,calls,snapshot}){
   await page.goto(new URL('?balance=1&lang=de',base).href);
   await status('setup');
@@ -338,6 +374,7 @@ async function main(){
     await runCase(browser,320,568,'granted',languages);
     await runCase(browser,393,852,'granted',throwAndReplay);
     await runCase(browser,412,915,'granted',catchSaddle);
+    await runCase(browser,402,874,'granted',flyByTilt);
     await runCase(browser,852,393,'denied',breedingAndCinema);
   } finally { await browser.close(); }
 }
