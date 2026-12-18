@@ -133,3 +133,10 @@ h3{margin-top:22px;color:var(--sun);font-size:17px}
  #stick{width:95px;height:95px}
  #reins,#actions{gap:6px}
 }
+
+#adaptive{width:24px;height:24px;margin:6px;accent-color:var(--mint)}
+#chickIcon{display:none}
+#trail[data-living=true] #chickIcon{display:block}
+#trail[data-living=true] #crack{display:none}
+@keyframes listen{0%,100%{transform:rotate(0)}27%{transform:rotate(12deg) scale(1.13)}75%{transform:rotate(-14deg)}}
+@media(prefers-reduced-motion:no-preference){#trail[data-pulse=true] #shell{animation:listen .32s ease-in-out 3}}

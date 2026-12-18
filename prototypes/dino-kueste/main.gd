@@ -5,7 +5,13 @@ const Trike = preload("res://trike.gd")
 const Expedition = preload("res://expedition.gd")
 const Stunt = preload("res://stunt.gd")
 const Elements = preload("res://elements.gd")
-const STAGGER = [0.0, .5, .25, .75]
+const Chick = preload("res://chick.gd")
+var chick := Chick.new()
+var pat_id := 0
+var close_up := 0.0
+var bonk_cam := 0.0
+var stepped := 0
+var soil := "sand"
 var dino = Trike.new()
 var world := Island.new()
 var stunt := Stunt.new()
@@ -62,8 +68,14 @@ func _ready():
 	_quality(int(web.quality) if web!=null else 1)
 	add_child(stunt)
 	stunt.surface = world.floor_at
+	stunt.terrain_type = Island.material_at
 	add_child(nursery)
 	add_child(dino)
+	dino.floor_query=world.floor_at
+	add_child(chick)
+	chick.setup(dino)
+	chick.stunt=stunt
+	chick.palm=world.coconut
 	add_child(camera)
 	camera.current = true
 	camera.near = .46
@@ -125,6 +137,9 @@ func _quality(tier:int):
 func _atmosphere(dt:float):
 	var s:=ride.travel
 	var eruption:=smoothstep(4,17,s)*(1.0-smoothstep(50,93,s))
+	elements.storm=journey.egg.storm
+	elements.dirt=journey.egg.dirt
+	elements.shake=journey.egg.shake
 	elements.heading=ride.heading
 	elements.lift=ride.jump_height
 	elements.update(dt,s,ride.x,ride.speed if mode==1 else 0.0,ride.mud,journey.energy*.01,eruption)
@@ -132,10 +147,11 @@ func _atmosphere(dt:float):
 	if light_tick>0: return
 	light_tick=.16
 	var morning:=smoothstep(0,104,s)
-	var rain:=smoothstep(76,88,s)*(1.0-smoothstep(105,124,s))
+	var rain:=journey.egg.storm
 	var sunlit:=.82+.055*sin(age*.37)-rain*.26
-	sun.light_energy=sunlit
-	sun.rotation_degrees=Vector3(-32-22*morning,54-14*morning,0)
+	sun.light_energy=sunlit*(1.0-.17*elements.shade if quality==0 else 1.0)
+	env.ambient_light_color=Color("#deeefa").lerp(Color("#aac7e8"),rain)
+	sun.rotation_degrees=Vector3(-32-22*morning,54-14*morning+.65*sin(age*.6),0)
 	sun.light_color=Color("#ffe3ba").lerp(Color("#fff6e2"),morning)
 	day.sky_top_color=Color("#3385bc").lerp(Color("#107db5"),morning).lerp(Color("#466887"),rain)
 	day.sky_horizon_color=Color("#ffdec3").lerp(Color("#bdeef4"),morning).lerp(Color("#bbd1df"),rain)
@@ -197,8 +213,11 @@ func _traces():
 func _imprint(i:int):
 	var at:Vector3 = dino.to_global(dino.foot_position(i))
 	at.y=world.floor_at(-at.z,at.x)
-	elements.contact(at,ride.mud,ride.speed)
-	if ride.mud>.05: world.dig(-at.z,at.x,ride.mud*(.7+ride.slip*.3))
+	var pressure:=clampf(ride.pressure[i]/150.0,.2,1.0)
+	stepped+=1
+	soil=Island.material_at(-at.z,at.x)
+	elements.contact(at,ride.mud,ride.stride_speed,pressure)
+	if ride.mud>.05: world.dig(-at.z,at.x,ride.mud*pressure)
 	if ride.water>.1: return
 	if -at.z >=122.0 and -at.z <=148.0: return
 	var y:float = world.floor_at(-at.z,at.x)
@@ -207,7 +226,7 @@ func _imprint(i:int):
 	var p := prints[next_print]
 	p.position = Vector3(at.x,y+.014,at.z)
 	p.basis = Basis.from_euler(Vector3(atan(ds),0,atan(dx))) * Basis(Vector3.UP,heading)
-	p.scale = Vector3(1+ride.mud*.2,1,1.3+ride.mud*.46)
+	p.scale = Vector3(.86+pressure*.24+ride.mud*.2,1,1.17+pressure*.26+ride.mud*.46)
 	p.visible = true
 	next_print = (next_print+1)%prints.size()
 
@@ -218,7 +237,15 @@ func restart(retry:=false):
 		journey.assisted=bool(web.assisted)
 		journey.trust=clampf(float(web.trust),0,100)
 		journey.memory=clampi(int(web.memory),0,3)
+		pat_id=int(web.patId)
+		journey.egg.padding=int(web.padding)
 	journey.reset(retry)
+	dino.clear_motion()
+	chick.reset()
+	close_up=0
+	bonk_cam=0
+	stepped=0
+	soil="sand"
 	ride=journey.ride
 	elements.reset()
 	nursery.visible=false
@@ -253,6 +280,7 @@ func _input(e):
 			KEY_G: journey.assisted = not journey.assisted
 			KEY_R: restart(); mode = 0
 			KEY_C: side = not side
+			KEY_B: journey.pat(mounted)
 			KEY_E:
 				if stunt.phase=="" and not ride.airborne: mounted=not mounted
 	if e is InputEventMouseButton:
@@ -278,7 +306,11 @@ func _physics_process(dt:float):
 			serial=int(web.roundId)
 			restart(bool(web.retry))
 		mode=int(web.mode)
-		if int(web.quality)!=quality: _quality(int(web.quality))
+		if int(web.renderTier)!=quality: _quality(int(web.renderTier))
+		if mode==0: journey.egg.padding=int(web.padding)
+		if int(web.patId)!=pat_id:
+			pat_id=int(web.patId)
+			if mode==1: journey.pat(mounted)
 		journey.assisted=bool(web.assisted)
 		if mode==0 and journey.genes!=int(web.genes):
 			journey.genes=int(web.genes)
@@ -288,23 +320,26 @@ func _physics_process(dt:float):
 		orbit=Vector2(float(web.yaw),float(web.pitch))
 	var forward:=0.0
 	if mode==1:
+		journey.affection=maxf(0,journey.affection-dt)
 		mount=move_toward(mount,1.0 if mounted else 0.0,dt*1.35)
 		if mounted and mount>=1.0:
 			if web!=null:
 				forward=float(web.lean)
+				ride.forward_lean=forward
 				journey.advance(dt,float(web.throttle),float(web.turn),float(web.weight),bool(web.rise),bool(web.sprint),bool(web.jump),bool(web.catching))
 			else:
 				var turn:=float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
 				var throttle:=float(Input.is_physical_key_pressed(KEY_W))-float(Input.is_physical_key_pressed(KEY_S))
 				var jump:=Input.is_physical_key_pressed(KEY_J) or Input.is_physical_key_pressed(KEY_F)
 				forward=-mouse_pull.y
+				ride.forward_lean=forward
 				journey.advance(dt,throttle,turn,mouse_pull.x,Input.is_physical_key_pressed(KEY_SPACE),Input.is_physical_key_pressed(KEY_SHIFT),jump,jump)
 			if journey.stage=="hatched": mode=3
 			elif journey.stage=="lost": mode=4
 	if mode!=2:
 		age+=dt
 		lean=lerpf(lean,forward,1.0-exp(-dt*8.0))
-		world.bridge(ride.travel,0.0 if ride.airborne else .58+.25*ride.speed/8+.17*ride.compression)
+		world.bridge(ride.travel,0.0 if ride.airborne else .58+.25*ride.speed/8+.17*ride.compression,ride.offset,ride.pressure,ride.heading)
 		world._process(dt)
 		_place(dt)
 		if mode==3: _hatch(dt)
@@ -315,10 +350,13 @@ func _physics_process(dt:float):
 		last_mode=mode
 		hud_time=.09
 		if web!=null:
+			var egg:=journey.egg
 			web.showRide(ride.travel,ride.speed,ride.warning,ride.saves,ride.landing,ride.saved,
 				ride.balance,ride.mud,mode in [3,4],ride.elapsed,ride.offset,ride.stand,mount,
 				journey.health,ride.loaded,journey.stage,journey.emotion,journey.energy,journey.trust,
-				journey.memory,stunt.phase,journey.direction,journey.notice,ride.slip,ride.heading,ride.airborne)
+				journey.memory,stunt.phase,journey.direction,journey.notice,ride.slip,ride.heading,ride.airborne,
+				egg.coconut,egg.peek,egg.tickle,egg.soothed,egg.tapped,stepped,soil,ride.gait_name,
+				egg.storm,egg.dirt,journey.affection,stunt.recovery)
 		else:
 			native_label.text="DAS LETZTE EI    %d / 200 m    ·    %d km/h    ·    %d abgefedert    ·    %s" % [ride.travel,ride.speed*3.6,ride.saves,journey.stage]
 			if ride.loaded: native_label.text+="    ·    Ei %d %%"%journey.health
@@ -328,20 +366,40 @@ func _place(dt:float):
 	var s:=ride.travel
 	var x:=ride.x
 	var h:float=world.floor_at(s,x)
-	var moving:bool=mounted and mount>=1 and mode==1 and stunt.phase==""
-	var speed:=ride.speed if moving else 0.0
+	var moving:bool=mounted and mount>=1 and mode==1
+	var speed:=ride.stride_speed if moving else 0.0
 	heading=-ride.heading
 	dino.position=Vector3(x,h+ride.jump_height,-s)
 	dino.rotation.y=heading
+	var egg:=journey.egg
+	dino.wetness=egg.wetness
+	dino.dirt=egg.dirt
+	dino.fright=maxf(egg.startle,.54*ride.slip)
+	dino.attend=egg.attend if ride.loaded else 0.0
+	dino.shake=egg.shake
+	dino.helmet=egg.helmet
+	dino.reaching=egg.reaching if ride.loaded else 0.0
+	dino.gait_name=ride.gait_name if moving else "idle"
+	dino.rope=ride.rope if moving else Vector2.ZERO
+	dino.pitch_body=ride.pitch_body
+	dino.tail_force=ride.tail_force
+	dino.strafe=ride.strafe if moving else 0
+	dino.backpedal=ride.backpedal if moving else 0
+	dino.rig_angles=ride.rig_angles
+	dino.pressure=ride.pressure
+	dino.stagger=ride.stagger
+	dino.trust=clampf(journey.trust*.01+journey.affection*.33,0,1)
+	dino.branch_grip=world.branch_at(s,x) if moving else Vector3.ZERO
+	dino.cracks=egg.cracks
 	dino.forward_lean=lean
 	dino.bank=ride.roll
 	dino.cargo=ride.loaded
 	dino.egg_health=journey.health
-	dino.swing=ride.sway
+	dino.swing=clampf(ride.sway+.38*egg.shift,-1.0,1.0)
 	dino.traction=ride.traction
 	dino.air=ride.jump_height
-	dino.emotion=journey.emotion
-	dino.focus=journey.focus
+	dino.emotion="happy" if journey.affection>0 else journey.emotion
+	dino.focus=-1 if journey.affection>0 else journey.focus
 	dino.fallen=stunt.phase!=""
 	dino.mount=mount
 	if ride.distance!=last_travel or dt==0 or (s>=122 and s<=148) or s==0: _shade(s,x)
@@ -350,9 +408,11 @@ func _place(dt:float):
 		var at:Vector3=dino.to_global(dino.foot_probe(i,dt,ride.distance,speed))
 		ground[i]=clampf(world.floor_at(-at.z,at.x)-h,-.65,.65)
 	dino.pose(dt,ride.distance,speed,ride.balance,ride.stand,ride.compression,ride.steer,ground)
+	chick.inhale=smoothstep(175.5,179.6,ride.travel)*(1.0-smoothstep(179.7,180.7,ride.travel))
+	if mode!=3: chick.update(dt,journey.egg_genes,egg.knock,egg.peek,egg.sneeze,egg.climb,egg.coconut)
 	if moving and not ride.airborne:
 		for i in 4:
-			if floor(ride.distance/Trike.STRIDE+STAGGER[i])>floor(last_travel/Trike.STRIDE+STAGGER[i]):
+			if dino.touchdown[i]:
 				_imprint(i)
 	last_travel=ride.distance
 
@@ -379,6 +439,7 @@ func _hatch(dt:float):
 			shards.append(piece)
 	if hatch_time==0:
 		nursery.visible=true
+		chick.at_nest=shell
 		hatchling.set_markings(journey.egg_genes)
 		nursery.position=dino.to_global(Vector3(1.46,0,-1.47))
 		nursery.position.y=world.floor_at(-nursery.position.z,nursery.position.x)+.18
@@ -389,6 +450,7 @@ func _hatch(dt:float):
 	shell.visible=t<.86
 	shell.position=Vector3(0,.39+.06*absf(sin(t*16.0)),0)
 	shell.rotation.z=.22*sin(t*21.0)
+	chick.update(dt,journey.egg_genes,0,1,0,.24,journey.egg.coconut)
 	var u:=clampf((t-.86)/.84,0,1)
 	for i in shards.size():
 		var piece:=shards[i]
@@ -411,10 +473,18 @@ func _view(dt:float):
 	show_card=move_toward(show_card,1.0 if showcase else 0.0,dt*(4.0 if reduce else .95))
 	var show_t:=smoothstep(0.0,1.0,show_card)
 	rescue_camera=move_toward(rescue_camera,1.0 if stunt.phase!="" else 0.0,dt*2.3)
+	# Keep manual views and the accessibility preference in control.
+	var egg:=journey.egg
+	var cinema:=mounted and mode==1 and not side and not reduce and orbit.length()<.05 and stunt.phase=="" and absf(ride.steer)<.48 and ride.loaded
+	var peek_cam:=smoothstep(167,173,ride.travel)*(1.0-smoothstep(185.0,192.0,ride.travel))
+	var nut_cam:=smoothstep(.0,.45,egg.coconut)*(1.0-smoothstep(1.63,2.50,egg.coconut))
+	close_up=lerpf(close_up,peek_cam if cinema else 0.0,1-exp(-5.6*dt))
+	bonk_cam=lerpf(bonk_cam,nut_cam if cinema else 0.0,1-exp(-7.3*dt))
 	var presentation:=2.19 if mounted else -2.05
 	if mode==3: presentation=2.52 if tall else 1.81
 	var photo:float=heading+presentation+(.0 if reduce else .095*sin(age*.47))
 	var chase:float=heading+(1.29 if side else .105)+rescue_camera*stunt.side*.49
+	chase+=close_up*.18+bonk_cam*.59
 	var target_yaw:float=lerp_angle(chase,photo,show_t)+orbit.x
 	var k:=1.0 if dt==0 or reduce else 1.0-exp(-dt*8.2)
 	yaw=lerp_angle(yaw,target_yaw,k)
@@ -429,15 +499,23 @@ func _view(dt:float):
 	var dist:=maxf(5.5,2.95/(tan(deg_to_rad(fov*.5))*span))
 	var radius:=lerpf(7.7 if tall else 7.0,dist,show_t)
 	if side: radius=maxf(radius,dist)
+	radius=lerpf(radius,4.7 if tall else 4.4,close_up)
+	radius=lerpf(radius,6.45 if tall else 5.55,bonk_cam)
 	radius+=rescue_camera*(3.4 if tall else 1.8)
 	var ahead:=Vector3.FORWARD.rotated(Vector3.UP,heading)
 	var target:Vector3=dino.position+Vector3.UP*1.26+ahead*1.95*(1.0-show_t)*(0.0 if side else 1.0)
+	if close_up>.001:
+		var basket:Vector3=dino._shell.global_position+Vector3.UP*.14
+		target=target.lerp(basket.lerp(dino.position+Vector3.UP*2.08,.32),close_up)
+	if bonk_cam>.001:
+		target=target.lerp(dino.position+Vector3.UP*2.32,bonk_cam)
 	if mode==3: target=target.lerp(nursery.position+Vector3.UP*.47,show_t*.39)
 	if stunt.phase!="": target=target.lerp(dino.to_global(stunt.focus_point),rescue_camera*.46)
 	var offset:=Vector3(sin(yaw),0,cos(yaw))*radius*cos(pitch)
 	var eye:=1.9 if tall else 1.19
 	if not mounted or mode==3: eye=2.58
 	offset.y=lerpf(3.18,eye,show_t)+radius*sin(pitch)-ride.jump_height*.6
+	offset.y=lerpf(offset.y,2.87,close_up)
 	if not reduce and mode==1:
 		offset.y+=sin(ride.distance*6.48)*.031-ride.compression*.065
 	var at:Vector3=dino.position+offset

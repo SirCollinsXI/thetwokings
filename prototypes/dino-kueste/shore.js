@@ -1,6 +1,6 @@
 /* Only the shared Godot 4.7.2 runtime. No data or savegames from Das Wehr. */
 window.fetchDinoAsset = async (file, options) => {
-  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=6";
+  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=7";
   if(file!=='/das-wehr/index.wasm')return fetch(file,options);
   const r=await fetch('/das-wehr/engine-0-fb5b94f7619eb49f.bin',options);
   if(!r.ok)throw Error('WASM '+r.status);
@@ -33,6 +33,17 @@ const moods={
  happy:t('Froh','Happy','开心'),curious:t('Neugierig','Curious','好奇'),defiant:t('Stur','Stubborn','倔强'),rescue:t('Wachsam','Alert','警觉')
 };
 const tips={
+ knock:t('Tock, tock …','Tap, tap …','咚，咚……'),
+ bonk:t('Klong!','Bonk!','咣！'),
+ nut:t('Kokosnuss an Bord!','Coconut on board!','捡到一颗椰子！'),
+ peek:t('Da schaut eine Nase raus!','A little nose!','小鼻子探出来了！'),
+ sneeze:t('Hatschi!','Achoo!','阿嚏！'),
+ climb:touch.matches?t('Zum Beruhigen ins Bild tippen','Tap the scene to soothe','轻点画面安抚宝宝'):t('B drücken oder klicken zum Beruhigen','Press B or click to soothe','按 B 或点击安抚宝宝'),
+ purr:t('Ganz ruhig, Kleines.','Easy, little one.','别怕，小家伙。'),
+ steady:t('Das Ei sitzt sicher.','The egg is secure.','蛋已放稳。'),
+ shake:t('Deckung!','Duck!','快躲开！'),
+ timber:t('Der Zaun gibt nach!','The fence gives way!','围栏断了！'),
+ grip:t('Halt wiedergefunden','Sure footing again','重新站稳了'),
  nest:t('Ei an Bord! Bring es zum Leuchtturm.','Egg on board! Reach the lighthouse.','已拾取蛋！前往灯塔。'),
  dry:t('Rechts bleibt der Boden trocken →','Dry ground to the right →','右侧是干地 →'),
  hurt:t('Riss in der Schale · Tempo raus','Shell cracked · Ease off','蛋壳破裂 · 减速'),
@@ -58,7 +69,12 @@ const labels={
  energy:t('Ausdauer','Stamina','体力'),mood:t('Stimmung','Mood','心情')
 };
 const copy={
- title:mission,kicker:track.toUpperCase()+'   /   3D',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
+ adaptiveLabel:t('Leistung automatisch anpassen','Adapt to frame rate','自动调节性能'),
+ paddingLabel:t('Korbpolster','Basket lining','篮子内衬'),
+ reed:t('Schilf','Reeds','芦苇'),wool:t('Wolle','Wool','羊毛'),down:t('Daunen','Down','羽绒'),
+ padInfo:t('Schilf ist leicht. Daunen sind dicker und verteilen Stöße auf mehr Fläche.','Reeds travel light. Thick down spreads impacts over a wider area.','芦苇轻便，厚实的羽绒则能分散冲击。'),
+ moves:t('Zum Rückwärtsgehen die Bremse halten. Lehn dich dabei zur Seite für einen Seitenschritt. Tippe ins Bild oder drücke B, um das Baby zu beruhigen oder nach dem Absteigen dein Reittier zu streicheln.','Hold the brake to back up. Lean while braking to sidestep. Tap the scene or press B to soothe the baby or pet your mount after dismounting.','按住刹车后退，刹车时侧倾可横移。轻点画面或按 B 安抚宝宝，下鞍后可以抚摸坐骑。'),
+ title:mission,kicker:track.toUpperCase()+'   /   3D  ·  07',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
  burst:t('Sprint','Sprint','冲刺'),reset:t('Neustart','Restart','重来'),jump,rise,
  reload:t('Neu laden','Reload','重新加载'),tilt:t('Handy neigen','Tilt phone','倾斜手机'),
  retry:t('Ab Kontrollpunkt','From checkpoint','从存档点继续'),optsTitle:t('Dein Ritt','Your ride','骑行设置'),
@@ -81,8 +97,8 @@ try{profile=JSON.parse(localStorage.getItem(profileKey))||{}}catch{}
 const int=(n,max=100,fallback=0)=>Number.isFinite(n)?clamp(Math.round(n),0,max):fallback;
 const hatches=int(profile.hatches,99);
 function save(){
- const {trust,memory,hatches,genes,assisted,quality}=api;
- try{localStorage.setItem(profileKey,JSON.stringify({trust,memory,hatches,genes,assisted,quality}))}catch{}
+ const {trust,memory,hatches,genes,assisted,quality,adaptive,padding}=api;
+ try{localStorage.setItem(profileKey,JSON.stringify({trust,memory,hatches,genes,assisted,quality,adaptive,padding}))}catch{}
 }
 function remember(trust,memory){
  const n=int(trust,100,api.trust),m=int(memory,3,api.memory);
@@ -123,7 +139,7 @@ function getWeight(axis){
  return manual?(axis==='x'?aimX:aimY):tilt?(axis==='x'?sensor.value:sensor.pitch):0;
 }
 const api=window.Saddle3D={
- mode:0,roundId:0,side:false,mounted:true,yaw:0,pitch:0,
+ mode:0,roundId:0,patId:0,side:false,mounted:true,yaw:0,pitch:0,
  reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,
  get compact(){return innerWidth>innerHeight&&innerHeight<=520},
  get weight(){return getWeight('x')},get lean(){return getWeight('y')},
@@ -138,18 +154,23 @@ const api=window.Saddle3D={
   return jumpHeld();
  },
  get catching(){return jumpHeld()},
+ adaptive:profile.adaptive!==false,padding:int(profile.padding,2,1),
+ get renderTier(){return this.adaptive?Math.min(this.quality,this.limit??2):this.quality},
  assisted:profile.assisted!==false,quality:int(profile.quality,2,touch.matches?0:1),
  trust:int(profile.trust,100,55),memory:int(profile.memory,3),
  hatches,genes:int(profile.genes,Math.min(hatches,2)),eggGenes:1+hatches%2,retry:false,
  booted(){ready=true;menu()},
- showRide(s,speed,warning,saves,landing,saved,balance,mud,done,seconds,offset,stand,mount,health,cargo,stage,emotion,energy,trust,memory,phase,dir,notice,slip,playHeading,airborne){
+ showRide(s,speed,warning,saves,landing,saved,balance,mud,done,seconds,offset,stand,mount,health,cargo,stage,emotion,energy,trust,memory,phase,dir,notice,slip,playHeading,airborne,
+   coconut=-1,peek=0,tickle=-1,soothed=false,tapped=0,steps=0,soil='sand',gait='idle',storm=0,dirt=0,affection=0,recovery=''){
   if(api.mode!==1)return;
-  if(music)ShoreSound.update(s,api.mounted?speed:0,mud,saves,stage==='hatched',landing,cargo,stage,phase,offset,notice,health);
+  if(music)ShoreSound.update(s,api.mounted?speed:0,mud,saves,stage==='hatched',landing,cargo,stage,phase,offset,notice,health,coconut,peek,tickle,tapped,steps,soil,storm,soothed);
   const egg=int(health),stamina=int(energy);
   inFlight=!!airborne;
   document.body.dataset.airborne=String(inFlight);
   remember(trust,memory);
-  Object.assign(document.body.dataset,{travel:s.toFixed(2),offset:offset.toFixed(2),balance:balance.toFixed(2),stand:stand.toFixed(2),mount:mount.toFixed(2),saves:String(saves),stage,cargo,health:egg,energy:stamina,trust:api.trust,memory:api.memory,phase,slip,heading:playHeading,emotion,notice,warning});
+  Object.assign(document.body.dataset,{travel:s.toFixed(2),offset:offset.toFixed(2),balance:balance.toFixed(2),stand:stand.toFixed(2),mount:mount.toFixed(2),saves:String(saves),stage,cargo,health:egg,energy:stamina,trust:api.trust,memory:api.memory,phase,slip,heading:playHeading,emotion,notice,warning,coconut,peek,tickle,soothed,tapped,steps,soil,gait,storm,dirt,recovery});
+  $('trail').dataset.living=peek>.35;
+  $('trail').dataset.pulse=notice==='knock'||notice==='sneeze';
   if(stage==='hatched'||stage==='lost'){
    const won=stage==='hatched';
    api.mode=won?3:4;
@@ -164,13 +185,13 @@ const api=window.Saddle3D={
   set('shellLabel',stage==='nest'?t('Nest','Nest','巢'):egg+' %');
   set('region',s<44?t('Strand','Beach','沙滩'):s<85?t('Wald','Forest','丛林'):s<104?t('Schlamm','Mud','泥潭'):s<122?t('Bucht','Bay','海湾'):s<148?t('Brücke','Bridge','木桥'):t('Kap','Cape','海角'));
   set('mood',moods[emotion]||moods.calm);set('energy','ϟ '+stamina+' %');$('energy').dataset.low=stamina<25;
-  guide(s,speed,warning,landing,saved,saves,phase,dir,notice);
+  guide(s,speed,warning,landing,saved,saves,phase,dir,notice,affection);
  }
 };
 const geneNames=['Mira',t('Saphir','Sapphire','蓝宝石'),t('Bernstein','Amber','琥珀')];
 const traits=[t('Jade','Jade','翡翠'),t('Mehr Ausdauer','Extra stamina','耐力提升'),t('Bessere Balance','Better balance','平衡提升')];
 for(let i=1;i<3;i++)set('dino'+i,geneNames[i]+' · '+traits[i]);
-function guide(s,speed,warning,landing,saved,saves,stunt,dir,code){
+function guide(s,speed,warning,landing,saved,saves,stunt,dir,code,affection){
  phase=stunt;
  const catchable=phase==='grip'||phase==='air';
  const releaseNow=landing>0||(warning<Math.max(.7,.27*speed)&&api.rise);
@@ -181,7 +202,8 @@ function guide(s,speed,warning,landing,saved,saves,stunt,dir,code){
    tone='good';
  }else if(phase==='ground'){text=tips.thrown;tone='alert'}
  else if(phase==='return'){text=tips.rescue;tone='good'}
- else if(!api.mounted)text=touch.matches?t('Dein Dino wartet.','Your dino is waiting.','恐龙在等你。'):t('E zum Aufsitzen','E to mount','按 E 上坐骑');
+ else if(!api.mounted)text=affection>0?t('Ein vertrautes Stupsen','A friendly nudge','亲昵地蹭蹭'):touch.matches?t('Zum Streicheln ins Bild tippen','Tap to pet your mount','轻点画面抚摸坐骑'):t('B streicheln · E aufsitzen','B pet · E mount','B 抚摸 · E 上坐骑');
+ else if(['bonk','sneeze','climb','peek','purr'].includes(code)){text=tips[code];tone=code==='bonk'?'gold':'good'}
  else if(saved>0){text='✓ '+t('Sanft gelandet','Soft landing','平稳落地')+' · '+saves;tone='good'}
  else if(releaseNow){text=t('Jetzt loslassen!','Release now!','现在松开！');tone='good'}
  else if(warning<=Math.max(3,2*speed)){
@@ -209,6 +231,9 @@ function guide(s,speed,warning,landing,saved,saves,stunt,dir,code){
  set('desktop',api.mounted?help:t('E  ·  Aufsitzen','E  ·  Mount','E  ·  上坐骑'));
 }
 function settings(){
+ $('adaptive').checked=api.adaptive;
+ $('padding').value=String(api.padding);
+ $('padding').disabled=api.mode===2;
  $('difficulty').value=api.assisted?'easy':'free';
  $('mountChoice').value=String(api.genes);$('quality').value=String(api.quality);
  for(let i=1;i<3;i++)$('dino'+i).disabled=api.hatches<i;
@@ -232,7 +257,7 @@ function menu(){
  $('go').classList.toggle('sun',!lost&&!won);
  set('baby',t('Mit ','Ride with ','骑上')+geneNames[api.eggGenes]+t(' reiten','',''));
  set('title',won?t('Geschlüpft!','Hatched!','孵化啦！'):lost?t('Das Ei zerbrach','The egg broke','蛋碎了'):paused?t('Verschnaufpause','Take a breath','休息片刻'):mission);
- const intro=t('Hol das Ei am Nest bei 12 m. Bring es heil zum Leuchtturm.','Collect the egg at 12 m. Get it safely to the lighthouse.','在 12 米处拾取蛋，安全送到灯塔。');
+ const intro=t('Im Ei klopft es. Hol es bei 12 m ab und bring es heil zum Leuchtturm.','Something taps inside. Collect the egg at 12 m and carry it to the lighthouse.','蛋里传来敲击声。在 12 米处拿到蛋，安全送到灯塔。');
  set('subtitle',won||lost?result:paused?(touch.matches?phone:desktop):intro);
  set('go',won||lost?t('Neuer Ritt','New ride','重新骑行'):paused?t('Weiter','Resume','继续'):t('Losreiten','Ride','出发'));
 }
@@ -279,6 +304,8 @@ $('retry').onclick=()=>{if(api.mode===4)play(true)};
 $('baby').onclick=()=>{if(api.mode===3){api.genes=api.eggGenes;save();play()}};
 $('settings').onclick=()=>{sensor.stop();tilt=false;menu();$('options').showModal()};
 $('difficulty').onchange=()=>{api.assisted=$('difficulty').value==='easy';save();settings()};
+$('adaptive').onchange=()=>{api.adaptive=$('adaptive').checked;save()};
+$('padding').onchange=()=>{api.padding=Number($('padding').value);save()};
 $('quality').onchange=()=>{api.quality=Number($('quality').value);save()};
 $('mountChoice').onchange=()=>{api.genes=Number($('mountChoice').value);save()};
 $('music').onclick=()=>sound(!music);$('mount').onclick=toggleMount;
@@ -309,17 +336,19 @@ for(const id of ['rise','burst','jump']){
 }
 canvas.onpointerdown=e=>{
  if(api.mode!==1||manual)return;
- manual={id:e.pointerId,x:e.clientX,y:e.clientY,look:e.button===2};
+ manual={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),drag:false,look:e.button===2};
  canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove=e=>{
  if(manual?.id!==e.pointerId)return;
  const dx=e.clientX-manual.x,dy=e.clientY-manual.y;
+ if(Math.hypot(dx,dy)>10)manual.drag=true;
  if(manual.look){api.yaw=clamp(dx*.009,-Math.PI,Math.PI);api.pitch=clamp(dy*.004,-.18,.5)}
  else {aimX=clamp(dx/96);aimY=clamp(-dy/96)}
 };
 equalEnd(canvas,e=>{
  if(manual?.id!==e.pointerId)return;
+ if(e.type==='pointerup'&&!manual.look&&!manual.drag&&performance.now()-manual.time<550&&!phase&&api.mode===1)api.patId++;
  manual=null;aimX=aimY=api.pitch=api.yaw=0;
 });
 document.oncontextmenu=e=>e.preventDefault();
@@ -332,6 +361,7 @@ addEventListener('keydown',e=>{
  if(e.code==='Escape'){pause();return}
  if(!e.repeat&&e.code==='KeyC')swap();
  if(!e.repeat&&e.code==='KeyE')toggleMount();
+ if(!e.repeat&&e.code==='KeyB'&&!phase)api.patId++;
  if(['KeyJ','KeyF','KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','ShiftLeft','ShiftRight'].includes(e.code)){
   if(!e.repeat&&(e.code==='KeyJ'||e.code==='KeyF')&&api.mounted)tapJump();
   e.preventDefault();held.add(e.code);

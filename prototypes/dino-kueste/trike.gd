@@ -1,5 +1,5 @@
 extends Node3D
-## Mira and her rider. Metres, facing -Z. Rigid sections share one material.
+## Mira and her rider. Metres, facing -Z. Materials are shared by exposure band.
 ## The gait is driven by actual distance travelled. The four support heights
 ## supplied by the trail enter the two-bone solutions independently.
 const INK := Color("16243a")
@@ -76,6 +76,187 @@ var _turn := 0.0
 var _gait := 0.0
 var _lift := 0.0
 
+# Continuous signals from the shared 60 Hz locomotion model.
+var wetness := 0.0
+var dirt := 0.0
+var fright := 0.0
+var attend := 0.0
+var shake := 0.0
+var helmet := 0.0
+var reaching := 0.0
+var trust := .55
+var rope := Vector2(.42,.42)
+var gait_name := "idle"
+var pitch_body := 0.0
+var tail_force := 0.0
+var strafe := 0.0
+var backpedal := 0.0
+var pressure := Vector4.ONE*80.0
+var rig_angles := Vector4.ZERO
+var stagger := Vector4(0,.5,.25,.75)
+var cracks := Vector4.ZERO
+var floor_query: Callable
+var branch_grip := Vector3.ZERO
+var fallen_grip := Vector3.ZERO
+var fallen_hand := -1
+var touchdown := [false,false,false,false]
+var _anchored := [false,false,false,false]
+var _prepared := [false,false,false,false]
+var _support := PackedVector3Array([Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO])
+var _target := PackedVector3Array([Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO])
+var _last_target := PackedVector3Array([Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO])
+var _swing_raise := Vector4.ZERO
+var _paw_yaw := Vector4.ZERO
+var _tail_velocity := Vector3.ZERO
+var _tail_angle := Vector3.ZERO
+var _silk_velocity := Vector3.ZERO
+var _silk_yaw := Vector3.ZERO
+var _halter := PackedVector3Array()
+var _previous := PackedVector3Array()
+var _line_primed := false
+var _rest_time := 0.0
+var _pet := 0.0
+var _rest := 0.0
+var _look_back := 0.0
+var _visor: MeshInstance3D
+var _nostrils: MeshInstance3D
+var _fingers: Array[MeshInstance3D] = []
+var _muscles: Array[MeshInstance3D] = []
+var _spatter: Array[ShaderMaterial] = []
+var _last_weather := Vector2(-1,-1)
+
+func clear_motion() -> void:
+	_line_primed = false
+	_prepared.fill(false)
+	_anchored.fill(false)
+	_last_target.fill(Vector3.ZERO)
+	_paw_yaw=Vector4.ONE*rotation.y
+	touchdown.fill(false)
+	_gait = 0.0
+	_weight = 0.0
+	_turn = 0.0
+	_lift = 0.0
+	_rest_time = 0.0
+	_pet = 0.0
+	_rest = 0.0
+	_look_back = 0.0
+	_basket_rate = 0.0
+	_basket_angle = 0.0
+	_tail_velocity = Vector3.ZERO
+	_tail_angle = Vector3.ZERO
+	_silk_velocity = Vector3.ZERO
+	_silk_yaw = Vector3.ZERO
+	_swing_raise = Vector4.ZERO
+	_shell.visible = true
+	lean_servo=Vector3.ZERO
+	lean_velocity=Vector3.ZERO
+	_spring=0
+	_spring_v=0
+	_last_compression=0
+	_reach_wood=0
+	_step_height=0
+	_cap_reach=0
+	_body_glance=0
+	_blink=1.0
+	_attention=0
+	_mood=Vector4.ZERO
+	_intent=Vector2.ZERO
+	fallen_hand = -1
+
+var lean_servo := Vector3.ZERO
+var lean_velocity := Vector3.ZERO
+var _brace_hand := Vector2.ZERO
+var _spring := 0.0
+var _spring_v := 0.0
+var _last_compression := 0.0
+var _body_glance := 0.0
+var _branch := Vector3.ZERO
+var _reach_wood := 0.0
+var _cap_reach := 0.0
+var _step_height := 0.0
+
+# Stable bone-local surface coordinates keep scales and dried clay from
+# crawling with the gait. A common shader has one material per exposure band.
+const HIDE := """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform float water;
+uniform float clay;
+uniform vec3 exposure;
+varying vec2 tile;
+varying float height;
+void vertex() {
+	vec3 n=abs(NORMAL);
+	tile=n.y>max(n.x,n.z) ? VERTEX.xz : (n.z>n.x ? VERTEX.xy : VERTEX.zy);
+	height=VERTEX.y;
+	if (!OUTPUT_IS_SRGB) {COLOR.rgb=pow(COLOR.rgb,vec3(2.2));}
+}
+float pebble(vec2 p) {
+	vec3 n=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+	n+=dot(n,n.yzx+33.33);
+	return fract((n.x+n.y)*n.z);
+}
+void fragment() {
+	vec2 cell=tile*vec2(16.0,19.0);
+	cell.x+=.5*mod(floor(cell.y),2.0);
+	vec2 local=fract(cell)-.5;
+	vec2 key=floor(cell);
+	float seed=pebble(key);
+	float size=.355+.087*seed;
+	float dist=length(local);
+	float blur=max(.054,.69*fwidth(dist));
+	float crest=1.0-smoothstep(size-blur,size+blur,dist);
+	float weave=sin(tile.x*212.0+4.0*tile.y)*sin(tile.y*203.0-2.0*tile.x);
+	float detail=1.0-smoothstep(.6,1.65,length(fwidth(cell)));
+	float skin=exposure.z*detail;
+	vec3 base=COLOR.rgb*(1.0+skin*(.12*crest-.083+.06*(seed-.5)+.029*weave));
+	// Sparse spatters on the coat, deep clay at the bottom of the feet.
+	float grime=clay*clamp(exposure.x+exposure.y*height,0.0,1.0);
+	float fleck=pebble(floor(tile*15.0))*.70+pebble(floor(tile*39.0))*.30;
+	float cover=smoothstep(.82,.98,fleck+.87*grime)*smoothstep(.0,.11,grime);
+	vec3 loam=vec3(.415,.213,.096)*(.8+.36*fleck);
+	if (!OUTPUT_IS_SRGB) {loam=pow(loam,vec3(2.2));}
+	float drops=water*(.63+.37*pebble(floor(tile*37.0)));
+	ALBEDO=mix(base,loam,cover*.92)*(1.0-.17*drops);
+	ROUGHNESS=clamp(.81+.09*cover-.59*drops-.15*crest*skin,.19,.95);
+	SPECULAR=.26+.38*drops;
+}
+"""
+
+func _weather_materials() -> void:
+	var shader := Shader.new()
+	shader.code = HIDE
+	# Local Y grows down a thigh/shin and upwards from a boot sole.
+	for band in [Vector3(.34,-.57,1),Vector3(.27,.46,1),Vector3(.56,.81,1),
+			Vector3(1.0,-.84,.85),Vector3(.255,-.12,0),Vector3(.53,.19,0),Vector3(.16,-.10,.60)]:
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		mat.set_shader_parameter("exposure",band)
+		_spatter.append(mat)
+	for part in _skin_parts:
+		var id := String(part.name)
+		if id.begins_with("Thigh"): part.material_override = _spatter[1]
+		elif id.begins_with("Shin"): part.material_override = _spatter[2]
+		elif id.begins_with("Paw"): part.material_override = _spatter[3]
+		elif id in ["Sunburst","Eyelids","Chin","Horns"] or id.begins_with("Brow"):
+			part.material_override = _spatter[6]
+		else:
+			part.material_override = _spatter[0]
+	for part in [_pilot,_helmet,_visor,_basket,_saddle]:
+		part.material_override = _spatter[4]
+	for part in _arms: part.material_override = _spatter[4]
+	for part in _knees: part.material_override = _spatter[5]
+	_coat()
+
+func _coat() -> void:
+	var film := Vector2(clampf(wetness,0,1),clampf(dirt,0,1))
+	if film.distance_squared_to(_last_weather)<.00009 and film!=Vector2.ZERO: return
+	if film==_last_weather: return
+	_last_weather = film
+	for mat in _spatter:
+		mat.set_shader_parameter("water",film.x)
+		mat.set_shader_parameter("clay",film.y)
+
 func _tri(a: Vector3, b: Vector3, c: Vector3, tint: Color) -> void:
 	var normal := (c-a).cross(b-a).normalized()
 	if normal.length_squared() < .5:
@@ -135,7 +316,7 @@ func _piece(parent: Node3D, label: String) -> MeshInstance3D:
 	part.mesh = mesh
 	part.material_override = _material
 	parent.add_child(part)
-	if label in ["Mira","Sunburst","Chin","Eyelids","Horns"] or label.begins_with("Thigh") or label.begins_with("Tail") or label.begins_with("Shin") or label.begins_with("Paw") or label.begins_with("Brow"):
+	if label in ["Mira","Sunburst","Chin","Eyelids","Horns"] or label.begins_with("Thigh") or label.begins_with("Tail") or label.begins_with("Shin") or label.begins_with("Paw") or label.begins_with("Brow") or label.begins_with("Shoulder"):
 		_skin_parts.append(part)
 		_base_skin.append(mesh)
 	_v = PackedVector3Array()
@@ -152,6 +333,7 @@ func _ready() -> void:
 	_legs_and_tail()
 	_rider()
 	_carry()
+	_weather_materials()
 	set_markings(markings)
 	set_hatchling(_hatchling)
 	pose(0,0,0,0,0,0,0,Vector4.ZERO)
@@ -177,7 +359,23 @@ func _barrel() -> void:
 		for j in 3:
 			var top := Vector3(.54*side,.33,-.74+.09*j)
 			_rod(top,top+Vector3(.067*side,-.21,.04),.019,.008,DEEP,5)
+		for j in 7:
+			var t := j/6.0
+			for i in 3:
+				var z := lerpf(-.62,.39,t)
+				var h := .048-.089*i+.037*(j%2)
+				var w := .613*sqrt(1.0-h*h*2.9)
+				_scale_plate(Vector3(w*side,h,z),Vector3(side,h*1.6,0),.044+.011*sin(i+j),JADE if (i+j)%3 else MINT)
 	_body = _piece(self,"Mira")
+	# A teardrop-shaped scapular pad slides beneath the skin as each
+	# shoulder rotates. Its long and short axes contract in opposition.
+	for i in 4:
+		var flank := -1.0 if i%2==0 else 1.0
+		_egg(Vector3.ZERO,.198,.297,.318,JADE,10)
+		for j in 3:
+			var p := Vector3(flank*.187,.023*j,.115-.078*j)
+			_scale_plate(p,Vector3(flank,0,p.z),.044,MINT)
+		_muscles.append(_piece(_body,"Shoulder%d"%i))
 	# Fitted blanket, girth, leather seat and raised cantle.
 	_form(Vector3.ZERO,Vector3.BACK,[[-.38,0,0,.31,CORAL],
 		[-.38,.58,.34,.31,CORAL],[-.32,.594,.35,.31,GOLD],
@@ -246,7 +444,6 @@ func _skull() -> void:
 		[.5,0,0,.03,JADE]],12)
 	for s in [-1,1]:
 		_egg(Vector3(s*.272,-.036,-.834),.032,.044,.069,DEEP)
-		_egg(Vector3(s*.295,-.037,-.824),.018,.027,.039,INK)
 		_egg(Vector3(s*.459,-.038,-.271),.052,.085,.127,MINT)
 		for j in 3:
 			_egg(Vector3(s*.508,-.017-j%2*.028,-.339+.071*j),.012,.021,.022,PALE,6)
@@ -256,6 +453,11 @@ func _skull() -> void:
 	_rod(Vector3(0,.046,-.81),Vector3(0,.355,-1.03),.134,.009,HORN,9)
 	_egg(Vector3(0,-.31,-.672),.314,.066,.361,INK,10)
 	_head = _piece(_body,"Sunburst")
+	for s in [-1,1]:
+		_egg(Vector3(s*.295,0,.0),.024,.029,.047,INK,7)
+		_rod(Vector3(s*.31,.023,-.026),Vector3(s*.307,.029,.022),.005,.008,MINT,5)
+	_nostrils = _piece(_head,"Breath")
+	_nostrils.position = Vector3(0,-.037,-.824)
 	for s in [-1,1]:
 		# Swept, tapered brow horns, growing paler towards each tip.
 		_form(Vector3(s*.30,0,0),Vector3.FORWARD,[
@@ -401,13 +603,16 @@ func _rider() -> void:
 	_egg(Vector3(0,.151,-.016),.186,.204,.185,FACE,12)
 	_egg(Vector3(0,.115,-.185),.036,.030,.026,FACE)
 	_egg(Vector3(0,.074,-.173),.043,.011,.012,LEATHER)
+	for s in [-1,1]:
+		_egg(Vector3(.077*s,.142,-.18),.022,.031,.018,INK)
+		_egg(Vector3(.082*s,.153,-.195),.008,.009,.007,WHITE)
+	_helmet = _piece(_pilot,"Aviator")
+	_helmet.position = Vector3(0,.437,-.019)
 	_form(Vector3.ZERO,Vector3.UP,[[.15,0,0,0,INK],[.151,.214,.23,0,INK],
 		[.191,.226,.237,0,RUSSET],[.232,.220,.232,0,INK],
 		[.309,.193,.201,0,Color("22435c")],[.37,.121,.137,0,INK],
 		[.393,0,0,0,INK]],12)
 	for s in [-1,1]:
-		_egg(Vector3(.077*s,.142,-.18),.022,.031,.018,INK)
-		_egg(Vector3(.082*s,.153,-.195),.008,.009,.007,WHITE)
 		_egg(Vector3(.095*s,.243,-.185),.107,.077,.063,GOLD)
 		_egg(Vector3(.095*s,.243,-.198),.092,.064,.061,INK)
 		_egg(Vector3(.095*s,.25,-.218),.076,.046,.048,Color("51c3e1"))
@@ -419,8 +624,7 @@ func _rider() -> void:
 	_rod(Vector3(0,.271,.216),Vector3(0,.375,.12),.026,.028,GOLD)
 	_rod(Vector3(0,.373,.122),Vector3(0,.378,-.126),.028,.027,GOLD)
 	_rod(Vector3(0,.374,-.12),Vector3(0,.282,-.205),.024,.028,GOLD)
-	_helmet = _piece(_pilot,"Aviator")
-	_helmet.position = Vector3(0,.437,-.019)
+	_visor = _piece(_helmet,"FlyingCap")
 	var parent := _pilot
 	for i in 3:
 		_form(Vector3.ZERO,Vector3.BACK,[[0,0,0,0,GOLD],[0,.067,.021,0,GOLD],
@@ -438,11 +642,23 @@ func _rider() -> void:
 		_rod(Vector3.UP*.44,Vector3.UP*.64,.059,.055,GOLD)
 		_rod(Vector3.UP*.61,Vector3.UP*.93,.058,.053,RUSSET)
 		_arms.append(_piece(self,"Cuff%d"%i))
-		_egg(Vector3.ZERO,.061,.062,.063,LEATHER)
+		var s := -1.0 if i==0 else 1.0
+		_egg(Vector3.ZERO,.051,.056,.055,LEATHER)
+		_rod(Vector3(-.03*s,.024,.015),Vector3(-.063*s,.036,-.038),.019,.015,RUSSET,6)
 		_arms.append(_piece(self,"Glove%d"%i))
-		for k in 2:
+		for j in 4:
+			var knuckle := Vector3(0,.019*(j-1.5),-.014)
+			_rod(knuckle+Vector3(0,0,.021),knuckle+Vector3(-.013*s,0,-.032),.012,.011,RUSSET,6)
+			_rod(knuckle+Vector3(-.013*s,0,-.032),knuckle+Vector3(-.049*s,0,-.04),.011,.010,LEATHER,6)
+		var fist := _piece(_arms[3*i+2],"Fingers")
+		fist.position = Vector3(.026*s,0,-.041)
+		_fingers.append(fist)
+		for k in 6:
 			_rod(Vector3.ZERO,Vector3.UP,.016,.016,LEATHER,5)
+			if k in [1,5]: _rod(Vector3.UP*.28,Vector3.UP*.52,.018,.018,GOLD,5)
 			_rein.append(_piece(self,"Rein%d%d"%[i,k]))
+			_halter.append(Vector3.ZERO)
+			_previous.append(Vector3.ZERO)
 		_rod(Vector3.ZERO,Vector3.UP,.104,.081,INK,8)
 		_knees.append(_piece(self,"Seat%d"%i))
 		_rod(Vector3.ZERO,Vector3.UP,.079,.063,INK)
@@ -469,38 +685,114 @@ func _bone(node: MeshInstance3D,a: Vector3,b: Vector3,rest := 1.0) -> void:
 func _next_gait(dt: float,speed: float) -> float:
 	return move_toward(_gait,clampf(speed*.72,0.0,1.0),dt*4.5)
 
-# Sample exactly where each toe will land, before passing heights to pose.
-func foot_probe(i: int,dt: float,travel: float,speed: float) -> Vector3:
-	var p := fposmod(travel/STRIDE+STAGGER[i],1.0)
-	var pos := _curve(i,p,_next_gait(dt,speed))
+# Check the next foothold ahead of the downstroke. At a steep lip use
+# whichever side has a smaller step. A flat patch needs only two probes.
+func _foothold(i:int,pos:Vector3) -> Vector3:
+	if not floor_query.is_valid(): return pos
+	var ideal := to_global(pos)
+	var side := global_basis.x
+	var dx := .23*(-1.0 if i%2==0 else 1.0)
+	var floor_y:float = floor_query.call(-ideal.z,ideal.x)
+	var probe := ideal-global_basis.z*.21
+	var ledge := absf(floor_y-float(floor_query.call(-probe.z,probe.x)))
+	var height := absf(floor_y-global_position.y)
+	var score := height+ledge*1.1
+	if score<.09: return pos
+	var best := pos
+	for delta in [dx,-dx*.61]:
+		var alternate:Vector3 = ideal+side*delta
+		var other:float = floor_query.call(-alternate.z,alternate.x)
+		var ahead := alternate-global_basis.z*.21
+		var cost := absf(other-global_position.y)+absf(other-float(floor_query.call(-ahead.z,ahead.x)))+.033
+		if cost<score:
+			score = cost
+			best.x = pos.x+delta
+	_swing_raise[i] = clampf(ledge+.48*height,.0,.22)
+	return best
+
+# Positions are calculated once for both the terrain query and IK. Each
+# loaded foot has a world-space anchor, even when the body yaws above it.
+func foot_probe(i:int,dt:float,travel:float,speed:float) -> Vector3:
+	var p := fposmod(travel/STRIDE+stagger[i],1.0)
+	var gait := _next_gait(dt,absf(speed))
+	var pos := _curve(i,p,gait)
+	var contact := p<.39 and air<.012 and gait>.18 and absf(speed)>.1
+	touchdown[i] = contact and not _anchored[i]
+	if contact:
+		if touchdown[i]:
+			pos = _foothold(i,pos)
+			_support[i] = to_global(pos)
+			_paw_yaw[i] = rotation.y
+		var held := to_local(_support[i])
+		# A misplaced foot releases when a sudden turn exceeds leg reach.
+		var gap := Vector2(held.x-pos.x,held.z-pos.z)
+		var skid := 1.0-clampf(traction[i],0,1)
+		var drift := clampf(dt*skid*9+.18*smoothstep(.22,.51,gap.length()),0,1)
+		var keep := gap.limit_length(.37)*(1.0-drift)
+		pos.x += keep.x
+		pos.z += keep.y
+		_support[i] = to_global(pos)
+	elif _anchored[i]:
+		# Keep the trajectory continuous over the last point of support.
+		_last_target[i] = _target[i]-pos
+	elif p>.70 and p<.89 and gait>.4 and air<.01 and _swing_raise[i]<=.0:
+		_foothold(i,_curve(i,.0,gait)+Vector3.FORWARD*(1-p)*STRIDE)
+	if not contact:
+		var remain := (1-smoothstep(.39,.57,p))*gait
+		if air>.0 or p<.39: remain=0
+		pos.x+=_last_target[i].x*remain
+		pos.z+=_last_target[i].z*remain
+		if p<.65: _swing_raise[i]=.0
+		_paw_yaw[i]=lerp_angle(_paw_yaw[i],rotation.y,1.0-exp(-dt*11))
+	_target[i]=pos
+	_anchored[i]=contact
+	_prepared[i]=true
 	return Vector3(pos.x,0,pos.z)
 
-# At full grip and stride the planted foot cancels the forward displacement.
-# Loose surfaces let each foot skid outwards until the return swing.
 func _curve(i: int,p: float,gait: float) -> Vector3:
 	var side := -1.0 if i%2==0 else 1.0
 	var base_z := -.75 if i<2 else .73
-	var contact := .39
-	var flight := clampf((p-contact)/(1.0-contact),0.0,1.0)
+	var flight := clampf((p-.39)/.61,0.0,1.0)
 	var arc := sin(PI*flight)
-	var dz := STRIDE*(p-.5*contact-smoothstep(0.0,1.0,flight))
+	var dz := STRIDE*(p-.195-smoothstep(0.0,1.0,flight))
 	var slide := 1.0-clampf(traction[i],0.0,1.0)
 	var slip := slide*sin(PI*clampf(p/.77,0.0,1.0))*gait
 	var tuck := smoothstep(.0,.57,air)
-	var x := side*(.44+.046*arc*gait+.155*slip-.04*tuck)
-	var z := base_z+dz*gait*(1-.82*tuck)+.18*slip+.19*tuck
-	return Vector3(x,.253*arc*arc*gait+.206*tuck-.023*slip*arc,z)
+	var x := side*(.44+.046*arc*gait+.155*slip-.04*tuck)-strafe*dz*.53*gait
+	var z := base_z+dz*gait*(1-.82*tuck)*(1-2*backpedal)*(1-absf(strafe))+.18*slip+.19*tuck
+	var lift := .245
+	match gait_name:
+		"creep": lift=.105
+		"walk": lift=.175
+		"trot": lift=.221
+		"run": lift=.264
+		"sprint": lift=.31
+		"stumble":
+			lift=.15 if pressure[i]>55 else .345
+			x+=side*.091*slide
+		"lunge":
+			lift=.302
+			z-=.09*arc
+		"side": lift=.173
+		"reverse": lift=.147
+		"tired": lift=.115
+		"air": lift=.109
+	var y := (lift+_swing_raise[i])*arc*arc*gait+.235*tuck-.023*slip*arc
+	return Vector3(x,y,z)
 
 func _step(i: int,phase: float,ground: float) -> void:
 	var side := -1.0 if i%2==0 else 1.0
 	var front := i<2
 	var base_z := -.75 if front else .73
-	var p := fposmod(phase+STAGGER[i],1.0)
+	var p := fposmod(phase+stagger[i],1.0)
 	var flight := clampf((p-.39)/.61,0.0,1.0)
 	var foot := _legs[i*3+2]
 	var tuck := smoothstep(.0,.57,air)
-	foot.position = _curve(i,p,_gait)+Vector3.UP*ground*(1-tuck)
-	foot.rotation = Vector3(sin(TAU*flight)*.19*_gait-.55*tuck,-side*.074,0.0)
+	var pos := _target[i] if _prepared[i] else _curve(i,p,_gait)
+	var yaw := clampf(angle_difference(rotation.y,_paw_yaw[i]),-.38,.38) if _prepared[i] else 0.0
+	_prepared[i]=false
+	foot.position = pos+Vector3.UP*ground*(1-tuck)
+	foot.rotation = Vector3(sin(TAU*flight)*.19*_gait*(1-2*backpedal)-.55*tuck,yaw-side*.074,0.0)
 	var hip := _body.transform*Vector3(.425*side,.0 if front else -.035,base_z)
 	var ankle := foot.transform*(Vector3.UP*.172)
 	var lower := ankle-hip
@@ -512,96 +804,274 @@ func _step(i: int,phase: float,ground: float) -> void:
 	# Preserve muscle volume during flexion without scaling along the ankle axis.
 	var volume := clampf(.596/maxf(.16,hip.distance_to(knee)),.84,1.13)
 	var loaded := (1.0-sin(PI*flight))*_gait*(1.0-tuck)
-	var radius := sqrt(volume)*(1.0+.065*loaded+.037*absf(_weight))
+	var force := clampf(pressure[i]/175.0,0,1.3)*(1-tuck)
+	var radius := sqrt(volume)*(1.0+.045*loaded+.044*force+.037*absf(_weight))
+	var shoulder := _muscles[i]
+	var drive := (pos.z-base_z)*_gait
+	var bulge := .83+.17*force+.14*maxf(0,-drive)
+	var offset := rig_angles.z if front else rig_angles.w
+	shoulder.position = Vector3(side*(.452+.014*force),.048+.073*force+.048*absf(drive),base_z+.115*drive)
+	shoulder.rotation.x = .27*drive+offset*.55
+	shoulder.scale = Vector3(bulge,1.0-.12*force,1.0+.12*force)
+
 	_legs[3*i].scale_object_local(Vector3(radius,1.0,radius))
 	_legs[3*i+1].scale_object_local(Vector3(1+.033*loaded,1.0,1+.033*loaded))
 
-func _limbs(i: int,t: float,swing_pose: float) -> void:
+# Each side has five free rope spans and a bridle loop. The reins can go
+# slack but cannot push; endpoints follow a hand, the saddle, or a rescue.
+func _reins(i:int,face:Transform3D,hand:Vector3,t:float,hold:float,dt:float) -> void:
+	var j := i*6
+	var s := -1.0 if i==0 else 1.0
+	var bridle := face*Vector3(.35*s,-.202,-.632)
+	_bone(_rein[j],bridle,face*Vector3(.84*s,.145,-.057))
+	var origin := face*Vector3(.84*s,.171,.128)
+	var end := (_body.transform*Vector3(.249*s,.67,-.239)).lerp(hand,t*hold)
+	if fallen and fallen_hand==i: end=to_local(fallen_grip)
+	var tension := clampf(rope[i],0,1)*hold*t
+	var span := (origin.distance_to(end)+.184*(1-tension)+.009)*.2
+	var step := minf(.05,dt)
+	var first := not _line_primed or origin.distance_squared_to(_halter[j])>.54
+	_halter[j]=origin
+	_halter[j+5]=end
+	for k in range(j+1,j+5):
+		var blend := float(k-j)*.2
+		var point := _halter[k]
+		var guide := origin.lerp(end,blend)
+		if first:
+			point=guide
+			_previous[k]=point
+		var stiffness := 24.0+68*tension
+		var force := Vector3(s*.87+bank*4,-12.5+.7*sin(_time*7.8),.64)
+		force += (guide-point)*stiffness
+		_halter[k]=point+(point-_previous[k])*exp(-step*6.0)+force*step*step
+		_previous[k]=point
+	for iteration in 4:
+		for k in range(j,j+5):
+			var line := _halter[k+1]-_halter[k]
+			var length := line.length()
+			if length<=span: continue
+			var stretch := line*(1-span/length)
+			if k>j: _halter[k]+=stretch*(1.0 if k==j+4 else .5)
+			if k<j+4: _halter[k+1]-=stretch*(1.0 if k==j else .5)
+	for k in range(j,j+5):
+		_bone(_rein[k+1],_halter[k],_halter[k+1])
+
+# A bend plane keeps the elbow behind the wrist and the knee in front.
+func _joint(a:Vector3,b:Vector3,pole:Vector3,length:float) -> Vector3:
+	var d := b-a
+	var dir := d.normalized()
+	var bend := (pole-dir*dir.dot(pole)).normalized()
+	return a.lerp(b,.5)+bend*sqrt(maxf(.0004,length*length-.25*d.length_squared()))
+
+func _limbs(i:int,t:float,swing_pose:float,dt:float) -> void:
 	var s := -1.0 if i==0 else 1.0
 	var hip := _pilot.transform*Vector3(.133*s,.012,0)
-	var planted := Vector3(-1.09+s*.129,.115,-.047)
-	var stirrup := _body.transform*Vector3(.705*s,.193,-.043)
+	var planted := Vector3(_pilot.position.x+s*.065,.115+_step_height,_pilot.position.z+s*.139)
+	var stirrup := _body.transform*Vector3(.705*s,.193+.052*_lift,-.043)
 	var shoe := planted.lerp(stirrup,t)
 	shoe.y += swing_pose*(1.55 if i==1 else .66)
 	shoe.z += swing_pose*(.46 if i==1 else -.14)
-	if i==1:
-		shoe.x -= .32*swing_pose
-	var knee := hip.lerp(shoe,.5)+Vector3(s*.105*t,.046*t,-.067-.17*t)
+	if i==1: shoe.x -= .32*swing_pose
+	var loose := smoothstep(.52,.97,-s*_weight)*t
+	shoe += Vector3(.136*s,.12,.17)*loose
+	var knee := _joint(hip,shoe,Vector3(.6*s-.76*(1-t),.07,-1.0),.416)
 	_bone(_knees[3*i],hip,knee)
 	_bone(_knees[3*i+1],knee,shoe)
 	_knees[3*i+2].position = shoe
-	_knees[3*i+2].rotation.y = -s*(.07+.21*t)
+	_knees[3*i+2].rotation = Vector3(.2*_lift-.41*loose,-s*(.07+.21*t)-1.17*(1-t),-.21*s*loose)
 	var shoulder := _pilot.transform*Vector3(.163*s,.353,0)
 	var hang := _pilot.transform*Vector3(.239*s,-.073,-.049)
-	var grip := _body.transform*Vector3(.239*s,1.021+.075*_lift,-.414)
+	var grip := _body.transform*Vector3(.239*s,1.021+.075*_lift,-.414+.132*rope[i])
 	var hand := hang.lerp(grip,t)
 	hand.y += .14*swing_pose
 	hand.x += (shoulder.x-grip.x)*.45*t
 	hand.z += (-.065*forward_lean-.042*_lift)*t
 	var brace := maxf(_mood.w,absf(_weight)*.62)*t
 	hand.y += brace*.074
-	var elbow := shoulder.lerp(hand,.43)+Vector3((.065+.074*brace)*s,-.114*t,-.071+.132*t)
+	var face := _body.transform*_head.transform
+	var release := 0.0
+	if i==1:
+		# Release one rein to check the precious cargo, or push a helmet
+		# that has slid down over the goggles back into place.
+		var check := _body.transform*(_basket.transform*Vector3(.248,.38,-.226))
+		hand=hand.lerp(check,_look_back*t)
+		hand=hand.lerp(_pilot.transform*(_helmet.transform*Vector3(.151,.169,-.18)),_cap_reach*t)
+		release=maxf(_look_back,_cap_reach)*t
+	else:
+		var low := _body.transform*Vector3(-.29,.743,-.243)
+		var hug := smoothstep(.36,1.0,absf(_weight)+.56*fright)*t
+		hand=hand.lerp(low,hug)
+		# Rub the nose from the ground, or brace on the neck when mounting.
+		var pat := face*Vector3(-.18,.023+.03*sin(_time*6.1),-.917)
+		hand=hand.lerp(pat,_pet)
+		hand=hand.lerp(_body.transform*Vector3(-.45,.49,-.40),swing_pose)
+	if _reach_wood>.0 and _branch.x*s>0:
+		hand=hand.lerp(_branch,_reach_wood)
+		release=maxf(release,_reach_wood)
+	hand=shoulder+(hand-shoulder).limit_length(.584)
+	var elbow := _joint(shoulder,hand,Vector3(s*.55,-1+.45*brace,.46),.281)
 	_bone(_arms[3*i],shoulder,elbow)
 	_bone(_arms[3*i+1],elbow,hand)
 	_arms[3*i+2].position = hand
-	var face := _body.transform*_head.transform
-	var bridle := face*Vector3(.35*s,-.202,-.632)
-	var end := (_body.transform*Vector3(.249*s,.67,-.239)).lerp(hand,0.0 if fallen else t)
-	_bone(_rein[2*i],bridle,face*Vector3(.84*s,.145,-.057))
-	_bone(_rein[2*i+1],face*Vector3(.84*s,.171,.128),end)
+	_arms[3*i+2].rotation = Vector3((1-t)*-.88+.24*swing_pose,.54*s*(1-t)-release*1.14,-s*.19*t)
+	var squeeze := smoothstep(.18,.95,t)+.25*brace-.57*release+_reach_wood
+	_brace_hand[i] = lerpf(_brace_hand[i],clampf(squeeze,0,1),1.0-exp(-dt*22))
+	_fingers[i].rotation.y=s*lerpf(-.51,.55,_brace_hand[i])
+	_reins(i,face,hand,t,0.0 if fallen else 1-release,dt)
+
+func _seat(dt:float,target:Vector3,compression:float,rise:float) -> void:
+	# Active spine. Limit corrective torque to let the rider overshoot a
+	# sharp hit. The knees take a separate damped impulse on hard impacts.
+	var push := clampf(compression-_last_compression,-.28,.28)
+	_last_compression=compression
+	lean_velocity += Vector3(1.37*push,0,-push*bank*.8)
+	_spring_v += push*(2.3-1.6*rise)
+	var left := minf(.1,dt)
+	while left>.00001:
+		var h := minf(left,.012)
+		var torque := ((target-lean_servo)*158.0-lean_velocity*19.0).limit_length(76.0)
+		lean_velocity += torque*h
+		lean_servo += lean_velocity*h
+		_spring_v += (-138.0*_spring-14.9*_spring_v)*h
+		_spring = clampf(_spring+h*_spring_v,-.079,.115)
+		left-=h
+	if dt==0.0:
+		lean_servo=target
+		lean_velocity=Vector3.ZERO
+	_pilot.rotation=lean_servo
+	_pilot.position.y+=_spring*mount
+
+func _stand_beside(dt:float,mounted:float) -> void:
+	if mount<.03: _rest_time+=dt
+	else: _rest_time=0
+	var ground := 1.0-mounted
+	var cuddle := smoothstep(.5,1.52,_rest_time)*(1-smoothstep(3.21,4.41,_rest_time))
+	var lie_down := smoothstep(4.42,6.35,_rest_time)*smoothstep(.54,.91,trust)
+	_rest = move_toward(_rest,lie_down,dt*2.35)
+	_pet = move_toward(_pet,cuddle*smoothstep(.04,.48,trust),dt*2.84)
+	var kneel := _rest*.469+.175*sin(PI*mounted)
+	_body.position.y-=kneel
+	_body.rotation.x-=.10*sin(PI*mounted)
+	_head.rotation.y=lerp_angle(_head.rotation.y,.98+.11*sin(_time*2.43),_pet)
+	_head.rotation.x+=.22*_pet+.064*_pet*sin(_time*5.25)-.12*ground
+	_head.position.x-=.118*_pet
+	_head.position.z+=.144*_pet
+	_head.rotation.z-=.16*_pet
+	_head.position.y-=.086*_rest
+	_head.rotation.x-=.14*_rest
+
+func _counterweight(dt:float,beat:float) -> void:
+	var lift := smoothstep(.0,.55,air)
+	var follow := clampf(tail_force,-.64,.64)
+	for i in 3:
+		var lag := float(i)*.83
+		var sway := .118*sin(beat-lag)*_gait+.073*sin(_time*2.35-lag)
+		var parent_angle := _tail_angle[i-1] if i>0 else 0.0
+		var goal := sway+.14*sin(_time*7.5-lag)*_mood.x
+		goal += follow*(.68-.15*i)+.18*parent_angle-.062*_turn
+		goal += shake*.275*sin(_time*14.5-i*.84)
+		var left := minf(dt,.10)
+		while left>.00001:
+			var step := minf(.0167,left)
+			_tail_velocity[i] += ((goal-_tail_angle[i])*(138.0-19*i)-_tail_velocity[i]*(13.0-1.6*i))*step
+			_tail_angle[i] = clampf(_tail_angle[i]+_tail_velocity[i]*step,-.67,.67)
+			left-=step
+		var angle:float = TAIL_PITCH[i]+.053*sin(beat-lag)*_gait
+		angle+=.07*_mood.y-.096*_mood.w-.074*lift-pitch_body*lift*.37
+		angle+=.19*rig_angles.w-.053*_rest
+		_tail[i].rotation=Vector3(angle,_tail_angle[i],0)
+
+func _clothing(dt:float,beat:float,sprint:float) -> void:
+	var impact := clampf(helmet,0,1)
+	_visor.position = Vector3(0,-.071*impact,-.041*impact)
+	_visor.rotation = Vector3(-.278*impact,.048*impact,-.155*impact)
+	var right := _turn+.72*_weight
+	for i in 3:
+		var lag := float(i)*.69
+		var goal := -.137+.166*sin(_time*4.7-lag)-.225*right-(.9 if cargo and i==0 else .0)
+		if i>0: goal+=_silk_yaw[i-1]*.162
+		var left := minf(dt,.10)
+		while left>.00001:
+			var h:=minf(left,.0167)
+			_silk_velocity[i] += ((goal-_silk_yaw[i])*92.0-_silk_velocity[i]*11.0)*h
+			_silk_yaw[i] += _silk_velocity[i]*h
+			left-=h
+		var drop := (.733-.79*sprint if i==0 else .19-.23*sprint)+.102*sin(_time*9-lag)
+		drop += .129*wetness+.057*sin(beat-lag)*_gait-.14*fright
+		_silk[i].rotation=Vector3(drop,_silk_yaw[i],.253*sin(_time*6.4-lag))
 
 func pose(dt: float,travel: float,speed: float,balance: float,stand: float,compression: float,steer: float,feet: Vector4) -> void:
-	if not is_node_ready() and _body==null:
-		return
+	if not is_node_ready() and _body==null: return
 	_time += dt
+	_coat()
 	var follow := 1.0-exp(-dt*12.0)
-	_gait = _next_gait(dt,speed)
+	_gait = _next_gait(dt,absf(speed))
 	_weight = lerpf(_weight,balance,follow)
 	_turn = lerpf(_turn,steer,follow)
 	_lift = lerpf(_lift,stand,follow)
 	var phase := travel/STRIDE
 	var beat := TAU*phase
-	var sprint := clampf(speed/8,0.0,1.0)
-	var breath := sin(2.61*_time)
+	var sprint := clampf(absf(speed)/8,0.0,1.0)
+	var breath := sin((2.61+.82*sprint)*_time)
 	var bob := .017*breath + (.023+.024*sprint)*sin(2*beat)*_gait
 	var pitch := .175*(feet.x+feet.y-feet.z-feet.w)
-	_body.position = Vector3(.057*sin(beat)*_gait+.044*_weight,1.117+bob-.127*compression,0)
-	_body.rotation = Vector3(.029*sin(beat+.71)*_gait+pitch,.044*cos(beat)*_gait,-.051*sin(beat)*_gait-.045*_weight-.14*bank)
-	_body.scale = Vector3(1+.012*breath,1+.009*breath,1)
-	_head.position = Vector3(0,.14+.019*breath,-1.114)
+	match gait_name:
+		"walk": bob+=.011*sin(beat)
+		"creep": bob-=.074
+		"run","sprint": bob+=.042*sprint*sin(beat+.35)
+		"stumble": pitch-=.126
+		"lunge": pitch+=.115
+		"side": bob-=.041
+		"tired": bob-=.065
+	var shiver := shake*sin(_time*18.6)
+	var jerk := fright*(.82+.18*cos(_time*13.0))
+	_body.position = Vector3(.057*sin(beat)*_gait+.044*_weight+.052*shiver,1.117+bob-.127*compression+.071*jerk,0)
+	var thorax := pitch_body+.34*(rig_angles.z+rig_angles.w)*.5
+	var yaw := .044*cos(beat)*_gait-.074*shiver
+	_body.rotation = Vector3(.029*sin(beat+.71)*_gait+pitch+thorax+.068*jerk,yaw,
+		-.051*sin(beat)*_gait-.045*_weight-.14*bank-.109*shiver-.052*strafe)
+	_body.scale = Vector3(1+.012*breath+.022*compression,1+.009*breath-.021*compression,1)
+	_head.position = Vector3(0,.14+.019*breath+.055*rig_angles.y,-1.114)
 	var glance := sin(_time*1.77)*.115*(1-_gait)
-	_head.rotation = Vector3(.053+.034*cos(2*beat)*_gait-.06*compression+.021*breath,
-		-.23*_turn+glance-.038*sin(beat)*_gait,-.036*_weight-.034*sin(beat)*_gait)
+	_head.rotation = Vector3(.053+.034*cos(2*beat)*_gait-.06*compression+.021*breath+.46*(rig_angles.x-rig_angles.z),
+		-.23*_turn+glance-.038*sin(beat)*_gait+.23*(rope.x-rope.y),-.036*_weight-.034*sin(beat)*_gait)
 	_jaw.rotation.x = -.029-.022*breath-.085*sprint
-	for i in 3:
-		var lag := float(i)*.83
-		var sway := .145*sin(beat-lag)*_gait+.109*sin(_time*2.35-lag)
-		_tail[i].rotation = Vector3(TAIL_PITCH[i]+.053*sin(beat-lag)*_gait,sway-.193*_turn,0)
 	_expression(dt,beat,breath)
-	for i in 4:
-		_step(i,phase,feet[i])
-	_rider_visibility()
-	if _hatchling:
-		return
 	var t := smoothstep(0.0,1.0,mount)
+	if not _hatchling: _stand_beside(dt,t)
+	_counterweight(dt,beat)
+	for i in 4: _step(i,phase,feet[i])
+	_rider_visibility()
+	if _hatchling: return
+	_nest_motion(dt,beat,sprint,compression)
 	var swing_pose := sin(PI*t)
 	var seat := _body.transform*Vector3(.14*_weight,.761+.188*_lift-.03*compression,-.077*_lift)
-	_pilot.position = Vector3(-1.09,.857,-.02).lerp(seat,t)+Vector3(-.165,.549,.0)*swing_pose
-	_pilot.rotation = Vector3((-.055-.18*_lift-.113*sprint-.384*forward_lean+.161*compression)*t-.32*swing_pose,
-		-1.10*(1-t)-.113*_turn,(-.573*_weight-.064*sin(beat-.4)*_gait)*t-.16*swing_pose)
-	# Follow Mira’s gaze, brace against a jump, check on a swaying egg.
+	var standing := Vector3(-1.32,.855,-.64-.68*_pet)
+	if t<1 and floor_query.is_valid():
+		var base := to_global(standing)
+		_step_height=clampf(float(floor_query.call(-base.z,base.x))-global_position.y,-.71,.71)
+	else: _step_height=0.0
+	standing.y += _step_height
+	_pilot.position = standing.lerp(seat,t)+Vector3(-.15,.508,.0)*swing_pose
 	var glance_back := smoothstep(.16,.42,absf(_basket_angle))*signf(_basket_angle)
-	_pilot.rotation.x -= (.131*_mood.w+.082*smoothstep(0,.4,air))*t
-	_helmet.rotation = Vector3(-_pilot.rotation.x*.52+.043*sin(beat)*_gait-.128*absf(glance_back),
-		-.311*_turn+.163*sin(_time*1.61)*(1-_gait)-.36*_attention-.82*glance_back,
-		.129*_weight-.116*glance_back)
-	for i in 3:
-		var lag := float(i)*.69
-		_silk[i].rotation = Vector3((.733-.79*sprint if i==0 else .19-.23*sprint)+.102*sin(_time*9-lag),
-			-.137+.166*sin(_time*4.7-lag)-.225*_turn-(.9 if cargo and i==0 else 0.0),.253*sin(_time*6.4-lag))
-	for i in 2:
-		_limbs(i,t,swing_pose)
-	_nest_motion(dt,beat,sprint,compression)
+	_look_back = lerpf(_look_back,clampf(reaching,0,1) if cargo else 0.0,follow)
+	_body_glance = lerpf(_body_glance,maxf(attend*.65,_look_back),follow)
+	_cap_reach = lerpf(_cap_reach,smoothstep(.03,.46,helmet),1.0-exp(-dt*9.0))
+	var desired := Vector3((-.055-.18*_lift-.113*sprint-.384*forward_lean+.161*compression)*t-.32*swing_pose,
+		-1.17*(1-t)-.113*_turn,(-.573*_weight-.064*sin(beat-.4)*_gait)*t-.16*swing_pose)
+	desired.x -= (.131*_mood.w+.082*smoothstep(0,.4,air)+.19*helmet-.188*jerk)*t
+	desired.z += (.14*shiver-.31*jerk-.15*_look_back)*t
+	desired.y -= _body_glance*.94*t
+	_seat(dt,desired,compression,_lift)
+	_helmet.rotation = Vector3(-_pilot.rotation.x*.52+.043*sin(beat)*_gait-.128*absf(glance_back)-.18*_body_glance,
+		-.311*_turn+.163*sin(_time*1.61)*(1-_gait)-.36*_attention-.82*glance_back-.83*_body_glance*t,
+		.129*_weight-.116*glance_back+.17*_cap_reach)
+	_clothing(dt,beat,sprint)
+	if branch_grip!=Vector3.ZERO: _branch=to_local(branch_grip)
+	var can_reach := branch_grip!=Vector3.ZERO and _branch.distance_to(_pilot.position+Vector3.UP*.35)<.75
+	_reach_wood=move_toward(_reach_wood,1.0 if can_reach else .0,dt*12)
+	for i in 2: _limbs(i,t,swing_pose,dt)
+	_line_primed=true
 
 # Retain a pristine skin for each joint. Swapping the phenotype modifies the
 # vertex colours once, never the rider, leatherwork, egg or body transforms.
@@ -750,23 +1220,27 @@ func _carry() -> void:
 		_egg(_shell_point(a+.46,.197+.043*cos(a*4.0)),.028,.036,.028,DEEP,6)
 	_shell = _piece(_basket,"GoldenEgg")
 	_shell.position = Vector3(0,.422,0)
-	# Three progressively branching fractures avoid a detached floating decal.
-	var lines := [
-		[[.11,.345],[.00,.253],[.22,.192],[-.21,.113],[-.12,.025]],
-		[[-.21,.113],[-.71,.078],[-.82,.095],[-1.03,-.065]],
-		[[.22,.192],[.72,.133],[.52,.11],[.76,-.063]]]
-	for i in 3:
-		var line:Array = lines[i]
-		for j in range(1,line.size()):
-			var r0:Array = line[j-1]
-			var r1:Array = line[j]
-			var p := _shell_point(r0[0],r0[1],.005)
-			for k in 3:
-				var t := (k+1)/3.0
-				var q := _shell_point(lerpf(r0[0],r1[0],t),lerpf(r0[1],r1[1],t),.005)
-				_rod(p,q,.009,.009,LEATHER,4)
-				p = q
-		_cracks.append(_piece(_shell,"Crack%d"%i))
+	# Four separate impact areas can split. A new fissure opens at the
+	# contact site; repeated hits propagate branches around the shell.
+	for zone in 4:
+		var angle:float=[-1.14,1.14,PI,.03][zone]
+		var sign_x:=1.0 if zone%2==0 else -1.0
+		for branch in 3:
+			var path:Array=[
+				[[.11,.345],[.00,.253],[.22,.192],[-.21,.113],[-.12,.025]],
+				[[-.21,.113],[-.71,.078],[-.82,.095],[-1.03,-.065]],
+				[[.22,.192],[.72,.133],[.52,.11],[.76,-.063]]
+			][branch]
+			for j in range(1,path.size()):
+				var r0:Array = path[j-1]
+				var r1:Array = path[j]
+				var p := _shell_point(angle+sign_x*r0[0],r0[1],.005)
+				for k in 3:
+					var f := (k+1)/3.0
+					var q := _shell_point(angle+sign_x*lerpf(r0[0],r1[0],f),lerpf(r0[1],r1[1],f),.005)
+					_rod(p,q,.009,.009,LEATHER,4)
+					p = q
+			_cracks.append(_piece(_shell,"Crack%d_%d"%[zone,branch]))
 
 func _nest_motion(dt: float,beat: float,sprint: float,compression: float) -> void:
 	if not cargo:
@@ -790,8 +1264,11 @@ func _nest_motion(dt: float,beat: float,sprint: float,compression: float) -> voi
 		_bone(_straps[i],Vector3(.56*s,.264,.38),_basket.transform*Vector3(.362*s,.172,.143))
 	_shell.position = Vector3(.041*_basket_angle,.428+.095*hop-.023*compression,.0)
 	_shell.rotation = Vector3(.038*sin(beat*2)*sprint,.025*sin(_time*2.2),_basket_angle*.13)
-	for i in 3:
-		_cracks[i].visible = egg_health < 100.0 - i*32.0
+	_shell.visible=not fallen
+	for zone in 4:
+		var legacy := zone==0 and cracks==Vector4.ZERO
+		for branch in 3:
+			_cracks[zone*3+branch].visible=egg_health<100.0-branch*32.0 if legacy else cracks[zone]>.27*branch
 
 func _expression(dt: float,beat: float,breath: float) -> void:
 	var t := 1.0-exp(-dt*6.7)
@@ -820,6 +1297,8 @@ func _expression(dt: float,beat: float,breath: float) -> void:
 	var blink_time := 3.92-.72*fatigue+1.15*fear
 	var close := smoothstep(.018,.111,absf(fposmod(_time,blink_time)-2.01))
 	var aperture := (1.0-.39*fatigue+.12*fear+.046*wonder-.21*stubborn)*close
+	# Relax the eyelids into a nose rub and finally close them for a nap.
+	aperture *= (1.0-.65*_pet)*(1.0-.97*_rest)
 	_blink = lerpf(_blink,aperture,1.0-exp(-dt*52.0))
 	_eyes.scale.y = maxf(.041,_blink)
 	_lid.scale.y = maxf(.08,1.0-_blink*.96)
@@ -830,6 +1309,13 @@ func _expression(dt: float,beat: float,breath: float) -> void:
 		var brow := _brows[i]
 		brow.position = Vector3(sign_x*.456,.084+.125*_blink+.022*fear+.052*wonder,-.453)
 		brow.rotation.x = .55*stubborn-.35*fear-.43*wonder*sign_x*_attention
-	for i in 3:
-		_tail[i].rotation.y += .17*sin(_time*7.5-i*.89)*joy
-		_tail[i].rotation.x += .07*fatigue-.096*fear-.074*lift
+	# Dilate pupils, flare nostrils, then gather the neck into a recoil.
+	var tense := maxf(fear,fright)
+	var whoosh := shake*sin(_time*19.4)
+	_iris.scale = Vector3(1.0+.026*tense,1.0+.198*tense-.13*fatigue,1.0+.037*tense)
+	_nostrils.scale=Vector3(1.0,.95+.16*puff+.55*tense+.34*fatigue,1.0+.26*tense)
+	_head.rotation.x+=.194*fright+.061*whoosh+.12*attend
+	_head.rotation.y-=.28*whoosh+.41*attend
+	_head.rotation.z-=.21*whoosh+.11*attend+.173*fright
+	_head.position.y+=.13*fright
+	_jaw.rotation.x-=.211*fright+.066*shake

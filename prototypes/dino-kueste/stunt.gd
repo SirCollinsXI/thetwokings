@@ -1,5 +1,7 @@
 extends Node3D
-## Short active ragdoll in the moving saddle frame. Distances are in metres.
+## Active ragdoll with a fixed 120 Hz joint solver. The saddle carries the
+## rider until release. The takeoff frame then remains fixed in the world
+## so movement of the animal cannot drag the airborne actor or its cargo.
 ## The two torso points carry the arms and legs, each with a free joint and
 ## end point. Head, glove, hip and boot contacts can all change the landing.
 const STEP := 1.0 / 120.0
@@ -8,16 +10,36 @@ const HIP := 0
 const NECK := 1
 const GRIP_TIME := .97
 const RADIUS := [.16,.215,.068,.071,.068,.071,.095,.113,.095,.113]
-const GRAVITY := Vector3(0,-8.6,0)
+const GRAVITY := Vector3(0,-9.81,0)
 const DRAG := .998
 var phase := ""
 var side := 1.0
 var caught := false
 var assisted := false
 var focus_point := Vector3.ZERO
+# Inputs from the mount and terrain. Outputs guide the pursuing animal.
+var speed := 0.0
+var medium := "sand"
+var steer_hint := 0.0
+var recovering := 0.0
+var recovery := ""
+var effort := 0.0
+var ground_impact := 0.0
+var _spring := 0.0
+var _air_speed := 0.0
+var _return_velocity := Vector3.ZERO
+var _body_velocity := Vector3.ZERO
+var _land := Vector3.ZERO
+var _face := 0.0
+var _recovery_time := 0.0
+var _rein_connected := false
+var _fixed_frame := false
 # Optional terrain lookup in world coordinates (progress = -world.z).
 var surface: Callable
+var terrain_type: Callable
 var _source: Node3D
+var _visor: Node3D
+var _digits: Array[Node3D] = []
 var _pilot: MeshInstance3D
 var _gloves: Array[MeshInstance3D] = []
 var _boots: Array[MeshInstance3D] = []
@@ -34,7 +56,6 @@ var _acc := 0.0
 var _time := 0.0
 var _trust := 0.0
 var _cargo := false
-var _effort := 0.0
 var _egg := Vector3.ZERO
 var _egg_v := Vector3.ZERO
 var _result := ""
@@ -54,8 +75,13 @@ func _build(dino: Node3D) -> void:
 	# Share the mesh resources with the mounted rider. Only animation
 	# transforms change during the stunt, including scarf and helmet.
 	_pilot = _copy(dino.get("_pilot"))
+	_visor = _pilot.get_node_or_null("Aviator/FlyingCap") as Node3D
+	_digits.clear()
+	_rein_connected = "fallen_hand" in dino and "fallen_grip" in dino
 	for i in 6:
 		_gloves.append(_copy(dino.get("_arms")[i]))
+		if i%3==2:
+			_digits.append(_gloves[i].get_node_or_null("Fingers") as Node3D)
 		_boots.append(_copy(dino.get("_knees")[i]))
 	_shell = _copy(dino.get("_shell"))
 	# The original basket is hidden with the pilot during a slip. Keep
@@ -71,6 +97,7 @@ func _build(dino: Node3D) -> void:
 	_terrain.resize(10)
 
 func _mounted_pose(dino: Node3D) -> void:
+	# Convert the moving saddle into this frame for an actual interception.
 	var rider := dino.get("_pilot") as MeshInstance3D
 	_target[HIP] = rider.position
 	_target[NECK] = rider.position+rider.basis.y*SPINE
@@ -79,10 +106,13 @@ func _mounted_pose(dino: Node3D) -> void:
 		_target[3+2*i] = dino.get("_arms")[3*i+2].position
 		_target[6+2*i] = dino.get("_knees")[3*i+1].position
 		_target[7+2*i] = dino.get("_knees")[3*i+2].position
+	if _fixed_frame:
+		var saddle := global_transform.affine_inverse()*dino.global_transform
+		for i in 10: _target[i] = saddle*_target[i]
 
 func _basket(dino: Node3D) -> Vector3:
 	var shell := dino.get("_shell") as MeshInstance3D
-	return dino.to_local(shell.global_position)
+	return to_local(shell.global_position)
 
 func start(dino: Node3D, direction: float, trust: float, cargo: bool) -> void:
 	reset()
@@ -111,16 +141,30 @@ func start(dino: Node3D, direction: float, trust: float, cargo: bool) -> void:
 	_p = _target.duplicate()
 	_old = _p.duplicate()
 	_start = _p.duplicate()
-	_stick = Vector3(side*.176,1.98,-.28)
+	_stick = _start[3+2*_anchor()]
+	# Initial shock launches the hips first. The shoulder resists it.
+	_old[HIP] -= Vector3(side*(1.9+.083*speed),-.65,.24)*STEP
+	_old[NECK] -= Vector3(side*.68,-.21,.13)*STEP
 	visible = true
 	_render()
 
 func reset() -> void:
+	if _rein_connected and is_instance_valid(_source):
+		_source.set("fallen_hand",-1)
 	phase = ""
+	steer_hint = 0.0
+	recovering = 0.0
+	recovery = ""
+	ground_impact = 0.0
+	_spring = 0.0
+	_air_speed = 0.0
+	_return_velocity = Vector3.ZERO
+	_body_velocity = Vector3.ZERO
+	_fixed_frame = false
 	visible = false
 	_time = 0.0
 	_acc = 0.0
-	_effort = 0.0
+	effort = 0.0
 	_yaw = 0.0
 	_air_time = 0.0
 	_egg_spin = 0.0
@@ -132,13 +176,15 @@ func reset() -> void:
 func step(dt: float, dino: Node3D, weight: float, catching: bool) -> String:
 	if phase.is_empty() or dt <= 0.0:
 		return ""
-	global_transform = dino.global_transform
+	if not _fixed_frame:
+		global_transform = dino.global_transform
 	_acc += minf(.1,dt)
 	while _acc >= STEP and _result.is_empty():
 		_acc -= STEP
 		_simulate(dino,maxf(0.0,-side*clampf(weight,-1,1)),catching)
 	if not _result.is_empty():
 		visible = false
+		if _rein_connected: _source.set("fallen_hand",-1)
 		phase = ""
 		return _result
 	_render()
@@ -170,12 +216,23 @@ func _contact(i: int) -> void:
 	if _p[i].y >= floor_y: return
 	var v := _p[i]-_old[i]
 	_p[i].y = floor_y
-	_old[i] = _p[i]-Vector3(v.x*.75,maxf(0.0,-.25*v.y),v.z*.75)
+	# Clay grips a planted hand but yields under a sliding boot.
+	var slide := .77
+	var bounce := .22
+	match recovery:
+		"slip":
+			slide = .94 if i>=6 else .53
+			bounce = .04
+		"wade":
+			slide = .49
+			bounce = .025
+		"roll": slide = .70
+	_old[i] = _p[i]-Vector3(v.x*slide,maxf(0.0,-bounce*v.y),v.z*slide)
 
 func _constrain() -> void:
 	# Position-based constraints, with lighter hands and feet. The free ends
 	# pull back on the trunk, except when hanging from the saddle.
-	var near_ground := phase=="ground" or (phase=="air" and _p[HIP].y < 1.3)
+	var near_ground := phase=="ground" or (phase=="air" and _p[HIP].y-_floor_height(_p[HIP]) < 1.35)
 	if near_ground:
 		for i in 10: _terrain[i] = _floor_height(_p[i])
 	for pass_id in 5:
@@ -191,6 +248,14 @@ func _constrain() -> void:
 			var upper := .25 if limb<2 else .465
 			var lower := .255 if limb<2 else .485
 			var fixed := phase=="grip" and limb==_anchor()
+			if fixed:
+				# A pinned hand must transfer tension to the shoulder. Leave a
+				# small bend in the elbow even at full extension.
+				var pull := _stick-root_pos
+				var correction := pull.normalized()*maxf(0,pull.length()-upper-lower+.004)
+				_p[NECK] += correction*.8
+				_p[HIP] += correction*.36
+				root_pos = _root(limb)
 			if fixed:
 				_p[tip] = _stick
 			# Limit folding (knees and wrists cannot penetrate the torso).
@@ -216,16 +281,18 @@ func _anchor() -> int:
 
 func _launch() -> void:
 	phase = "air"
+	_fixed_frame = true
+	_air_speed = speed
 	_time = 0.0
-	_effort = 0.0
+	effort = 0.0
 	caught = false
 	for i in 10:
-		var v := Vector3(1.02*side,3.54,.35)
+		var v := Vector3(1.02*side,3.54,.35-_air_speed)
 		if i==NECK: v += Vector3(side*1.63,.18,-.21)
 		if i in [3,5]: v += Vector3(side*.62,1.4,-.78)
 		if i>=6: v += Vector3(-side*.65,.35,.47)
 		_old[i] = _p[i]-v*STEP
-	_egg_v = Vector3(2.94*side,3.93,-.33)
+	_egg_v = Vector3(2.94*side,3.93,-.33-_air_speed)
 
 func _recover() -> void:
 	phase = "return"
@@ -233,26 +300,55 @@ func _recover() -> void:
 	_start = _p.duplicate()
 	_start_egg = _egg
 	_return_spin = _egg_spin
+	_return_velocity = _body_velocity.limit_length(6.8)
 	caught = _cargo
+
+func _return_limbs(u: float) -> void:
+	# Solve the catching arm and stirrup reach analytically, retaining
+	# elbow and knee bend directions when changing between the two poses.
+	_spine()
+	for limb in 4:
+		var joint := 2+2*limb
+		var tip := joint+1
+		var root := _root(limb)
+		var upper := .25 if limb<2 else .465
+		var lower := .255 if limb<2 else .485
+		var delta := _p[tip]-root
+		var axis := delta.normalized() if delta.length_squared()>.0001 else -_basis.y
+		var span := clampf(delta.length(),.14 if limb<2 else .33,upper+lower-.004)
+		var pole := _p[joint]-root
+		pole -= axis*pole.dot(axis)
+		if pole.length_squared()<.0001: pole = axis.cross(_basis.x)
+		if pole.length_squared()<.0001: pole = axis.cross(_basis.y)
+		var along := (upper*upper-lower*lower+span*span)/(2.0*span)
+		var bend := sqrt(maxf(0.0,upper*upper-along*along))
+		var follow := 1.0-smoothstep(.81,1.0,u)
+		_p[joint] = _p[joint].lerp(root+axis*along+pole.normalized()*bend,follow)
+		_p[tip] = _p[tip].lerp(root+axis*span,follow)
 
 func _return_to_saddle(dino: Node3D) -> void:
 	_mounted_pose(dino)
 	var u := smoothstep(0,.69,_time)
 	var arc := sin(u*PI)
+	var coast := _return_velocity*_time*pow(1.0-clampf(_time/.69,0,1),2.0)
 	# Mira's head lifts the rider over the front of the saddle on a rescue.
-	var lift := Vector3(0,.47,-.47 if assisted else 0.0)*arc
+	var lift := Vector3(0,.47,-.47 if assisted else 0.0)*arc+coast
 	for i in 10:
 		_p[i] = _start[i].lerp(_target[i],u)+lift
-	_yaw = lerpf(_yaw,0,u)
+	var saddle_yaw := (global_basis.inverse()*dino.global_basis).get_euler().y
+	_yaw = lerp_angle(_yaw,saddle_yaw,u)
 	_p[NECK] = _p[HIP]+(_p[NECK]-_p[HIP]).normalized()*SPINE
+	var hand := 3+2*_anchor()
+	var hold := 0.0
+	if _cargo and _air_time>0.0:
+		hold = smoothstep(0,.14,_time)*(1.0-smoothstep(.33,.64,_time))
+		_p[hand] += (Vector3(0,.04,.32)+(_start_egg-_start[hand]).limit_length(.25))*hold
+	_return_limbs(u)
 	if _cargo:
-		_egg = _start_egg.lerp(_basket(dino),u)
+		_egg = _start_egg.lerp(_basket(dino),u)+coast
 		if _air_time>0.0:
 			# Catch the shell on the inside glove, cradle it through the
 			# centre of the vault, then place it back into the moving nest.
-			var hand := 3+2*_anchor()
-			var hold := smoothstep(0,.14,_time)*(1.0-smoothstep(.33,.64,_time))
-			_p[hand] += Vector3(0,.04,.32)*hold
 			_egg = _egg.lerp(_p[hand]+Vector3(0,.18,.28),hold)
 			_egg_spin = lerp_angle(_return_spin,0,u)
 	if _time >= .69: _result = "saved"
@@ -268,6 +364,133 @@ func _falling_egg() -> void:
 		_egg_v.x *= .82
 		_egg_v.z *= .82
 
+# Damped muscle controllers accelerate the free points toward feasible
+# targets. Limb lengths and terrain contacts still win in the solver.
+func _muscle(index: int, goal: Vector3, stiffness: float, damping: float) -> void:
+	var v := _p[index]-_old[index]
+	_p[index] += (goal-_p[index])*(stiffness*STEP*STEP)-v*(damping*STEP)
+
+func _hang(dino: Node3D, reach: float) -> void:
+	var displacement := smoothstep(.0,.32,_time)
+	var grip := dino.get("_body") as MeshInstance3D
+	var handle := grip.transform*Vector3(side*.22,.91,-.29)
+	_stick = _start[3+2*_anchor()].lerp(handle,displacement)
+	# Opposing weight and a squeeze on the reins stiffen the trunk and
+	# bring the outer arm back across the chest. Fatigue makes it sink.
+	_spring += (reach-_spring)*(1.0-exp(-STEP*13.0))
+	var drop := clampf(.13*_time-.18*_spring,-.18,.16)
+	var across := .84-.42*_spring+.073*sin(9.3*_time)
+	var pelvis := handle+Vector3(side*(across-.21),-.54-drop,.36)
+	var chest := handle+Vector3(side*(across-.40),-.18-drop,.22)
+	var rigidity := 102.0+94.0*_spring
+	_muscle(HIP,_start[HIP].lerp(pelvis,displacement),rigidity,11.0)
+	_muscle(NECK,_start[NECK].lerp(chest,displacement),rigidity+43.0,12.0)
+	_yaw = -.54*side*displacement*(1.0-.76*_spring)
+	var free := 3+2*(1-_anchor())
+	var wave := _root(1-_anchor())+Vector3(side*.36,.12+.30*sin(16*_time),.14)
+	_muscle(free,wave.lerp(handle+Vector3(side*.17,.08,.04),_spring),165,8.0)
+	for i in 2:
+		var foot := 7+2*i
+		var kick := sin(15.0*_time+PI*i)
+		var stirrup := grip.transform*Vector3(side*.69,.21,-.055)
+		var flail := _p[HIP]+Vector3(side*(.33+.13*kick),-.58,.37*kick)
+		_muscle(foot,flail.lerp(stirrup,_spring if i==_anchor() else 0.0),96.0,6.0)
+
+func _pursuit(dino: Node3D, intercept: float) -> Vector3:
+	# Positive values turn Mira to her own right, even after a yaw change.
+	var point := dino.to_local(to_global(_p[HIP]))
+	var lead := dino.to_local(to_global(_p[HIP]+_body_velocity*intercept))
+	steer_hint = clampf(lead.x/maxf(1.0,absf(lead.z)),-1,1)
+	return point
+
+func _fly(inward: float, reach: float) -> void:
+	var aim := -side*inward
+	var bank := Vector3(aim*7.7,0,-.8*inward)*STEP*STEP
+	_p[HIP] += bank
+	_p[NECK] += bank
+	_yaw += side*(.94-1.6*inward)*STEP
+	# The inside hand reaches for the shell. The other arm counterbalances
+	# and the knees tuck to control rotation, then extend for landing.
+	var tuck := 1.0-smoothstep(.46,.93,_air_time)
+	for i in 2:
+		var hand := 3+2*i
+		var knee := 6+2*i
+		var outward := -1.0 if i==0 else 1.0
+		var grasp := _root(i)+_basis*Vector3(outward*.36,.14*tuck-.33*(1-tuck),-.18)
+		if _cargo and i==_anchor():
+			grasp = grasp.lerp(_egg,reach)
+		_muscle(hand,grasp,66.0+90.0*reach,1.5)
+		_muscle(knee,_root(i+2)-_basis.z*.36*tuck-_basis.y*(.43-.16*tuck),50.0,1.1)
+
+func _touch_down() -> void:
+	phase = "ground"
+	_time = 0.0
+	_face = _yaw
+	ground_impact = clampf(-_body_velocity.y/6.4,0,1)
+	if terrain_type.is_valid():
+		var p := to_global(_p[HIP])
+		medium = String(terrain_type.call(-p.z,p.x))
+		if medium=="clay": medium="mud"
+	match medium:
+		"mud","clay","ice": recovery = "slip"
+		"water","ford": recovery = "wade"
+		"sand","grass": recovery = "roll"
+		_: recovery = "kneel"
+	_land = _p[HIP]
+	_land.y = _floor_height(_land)
+	# Keep some horizontal momentum. On sand the leading shoulder rolls
+	# forward, in mud the downhill boot first skids away.
+	var slide := .15 if recovery=="wade" else (.65 if medium=="ice" else .42)
+	_land += Vector3(side*slide,0,-minf(.50,_air_speed*.14))
+	_recovery_time = 1.30 if recovery in ["wade","slip"] else 1.10
+
+func _rise(dino: Node3D) -> void:
+	recovering = minf(1.0,_time/_recovery_time)
+	var t := recovering
+	var to_mount := to_local(dino.global_position)-_land
+	var yaw_target := atan2(-to_mount.x,-to_mount.z)
+	var align := smoothstep(.2,.87,t)
+	_yaw = lerp_angle(_face,yaw_target,align)
+	_pursuit(dino,0)
+	var up := smoothstep(.30,.87,t)
+	var roll := 0.0
+	var cough := 0.0
+	var skid := 0.0
+	if recovery=="roll":
+		# A tucked lateral shoulder roll transfers weight onto both feet.
+		roll = -side*TAU*(1.0-smoothstep(.0,.56,t))
+	elif recovery=="slip":
+		skid = sin(smoothstep(.24,.62,t)*PI)
+		up = .48*smoothstep(.08,.30,t)-.43*smoothstep(.30,.44,t)+.95*smoothstep(.45,.94,t)
+	elif recovery=="wade":
+		cough = sin(t*31)*smoothstep(.42,.54,t)*(1-smoothstep(.81,1.0,t))
+		up = smoothstep(.27,.80,t)
+	else:
+		up = .38*smoothstep(.09,.31,t)+.62*smoothstep(.49,.90,t)
+	var approach := Basis(Vector3.UP,_yaw)
+	var forward := -approach.z
+	var lean := approach*Vector3(sin(roll),cos(roll),0)
+	var anchor := _land+Vector3(side*.11*skid,0,0)
+	var pelvis := anchor+Vector3.UP*(_floor_height(anchor)-anchor.y+.21+.68*up+.125*absf(sin(roll))+.033*cough)
+	var chest := pelvis+lean*SPINE+forward*(.15*(1-up)+.071*cough)
+	var power := smoothstep(0,.15,t)
+	_muscle(HIP,pelvis,265*power,21*power)
+	_muscle(NECK,chest,310*power,17*power)
+	for i in 2:
+		var s := -1.0 if i==0 else 1.0
+		var foot := anchor+approach.x*s*(.17+.24*skid)+forward*s*(.16*(1.0-up)+.035)
+		foot.y = _floor_height(foot)+.113
+		var knee := foot+Vector3.UP*(.20+.22*up)+forward*(.35-.20*up)
+		var palm := anchor+approach.x*s*.27+forward*.30
+		palm.y = _floor_height(palm)+.074
+		var hand := pelvis+approach.x*s*.26+forward*(.08+.11*cough)
+		var brace := 1-smoothstep(.28,.62,t)
+		if recovery=="roll": brace *= smoothstep(.24,.46,t)
+		if recovery=="wade": hand+=approach.x*s*.19*absf(cough)
+		_muscle(3+2*i,hand.lerp(palm,brace),190*power,10*power)
+		_muscle(6+2*i,knee,235*power,14*power)
+		_muscle(7+2*i,foot,360*power,16*power)
+
 func _simulate(dino: Node3D, inward: float, catching: bool) -> void:
 	_time += STEP
 	var reach := maxf(inward,1.0 if catching else 0.0)
@@ -276,66 +499,43 @@ func _simulate(dino: Node3D, inward: float, catching: bool) -> void:
 		return
 	if phase=="grip":
 		_egg = _basket(dino)
-		_effort = clampf(_effort+STEP*(reach-.15),0,1)
-		if _time>.32 and _effort>.155:
+		effort = clampf(effort+STEP*(reach-.15),0,1)
+		if _time>.32 and effort>.155:
 			_recover()
 			return
 		if _time>=GRIP_TIME:
 			_launch()
 	elif phase=="air":
 		_air_time += STEP
-		_effort = clampf(_effort+STEP*(reach-.10),0,1)
-		if _trust>=.8 and _time>.32 and _effort<.1:
+		effort = clampf(effort+STEP*(reach-.10),0,1)
+		var gap := _pursuit(dino,.29)
+		var near := Vector2(gap.x,gap.z).length() < 2.85
+		var can_reach := _p[HIP].y>1.17+_floor_height(_p[HIP])
+		if near and can_reach and _trust>=.8 and _time>.32 and effort<.1:
 			assisted = true
 			_recover()
 			return
-		if _time > .28 and _effort>.135 and _p[HIP].y>1.17:
+		if near and can_reach and _time>.28 and effort>.135:
 			_recover()
 			return
-		if _time>1.46:
-			phase = "ground"
-			_time = 0.0
-	elif phase=="ground" and _time>.67:
+		if _time>1.55: _touch_down()
+	elif phase=="ground" and _time>=_recovery_time:
 		_result = "thrown"
 		return
 
+	var before := _p[HIP]
 	for i in 10:
 		var v := (_p[i]-_old[i])*DRAG
 		_old[i] = _p[i]
 		_p[i] += v+GRAVITY*STEP*STEP
-	if phase=="grip":
-		var u := smoothstep(0,.38,_time)
-		var swing := sin(8.7*_time)*u
-		_p[HIP] = _start[HIP].lerp(Vector3(side*(.83+.1*swing),1.37+.08*swing,.15),u)
-		_p[NECK] = _start[NECK].lerp(Vector3(side*(.65+.08*swing),1.75+.07*swing,.09),u)
-		_yaw = -.54*side*u
-		if _time < .38:
-			_stick = _start[3+2*_anchor()].lerp(Vector3(side*.176,1.98,-.28),u)
-		# The outer hand waves and the feet kick while the inner hand grips.
-		var free := 3+2*(1-_anchor())
-		_p[free] += (Vector3(side*1.27,1.91+.24*sin(19*_time),.23)-_p[free])*STEP*STEP*145
-		for i in 2:
-			var foot := 7+2*i
-			var kick := sin(15.0*_time+PI*i)
-			_p[foot] += (Vector3(side*(1.25+.13*kick),.87,.14+.40*kick)-_p[foot])*STEP*STEP*82
-	elif phase=="air":
-		var steer := -side*inward*6.0*STEP*STEP
-		_p[HIP].x += steer
-		_p[NECK].x += steer
-		_yaw += side*.94*STEP
-		# The tucked knees and reaching glove steer the pose in flight.
-		var hand := 3+2*_anchor()
-		if _cargo and reach>.12:
-			_p[hand] += (_egg-_p[hand])*STEP*STEP*120.0
-		for i in 2:
-			var knee := 6+2*i
-			_p[knee] += (-_basis.z*.26+_basis.y*.10)*STEP*STEP*15.0
-	if _cargo and phase in ["air","ground"]:
-		_falling_egg()
+	if phase=="grip": _hang(dino,reach)
+	elif phase=="air": _fly(inward,reach)
+	elif phase=="ground": _rise(dino)
+	if _cargo and phase in ["air","ground"]: _falling_egg()
 	_constrain()
+	_body_velocity = (_p[HIP]-before)/STEP
 	if phase=="air" and (_p[HIP].y < .35+_floor_height(_p[HIP]) or _p[NECK].y < .36+_floor_height(_p[NECK])):
-		phase = "ground"
-		_time = 0.0
+		_touch_down()
 
 func _bone(node: MeshInstance3D,a: Vector3,b: Vector3) -> void:
 	var y := b-a
@@ -348,9 +548,18 @@ func _bone(node: MeshInstance3D,a: Vector3,b: Vector3) -> void:
 func _render() -> void:
 	_spine()
 	_pilot.transform = Transform3D(_basis,_p[HIP])
-	focus_point = _p[HIP]+_basis.y*.28
+	focus_point = _source.to_local(to_global(_p[HIP]+_basis.y*.28))
+	if _rein_connected:
+		_source.set("fallen_hand",_anchor() if phase=="grip" else -1)
+		if phase=="grip": _source.set("fallen_grip",to_global(_p[3+2*_anchor()]))
 	var helmet := _pilot.get_node("Aviator") as MeshInstance3D
-	helmet.rotation = Vector3(.11*sin(_time*9),-.2*side,.19*_basis.y.x)
+	var pant := sin(_time*30)*smoothstep(.42,.54,recovering)*(1-smoothstep(.81,1,recovering)) if recovery=="wade" else 0.0
+	helmet.rotation = Vector3(.11*sin(_time*9)+.23*pant,-.2*side,.19*_basis.y.x)
+	if _visor:
+		# A loosely fitted cap shifts on impact before the rider gets up.
+		var jolt := .65*ground_impact*exp(-4.3*recovering)
+		_visor.rotation = Vector3(-.26*jolt,0,-.17*side*jolt)
+		_visor.position = Vector3(0,-.075*jolt,-.039*jolt)
 	var cloth := _pilot as Node3D
 	for i in 3:
 		cloth = cloth.get_node("Scarf%d"%i) as Node3D
@@ -362,10 +571,21 @@ func _render() -> void:
 		_bone(_gloves[off],_root(i),_p[elbow])
 		_bone(_gloves[off+1],_p[elbow],_p[elbow+1])
 		_gloves[off+2].position = _p[elbow+1]
+		_gloves[off+2].basis = _gloves[off+1].basis.orthonormalized()
+		if _digits[i]:
+			# Fingers open on release and close again on the shell.
+			var squeeze := 0.0
+			if phase=="grip": squeeze=1.0 if i==_anchor() else _spring
+			elif phase=="return": squeeze=1.0 if i==_anchor() else smoothstep(.21,.56,_time)
+			elif phase=="air": squeeze=smoothstep(.06,.19,effort)
+			_digits[i].rotation.y=(-1.0 if i==0 else 1.0)*lerpf(-.51,.55,squeeze)
 		_bone(_boots[off],_root(i+2),_p[knee])
 		_bone(_boots[off+1],_p[knee],_p[knee+1])
 		_boots[off+2].position = _p[knee+1]
 		_boots[off+2].basis = _basis
+		if phase=="ground":
+			var planted := smoothstep(.25,.68,recovering)
+			_boots[off+2].basis = _basis.slerp(Basis(Vector3.UP,_yaw),planted)
 	if _cargo:
 		_nest.global_transform = _source.get("_basket").global_transform
 		_shell.position = _egg

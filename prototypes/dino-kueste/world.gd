@@ -27,6 +27,8 @@ var _boat: MeshInstance3D
 var _time := 0.0
 const SUMMIT := Vector3(-23,17.4,-68)
 var dangers: Array[Dictionary] = []
+var palm_crowns := PackedVector3Array()
+var coconut := Vector3.ZERO
 var cradle: MeshInstance3D
 var _egg: MeshInstance3D
 var _lanterns := PackedVector3Array()
@@ -43,8 +45,26 @@ var _repair: Node3D
 var _crew: Array[MeshInstance3D] = []
 var _fix := 0.0
 var _drop := 0.0
-var _sway := 0.0
 var _impact := 0.0
+# A 26 m pier bridge. All arrays are allocated once, with two load paths
+# (lake/shore) per cross-section. Distances in m and forces in kN.
+const BOARDS := 52
+const BAYS := 13
+var _boards:MultiMesh
+var _pad := PackedVector2Array() # current pier settlement
+var _pad_speed := PackedVector2Array()
+var _reaction := PackedVector2Array()
+var _bay := PackedVector2Array()
+var _cable := PackedVector2Array()
+var _board_load := PackedVector2Array()
+var _board_flex := PackedFloat32Array()
+var _fault := 25
+var _fault_side := 0
+var _failed := 0.0
+var _bridge_idle := true
+var _rock_rolling := false
+var _debris: Array[Dictionary] = []
+var _branch: Dictionary = {}
 
 var _mud: Array[MeshInstance3D] = []
 var _ruts := PackedFloat32Array()
@@ -55,6 +75,16 @@ const STEP_S := 18.0/ROWS
 
 static func center(s: float) -> float:
 	return 3.8*sin(s*.045)+.48*sin(s*.087)
+
+static func material_at(s:float,x:float) -> String:
+	var side := x-center(s)
+	if s>=122.0 and s<=148.0: return "bridge"
+	if s>=85.0 and s<103.0 and side<1.8: return "clay"
+	if s>=58.0 and s<74.0 and side>6.6: return "water"
+	if s>=37.0 and s<51.0: return "gravel"
+	if s>=69.0 and s<84.0 and side<=6.6: return "rock"
+	if s>=157.0 and s<174.0 and side< -1.8: return "ice"
+	return "sand"
 
 static func _height(s: float) -> float:
 	var ridge := .16 if s==44 or s==92 or s==123 or s==146 or s==177 else 0.0
@@ -198,6 +228,10 @@ func _dart(o: Vector3, w: float, h: float, col: Color) -> void:
 	_quad(o-R*w,o-F*h,o+R*w,o+F*h,col)
 
 func _land_tone(strip: int,s: float) -> Color:
+	if strip>=6 and strip<=10:
+		if s>=37 and s<51: return Color("c49c71")
+		if s>=69 and s<84: return Color("908781").lerp(Color("b2a08c"),.5+.47*sin(s*.63+strip))
+		if s>=157 and s<174 and strip<=7: return Color("92dae7")
 	var forest := smoothstep(22,39,s)*(1.0-smoothstep(77,100,s))
 	if strip <= 1:
 		return Color("627761")
@@ -219,7 +253,9 @@ func _land_tone(strip: int,s: float) -> Color:
 
 static func _rim(s: int, station: int) -> Vector3:
 	var d: float = LAND_EDGE[station]
-	if station == 10:
+	if station==8 and s>=157 and s<=174:
+		d=-1.8
+	elif station == 10:
 		var wet := smoothstep(44,48,s)*(1.0-smoothstep(103,106,s))
 		d = lerpf(2.55+.33*sin(s*.27),1.8,wet)
 	elif station == 6 or station == 11:
@@ -257,39 +293,68 @@ func _hillside(s: int) -> void:
 			for i in 4:
 				_stone(_site(t,sign_value*(5.6+i*1.93))-UP*4.4,1.7,4.5,ROCK.darkened(_r(0,.35)),6)
 
-func _bridge(s: int) -> void:
-	var a := _path(s)
-	var b := _path(s+1)
-	_quad(a-R*4.6,a+R*4.6,b+R*4.6,b-R*4.6,WOOD.darkened(.4))
-	for j in 2:
-		var p := _path(s+.5*j+.012)+UP*.009
-		var q := _path(s+.5*j+.488)+UP*.009
-		var w := _r(4.42,4.6)
-		var tint := Color("d58d54").darkened(_r(-.12,.15))
-		if s==134 or s==135:
-			tint = tint.darkened(.21)
-			for k:int in [-1,1]:
-				var side:=R*k
-				var x:=p+side*2.7+UP*.012
-				var y:=q+side*3.1+UP*.012
-				_quad(x,y,y+side*.36,x+side*.36,SUN)
-		_quad(p-R*w,p+R*w,q+R*w,q-R*w,tint)
-		var mark := p.lerp(q,.5)
-		_dart(mark+UP*.012+R*_r(-1,1),_r(.42,2.8),.025,tint.darkened(.19))
-		for k: int in [-1,1]:
-			_dart(mark+UP*.018+R*(k*3.92),.055,.052,NAVY)
-			_quad(p+R*(k*w),p+R*(k*w)-UP*.24,q+R*(k*w)-UP*.24,q+R*(k*w),WOOD)
-	for k: int in [-1,1]:
-		var here := a+R*(k*4.32)
+func _board_surface() -> void:
+	# A complete board (timber, end grain and bolt heads) is repeated by
+	# one MultiMesh. Independent matrices preserve the mobile draw budget.
+	const W := 4.52
+	var a:=Vector3(-W,.009,.238)
+	var b:=Vector3(W,.009,.238)
+	var c:=Vector3(W,.009,-.238)
+	var d:=Vector3(-W,.009,-.238)
+	var down:=UP*.172
+	_quad(a,b,c,d,Color("d9995d"))
+	_quad(a-down,a,b,b-down,Color("6b4334"))
+	_quad(d-down,d,c,c-down,Color("804937"))
+	_quad(a,d,d-down,a-down,Color("ae6346"))
+	_quad(c,b,b-down,c-down,Color("ae6346"))
+	_quad(a-down,b-down,c-down,d-down,Color("75452e"))
+	for hand:int in [-1,1]:
+		var pin := R*hand*3.955
+		_dart(pin+UP*.025,.058,.061,NAVY)
+		_dart(pin+UP*.027,.025,.030,Color("fddca2"))
+		_dart(pin*.59+UP*.014+F*hand*.082,1.05,.011,Color("b7774a"))
+	_dart(-F*.016+UP*.014,.9,.025,Color("ab673f"))
+	var part:=_batch("Board template")
+	_boards=MultiMesh.new()
+	_boards.transform_format=MultiMesh.TRANSFORM_3D
+	_boards.use_colors=true
+	_boards.mesh=part.mesh
+	part.free()
+	_boards.instance_count=BOARDS
+	for n in BOARDS:
+		var tint:=.86+.13*sin(n*77.1)
+		if n==25 or n==26: tint=.53
+		_boards.set_instance_color(n,Color(tint,tint,tint))
+	var deck:=MultiMeshInstance3D.new()
+	deck.name="Individual timbers"
+	deck.multimesh=_boards
+	deck.custom_aabb=AABB(Vector3(-11,1,-149),Vector3(22,4,28))
+	deck.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(deck)
+
+func _bridge(s:int) -> void:
+	var a:=_path(s)
+	var b:=_path(s+1)
+	if s%2==0:
+		_bar(a-R*4.48-UP*.33,a+R*4.48-UP*.33,.164,WOOD.darkened(.24))
+	for k:int in [-1,1]:
+		var here:=a+R*(k*4.32)
+		var there:=b+R*(k*4.32)
+		_bar(here-UP*.21,there-UP*.21,.156,WOOD)
 		if s%2==0:
-			_pillar(here-UP*4.4,here+UP*1.08,.24,.22,WOOD,5,true)
+			_pillar(here-UP*.68,here+UP*1.08,.24,.22,WOOD,5,true)
 			_pillar(here+UP*.78,here+UP*.94,.24,.24,IVORY,5)
-		var sag := 0.19*(s%2)
+			for y:float in [.58,.67,.99]:
+				_pillar(here+UP*y,here+UP*(y+.057),.254,.25,Color("dc9d43"),7)
+		var sag:=.19*(s%2)
 		for height: float in [.99,.54]:
-			var p := here+UP*(height-sag)
-			var q := b+R*(k*4.32)+UP*(height-.19+sag)
+			var p:=here+UP*(height-sag)
+			var q:=there+UP*(height-.19+sag)
 			_quad(p,q,q-UP*.083,p-UP*.083,Color("f1ba76"))
 			_quad(p-R*.043,p+R*.043,q+R*.043,q-R*.043,Color("e1ad62"))
+		if s==134 or s==135:
+			var mark:=a+R*k*2.7+UP*.03
+			_quad(mark,mark+R*k*.32,mark+F*.87+R*k*.79,mark+F*.87+R*k*.47,SUN)
 
 func _palm(o: Vector3,h: float,side: float) -> void:
 	var bend := Vector3(side*_r(.05,.20),0,_r(-.10,.10))*h
@@ -301,6 +366,7 @@ func _palm(o: Vector3,h: float,side: float) -> void:
 		_pillar(p,q,w,w-.04,Color("a45635").lightened(.025*i),5)
 		p = q
 	var phase := _r(0,TAU)
+	palm_crowns.append(p)
 	for i in 9:
 		var d := _dir(phase+TAU*i/9.0)
 		var wing := d.cross(UP)*h*.081
@@ -377,6 +443,90 @@ func _vegetation(s: int) -> void:
 			_stone(_site(s,side*(_r(10.2,10.8) if k>0 else _r(7.4,8.0)))-UP*.37,1.23,_r(1.46,2.36),PINE.lightened(_r(.02,.2)),6)
 		if s%18==0 and s<200:
 			_waymark(_site(s+.9,(9.86 if k>0 else -7.58)),side)
+
+# The wind-bent palm leans over the road. Its lowest fruit stalk is
+# shared by the mesh and the actual coconut before it falls.
+func _coconut_palm() -> void:
+	var base:=_site(31.5,6.22)-UP*.24
+	coconut=_path(31.0)+UP*5.8
+	var crown:=coconut+UP*.60+R*.12
+	palm_crowns.append(crown)
+	var p:=base
+	for i in 12:
+		var t:float=(i+1)/12.0
+		var q:=base.lerp(crown,t)
+		q.x+=1.55*sin(t*PI)
+		q.y+=.49*sin(t*PI)
+		var r:=.37-.185*t
+		_bar(p,q,r,Color("9b5335").lightened(.011*i))
+		_bar(q.lerp(p,.12),q,r+.025,Color("e8a465"))
+		p=q
+	for j in 11:
+		var dir:=_dir(j*TAU/11.0)
+		var right:=dir.cross(UP)
+		var mid:=crown+dir*(1.12+.27*cos(j*4.77))+UP*(.56+.31*sin(j*2.88))
+		var tip:=crown+dir*(2.63+.62*cos(j*2.85))-UP*(.61+.28*sin(j*2.38))
+		var tint:=Color("278249").lerp(Color("aad136"),_r(.07,.84))
+		for k in 6:
+			var u:float=k/6.0
+			var w:float=(k+1)/6.0
+			var a:=crown.lerp(mid,u).lerp(mid.lerp(tip,u),u)
+			var b:=crown.lerp(mid,w).lerp(mid.lerp(tip,w),w)
+			var size:=.145+.46*sin(PI*(u+w)*.5)
+			for sign_value:int in [-1,1]:
+				var end:=a.lerp(b,.55)+dir*.28+right*(size*sign_value)-UP*.19
+				_tri(a,b,end,tint.darkened(.06 if sign_value==-1 else .0))
+				_tri(a,end,end-dir*.19,tint.lightened(.065))
+	for i in 4:
+		_stone(crown+_dir(i*1.35)*.34-UP*.42,.16,.34,Color("83412b"),6)
+	_bar(crown,coconut+UP*.13,.066,Color("7e532d"))
+	_batch("Canopy Coconut")
+
+func _ground_point(s:float,side:float,raise:=.018) -> Vector3:
+	var x:=center(s)+side
+	return Vector3(x,surface(s,x)+raise,-s)
+
+func _details() -> void:
+	# The main path is deliberately free of tall obstacles. Fine ridges
+	# on dry sand, angular gravel, tree roots and frost are visual relief.
+	for j in 235:
+		var s:=_r(37,51)
+		var d:=_r(-4.2,4.2)
+		var width:=_r(.033,.128)
+		var tone:=Color("644840").lerp(Color("cec39d"),_r(.13,.96))
+		_stone(_ground_point(s,d,.009),width,width*.52,tone,4)
+	for j in 14:
+		var s:=_r(70,83)
+		var d:=_r(-4.6,1.3)
+		var p:=_ground_point(s,d)
+		for k in 5:
+			s+=_r(-.31,.31)
+			d+=_r(.14,.72)
+			var q:=_ground_point(s,d)
+			_quad(p,p+F*.037,q+F*.019,q,Color("625756"))
+			p=q
+	for s in [35,39,47,51,80,83,114,164]:
+		var hand:= -1 if s<=50 else 1
+		var root:=_ground_point(s,hand*5.58)
+		for j in 3:
+			var p:=root
+			for i in 5:
+				var station:float=s+(j-1)*.84*(i+1)*.31+_r(-.08,.08)
+				var side:=hand*(5.48-(i+1)*.489)
+				var q:=_ground_point(station,side,.016)
+				_bar(p,q,.117-i*.021,Color("84503c"))
+				p=q
+	for i in 54:
+		var s:=_r(157.4,173.7)
+		var side:=_r(-5.3,-1.92)
+		var p:=_ground_point(s,side,.025)
+		for j in 3:
+			side-=_r(.13,.34)
+			s+=_r(-.32,.19)
+			var end:=_ground_point(s,side,.025)
+			_tri(p,p+F*.04,end,Color("e0feff"))
+			p=end
+	_batch("Coast gravel and roots")
 
 func _waymark(o: Vector3,side: float) -> void:
 	var p := o+UP*2.35
@@ -598,6 +748,11 @@ func _ready() -> void:
 	_hazard("rock",76.0,-3.4,1.1,1.42)
 	_hazard("fence",108.0,3.8,1.25,1.05)
 	_hazard("tree",159.0,6.7,.56,6.6)
+	_hazard("bush",53.0,-2.36,.63,.94)
+	_hazard("branch",159.0,1.86,.34,2.28)
+	_coconut_palm()
+	_details()
+
 
 # Three six-metre patches share a depth array. A hoof updates only the one
 # or two patches it touched. The same array displaces the feet and shadows.
@@ -611,7 +766,7 @@ func _depth(col:int,row:int) -> float:
 func floor_at(s:float,x:float) -> float:
 	var y := surface(s,x)
 	if s>=122 and s<=148:
-		return y+_load_at(s)
+		return y+_load_at(s,x-center(s))
 	if s<85.0 or s>=103.0 or _ruts.is_empty(): return y
 	var a := _mud_row(s,x)
 	if a.x<0 or a.x>=COLUMNS or a.y<0 or a.y>=ROWS: return y
@@ -704,6 +859,20 @@ func _hazard(kind:String,s:float,d:float,radius:float,height:float) -> void:
 	var x := center(s)+d
 	var p := Vector3(x,surface(s,x),-s)
 	match kind:
+		"bush":
+			for j in 3:
+				_fern(Vector3((j-1)*.26,.08,0),1.1,true)
+			_stone(UP*.22,.54,.69,GREEN,6)
+		"branch":
+			var tip:=UP*2.23
+			var elbow:=Vector3(1.11,2.90,0)
+			_bar(elbow,_site(s,6.7)-p+UP*3.70,.117,WOOD)
+			_bar(tip,elbow,.067,WOOD)
+			_bar(tip-F*.19,tip+F*.3,.053,WOOD)
+			for j in 4:
+				var leaf:=elbow+R*(.56*j)+UP*.10*j
+				_stone(leaf,.44,.47,GREEN.darkened(.07*j),6)
+				_tri(leaf+UP*.08,leaf-F*.38,leaf-R*.31-UP*.47,PINE.lightened(.1))
 		"tree":
 			_tree(Vector3.ZERO,6.6)
 			_pillar(UP*.76,UP*.91,.42,.414,SUN,8)
@@ -731,48 +900,249 @@ func _hazard(kind:String,s:float,d:float,radius:float,height:float) -> void:
 				_bar(R*k*.64+UP*.24,R*k*.94+UP*.50-F*.23,.085,WOOD)
 			for j in 6:
 				_fern(Vector3(-1.06+j*.35,0,-.18),.24,false)
-	var item := _batch("Obstacle %s %d" % [kind,int(s)])
+	var title:="Canopy" if kind in ["branch","bush"] else "Obstacle"
+	var item:=_batch("%s %s %d" % [title,kind,int(s)])
 	item.position = p
 	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-	dangers.append({"x":x,"s":s,"radius":radius,"height":height,"kind":kind,"node":item,"home":p,"shake":0.0})
+	var e:={"x":x,"s":s,"radius":radius,"height":height,"kind":kind,"node":item,"home":p,"shake":0.0,"velocity":Vector3.ZERO,"spent":false,"parts":[]}
+	dangers.append(e)
+	if kind in ["branch","bush","fence"]: _fragments(e)
+	if kind=="branch": _branch=e
 
-func strike(index:int) -> void:
-	if index>=0 and index<dangers.size():
-		dangers[index].shake = .72
+func branch_at(s:float,x:float) -> Vector3:
+	if _branch.is_empty() or _branch.spent: return Vector3.ZERO
+	var tip:Vector3=_branch.node.to_global(UP*2.23)
+	if absf(s+tip.z)<1.07 and absf(x-tip.x)<.94: return tip
+	return Vector3.ZERO
+
+func _fragments(e:Dictionary) -> void:
+	var count:=5 if e.kind=="fence" else 7
+	for j in count:
+		var wooden:bool=e.kind=="fence" or (j<3 and e.kind=="branch")
+		if wooden:
+			var width:=.58 if e.kind=="fence" else .28
+			_bar(-R*width,R*width,.077,WOOD)
+			_tri(R*width+UP*.065,R*(width+.23),R*width-UP*.028,Color("fcc884"))
+			_bar(-R*.17,-R*.11,.08,TEAL)
+		else:
+			var col:=GREEN.lightened(.043*j)
+			_tri(-R*.22,R*.18,F*.116,col)
+			_tri(-R*.22,R*.18,-F*.128,col.darkened(.13))
+		var item:=_batch("Splinter")
+		item.visible=false
+		var point:=Vector3(.34*(j-2),.34+.48*(j%2),0) if e.kind=="fence" else Vector3(.16*j-.36,2.25 if e.kind=="branch" else .46,0)
+		e.parts.append({"node":item,"point":point,"radius":.07 if wooden else .018,"velocity":Vector3.ZERO,"spin":Vector3.ZERO})
+
+func _scatter(e:Dictionary,speed:float,direction:Vector3) -> void:
+	e.spent=true
+	e.node.visible=false
+	for j in e.parts.size():
+		var piece:Dictionary=e.parts[j]
+		var item:MeshInstance3D=piece.node
+		item.visible=true
+		item.rotation=Vector3.ZERO
+		item.position=e.home+piece.point
+		piece.velocity=direction*speed*(.31+.073*j)+Vector3(cos(j*2.4)*1.75,1.3+.43*(j%4),.84*sin(j*2.4))
+		piece.spin=Vector3(-1.3+1.6*j,4.0*cos(j*2.4),9.0*sin(1+j))
+		_debris.append(piece)
+
+func _fall(dt:float) -> void:
+	for i in range(_debris.size()-1,-1,-1):
+		var piece:Dictionary=_debris[i]
+		var item:MeshInstance3D=piece.node
+		var v:Vector3=piece.velocity+Vector3.DOWN*9.81*dt
+		item.position+=v*dt
+		item.rotation+=piece.spin*dt
+		var h:float=floor_at(-item.position.z,item.position.x)+piece.radius
+		if item.position.y<h:
+			item.position.y=h
+			v=Vector3(v.x*.49,absf(v.y)*.25,v.z*.49)
+			piece.spin*=.48
+			if v.length()<.45:
+				item.rotation=Vector3(0,item.rotation.y,0)
+				_debris.remove_at(i)
+		piece.velocity=v
+
+func strike(index:int,speed:=4.6,heading:=0.0) -> void:
+	if index<0 or index>=dangers.size(): return
+	var e:=dangers[index]
+	if e.spent: return
+	var push:=Vector3(sin(heading),0,-cos(heading))
+	e.shake=.72
+	if e.kind=="rock" and speed>3.0:
+		# Impulse to a freely rolling boulder. Its centre sits one radius
+		# above the contact patch. Gravity adds speed down the gradient.
+		e.spent=true
+		e.velocity=(push*.72+R*.53)*minf(speed,9)
+		e.shake=0.0
+		_rock_rolling=true
+	elif e.kind=="bush" or (e.kind=="fence" and speed>2.65) or (e.kind=="branch" and speed>3.9):
+		_scatter(e,speed,push)
+
+func _roll(e:Dictionary,dt:float) -> void:
+	var rock:Node3D=e.node
+	var centre:=rock.position+rock.basis*UP*.64
+	var x:=centre.x
+	var s:float=-centre.z
+	var dx:=surface(s,x+.12)-surface(s,x-.12)
+	var dz:=surface(s-.12,x)-surface(s+.12,x)
+	var slope:=Vector3(dx,0,dz)/.24
+	var v:Vector3=e.velocity-slope.limit_length(.85)*7.0*dt
+	v=v.move_toward(Vector3.ZERO,dt*(1.9+.3*v.length()))
+	if v.length()<.04 or absf(s-e.s)>7.55 or absf(x-center(s))>8.85:
+		_rock_rolling=false
+		e.velocity=Vector3.ZERO
+		return
+	e.velocity=v
+	centre+=v*dt
+	centre.y=surface(-centre.z,centre.x)+.64
+	var axis:=UP.cross(v).normalized()
+	rock.basis=Basis(axis,v.length()*dt/.89)*rock.basis
+	# Rock geometry is centred around its original 0.64 m centre of mass.
+	rock.position=centre-rock.basis*UP*.64
 
 func _shake(dt:float) -> void:
+	_fall(dt)
 	for e in dangers:
-		if e.shake<=0: continue
-		var node:Node3D = e.node
-		e.shake = maxf(0,e.shake-dt)
-		var u:float = e.shake/.72
-		var wobble := u*sin((1.0-u)*PI*3.0)
+		if e.kind=="rock" and _rock_rolling:
+			_roll(e,dt)
+			continue
+		if e.shake<=0 or e.spent: continue
+		var node:Node3D=e.node
+		e.shake=maxf(0,e.shake-dt)
+		var u:float=e.shake/.72
+		var wobble:=u*sin((1.0-u)*PI*3.0)
 		match e.kind:
-			"tree": node.rotation.z = .13*wobble
-			"rock": node.position = e.home+UP*.085*absf(wobble)
-			"fence": node.rotation.x = -.72*wobble
+			"tree": node.rotation.z=.13*wobble
+			"rock": node.position=e.home+UP*.085*absf(wobble)
+			"branch": node.rotation.x=.063*wobble
+			"fence": node.rotation.x=-.24*wobble
 			"log":
-				node.position = e.home+(F*.46+UP*.15)*absf(wobble)
-				node.rotation.x = -1.65*wobble
+				node.position=e.home+(F*.46+UP*.15)*absf(wobble)
+				node.rotation.x=-1.65*wobble
 
-# Hinged two-metre sections follow the weight of the animal. At a damaged
-# central seam, both panels dip but either edge of a panel stays connected.
-func _load_at(s:float) -> float:
-	var t := clampf((s-122.0)/26.0,0.0,1.0)
-	var u := clampf(1.0-absf(s-135.0),0,1)
-	return -_bend*sin(PI*t)-u*_drop
+func _reset_obstacles() -> void:
+	_rock_rolling=false
+	_debris.clear()
+	for e in dangers:
+		e.node.transform=Transform3D(Basis.IDENTITY,e.home)
+		e.node.visible=true
+		e.shake=0.0
+		e.spent=false
+		e.velocity=Vector3.ZERO
+		for part in e.parts: part.node.visible=false
 
-func bridge(s:float,load:float) -> void:
-	var local := clampf((s-122.0)/26,0,1)
-	_stress = clampf(load,0,1)*sin(PI*local)
+# Contact force -> planks -> stringers -> bolted joints and cables -> piles.
+# The same displaced section is queried by feet, shadows and the repair team.
+func _load_at(s:float,side:=0.0) -> float:
+	if _bridge_idle: return 0.0
+	var station:=clampf((s-122.0)*.5,0,BAYS)
+	var j:=mini(floori(station),BAYS-1)
+	var t:=station-j
+	var bank:=clampf(.5+side/8.64,0,1)
+	var sinks:=_pad[j].lerp(_pad[j+1],t)+_bay[j]*(4*t*(1-t))
+	var board:=clampf(station*4-.5,0,BOARDS-1)
+	var n:=mini(floori(board),BOARDS-2)
+	var spring:=lerpf(_board_flex[n],_board_flex[n+1],board-n)
+	var edge:=1.0-absf(side)/5.5
+	var defect:=maxf(0,1.0-absf(s-135.0))*(1.0+(.5-bank)*(.30 if _fault_side==0 else -.30))
+	return -lerpf(sinks.x,sinks.y,bank)-spring*maxf(0,edge)-defect*_drop
+
+func bridge(s:float,load:float,side:=0.0,pressure:=Vector4.ONE,heading:=0.0) -> void:
+	if s<121 or s>149 or load<=0:
+		_stress=0
+		if not _bridge_idle: _board_load.fill(Vector2.ZERO)
+		return
+	_bridge_idle=false
+	_stress=clampf(load,0,1.2)
+	_board_load.fill(Vector2.ZERO)
+	var total:=maxf(.001,pressure.dot(Vector4.ONE))
+	var ahead:=cos(heading)
+	var lateral:=sin(heading)
+	for i in 4:
+		var fore:=.76 if i<2 else -.73
+		var foot:= -.46 if i%2==0 else .46
+		var station:=s+fore*ahead-foot*lateral
+		if station<=122 or station>=148: continue
+		var offset:=side+center(s)-center(station)+foot*ahead+fore*lateral
+		var scale:=clampf(.5+offset/8.64,0,1)
+		var force:=Vector2(1.0-scale,scale)*(31.0*_stress*maxf(pressure[i],0)/total)
+		var p:=clampf((station-122.0)*2-.5,0,BOARDS-1)
+		var n:=mini(floori(p),BOARDS-2)
+		_board_load[n]+=force*(1.0-(p-n))
+		_board_load[n+1]+=force*(p-n)
+	# Charred planks around the splice have a lower impulse limit.
+	for n in [25,26]:
+		if _fix<=0 and _stress>.9 and _board_load[n].dot(Vector2.ONE)>14:
+			_fault=n
+			break_board()
+
+func _solve_structure(dt:float) -> void:
+	_reaction.fill(Vector2.ZERO)
+	_bay.fill(Vector2.ZERO)
+	# The cracked board transfers its share to the two neighbouring
+	# planks through the diagonal braces. No reaction force is lost.
+	var transferred:=_board_load[_fault]*(.93*_failed)
+	for n in BOARDS:
+		var f:=_board_load[n]
+		if n==_fault: f-=transferred
+		elif absi(n-_fault)==1: f+=transferred*.5
+		var bay:=n>>2
+		var u:float=(float(n%4)+.5)*.25
+		_board_flex[n]=lerpf(_board_flex[n],minf(.084,f.dot(Vector2.ONE)/210.0),1.0-exp(-dt*29))
+		_bay[bay]+=f*(4.0*u*(1-u)/315.0)
+		_reaction[bay]+=f*(1-u)
+		_reaction[bay+1]+=f*u
+	# A torn joint redistributes load across a surviving diagonal and
+	# its two adjoining piers. The opposite stringer remains intact.
+	var joint:=6 if _fault==25 else 7
+	var lost:=_reaction[joint][_fault_side]*.77*_failed
+	_reaction[joint][_fault_side]-=lost
+	_reaction[joint][1-_fault_side]+=lost*.4
+	_reaction[joint-1][_fault_side]+=lost*.3
+	_reaction[joint+1][_fault_side]+=lost*.3
+	# Adjacent supports are coupled by ties. Crossbeam shear and rope
+	# tension sum to zero. End abutments clamp the bridge to the shore.
+	for i in BAYS:
+		var extension:=_pad[i+1]-_pad[i]
+		var tautness:=Vector2.ONE
+		if i==6: tautness[_fault_side]-=.85*_failed
+		_cable[i]=extension*37.0*tautness
+		_reaction[i]+=_cable[i]
+		_reaction[i+1]-=_cable[i]
+	_bend=0.0
+	var decay:=exp(-dt*17)
+	for i in range(1,BAYS):
+		var shear:=(_pad[i].x-_pad[i].y)*20
+		var load:=_reaction[i]+Vector2(-shear,shear)
+		var stiffness:=68.0+35.0*absf(2.0*i/BAYS-1)
+		var v:=_pad_speed[i]+(load-_pad[i]*stiffness)*dt*3.8
+		_pad_speed[i]=v*decay
+		_pad[i]=(_pad[i]+_pad_speed[i]*dt).clamp(Vector2.ONE*(-.045),Vector2.ONE*.28)
+		_bend=maxf(_bend,maxf(_pad[i].x,_pad[i].y))
+
+func _board_pose(n:int) -> Transform3D:
+	var s:=122.0+n*.5
+	var p:=_path(s)
+	var q:=_path(s+.5)
+	p.y+=_load_at(s)
+	q.y+=_load_at(s+.5)
+	var across:=(_load_at(s+.25,4.32)-_load_at(s+.25,-4.32))/8.64
+	var basis:=Basis(R+UP*across,UP,(p-q)*2.0)
+	return Transform3D(basis,(p+q)*.5)
+
+func _display_boards() -> void:
+	for n in BOARDS:
+		_boards.set_instance_transform(n,_board_pose(n))
 
 func break_board() -> void:
-	if _fix<=0.0:
-		_fix = 6.2
-		_impact = .8
-		_repair.visible = true
-		_splinters.visible = true
-		_timber.visible = true
+	if _fix>0: return
+	_fault_side=0 if _board_load[_fault].x>=_board_load[_fault].y else 1
+	_fix=6.2
+	_impact=.8
+	_repair.visible=true
+	_splinters.visible=true
+	_timber.visible=true
 
 func _crewman(tint:Color) -> void:
 	for d: int in [-1,1]:
@@ -805,18 +1175,15 @@ func _bridge_crew() -> void:
 	_repair.visible = false
 
 func _flex(delta:float) -> void:
-	var idle := _stress<.001 and _fix<=0 and absf(_bend)<.0001 and absf(_sway)<.0001
-	if idle: return
-	_impact = maxf(0.0,_impact-delta)
-	var target := (.165+.052*sin(_time*7.0))*_stress
-	_sway += (target-_bend)*minf(.06,delta)*67.0
-	_sway *= exp(-delta*5.1)
-	_bend = clampf(_bend+_sway*delta,-.10,.36)
-	_drop = 0.0
+	if _bridge_idle and _fix<=0: return
+	_impact=maxf(0.0,_impact-delta)
+	_failed=0.0
+	_drop=0.0
 	if _fix>0:
 		_fix = maxf(0.0,_fix-delta)
 		var elapsed := 6.2-_fix
-		_drop = (.35+.07*sin(_time*11.7)*_impact)*smoothstep(0,.27,elapsed)*smoothstep(1.50,2.4,_fix)
+		_failed=smoothstep(0,.27,elapsed)*smoothstep(1.50,2.4,_fix)
+		_drop=(.35+.07*sin(_time*11.7)*_impact)*_failed
 		var entry := smoothstep(.1,3.8,elapsed)
 		var exit := smoothstep(0,1.6,_fix)
 		var s := lerpf(148.0,135.02,entry*exit)
@@ -830,6 +1197,11 @@ func _flex(delta:float) -> void:
 		_timber.visible = _fix>1.55
 		_splinters.visible = _fix>1.55
 		_timber.position = -F*.11+UP*(.08+.5*smoothstep(1.55,2.52,_fix))
+	_solve_structure(minf(.033,delta))
+	if _stress==0 and _fix<=0 and _bend<.00015:
+		_reset_bridge()
+		return
+	_display_boards()
 	# Rotate each section about its first cross-section. The next one
 	# meets it at the displaced height despite the moving pivot.
 	for item in _deck:
@@ -837,10 +1209,43 @@ func _flex(delta:float) -> void:
 		var n:float = item.get_meta("length")
 		var y := _load_at(s)
 		var p := _path(s)
-		var b := Basis(R,atan((_load_at(s+n)-y)/n))
+		var crossfall:=(_load_at(s,4.32)-_load_at(s,-4.32))/8.64
+		var b:=Basis(R+UP*crossfall,UP,Vector3(0,(y-_load_at(s+n))/n,1))
 		item.transform = Transform3D(b,p+UP*y-b*p)
 
+func _reset_bridge() -> void:
+	_bridge_idle=true
+	_fix=0.0
+	_drop=0.0
+	_stress=0.0
+	_bend=0.0
+	_failed=0.0
+	_fault=25
+	for field in [_pad,_pad_speed,_reaction,_cable,_bay,_board_load]:
+		field.fill(Vector2.ZERO)
+	_board_flex.fill(0.0)
+	_repair.visible=false
+	_splinters.visible=false
+	for section in _deck: section.transform=Transform3D.IDENTITY
+	_display_boards()
+
 func _span() -> void:
+	_pad.resize(BAYS+1)
+	_pad_speed.resize(BAYS+1)
+	_reaction.resize(BAYS+1)
+	_cable.resize(BAYS)
+	_bay.resize(BAYS)
+	_board_load.resize(BOARDS)
+	_board_flex.resize(BOARDS)
+	_board_surface()
+	for i in BAYS+1:
+		for d:int in [-1,1]:
+			var p:=_path(122+i*2,4.32*d)
+			_pillar(p-UP*4.4,p-UP*.36,.29,.238,WOOD,6)
+			_pillar(p-UP*4.45,p-UP*2.33,.68,.49,Color("524b55"),7,true)
+			_pillar(p-UP*.82,p-UP*.73,.315,.313,NAVY,6)
+			if i<BAYS: _bar(p-UP*1.25,_path(124+i*2,4.32*d)-UP*.4,.116,WOOD)
+	_batch("Fixed piles")
 	var t := 122
 	while t<148:
 		var n := 1 if t==134 or t==135 else 2
@@ -863,6 +1268,7 @@ func _span() -> void:
 			_splinters.visible = false
 		t += n
 	_bridge_crew()
+	_reset_bridge()
 
 # Facets align across rings so that each strand of molten rock follows an
 # actual ridge. The cooled crust and fresh lava have independent lighting.
@@ -1058,15 +1464,9 @@ func _village() -> void:
 func set_cargo(taken:bool) -> void:
 	if _egg: _egg.visible = not taken
 	if not taken and _repair:
+		_reset_obstacles()
 		cradle.position=_path(201.8,.7)
-		_fix = 0.0
-		_drop = 0.0
-		_stress = 0.0
-		_bend = 0.0
-		_sway = 0.0
-		_repair.visible = false
-		_splinters.visible = false
-		for section in _deck: section.transform = Transform3D.IDENTITY
+		_reset_bridge()
 		if _ruts.count(0.0) != _ruts.size():
 			_ruts.fill(0.0)
 			for patch in 3: _mesh_mud(patch)

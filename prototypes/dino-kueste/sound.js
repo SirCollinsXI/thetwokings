@@ -6,7 +6,7 @@
   const live=new Set();
   let ctx, samples, bus, surf, wind, previous, lastSave, nextCall, finished;
   let wasCarrying, wasLanding, wasOnBridge, lastPhase, lastTremor, nextCreak;
-  let lastNotice, lastHealth;
+  let lastNotice, lastHealth, events;
   function sample(length, fn) {
     const buffer=ctx.createBuffer(1,Math.ceil(length*hz),hz);
     const data=buffer.getChannelData(0);
@@ -25,6 +25,18 @@
       .21*exp(-44*t)*sin(tau*193*t);
     const tone=(t,f)=>sin(tau*f*t);
     return {
+      tap:sample(.14,(t,l,h)=>exp(-53*t)*(.44*sin(tau*562*t)+.21*sin(tau*931*t)+.59*h)),
+      helmet:sample(.54,(t,l,h)=>exp(-12*t)*(.47*sin(tau*361*t)+.27*sin(tau*842*t)+.27*sin(tau*1493*t))+h*exp(-47*t)),
+      nut:sample(.26,(t,l,h)=>.35*body(t)+(.88*l+.31*h+.55*sin(tau*227*t))*exp(-34*t)),
+      sniff:sample(.52,(t,l,h)=>sin(PI*t/.52)**2*(.53*h+.8*l+.11*sin(tau*(419*t+390*t*t)))),
+      // One short noisy attack, a squeaky downward slide and exhale.
+      sneeze:sample(.64,(t,l,h)=>{
+        const u=max(0,t-.11), puff=min(1,43*t)*exp(-9*t);
+        const voice=tau*(404*u+36*(1-exp(-13*u)))+.23*sin(164*t);
+        return (1.22*h+1.5*l)*puff+sin(PI*min(1,u/.39))**2*(.38*sin(voice)+.07*sin(2*voice)+.43*h);
+      }),
+      gravel:sample(.27,(t,l,h)=>.56*body(t)+.84*h*(.5+.45*cos(t*384))*exp(-14*t)),
+      ice:sample(.32,(t,l,h)=>.39*body(t)+h*exp(-19*t)+.12*sin(tau*(1560*t-390*t*t))*exp(-11*t)),
       sand:sample(.27,(t,l,h)=>body(t)+.78*l*exp(-25*t)+
         h*(.39*exp(-73*t)+.18*exp(-35*abs(t-.064)))),
       wood:sample(.29,(t,l,h)=>.59*body(t)+.48*h*exp(-130*t)+
@@ -119,7 +131,7 @@
       previous=null;
       lastSave=null;
       wasCarrying=wasLanding=wasOnBridge=lastPhase=null;
-      lastNotice=lastHealth=null;
+      events=null;lastNotice=lastHealth=null;
       lastTremor=-Infinity;
       nextCreak=0;
       finished=false;
@@ -127,7 +139,7 @@
       return true;
     }catch{stop();return false;}
   }
-  function update(travel,speed,mud,saves,done,landing=0,cargo=false,stage='',phase='',offset=0,notice='',health=100){
+  function update(travel,speed,mud,saves,done,landing=0,cargo=false,stage='',phase='',offset=0,notice='',health=100,coconut=-1,peek=0,tickle=-1,tapped=0,steps=null,soil='',storm=0,soothed=false){
     if(!bus||finished)return;
     const lost=stage==='lost';
     done=done||lost||stage==='hatched';
@@ -157,9 +169,22 @@
       }
       return;
     }
+    if(events){
+      if(events.tapped<tapped){
+        play('tap',.38,1.16);play('tap',.36,1.29,.24);play('tap',.26,1.04,.47);
+      }
+      if(events.coconut<.80&&coconut>=.80)play('helmet',.53,1.12);
+      if(events.coconut<1.6&&coconut>=1.6){play('nut',.61,1,0,.26);play('nut',.26,1.31,.16,.28)}
+      if(events.peek<=.12&&peek>.12){play('shell',.29,1.17);play('hatchling',.27,1.27,.28)}
+      if(events.s<176.8&&travel>=176.8&&tickle<0)play('sniff',.54,1);
+      if(events.tickle<0&&tickle>=0){play('sneeze',.83);play('hatchling',.18,1.5,.57);play('breath',.45,1.23,.67)}
+      if(!events.soothed&&soothed)play('hatchling',.28,.87);
+      if(events.storm<.65&&storm>=.65)play('tremor',.31,.68,0,.36);
+    }
+    events={tapped,coconut,peek,tickle,s:travel,storm,soothed};
     const coast=travel<50||travel>122;
     surf.level.setTargetAtTime((coast ? .15 : .048)*(.7+.3*sin(t*1.52)),t,.15);
-    wind.level.setTargetAtTime(.034+.009*speed+.013*sin(.88*t),t,.18);
+    wind.level.setTargetAtTime(.034+.095*storm+.009*speed+.013*sin(.88*t),t,.18);
     if(t>=nextCall){
       nextCall=t+6+random()*3;
       if(coast&&random()<.48){
@@ -169,7 +194,8 @@
     }
     const wood=travel>=122&&travel<=148;
     const ford=travel>58&&travel<74&&offset>6.6;
-    const surface=wood?'wood':ford?'ford':mud>.12?'mud':'sand';
+    const surface=({water:'ford',gravel:'gravel',ice:'ice',bridge:'wood',clay:'mud',rock:'wood'})[soil]||
+      (wood?'wood':ford?'ford':mud>.12?'mud':'sand');
     if(wasCarrying===false&&cargo){
       play('bell',.28,1);
       play('bell',.24,2,.19);
@@ -181,6 +207,9 @@
         play('bell',.25,1.5);
         play('bell',.22,2,.13);
       }
+      if(notice==='purr'&&!soothed)play('breath',.57,.96);
+      if(notice==='shake'){play('ford',.58,1.21);play('ford',.44,.8,.25)}
+      if(notice==='timber'){play('wood',.66,.74);play('shell',.34,.51,.09)}
       if(notice==='seek')play('hatchling',.27,.85,0,max(-.8,min(.8,-offset*.19)));
     }
     lastNotice=notice;
@@ -205,19 +234,17 @@
       play('bell',.18,1.5,.115);
     }
     lastSave=saves;
-    // The leg cycle is 2.85 metres, with quarter-cycle offsets. A sprint
-    // can plant two feet between updates. Preserve their timing, skip backlog.
-    const foot=2.85/4, end=Math.floor(travel/foot);
-    if(previous!==null&&speed>.04&&travel>previous){
-      for(let i=max(end-1,Math.floor(previous/foot)+1);i<=end;i++){
+    // Actual footfalls from the four contact sensors, including reverse.
+    const count=Number.isFinite(steps)?steps:Math.floor(travel/.7125);
+    if(previous!==null&&count>previous&&(Number.isFinite(steps)||speed>.04)){
+      for(let i=max(count-1,previous+1);i<=count;i++){
         const rear=i%2===1;
         const volume=(rear ? .29 : .48)*(.65+.044*speed);
         const pitch=(rear?1.12:.94)+.095*(random()-.5);
-        const delay=max(0,.06-(travel-i*foot)/speed);
-        play(surface,volume,pitch,delay,i%4===0||i%4===3?-.22:.22);
+        play(surface,volume,pitch,i===count&&count>previous+1?.052:0,i%4===0||i%4===3?-.22:.22);
       }
     }
-    previous=travel;
+    previous=count;
   }
   window.ShoreSound={enable,stop,update};
 })();

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#103545">
 <title>Das letzte Ei · Smaragdküste</title>
 <link rel="icon" href="/crown.svg">
-<link rel="stylesheet" href="shore.css?v=6">
+<link rel="stylesheet" href="shore.css?v=7">
 </head>
 <body data-scene="loading">
 <canvas id="canvas" tabindex="-1" aria-label="Mira · 3D"></canvas>
@@ -19,6 +19,12 @@
    <svg id="shell" viewBox="0 0 32 40" aria-hidden="true">
     <path d="M16 2C8 2 2 17 2 24a14 14 0 0 0 28 0C30 17 24 2 16 2Z" fill="currentColor" stroke="none"/>
     <g fill="#0b394a" stroke="none"><circle cx="11" cy="14" r="2"/><circle cx="10" cy="28" r="3.3"/><circle cx="22" cy="22" r="2.8"/><circle cx="18" cy="31" r="1.6"/></g>
+    <g id="chickIcon" stroke="none">
+     <circle cx="16" cy="12" r="11" fill="#6de6cc"/>
+     <circle cx="11" cy="11" r="2" fill="#093344"/><circle cx="21" cy="11" r="2" fill="#093344"/>
+     <path fill="#f88541" d="M12 15l4 4 4-4z"/>
+     <path fill="#ffe5a0" d="M4 17l6 5 6-4 5 4 7-5v7a12 12 0 0 1-24 0Z"/>
+    </g>
     <path id="crack" d="M16 2l-1 9 5 5-6 6 4 5-1 10" stroke="#632523" stroke-width="2.8"/>
    </svg>
    <strong id="shellLabel"></strong>
@@ -63,6 +69,11 @@
   <label for="quality"><span id="qualityLabel"></span>
    <select id="quality"><option id="mobile" value="0"></option><option id="standard" value="1"></option><option id="ultra" value="2">Ultra</option></select>
   </label>
+  <label for="adaptive"><span id="adaptiveLabel"></span><input id="adaptive" type="checkbox" checked></label>
+  <label for="padding"><span id="paddingLabel"></span>
+   <select id="padding"><option id="reed" value="0"></option><option id="wool" value="1"></option><option id="down" value="2"></option></select>
+  </label>
+  <small id="padInfo"></small>
   <label for="mountChoice"><span id="mountChoiceLabel"></span>
    <select id="mountChoice"><option id="mira" value="0">Mira</option><option id="dino1" value="1"></option><option id="dino2" value="2"></option></select>
   </label>
@@ -70,12 +81,13 @@
   <h3 id="helpTitle"></h3>
   <p id="controls"></p>
   <p id="objective"></p>
+  <p id="moves"></p>
   <button id="apply" class="sun" type="submit"></button>
  </form>
 </dialog>
 <script src="../dino-ritt/sensor.js?v=4"></script>
-<script src="sound.js?v=6"></script>
-<script src="shore.js?v=6"></script>
+<script src="sound.js?v=7"></script>
+<script src="shore.js?v=7"></script>
 <script src="/das-wehr/engine-1b0e53e05581b69f.js"></script>
-<script src="boot.js?v=6"></script>
+<script src="boot.js?v=7"></script>
 </body></html>

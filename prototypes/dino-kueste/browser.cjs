@@ -20,7 +20,7 @@ async function test(browser,phone){
         static requestPermission(){window.tiltRequests++;return Promise.resolve('granted')}
       }});
     });
-    await page.goto(url);
+    await page.goto(url+'?lang=de');
     await wait('start');
     await page.waitForTimeout(600);
     await shot('start');
@@ -32,6 +32,10 @@ async function test(browser,phone){
     await page.selectOption('#difficulty','easy');
     // Software WebGL on the runner also exercises the low-cost render path.
     await page.selectOption('#quality','0');
+    assert(await page.isChecked('#adaptive'));
+    await page.selectOption('#padding','2');
+    assert.equal(await page.evaluate(()=>Saddle3D.padding),2);
+    await page.selectOption('#padding','1');
     await fire('close');
     if(phone){
       await page.setViewportSize({width:844,height:390});
@@ -61,6 +65,8 @@ async function test(browser,phone){
       await page.waitForFunction(()=>+document.body.dataset.mount===0);
       await page.waitForTimeout(1100);
       await shot('walk');
+      await page.touchscreen.tap(420,194);
+      await page.waitForFunction(()=>Saddle3D.patId===1);
       await fire('mount');
       await page.waitForFunction(()=>+document.body.dataset.mount===1);
       await fire('pause');
@@ -117,8 +123,20 @@ async function test(browser,phone){
       // complete the hatch, store the unlock, and start with the offspring.
       if(!process.env.BASE_URL){
         await fire('go');
-        await page.waitForFunction(()=>+document.body.dataset.travel>=127,null,{timeout:160000});
+        await page.waitForFunction(()=>+document.body.dataset.coconut>=.66,null,{timeout:90000});
+        await shot('coconut');
+        await page.waitForFunction(()=>+document.body.dataset.travel>=86,null,{timeout:160000});
+        await shot('storm');
+        await page.waitForFunction(()=>+document.body.dataset.travel>=127,null,{timeout:140000});
         await shot('bridge');
+        await page.waitForFunction(()=>+document.body.dataset.peek>.75,null,{timeout:120000});
+        await shot('chick');
+        await page.waitForFunction(()=>+document.body.dataset.tickle>=0,null,{timeout:50000});
+        await shot('sneeze');
+        assert.equal(await page.getAttribute('body','data-tapped'),'5');
+        await page.touchscreen.tap(203,360);
+        await page.waitForFunction(()=>document.body.dataset.soothed==='true');
+        console.log('PASS COAST five knocks, coconut, storm, live egg, sneeze and reassuring touch');
         await page.waitForSelector('body[data-scene="finish"]',{timeout:140000});
         await page.waitForTimeout(5500);
         await shot('hatch');
