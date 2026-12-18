@@ -1,5 +1,8 @@
+import {mailLogin} from '../_lib/forum-mail-login.mjs';
 import {ensurePhotoTable} from '../_lib/forum.mjs';
 
+import {runtime} from '../_lib/forum-runtime.mjs';
+import {dashboard,advance,moderatedWrite} from '../_lib/forum-pdca.mjs';
 import {addHints} from '../_lib/forum-hints.mjs';
 import {accessSession,useAccess} from '../_lib/forum-access.mjs';
 
@@ -47,10 +50,14 @@ async function list(db, actor, input, hints) {
   ]);
   const items=rows.results.map(row=>({...row,photo:!!row.photo}));
   if(hints && !live) await addHints(db,actor,items);
-  return reply(200,{...(access?{auth:'access'}:{}),...counts.results[0],items});
+  const login=access?{auth:'access'}:actor.auth?{auth:actor.auth}:{};
+  if(actor.mailPilot) login.mailPilot=true;
+  if(actor.expires) login.expires=actor.expires;
+  return reply(200,{...login,...counts.results[0],items});
 }
 
-async function act(db,{permitted,bindings},{action,id,photoReviewed}) {
+async function act(db,actor,{action,id,photoReviewed}) {
+  const {permitted,bindings}=actor;
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(String(id))
       || typeof id!=='string') return reply(400,{});
   // Only a single selected photo may leave the moderation API. Recheck access
@@ -75,8 +82,8 @@ async function act(db,{permitted,bindings},{action,id,photoReviewed}) {
     sql=`DELETE FROM forum_posts AS p WHERE p.public_id=? AND ${permitted} AND ${valid}
       AND p.published_at IS ${action==='remove'?'NOT ':''}NULL AND (${children})=0`;
   } else return reply(400,{});
-  const result=await db.prepare(sql).bind(id,...bindings).run();
-  return result.meta.changes===1?reply(200,{ok:true}):reply(409,{error:'stale'});
+  const result=await moderatedWrite(db,actor,action,id,db.prepare(sql).bind(id,...bindings));
+  return result.meta.changes>0?reply(200,{ok:true}):reply(409,{error:'stale'});
 }
 
 export async function onRequest({request,env}) {
@@ -99,7 +106,10 @@ export async function onRequest({request,env}) {
   const access=useAccess(env);
   try {
     let actor;
-    if(access) {
+    const mail=access?null:await mailLogin(db,h,input,reply,env.FORUM_MAIL_LOGIN);
+    if(mail instanceof Response) return mail;
+    if(mail) actor=mail;
+    else if(access) {
       const session=await accessSession(env,h);
       if(!session || input.action==='pair') return reply(401,{error:'access-required',auth:'access'});
       const {issued,expires}=session;
@@ -133,8 +143,18 @@ export async function onRequest({request,env}) {
       if(!device) return reply(401,{auth:'device'});
       actor={access:false,permitted:devicePermission,bindings:[fp]};
     }
+    const live=['pdca','list'].includes(input.action)?await runtime(env):null;
+    const hints=live?.enabled || env.FORUM_REVIEW_HINTS==='1';
+    if(input.action==='pdca') {
+      const [status,data]=await dashboard(db,actor,{
+        FORUM_REVIEW_OFFER:live?.enabled?'shadow-v1':null,FORUM_REVIEW_HINTS:hints?'1':'0'
+      });
+      if(status===200 && live) data.tested=live.tested;
+      return reply(status,data);
+    }
+    if(input.action==='pdcaUpdate') return reply(...await advance(db,actor,input));
     await ensurePhotoTable(db);
-    if(input.action==='list') return await list(db,actor,input,env.FORUM_REVIEW_HINTS==='1');
+    if(input.action==='list') return await list(db,actor,input,hints);
     return await act(db,actor,input);
   } catch {return reply(503,{error:'unavailable',...(access?{auth:'access'}:{})});}
 }

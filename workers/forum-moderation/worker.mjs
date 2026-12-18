@@ -74,23 +74,36 @@ const original = p => [p.public_id,p.submitted_at,p.category,p.language,p.title,
 const fromPosts = 'FROM forum_posts p JOIN forum_review_choices c ON c.post_id=p.public_id';
 const changed = result => result?.success===true && result.meta?.changes===1;
 
-async function review(db,ai,gate,post,boards) {
+async function review(db,ai,gate,post,boards,guard='') {
   const local = precheck(post);
   const aiAllowed = local.kind==='candidate' && (gate[1]==='shadow-v1' ? pilotText(post) : boards.includes(post.category) && safeForAuto(post));
   const mark = await fingerprint(post);
+  const args=[...gate,...original(post),...(guard?[gate[0]]:[])];
   // Claim once at the last possible moment. A crash or timeout leaves work for a person.
   const claim = await db.prepare(`INSERT INTO forum_review_hints
     (post_id,version,policy,fingerprint,verdict,reason)
-    SELECT p.public_id,c.version,?,?,'started',? ${fromPosts} WHERE ${open} AND ${unchanged}
-    ON CONFLICT(post_id) DO NOTHING`).bind(POLICY,mark,local.reason,...gate,...original(post)).run();
+    SELECT p.public_id,c.version,?,?,'started',? ${fromPosts} WHERE ${open} AND ${unchanged} ${guard}
+    ON CONFLICT(post_id) DO NOTHING`).bind(POLICY,mark,local.reason,...args).run();
   if (!changed(claim)) return 'skipped';
   const verdict = aiAllowed ? await judge(ai,post) : 'manual';
   const eligible = Number(verdict==='safe' && safeForAuto(post));
   const saved = await db.prepare(`UPDATE forum_review_hints SET verdict=?,eligible=?
     WHERE post_id=? AND version=? AND policy=? AND fingerprint=? AND verdict='started'
-    AND EXISTS(SELECT 1 ${fromPosts} WHERE ${open} AND ${unchanged})`)
-    .bind(verdict,eligible,post.public_id,gate[1],POLICY,mark,...gate,...original(post)).run();
+    AND EXISTS(SELECT 1 ${fromPosts} WHERE ${open} AND ${unchanged} ${guard})`)
+    .bind(verdict,eligible,post.public_id,gate[1],POLICY,mark,...args).run();
   return changed(saved) ? verdict : 'skipped';
+}
+
+// Never enter the scheduled release logic from a Pages request.
+// A withdrawal, stop or restart between the read and claim blocks this submission.
+export async function reviewSubmission(db,ai,from,receipt) {
+  if(!Number.isSafeInteger(from) || typeof receipt!=='string') return;
+  const gate=[from,'shadow-v1'];
+  const guard=`AND EXISTS(SELECT 1 FROM forum_review_runtime WHERE id=1 AND state='shadow'
+    AND started_at=? AND tested_at<=started_at AND de='safe' AND en='safe' AND zh='safe')`;
+  const post=await db.prepare(`SELECT ${fields} ${fromPosts} WHERE ${open} AND p.request_key=? ${guard}`)
+    .bind(...gate,receipt,from).first();
+  if(post) return review(db,ai,gate,{...post,photo:!!post.photo},[],guard);
 }
 
 // A result from a shadow run is never a release ticket. Recheck time, exact wording,
@@ -143,10 +156,10 @@ export async function inspect(env) {
   if(mode==='synthetic') {
     // Deliberately unreachable from the database paths in either direction.
     const results={};
-    for(const [category,language,body] of samples) {
+    await Promise.all(samples.map(async ([category,language,body])=>{
       const post={category,language,body,title:'',thread_id:'ttk-'+category,nick:'',photo:false};
       results[language]=precheck(post).kind==='candidate' ? await judge(env.AI,post) : 'manual';
-    }
+    }));
     return {mode,results};
   }
   if(!['shadow','auto'].includes(mode) || !env.FORUM || !env.AI?.run ||

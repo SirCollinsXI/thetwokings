@@ -1,48 +1,50 @@
-# Forum · Hinweise zur Moderation
+# Moderation im Forum · Hinweise für den Paralleltest
 
-**Entwurf für die spätere Abnahme · 18.12.2026 · keine Änderung am laufenden Forum**
+**Stand 18. Dezember 2026** · Diese Fassung beschreibt nur den freiwilligen Test `shadow-v1`. Das Team trifft jede Entscheidung. Eine Änderung dieser Texte allein startet keine Datenverarbeitung.
 
-Standard bleibt die **manuelle Einzelprüfung durch das Team**. Nur die tatsächlich aktive Variante verwenden. Die Hinweise gelten jeweils für neue Einsendungen ab dem Wechsel. Frühere Einsendungen bleiben im bisherigen Verfahren.
+## Veröffentlichte Texte und Formular
 
-## 1. Probe mit erfundenen Beispielen
+Die maßgeblichen Fassungen stehen in [Abschnitt 15 der Datenschutzerklärung](../datenschutz.html#forum) und bei den [Forumregeln](../nutzungsregeln.html#forum). Beide Seiten haben die Sprungmarken `#forum`, `#forum-en` und `#forum-zh`. Die freiwillige Auswahl steht unter `reviewShadow` in [forum/words.mjs](../forum/words.mjs). Die Einwilligungen zur Veröffentlichung und zu Rezeptfotos bleiben davon getrennt.
 
-Nur künstliche Texte in einer getrennten Testumgebung verwenden. Keine Kopien echter Beiträge, Fotos, Datenbankauszüge oder Nachrichten einspielen. Der Test veröffentlicht nichts. Die bestehenden Seiten bleiben unverändert.
+Die freiwillige Auswahl bleibt anfangs leer. Ein geänderter Entwurf erfordert eine neue Auswahl. Das Absenden bleibt ohne KI-Einwilligung möglich. Im Test bitten wir unter 16-Jährige, auf die Teilnahme am KI-Test zu verzichten. Weder der Hinweis noch ein Textfilter sind ein Altersnachweis. Bei Angeboten, die sich direkt an Kinder richten, die Voraussetzungen von Art. 8 DSGVO gesondert beurteilen. Keine Geburtsdaten in Beiträgen oder Protokollen erfassen.
 
-| Sprache | Unveränderter Satz in den Forumregeln |
+## Was wann verarbeitet wird
+
+| Daten | Zweck und Speicherfrist |
 |---|---|
-| DE | Das Team prüft jedes Thema und jede Antwort vor der Veröffentlichung. |
-| EN | The team reviews each topic and reply before publication. |
-| 中文 | 每个主题和每条回复都需团队审核后才能发布。 |
+| Beitrag und optionales Foto | Manuelle Prüfung und Veröffentlichung nach Einwilligung. Offene Einsendungen laufen nach 30 Tagen ab. Beim nächsten Zugriff wird aufgeräumt. Ablehnungen werden bei der Prüfung gelöscht. |
+| Version und Zeitpunkt der zusätzlichen Wahl | Nachweis in `forum_review_choices` bis zum Widerruf oder bis der zugehörige Beitrag gelöscht wird. Die bisherige Freigabe zur Veröffentlichung bleibt unabhängig. |
+| Zusätzlicher Prüfvermerk | Regelversion, Zeitpunkt, Grund, Ergebnis und Prüfwert in `forum_review_hints`. Löschung beim nächsten aktiven Bereinigungslauf nach 30 Tagen oder zuvor beim Löschen der Wahl oder des Beitrags. Bei Stilllegung separat aufräumen. |
+| Vergleich der Moderationsergebnisse | Nur interne Tageswerte je Bereich, ohne Beiträge, Nicks, Fotos oder Beitragskennungen. Die letzten 30 UTC-Kalendertage einschließlich heute ab Einführung. Bereinigung bei der nächsten erfassten Entscheidung oder beim Aufruf der Übersicht. Das aktuelle Verbesserungsziel bleibt davon unabhängig. |
+| Benachrichtigung | Nur Anzahl und Link im Text der Gmail-Nachricht. Separater Prüfwert aus der Beitragskennung und Versandstatus für die Vermeidung doppelter Benachrichtigungen. Löschung im nächsten Versandlauf nach 31 Tagen. |
+| Geschützter Teamzugang | Persönliche Gerätefreigaben gelten bis zu 30 Tage. Der optionale Einmalcode geht ausschließlich an das festgelegte Gmail-Konto. Er gilt im anfragenden Browser 10 Minuten ab Anforderung bei höchstens 5 Prüfversuchen. Die Sitzung gilt maximal eine Stunde. D1 speichert Prüfwerte, Zeitangaben, Status und Versuchszähler, keinen Klartext-Code. Der nächste aktive Lauf des Anmeldedienstes entfernt abgelaufene Sitzungen und Anfragen ab einem Alter von 24 Stunden. Der Besucherzugang bleibt frei. |
 
-## 2. Parallelprüfung neuer Einsendungen
+## Einwilligung und Widerruf
 
-Den bisherigen Satz in den Forumregeln beibehalten. Den folgenden Text direkt dahinter und als kurzen Hinweis vor dem Absenden ergänzen. Im Datenschutz unter Abschnitt 15 den Zweck des Vergleichs nennen.
+1. Nur für neue Einsendungen mit passender Version und aktivem Stichtag prüfen. Beim ersten Anlegen verbindet der Server die Wahl mit der neuen Beitragskennung. Ein erneuter Versuch mit derselben Vorgangsnummer kann die ursprüngliche Wahl nicht ergänzen oder ändern.
+2. Die Bereichsregeln gelten für die Warteschlange. Im KI-Test sind nur risikoarme Kurztexte ohne Foto und ohne Nick vorgesehen. Im ersten Durchlauf begrenzen ein kleiner deutscher und englischer Wortschatz sowie ausgewählte chinesische Formulierungen die Stichprobe. Für Gastantworten auf andere Gastbeiträge fehlt der Kontext. Diese bleiben beim Team.
+3. Nur Text, gegebenenfalls Titel, Sprache, Bereichsregeln und gegebenenfalls der Sinn der öffentlichen Startfrage dürfen an Workers AI gehen. Keine privaten Gesprächsverläufe, Kennungen oder Bilder. Kein Inhaltsprotokoll, keine Zwischenspeicherung und keine Weiterleitung an weitere Modellanbieter konfigurieren. Der Anbieter kann technische Metadaten speichern. Es gibt keine Zusage, dass Daten ausschließlich innerhalb der EU verarbeitet werden.
+4. Anfragen über das private Formular oder die Kontaktadresse anhand der privaten Vorgangsnummer zuordnen. Bei isoliertem Widerruf nur die zugehörige Wahl entfernen und die Löschung des verknüpften Vermerks prüfen. Künftige Verarbeitung für den KI-Test endet damit. Einen bereits veröffentlichten Beitrag oder ein Foto auf gesonderten Wunsch bearbeiten. Bereits gebildete Summen ohne Kennungen lassen sich nicht anhand der Vorgangsnummer zuordnen.
 
-**DE** Wir testen feste Regeln für die Moderation. Dazu vergleichen wir bei neuen Beiträgen die Einschätzung der Forumssoftware mit der Entscheidung des Teams. Nur das Team entscheidet über die Veröffentlichung. Das System lehnt keinen Beitrag automatisch ab.
+## Vor der Aktivierung und beim Betrieb
 
-**EN** We are testing a set of moderation rules. For new submissions, we compare the forum software’s assessment with the team’s decision. Only the team decides what to publish. The system never rejects a submission automatically.
+- Für Einrichtung und Betrieb gilt der [technische Prüfplan](forum-vorpruefung.md). Die Pages-Funktion nutzt die Bindung `FORUM_AI` und die Tabelle `forum_review_runtime`. Die Vorprüfung erfolgt pro Einsendung. Den früheren separaten Moderationszeitplan ausgeschaltet lassen. Den echten Modellzugriff zuerst getrennt anhand künstlicher Daten prüfen. Keine echten Beiträge oder Fotos im Playground verwenden.
+- Aktuelle vertragliche Bedingungen, internationale Übermittlungen, Interessenabwägung für Zugangsschutz und Benachrichtigung, Schutz von Kindern und den Weg für Widerrufe beim Betreiber prüfen. Diese Dokumentation ist keine rechtliche Freigabe.
+- Kontrollieren, dass die drei Sprachfassungen vor dem Absenden erreichbar sind und zum tatsächlich angebotenen Modus passen. Nur `shadow-v1` verwenden. Die Wahl darf weder vorangekreuzt noch Bedingung für die Veröffentlichung sein. Ein Formular ohne Wahl bleibt beim bisherigen Ablauf.
+- Bereits bestehende Automationen zur Forumsfreigabe abgleichen, damit im Test keine konkurrierende automatische Entscheidung erfolgt. Die Benachrichtigungen bleiben getrennt. Innerhalb des Paralleltests führen auch positive KI-Befunde niemals zur automatischen Freigabe.
+- Für einen späteren anderen Modus sind eine getrennte Abnahme, aktualisierte Hinweise und gegebenenfalls eine neue ausdrückliche Wahl erforderlich. Das bestehende Einverständnis gilt nur für den Paralleltest.
 
-**中文** 我们正在测试一套固定的审核规则。对于新提交的内容，我们会将论坛程序的判断与团队的审核结果进行比较。是否发布由团队决定，系统不会自动驳回投稿。
+## Prüfgrundlagen
 
-### Optionaler Zusatz für Cloudflare Workers AI
+- [DSGVO, insbesondere Art. 5 bis 8, 12, 13 und 44 bis 46](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX%3A32016R0679)
+- [EDSA zur Einwilligung](https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en)
+- [Cloudflare zu Datenverarbeitung und Ausnahmen bei Workers AI](https://developers.cloudflare.com/workers-ai/platform/data-usage/)
+- [Cloudflare zur Übermittlung in andere Länder, Abschnitt 6](https://www.cloudflare.com/cloudflare-customer-dpa/)
+- [Anmeldeprüfung](../functions/_lib/forum-mail-login.mjs) und [Versand und Bereinigung](../workers/forum-moderation/send-login.mjs)
 
-Nur nach gesonderter Freigabe und nur im Parallelbetrieb. Ohne diesen Zusatz bleibt es beim lokalen Regelvergleich innerhalb der Forumssoftware. Die folgenden Absätze gehören in Abschnitt 15. Die freiwillige Auswahl gehört getrennt von der Einwilligung in die Veröffentlichung und der Fotoeinwilligung ins Formular.
+## Archiv · gesperrter Vorschlag für eine spätere Einzelfreigabe
 
-**DE** Wenn du zustimmst, testen wir bei Texten, die unsere Regeln als risikoarm einstufen, zusätzlich eine Einschätzung durch Cloudflare Workers AI. Cloudflare erhält dafür Text, gegebenenfalls Titel, Sprache und die Regeln für den gewählten Bereich. Fotos, Nicknamen und Kennungen senden wir der KI nicht. Jede Anfrage erfolgt einzeln und ohne Gesprächsverlauf. Die KI entscheidet weder über Veröffentlichung noch Ablehnung. Du kannst deinen Beitrag auch ohne KI-Prüfung einreichen.
-
-**EN** If you agree, we also test an assessment by Cloudflare Workers AI for text our rules classify as low risk. Cloudflare receives the text, any title, the language and the rules for the selected category. We exclude photos, nicknames and identifiers. Each request is separate and includes no conversation history. The AI cannot approve or reject a post. You can submit without an AI check.
-
-**中文** 只有在你同意后，我们才会对规则初步判断为低风险的文字使用 Cloudflare Workers AI 进行辅助评估。我们向 Cloudflare 发送正文、标题（如有）、语言和所选版块的规则。不会向 AI 发送照片、昵称、识别码或对话历史。每次请求独立处理。AI 无权决定发布或驳回。即使不同意使用 AI，你也可以投稿。
-
-| Sprache | Zusätzliche freiwillige Auswahl, anfangs leer |
-|---|---|
-| DE | Freiwillig · Ich erlaube Cloudflare Workers AI, meinen Text und ggf. den Titel für einen Moderationstest zu prüfen. Nur das Team entscheidet. Auch ohne Zustimmung kann ich posten. Ich kann jederzeit widerrufen. |
-| EN | Optional · I agree to Cloudflare Workers AI checking my text and any title for a moderation trial. Only the team decides. I can post without agreeing and withdraw consent at any time. |
-| 中文 | 自愿选择 · 我同意由 Cloudflare Workers AI 分析本次投稿的正文和标题（如有），用于审核测试。是否发布由团队决定。我可以不勾选此项直接投稿，也可以随时撤回同意。 |
-
-## 3. Automatische Einzelfreigabe nach Abnahme
-
-Nur für die abgenommene Katalogvariante. Den Satz zur ausnahmslosen Teamprüfung durch den folgenden Text ersetzen. Den gleichen Hinweis in Abschnitt 15 und vor der Einwilligung zeigen. Hinweise zum Paralleltest entfernen.
+**Kein Bestandteil des aktuellen Angebots.** Nur nach gesonderter Abnahme der Katalogvariante. Den Satz zur ausnahmslosen Teamprüfung durch den folgenden Text ersetzen. Den gleichen Hinweis in Abschnitt 15 und vor der Einwilligung zeigen. Hinweise zum Paralleltest entfernen.
 
 **DE** Nur wenn du gesondert zustimmst, kann eine neue Kurzantwort auf eine Startfrage ohne vorherige persönliche Prüfung erscheinen. Dafür muss sie genau einem freigegebenen Wortlaut entsprechen und alle Prüfungen bestehen. Cloudflare Workers AI prüft dazu den Antworttext anhand der Sprache und der Regeln des Bereichs. Das System prüft jede Antwort einzeln. Beiträge mit Nicknamen oder Fotos, andere Texte und Zweifelsfälle prüft das Team. Es gibt keine automatische Ablehnung.
 
@@ -55,36 +57,3 @@ Nur für die abgenommene Katalogvariante. Den Satz zur ausnahmslosen Teamprüfun
 | DE | Freiwillig · Ich erlaube die Prüfung dieser Kurzantwort durch Cloudflare Workers AI und die automatische Veröffentlichung ohne vorherige Prüfung durch das Team, wenn der Wortlaut genau zur freigegebenen Liste passt und alle Prüfungen bestanden sind. Sonst prüft das Team. Ich kann jederzeit widerrufen. |
 | EN | Optional · I agree to Cloudflare Workers AI checking this short reply and to automatic publication without prior human review if it exactly matches approved wording and passes all checks. Otherwise the team reviews it. I can withdraw consent at any time. |
 | 中文 | 自愿选择 · 我同意由 Cloudflare Workers AI 辅助审核本条简短回复。若与团队预先核准的用语完全一致并通过全部检查，我同意系统无需事先人工审核即可发布。其他情况由团队审核。我可以随时撤回同意。 |
-
-## 4. Frist und persönliche Rückfragen
-
-In beiden Varianten mit echten Einsendungen den Kontakt bei den bestehenden Hinweisen in Abschnitt 15 ergänzen. Den Fristsatz dort nur einmal verwenden. Die bisherigen Hinweise zu Ablehnung, veröffentlichten Beiträgen, Fotos, Kopien und Widerruf bleiben erhalten.
-
-**DE** Offene Einsendungen löschen wir nach 30 Tagen beim nächsten Zugriff. Du hast Fragen, möchtest eine persönliche Überprüfung, deine Einwilligung widerrufen oder einen Beitrag löschen lassen? Sende den Beitragslink oder die private Vorgangsnummer über das [private Formular](https://thetwokings.de/?lang=de#teamfeedback) oder an [kontakt@thetwokings.de](mailto:kontakt@thetwokings.de). Ein Mitglied des Moderationsteams kümmert sich darum.
-
-**EN** We delete pending submissions on the next access after 30 days. To ask a question, request a human review, withdraw consent or request deletion, send the post link or private reference number through the [private form](https://thetwokings.de/?lang=en#teamfeedback) or email [kontakt@thetwokings.de](mailto:kontakt@thetwokings.de). A member of the moderation team will review your request.
-
-**中文** 待审核的投稿满 30 天后，会在下次访问时删除。如有疑问，或需要人工复核、撤回同意或申请删除，请通过[私密表单](https://thetwokings.de/?lang=zh#teamfeedback)或发送邮件至 [kontakt@thetwokings.de](mailto:kontakt@thetwokings.de)，提供帖子链接或私人回执编号。审核团队成员会亲自处理。
-
-## Aktivierung und Grenzen
-
-Die neue Checkbox ist vom allgemeinen Einverständnis und der Fotoeinwilligung getrennt. Ihre Beschriftungen liegen in `forum/words.mjs`. Die Einstellung `FORUM_REVIEW_OFFER` in Pages steuert nur das Angebot. Ohne passende Einstellung oder ohne Tabelle bleibt es aus. Auf Pages-Vorschauen ist die Einreichung gesperrt. Kein Aufruf eines KI-Dienstes erfolgt beim Ausfüllen oder Absenden.
-
-| Angebot | Zielgruppe ohne Nick und Foto | Verfahren |
-|---|---|---|
-| `shadow-v1` | Neue Themen und Antworten | Nur nach Wahl und positiver Vorprüfung ist die Beratung durch Workers AI möglich. Das Team entscheidet. |
-| `auto-v1` | Neue Kurzantworten mit exaktem Katalogwortlaut unter den Startfragen von Games, Sprachen und Lounge | Nur nach Wahl und allen weiteren Prüfungen kommt eine automatische Einzelveröffentlichung infrage. |
-
-Bearbeitung des Entwurfs setzt die Wahl zurück. Der Server speichert sie nur beim erstmaligen Anlegen, mit Version und Zeitpunkt in `forum_review_choices`. Eine erneute Übermittlung derselben Vorgangsnummer ergänzt, ändert oder widerruft keine bereits gespeicherte Wahl. Bei einem isolierten Widerruf die private Vorgangsnummer abgleichen und die passende Wahl samt verknüpftem Prüfergebnis entfernen. Die bisherige Freigabe zur Veröffentlichung bleibt davon unabhängig. Die aktuellen Prüfvermerke sind spätestens beim nächsten aktiven Bereinigungslauf nach 30 Tagen zu entfernen. Bei Abschaltung Restdaten prüfen.
-
-## Vor der Umstellung
-
-- [ ] In `nutzungsregeln.html` und `datenschutz.html` jeweils die Abschnitte `#forum`, `#forum-en` und `#forum-zh` abgleichen. In `forum/index.html` und `forum/forum.mjs` und den Übersetzungen in `forum/words.mjs` Hinweise, Checkboxen, Bestätigung und private Vorschau prüfen. Keine widersprüchlichen Zusagen stehen lassen.
-- [ ] Beginn, Hinweisversion und Auswahl je neuer Einsendung serverseitig nachweisen. Die bisherige `consent_version = 1` allein belegt keine neue Wahl. Ältere Formulare, fehlende Nachweise und Fehler führen zur manuellen Prüfung ohne KI. Die Fotoeinwilligung bleibt separat.
-- [ ] Vor Echtdaten Zweck, Rechtsgrundlage, Empfänger, Speicherfristen einschließlich Vergleichsdaten, Widerruf, mögliche Drittlandübermittlungen und Schutz von Minderjährigen prüfen und passend dokumentieren. Vertragsbedingungen, technische Metadaten und Ausnahmen beim Anbieter berücksichtigen. Keine pauschale Zusage zur Speicherfreiheit.
-- [ ] Vor KI-Einsatz auch im Text selbst enthaltene Namen, Kennungen und private Angaben ausschließen. Nur zustandslose Einzelanfragen ohne Inhaltsprotokolle, Zwischenspeicher oder weitere Anbieter. Bei Zweifeln keine Übermittlung. Eine KI-Einschätzung allein löst keine Veröffentlichung aus.
-- [ ] Vor Automatik Katalog und zulässige Kontexte abnehmen. Abweichungen, manipulierte Texte, abgelaufene Einsendungen, Doppeleinreichungen und Rückkehr zur manuellen Prüfung testen. Kontaktwege und fristgerechte Bereinigung einschließlich Fotos praktisch prüfen.
-
-**Prüfgrundlagen** · [DSGVO, insbesondere Art. 5–7, 12–13, 22 und 25](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX%3A32016R0679) · [EDSA zur Einwilligung](https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en) · [Cloudflare zur Verarbeitung in Workers AI](https://developers.cloudflare.com/workers-ai/platform/data-usage/)
-
-Die Bausteine beschreiben mögliche Betriebsarten. Ihre rechtliche und technische Eignung ist vor dem jeweiligen Einsatz zu prüfen.

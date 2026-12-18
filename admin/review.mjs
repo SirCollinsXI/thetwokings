@@ -3,9 +3,35 @@ const $=id=>document.getElementById(id);
 const el=(tag,text,cls='')=>{const n=document.createElement(tag); n.textContent=text;n.className=cls;return n};
 const btn=(text,handler,cls='')=>{const b=el('button',text,cls);b.onclick=handler;return b};
 let live=false,page=1,busy=false,choice=null,access=false;
+let epoch=0,mailMode='',mailUntil=0,mailTimer,nextRequest=0;
+const isMail=mode=>mode==='pilot'||mode==='mail';
 const dt=new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Berlin'});
 function message(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error)}
+function showDashboard(on){
+  $('dashboard').setAttribute('aria-pressed',String(on));
+  $('pending').setAttribute('aria-pressed',String(!on&&!live));
+  $('live').setAttribute('aria-pressed',String(!on&&live));
+  $('pdca').hidden=!on;
+  $('cards').hidden=$('queue-note').hidden=on;
+  if(on){
+    $('cards').replaceChildren();$('pages').textContent='';$('pager').hidden=true;
+  }else $('pdca').replaceChildren();
+}
+function clearMail(){
+  clearTimeout(mailTimer);
+  mailUntil=0;mailMode='';
+  $('mail-logout').close();
+  $('mail-address').value=$('mail-code').value='';
+  $('mail-login').hidden=$('mail-verify').hidden=$('pilot-device').hidden=true;
+  $('mail-session').hidden=$('mail-test').hidden=true;
+  $('session-label').textContent='';
+  $('pilot-device').open=false;
+  $('gate-actions').hidden=$('mail-request').hidden=false;
+}
 function lock(){
+  clearMail();
+  epoch++;
+  showDashboard(false);
   $('cards').replaceChildren();$('panel').hidden=true;$('logout').hidden=true;$('gate').hidden=false;
   $('decision').close();$('access-logout').close();clearDecision();
   $('pending').textContent='Offen';$('live').textContent='Veröffentlicht';$('pages').textContent='';
@@ -20,7 +46,7 @@ async function call(action,data={}){
     const err=new Error(String(res.status));
     if(res.headers.get('Content-Type')?.split(';')[0].trim()==='application/json') {
       const problem=await res.json().catch(()=>null);
-      err.auth=problem?.auth;
+      err.auth=problem?.auth;err.reason=problem?.error;
     }
     throw err;
   }
@@ -29,11 +55,15 @@ async function call(action,data={}){
 function handleError(e) {
   // Only an explicit device challenge may expose the D1 pairing instructions.
   const device=e.message==='401'&&e.auth==='device';
-  if(device)access=false;
-  if(e.auth==='access')access=true;
+  access=e.auth==='access';
   lock();
-  if(location.hostname.endsWith('.pages.dev')) {
+  if(location.hostname.replace(/\.$/,'').endsWith('.pages.dev')) {
     message('Vorschau · Moderation nur auf thetwokings.de verfügbar.',true);
+    return;
+  }
+  if(e.message==='401'&&isMail(e.auth)){
+    mailGate(e.auth);
+    message('Bitte melde dich per E-Mail an.');
     return;
   }
   $('device-login').hidden=!device;
@@ -50,6 +80,106 @@ async function run(fn){
   try{await fn()}catch(e){handleError(e)}
   finally{busy=false;document.querySelector('main').inert=false}
 }
+// Challenge and session secrets live in separate HttpOnly cookies. A page
+// load, retry, or mode switch never requests a message on the user's behalf.
+function mailGate(mode){
+  if(!isMail(mode))throw new Error();
+  access=false;mailMode=mode;
+  $('mail-login').hidden=false;
+  $('gate-actions').hidden=true;
+  $('pilot-device').hidden=mode!=='pilot';
+  $('access-help').hidden=$('device-login').hidden=true;
+}
+function mailStep(verify){
+  $('mail-address').value=$('mail-code').value='';
+  $('mail-request').hidden=verify;$('mail-verify').hidden=!verify;
+  requestAnimationFrame(()=>{if(mailMode)$(verify?'mail-code':'mail-address').focus()});
+}
+$('mail-existing').onclick=()=>{mailStep(true);message('Gib den für diesen Browser angeforderten Code ein.')};
+$('mail-back').onclick=()=>{mailStep(false);message('Eine neue Anforderung ersetzt den bisherigen Code.')};
+$('mail-test').onclick=()=>{
+  if($('panel').hidden||$('mail-test').hidden)return;
+  lock();mailGate('pilot');mailStep(false);
+  message('Deine bestehende Gerätefreigabe bleibt beim Test erhalten. Abmelden hebt sie auf.');
+};
+$('pilot-retry').onclick=()=>{
+  if(mailMode==='pilot'&&$('pilot-device').open)run(()=>refresh());
+};
+$('mail-request').onsubmit=e=>{
+  e.preventDefault();
+  if(!mailMode||$('mail-login').hidden||$('mail-request').hidden||busy)return;
+  const seconds=Math.ceil((nextRequest-Date.now())/1000);
+  if(seconds>0){
+    message('Bitte warte noch '+seconds+' Sekunden oder gib den bereits angeforderten Code ein.',true);
+    return;
+  }
+  run(async()=>{
+    const started=epoch;
+    const email=$('mail-address').value.trim();
+    if(!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)){
+      message('Bitte gib eine vollständige E-Mail-Adresse ein.',true);
+      return;
+    }
+    $('mail-address').value='';
+    nextRequest=Date.now()+90000;
+    message('Code wird angefordert …');
+    const data=await call('mailRequest',{email});
+    if(started!==epoch)return;
+    if(data.ok!==true||!isMail(data.auth))throw new Error();
+    mailGate(data.auth);mailStep(true);
+    message('Wenn die Adresse freigegeben ist, kommt der Code in ein bis zwei Minuten per E-Mail.');
+  });
+};
+$('mail-verify').onsubmit=e=>{
+  e.preventDefault();
+  if(!mailMode||$('mail-login').hidden||$('mail-verify').hidden||busy)return;
+  run(async()=>{
+    const started=epoch;
+    const code=$('mail-code').value;
+    $('mail-code').value='';
+    if(!/^[0-9]{8}$/.test(code)){message('Bitte gib alle acht Ziffern ein.',true);return;}
+    message('Code wird geprüft …');
+    try{
+      const data=await call('mailVerify',{code});
+      if(started!==epoch)return;
+      if(data.ok!==true||data.auth!=='mail')throw new Error();
+    }catch(error){
+      if(started!==epoch)return;
+      if(error.message==='401'&&error.reason==='invalid-code'&&isMail(error.auth)){
+        mailGate(error.auth);mailStep(true);
+        message('Der Code wurde nicht bestätigt. Prüfe die letzte E-Mail und die Gültigkeitsdauer.',true);
+        return;
+      }
+      throw error;
+    }
+    await refresh('E-Mail-Anmeldung bestätigt. ',true);
+  });
+};
+function expireMail(){
+  if(!mailUntil||Date.now()<mailUntil)return;
+  const mode=mailMode;
+  lock();mailGate(mode);
+  message('Die Sitzung ist abgelaufen. Bitte melde dich erneut an.');
+}
+document.addEventListener('visibilitychange',expireMail);
+function setSession(data){
+  if(data.auth!==undefined&&!['device','access','mail'].includes(data.auth))throw new Error();
+  clearMail();
+  access=data.auth==='access';
+  if(data.auth==='mail'){
+    if(!Number.isSafeInteger(data.expires))throw new Error();
+    const remaining=data.expires*1000-Date.now();
+    if(remaining<=0||remaining>3900000)throw new Error();
+    mailMode=data.mailPilot===true?'pilot':'mail';
+    mailUntil=data.expires*1000;
+    mailTimer=setTimeout(expireMail,remaining+25);
+    $('session-label').textContent='Per E-Mail angemeldet bis '+dt.format(mailUntil)+' Uhr · Berlin';
+    $('mail-session').hidden=false;
+  }else if(data.auth==='device'&&data.mailPilot===true){
+    $('session-label').textContent='Bisherige Gerätefreigabe aktiv';
+    $('mail-session').hidden=$('mail-test').hidden=false;
+  }
+}
 $('pair').onclick=()=>run(async()=>{
   if($('gate').hidden||$('device-login').hidden||access)return;
   const {fingerprint:fp}=await call('pair');
@@ -65,14 +195,17 @@ $('copy').onclick=async()=>{
 function logout(){
   run(async()=>{
     // Remove private data before waiting for a network round-trip.
+    const previous=mailMode;
     lock();
     message('Abmeldung läuft …');
     try {
       const result=await call('logout');
-      if(!result.ok||access!==(result.auth==='access'))throw new Error();
+      if(!result.ok||access!==(result.auth==='access')||!!previous!==(result.auth==='mail'))throw new Error();
       if(access){
         message('Ansicht gesperrt. Abmeldung bei Cloudflare läuft …');
         location.replace('/cdn-cgi/access/logout');
+      }else if(previous){
+        mailGate(previous);message('Du bist abgemeldet.');
       }else message('Gerätefreigabe aufgehoben.');
     }catch{
       $('logout-fallback').hidden=!access;
@@ -80,7 +213,13 @@ function logout(){
     }
   });
 }
-$('logout').onclick=()=>{if(access)$('access-logout').showModal();else logout()};
+$('logout').onclick=()=>{
+  if(access)$('access-logout').showModal();
+  else if(mailMode)$('mail-logout').showModal();
+  else logout();
+};
+$('mail-cancel').onclick=()=>$('mail-logout').close();
+$('mail-confirm').onclick=logout;
 $('logout-cancel').onclick=()=>$('access-logout').close();
 $('logout-confirm').onclick=logout;
 function clearDecision(){
@@ -225,16 +364,19 @@ function card(row){
   }
   return n;
 }
-async function refresh(note=''){
+async function refresh(note='',requireMail=false){
+  const started=epoch;
   const data=await call('list',{live,page});
-  access=data.auth==='access';
+  if(started!==epoch)return;
+  if(requireMail&&data.auth!=='mail')throw new Error();
+  setSession(data);
   $('device-login').hidden=true;$('setup').hidden=true;
   $('fingerprint').textContent='';$('command').textContent='';
   const max=Math.max(1,Math.ceil((live?data.live:data.pending)/20));
-  if(page>max){page=max;return refresh(note)}
+  if(page>max){page=max;return refresh(note,requireMail)}
   $('gate').hidden=true;$('panel').hidden=false;$('logout').hidden=false;
   $('pending').textContent='Offen · '+data.pending;$('live').textContent='Veröffentlicht · '+data.live;
-  $('pending').setAttribute('aria-pressed',String(!live));$('live').setAttribute('aria-pressed',String(live));
+  showDashboard(false);
   $('cards').replaceChildren(...data.items.map(card));
   if(!data.items.length){
     const box=el('section','');box.append(el('h2',live?'Noch keine Veröffentlichungen':'Keine offenen Beiträge'),
@@ -246,7 +388,36 @@ async function refresh(note=''){
 function navigate(to,num){run(async()=>{live=to;page=num;await refresh();window.scrollTo(0,0)})}
 $('live').onclick=()=>navigate(true,1);$('pending').onclick=()=>navigate(false,1);
 $('next').onclick=()=>navigate(live,page+1);$('prev').onclick=()=>navigate(live,page-1);
-$('retry').onclick=$('refresh').onclick=()=>run(()=>refresh());
+// The dashboard is lazy. Re-render from the server after every explicit change.
+async function dashboard(change){
+  if($('panel').hidden)return;
+  const started=epoch;
+  let note='',stale=false;
+  if(change){
+    try{
+      const data=await call('pdcaUpdate',change);
+      if(!data.ok)throw new Error();
+      note='PDCA-Schritt gespeichert. ';
+    }catch(error){
+      if(error.message!=='409')throw error;
+      stale=true;
+      note='Der Arbeitsstand hat sich geändert. Bitte prüfe die aktuellen Werte. ';
+    }
+    if(started!==epoch)return;
+  }
+  const expanded=change?.category||$('pdca').querySelector('details[open]')?.dataset.board;
+  const [{renderDashboard},data]=await Promise.all([import('./pdca.mjs?v=1'),call('pdca')]);
+  if(started!==epoch)return;
+  const content=renderDashboard(data,boards,expanded,update=>run(()=>dashboard(update)));
+  showDashboard(true);
+  $('pdca').replaceChildren(content);
+  $('pending').textContent='Offen · '+data.boards.reduce((sum,row)=>sum+row.pending,0);
+  message(note+'Stand '+dt.format(data.now*1000)+' Uhr · Berlin',stale);
+  if(change)requestAnimationFrame(()=>{if(started===epoch)$('pdca').querySelector('details[open] summary')?.focus()});
+}
+$('dashboard').onclick=()=>run(()=>dashboard());
+$('retry').onclick=()=>run(()=>refresh());
+$('refresh').onclick=()=>run(()=>$('pdca').hidden?refresh():dashboard());
 window.addEventListener('pagehide',lock);
 window.addEventListener('pageshow',e=>{if(e.persisted)run(()=>refresh())});
 run(()=>refresh());

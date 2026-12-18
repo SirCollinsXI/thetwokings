@@ -224,3 +224,64 @@ test('A reply in an unselected board and an expired release window stay manual',
     assert.equal(live(),0);
   }
 });
+
+import {onRequest as pages} from '../functions/api/forum.js';
+const runtime=readFileSync(new URL('../workers/forum-moderation/runtime.sql',import.meta.url),'utf8');
+
+async function production() {
+  const {env,sql,calls,live}=await fixture();
+  const state=()=>sql.prepare('SELECT * FROM forum_review_runtime').get();
+  const waits=[];
+  const request=async(body=null,override={})=>{
+    const params=body?{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},
+      body:JSON.stringify(body)}:{};
+    const r=await pages({request:new Request(origin+'/api/forum?category=games',params),
+      env:{PUBLIC_TRACES_DB:env.FORUM,FORUM_AI:env.AI,...override},waitUntil:promise=>waits.push(promise)});
+    const result=await r.json();
+    assert.equal(r.status,body?202:200);
+    await Promise.all(waits);
+    return result;
+  };
+  return {request,sql,calls,state,live};
+}
+
+test('Pages production requires independent D1 arming, successful synthetic run and activation',async()=>{
+  const {request,sql,calls,state,live}=await production();
+  assert.equal((await request(null,{FORUM_REVIEW_OFFER:'auto-v1'})).reviewOffer,undefined);
+  sql.exec(runtime);sql.exec(runtime);
+  assert.equal((await request()).reviewOffer,undefined);assert.equal(calls.length,0);
+  sql.exec("UPDATE forum_review_runtime SET state='probe'");
+  await Promise.all([request(),request(),request()]);
+  assert.equal(calls.length,3);assert.equal(state().state,'passed');
+  assert.equal((await request()).reviewOffer,undefined);
+  assert.equal(calls.length,3);
+  sql.exec("UPDATE forum_review_runtime SET state='shadow',started_at=unixepoch() WHERE state='passed'");
+  assert.equal((await request(null,{FORUM_AI:null})).reviewOffer,undefined);
+  assert.equal((await request()).reviewOffer,'shadow-v1');
+  const post={category:'games',language:'de',thread:'ttk-games',nick:'',title:'',
+    text:'Eine Brücke zum Festland.',requestId:crypto.randomUUID(),consent:true};
+  await request(post);
+  assert.equal(calls.length,3);
+  post.requestId=crypto.randomUUID();
+  post.reviewChoice='shadow-v1';
+  const submitted=await request(post);
+  await request(post);
+  assert.equal(submitted.reviewChoice,'shadow-v1');
+  assert.equal(calls.length,4);assert.equal(live(),0);
+  assert.equal(sql.prepare('SELECT verdict FROM forum_review_hints').get().verdict,'safe');
+  assert.ok(!JSON.stringify(calls).includes(post.requestId));
+  sql.exec("UPDATE forum_review_runtime SET state='off'");
+  assert.equal((await request()).reviewOffer,undefined);
+  assert.equal((await request({...post,requestId:crypto.randomUUID()})).reviewChoice,undefined);
+  assert.equal(calls.length,4);
+});
+test('Binding failure disables AI without blocking the public forum or leaking model data',async()=>{
+  const {request,sql,calls,state}=await production();
+  sql.exec(runtime);
+  sql.exec("UPDATE forum_review_runtime SET state='probe'");
+  await request(null,{FORUM_AI:{run(){throw Error('synthetic fault');}}});
+  assert.equal(state().state,'failed'); assert.equal(state().zh,'failed');
+  assert.ok(!JSON.stringify(state()).includes('synthetic fault'));
+  sql.exec("UPDATE forum_review_runtime SET state='shadow',started_at=unixepoch()");
+  assert.equal((await request()).reviewOffer,undefined);assert.equal(calls.length,0);
+});

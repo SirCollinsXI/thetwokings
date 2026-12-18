@@ -52,9 +52,9 @@ export const words = {
     '请勿填写真实姓名、联系方式、链接或商业机密。只有符合条件且另行同意的简短回复才可能自动发布。'
   ],
   reviewShadow:[
-    'Freiwillig · Ich erlaube Cloudflare Workers AI, meinen Text und ggf. den Titel für einen Moderationstest zu prüfen. Nur das Team entscheidet. Auch ohne Zustimmung kann ich posten. Ich kann jederzeit widerrufen.',
-    'Optional · I agree to Cloudflare Workers AI checking my text and any title for a moderation trial. Only the team decides. I can post without agreeing and withdraw consent at any time.',
-    '自愿选择 · 我同意由 Cloudflare Workers AI 分析本次投稿的正文和标题（如有），用于审核测试。是否发布由团队决定。我可以不勾选此项直接投稿，也可以随时撤回同意。'
+    'Freiwillig · Ich bin mindestens 16 Jahre alt und erlaube Cloudflare Workers AI, meinen Text und ggf. den Titel für einen Moderationstest zu prüfen. Nur das Team entscheidet. Auch ohne Zustimmung kann ich posten. Ich kann jederzeit widerrufen.',
+    'Optional · I am at least 16 and agree to Cloudflare Workers AI checking my text and any title for a moderation trial. Only the team decides. I can post without agreeing and withdraw consent at any time.',
+    '自愿选择 · 我已年满16岁，同意由 Cloudflare Workers AI 分析本次投稿的正文和标题（如有），用于审核测试。是否发布由团队决定。我可以不勾选此项直接投稿，也可以随时撤回同意。'
   ],
   reviewAuto:[
     'Freiwillig · Ich erlaube die Prüfung dieser Kurzantwort durch Cloudflare Workers AI und die automatische Veröffentlichung ohne vorherige Prüfung durch das Team, wenn der Wortlaut genau zur freigegebenen Liste passt und alle Prüfungen bestanden sind. Sonst prüft das Team. Ich kann jederzeit widerrufen.',
