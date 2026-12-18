@@ -60,7 +60,7 @@ async function coastAndTilt({page,by,tap,status,layout,calls,snapshot}){
   await status('setup');
   await by('trustRide').waitFor();
   assert.equal(await by('easyRide').getAttribute('aria-pressed'),'true');
-  assert.equal(await by('coast3d').getAttribute('href'),'../dino-kueste/');
+  assert.equal(await by('coast3d').getAttribute('href'),'../dino-kueste/?lang=de');
   const trust = async () => Number((await by('trustRide').innerText()).match(/(\d+)\s*%/)?.[1]);
   const earned = await trust();
   assert(earned>55 && earned<=100,'grooming earns trust for the balance ride');
@@ -150,6 +150,7 @@ async function languages({page,by,tap,status,layout,calls,snapshot}){
     await by('rideLang').selectOption(lang);
     await layout();
     labels.add(await by('byTilt').innerText());
+    assert.equal(await by('coast3d').getAttribute('href'),'../dino-kueste/?lang='+lang);
   }
   assert.equal(labels.size,3,'translated sensor control');
   await snapshot('zh');

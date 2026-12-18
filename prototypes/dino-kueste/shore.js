@@ -1,3 +1,13 @@
+/* Only the shared Godot 4.7.2 runtime. No data or savegames from Das Wehr. */
+window.fetchDinoAsset = async (file, options) => {
+  if(file!=='/das-wehr/index.wasm')return fetch(file,options);
+  const r=await fetch('/das-wehr/engine-0-fb5b94f7619eb49f.bin',options);
+  if(!r.ok)throw Error('WASM '+r.status);
+  return new Response(r.body.pipeThrough(new DecompressionStream('gzip')),{
+    headers:{'Content-Type':'application/wasm','Content-Length':'39514754'}
+  });
+};
+
 /* The page owns keyboard, sensor and pointer input. Godot samples these axes
    at its fixed physics rate. A new sensor session always needs a tap. */
 (()=>{
@@ -36,7 +46,7 @@ set('rise',t('Aufstehen','Rise','起身'));
 const pad=$('stick'),finger=pad.firstElementChild,canvas=$('canvas');
 let ready=false, tilt=false, music=false, paused=false, finished=false;
 let padId=null, manual=null, x=0,y=0,aimX=0,aimY=0;
-let message='',until=0, startAt=0;
+let message='',until=0;
 const held=new Set(), pointers=new Map();
 const sensor=new RideSensor(signal=>{
  if(signal==='ready'){tilt=true;play();return}
@@ -125,7 +135,7 @@ function play(){
  if(finished)restart();
  if(!tilt)sensor.stop();
  if(music&&!tilt)sound(true);
- release();paused=false;api.mode=1;startAt=performance.now();menu();
+ release();paused=false;api.mode=1;menu();
  canvas.focus({preventScroll:true});
 }
 function pause(){

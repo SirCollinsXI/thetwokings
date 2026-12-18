@@ -1,12 +1,3 @@
-/* Only the shared Godot 4.7.2 runtime. No data or savegames from Das Wehr. */
-window.fetchDinoAsset = async (file, options) => {
-  if(file!=='/das-wehr/index.wasm')return fetch(file,options);
-  const r=await fetch('/das-wehr/engine-0-fb5b94f7619eb49f.bin',options);
-  if(!r.ok)throw Error('WASM '+r.status);
-  return new Response(r.body.pipeThrough(new DecompressionStream('gzip')),{
-    headers:{'Content-Type':'application/wasm','Content-Length':'39514754'}
-  });
-};
 (async()=>{
   const canvas=document.querySelector('canvas'),info=document.querySelector('#subtitle');
   const lang=document.documentElement.lang;
