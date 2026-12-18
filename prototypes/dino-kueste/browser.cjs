@@ -59,6 +59,7 @@ async function test(browser,phone){
       await shot('side');
       await fire('mount');
       await page.waitForFunction(()=>+document.body.dataset.mount===0);
+      await page.waitForTimeout(1100);
       await shot('walk');
       await fire('mount');
       await page.waitForFunction(()=>+document.body.dataset.mount===1);
@@ -112,6 +113,26 @@ async function test(browser,phone){
       await wait('pause');
       assert.equal(await page.evaluate(()=>window.tiltRequests),1);
       console.log('PASS COAST simulated tilt in Godot');
+      // Continue this assisted ride on touch. The real WebGL client must
+      // complete the hatch, store the unlock, and start with the offspring.
+      if(!process.env.BASE_URL){
+        await fire('go');
+        await page.waitForFunction(()=>+document.body.dataset.travel>=127,null,{timeout:160000});
+        await shot('bridge');
+        await page.waitForSelector('body[data-scene="finish"]',{timeout:140000});
+        await page.waitForTimeout(5500);
+        await shot('hatch');
+        assert.equal(await page.evaluate(()=>Saddle3D.hatches),1);
+        await fire('baby');
+        await wait('run');
+        await page.waitForFunction(()=>document.body.dataset.stage==='nest');
+        assert.deepEqual(await page.evaluate(()=>[Saddle3D.genes,Saddle3D.eggGenes]),[1,2]);
+        await shot('offspring');
+        await page.reload();
+        await wait('start');
+        assert.deepEqual(await page.evaluate(()=>[Saddle3D.genes,Saddle3D.hatches]),[1,1]);
+        console.log('PASS COAST WebGL hatch, new mount and persistence');
+      }
     }
     assert.deepEqual(errors,[]);
     console.log('PASS COAST',phone?'Touch + landscape':'Keyboard + mouse');

@@ -65,7 +65,7 @@ func _ready():
 	add_child(dino)
 	add_child(camera)
 	camera.current = true
-	camera.near = .14
+	camera.near = .46
 	camera.far = 370
 	_traces()
 	if web == null:
@@ -409,7 +409,9 @@ func _view(dt:float):
 	show_card=move_toward(show_card,1.0 if showcase else 0.0,dt*(4.0 if reduce else .95))
 	var show_t:=smoothstep(0.0,1.0,show_card)
 	rescue_camera=move_toward(rescue_camera,1.0 if stunt.phase!="" else 0.0,dt*2.3)
-	var photo:float=heading+(2.19 if mounted else -1.32)+(.0 if reduce else .095*sin(age*.47))
+	var presentation:=2.19 if mounted else -2.05
+	if mode==3: presentation=2.52 if tall else 1.81
+	var photo:float=heading+presentation+(.0 if reduce else .095*sin(age*.47))
 	var chase:float=heading+(1.29 if side else .105)+rescue_camera*stunt.side*.49
 	var target_yaw:float=lerp_angle(chase,photo,show_t)+orbit.x
 	var k:=1.0 if dt==0 or reduce else 1.0-exp(-dt*8.2)
@@ -426,7 +428,9 @@ func _view(dt:float):
 	if mode==3: target=target.lerp(nursery.position+Vector3.UP*.47,show_t*.39)
 	if stunt.phase!="": target=target.lerp(dino.to_global(stunt.focus_point),rescue_camera*.46)
 	var offset:=Vector3(sin(yaw),0,cos(yaw))*radius*cos(pitch)
-	offset.y=lerpf(3.18,1.9 if tall else 1.19,show_t)+radius*sin(pitch)-ride.jump_height*.6
+	var eye:=1.9 if tall else 1.19
+	if not mounted or mode==3: eye=2.58
+	offset.y=lerpf(3.18,eye,show_t)+radius*sin(pitch)-ride.jump_height*.6
 	if not reduce and mode==1:
 		offset.y+=sin(ride.distance*6.48)*.031-ride.compression*.065
 	var at:Vector3=dino.position+offset
@@ -439,4 +443,8 @@ func _view(dt:float):
 	camera.h_offset=-half_height*aspect*.30*framed if compact else 0.0
 	camera.v_offset=-half_height*(.04 if compact else .15 if not tall else .065)*framed
 	camera.look_at(target,Vector3.UP)
+	# Clip only close foreground vegetation. A wide near plane would cut
+	# through the road and remove the dinosaur's tail in portrait mode.
+	var depth:float=(at-dino.position-Vector3.UP*1.25).dot(camera.basis.z)
+	elements.clear_view(maxf(1.0,depth-2.85))
 	if not reduce: camera.rotate_object_local(Vector3.FORWARD,ride.roll*.035)

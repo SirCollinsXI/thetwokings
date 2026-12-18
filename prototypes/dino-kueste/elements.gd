@@ -69,6 +69,7 @@ uniform float detail;
 uniform float sway;
 uniform bool grasses;
 uniform bool canopy;
+uniform float foreground;
 uniform vec3 rider;
 uniform vec2 facing;
 void vertex() {
@@ -95,6 +96,8 @@ void vertex() {
 	if (!OUTPUT_IS_SRGB) {COLOR.rgb = pow(COLOR.rgb,vec3(2.2));}
 }
 void fragment() {
+	// Discard fronds between the camera and Mira, including the side view.
+	if (canopy && -VERTEX.z < foreground) { discard; }
 	ALBEDO = COLOR.rgb;
 	ROUGHNESS = 1.0;
 }
@@ -175,6 +178,9 @@ func setup(world: Node3D,quality: int) -> void:
 	_build_pool()
 	reset()
 	set_quality(quality)
+
+func clear_view(depth:float) -> void:
+	_canopy.set_shader_parameter("foreground",depth)
 
 func set_quality(level: int) -> void:
 	_grade = clampi(level,0,2)
