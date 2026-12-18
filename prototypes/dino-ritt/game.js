@@ -124,6 +124,7 @@
     if(desktop.matches)set('resumeTouch',t.pointer);
     $('byTouch').classList.toggle('sunbutton',desktop.matches);
     $('byTilt').classList.toggle('sunbutton',!desktop.matches);
+    $('coast3d').href='../dino-kueste/?lang='+lang.value;
     $('rideDev').href='/entwicklung/?lang='+lang.value+'#dino-ritt';
     settings();equipment();
     if(state==='setup')Lineage.render($('studRide'),choice.value,lang.value,()=>newRide());

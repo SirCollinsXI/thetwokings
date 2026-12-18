@@ -30,7 +30,7 @@ static func center(s: float) -> float:
 	return 3.8*sin(s*.045)+.48*sin(s*.087)
 
 static func _height(s: float) -> float:
-	var ridge := .18 if s==44 or s==92 or s==123 or s==146 or s==177 else 0.0
+	var ridge := .16 if s==44 or s==92 or s==123 or s==146 or s==177 else 0.0
 	if s >= 122.0 and s <= 148.0:
 		return 2.8+ridge+.32*sin((s-122.0)*PI/26.0)
 	var hill := 2.0+.54*sin(s*.064)+.21*sin(s*.21)

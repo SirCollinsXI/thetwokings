@@ -133,11 +133,11 @@ window.ttkDevelopment = (() => {
     },
     {
       id:'dino-ritt', group:'brainstorming', icon:'dino', kind:'sketch', title:['Dino-Ritt','Dino ride','骑乘恐龙'],
-      keywords:'Reiten Reittier Triceratops Raptor Rex Sattel Sattelfest Handy neigen Kippfunktion Balance Sensor Wind Leuchtturm tilt Kokosnuss Helm Abwurf Ragdoll Zeitlupe Reiten slip replay Flugschule Zucht Federung Sprung Kino Ritt',
-      summary:['Die Wurzel hebt dich aus dem Sattel. Schaffst du es, noch im Flug zurückzulenken und die Landung abzufedern?', 'A root sends you flying. Can you steer back over the saddle and cushion the landing?', '树根把你弹了起来。能在空中回到鞍座上并缓冲着陆吗？'],
-      try:['Beginne in der Flugschule. Steuere seitlich zum Sattel. Leuchtet er grün, zieh das Handy zu dir. Danach geht es mit deinem eigenen Nachwuchs über die Küste oder über Baumstämme.', 'Try flight school first. Steer sideways towards the saddle. When it turns green, tilt back. Then ride a dino you bred along the coast or over fallen logs.', '从飞行练习开始。左右移动对准鞍座，绿色亮起时向后倾斜。然后骑上自己培育的恐龙，走海岸或倒木捷径。'],
+      keywords:'Reiten Reittier Triceratops Raptor Rex Sattel Sattelfest Handy neigen Kippfunktion Balance Sensor Wind Leuchtturm tilt Kokosnuss Helm Abwurf Ragdoll Zeitlupe Reiten slip replay Flugschule Zucht Federung Sprung Kino Ritt Spaziergang 3D Smaragdküste Mira',
+      summary:['Starte mit einem entspannten Spaziergang in 2D oder folge Mira in 3D über die Holzbrücke bis zum Leuchtturm.', 'Start with a relaxed 2D stroll or ride Mira across the wooden bridge to the lighthouse in 3D.', '从轻松的 2D 散步开始，或在 3D 中骑着米拉过木桥，前往灯塔。'],
+      try:['Beim Spaziergang hilft dein Dino beim Balancieren. In der Flugschule lenkst du zurück in den Sattel. Probiere danach Abenteuer oder Wildtier. Die 3D-Strecke ist ein eigener Versuch ohne Spielstandtransfer.', 'Your dino helps you balance on the stroll. Try steering back into the saddle at flight school, then try Adventure or Wild. The 3D trail is a separate experiment without shared saves.', '散步时恐龙会帮你保持平衡。在飞行练习中回到鞍座，然后挑战冒险或野性模式。3D 路线为独立体验，不共享存档。'],
       url:'/prototypes/dino-ritt/?balance=1', action:'play',
-      links:[['/prototypes/dino-ritt/?balance=1&route=practice',['Flugschule · Landung üben','Flight school · Practise landing','飞行练习 · 练习着陆']],['/prototypes/dino-ritt/', ['Küstenritt · Pflegen, satteln und reiten','Coastal ride · Groom, saddle and ride','海岸骑行 · 照料、备鞍、骑乘']]]
+      links:[['/prototypes/dino-kueste/', ['Smaragdküste · 200 m in 3D','Emerald Coast · 200 m in 3D','翡翠海岸 · 200 米 3D 骑行']],['/prototypes/dino-ritt/?balance=1&route=practice',['Flugschule · Landung üben','Flight school · Practise landing','飞行练习 · 练习着陆']],['/prototypes/dino-ritt/', ['Küstenritt · Pflegen, satteln und reiten','Coastal ride · Groom, saddle and ride','海岸骑行 · 照料、备鞍、骑乘']]]
 
     },
     {
