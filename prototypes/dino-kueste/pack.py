@@ -2,7 +2,7 @@
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_STORED
 BASE=Path(__file__).parent
-files=['project.godot','main.tscn','main.gd','roam.gd','expedition.gd','hatching.gd','bond.gd','chick.gd','elements.gd','stunt.gd']
+files=['project.godot','main.tscn','main.gd','roam.gd','expedition.gd','hatching.gd','bond.gd','chick.gd','elements.gd','stunt.gd','excursion.gd','playmate.gd']
 files += sorted(p.name for p in BASE.glob('*.gd') if p.name.startswith(('trike','world')) and not p.name.endswith('_test.gd'))
 with ZipFile(BASE/'coast.zip','w',compression=ZIP_STORED) as target:
     for name in files:

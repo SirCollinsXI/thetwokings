@@ -19,6 +19,7 @@ uniform float flash;
 uniform vec3 bow;
 uniform vec2 facing;
 uniform float sludge;
+uniform float night;
 uniform vec4 drops[6];
 varying vec3 surface_pos;
 varying vec3 wake;
@@ -110,7 +111,22 @@ void fragment() {
 	float froth = (1.0-smoothstep(.06,.68,abs(wet-.47)))*(.66+.26*b);
 	froth *= smoothstep(2.0,5.0,right_bank)*(1.0-smoothstep(119.0,122.0,s)*(1.0-smoothstep(148.0,151.0,s)));
 	froth += wake.y*(.69+.19*b+.09*c);
-	ALBEDO = mix(water,vec3(.93,1.0,.95),clamp(.24*crest+froth+pow(glint,68.0)*.82,0.0,.94));
+	// Agitation excites a luminous film. Both each foot's damped ripple and
+	// the weighted bow crest contribute. Restrict sparkling cells to near water.
+	float light_froth=clamp(.24*crest+froth+pow(glint,68.0)*.82,0.0,.94);
+	ALBEDO = mix(water,vec3(.93,1.0,.95),light_froth);
+	if(night>.01) {
+		float response=clamp(.54*light_froth+wake.y+.19*abs(wake.x),.0,1.0);
+		float points=.0;
+		if(-VERTEX.z<32.0) {
+			vec2 cells=fract(p*vec2(4.3,5.1)+vec2(.21*b,.25*c))-.5;
+			points=(1.0-smoothstep(.001,.036,dot(cells,cells)))*
+				smoothstep(.2,.8,sin(a*4.7+c*5.2+tick*2.7))*(1.0-smoothstep(14.,32.,-VERTEX.z));
+		}
+		vec3 blue=water*vec3(.12,.20,.39)+vec3(.015,.002,.058);
+		blue+=vec3(.03,.92,.95)*response+vec3(.38,1.,.92)*points*(.23+response);
+		ALBEDO=mix(ALBEDO,blue,night);
+	}
 	if (!OUTPUT_IS_SRGB) {ALBEDO = pow(ALBEDO,vec3(2.2));}
 }
 """
@@ -123,6 +139,8 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 uniform float tick;
 uniform float detail;
 uniform float sway;
+uniform vec3 dye = vec3(1.);
+uniform vec4 family[4];
 uniform bool grasses;
 uniform bool canopy;
 uniform float foreground;
@@ -172,13 +190,23 @@ void vertex() {
 void fragment() {
 	// Discard fronds between the camera and Mira, including the side view.
 	if (canopy && -VERTEX.z < foreground) { discard; }
-	vec3 tint=COLOR.rgb;
+	vec3 tint=COLOR.rgb*dye;
 	float gloss=.0;
 	if (!canopy && !grasses && -VERTEX.z<48.0) {
 		vec2 p=world_uv;
 		float s=-p.y;
 		// Track-aligned gravel, limestone, slick clay and an optional ice shelf.
 		float side=p.x-3.8*sin(s*.045)-.48*sin(s*.087);
+		// Lightweight contact shadows beneath the procession in the lower bay.
+		if (s>108.0 && s<119.0) {
+			float contact=.0;
+			for(int i=0;i<4;i++) {
+				vec4 q=family[i];
+				vec2 d=(p-q.xy)*q.zw;
+				contact=max(contact,1.0-smoothstep(.03,1.,dot(d,d)));
+			}
+			tint*=1.-.33*contact;
+		}
 		float track=1.0-smoothstep(3.9,5.2,abs(side));
 		float distant=1.0-smoothstep(18.0,46.0,-VERTEX.z);
 		vec3 bed=texture(grain_map,p*vec2(.39,.24)).rgb;
@@ -235,17 +263,20 @@ uniform float detail;
 uniform float squall;
 uniform float breeze;
 uniform float flash;
+uniform vec3 shaft = vec3(1.,.88,.57);
 void vertex() {
-	VERTEX.x += .37*UV.y*sin(tick*.59 + VERTEX.z*.089);
+	// Sunlit gaps follow the same gusts as the overhanging palm fronds.
+	VERTEX.x += (.28+.44*UV.y)*sin(tick*.59 + VERTEX.z*.089)+.51*breeze*UV.y;
 }
 void fragment() {
 	float inner = 1.0-smoothstep(.0,.5,abs(UV.x-.5));
 	float falloff = sin(UV.y*3.14159265);
 	float near_fade = smoothstep(2.8,5.8,-VERTEX.z);
 	float far_fade = 1.0-smoothstep(24.0,56.0,-VERTEX.z);
-	float light = .089 + .013*detail + .013*sin(tick*.73+VERTEX.x*.3);
-	ALBEDO = vec3(1.0,.88,.57);
-	float streak = .71+.29*sin(UV.x*23.4+.4*tick);
+	float light = .137 + .016*detail + .013*sin(tick*.73+VERTEX.x*.3);
+	ALBEDO = shaft;
+	float streak = .69+.31*sin(UV.x*23.4+.4*tick+1.4*breeze);
+	streak *= .74+.26*sin(UV.x*64.0-.82*tick+2.7*breeze);
 	ALPHA = near_fade*far_fade*inner*falloff*light*streak*(1.0-squall*.84);
 }
 """
@@ -282,13 +313,14 @@ uniform float detail;
 uniform float squall;
 uniform float breeze;
 uniform float flash;
+uniform vec3 sky_dye=vec3(1.);
 void vertex() {
 	VERTEX.y+=.49*sin(tick*.37+VERTEX.x*.14+VERTEX.z*.13);
 	VERTEX.z+=.71*sin(tick*.28+VERTEX.x*.15);
 	VERTEX.x+=1.38*breeze;
 }
 void fragment() {
-	ALBEDO=COLOR.rgb*mix(vec3(1.),vec3(.61,.73,.85),squall)+vec3(.16,.19,.24)*flash;
+	ALBEDO=sky_dye*COLOR.rgb*mix(vec3(1.),vec3(.61,.73,.85),squall)+vec3(.16,.19,.24)*flash;
 	if (!OUTPUT_IS_SRGB) {ALBEDO=pow(ALBEDO,vec3(2.2));}
 }
 """
@@ -304,6 +336,7 @@ uniform float squall;
 uniform float flash;
 uniform float breeze;
 uniform int effect;
+uniform vec3 sky_dye=vec3(1.);
 varying vec3 loc;
 void vertex() {
 	loc=VERTEX;
@@ -355,7 +388,7 @@ void fragment() {
 		tint=mix(vec3(.48,.60,.82),tint,flash);
 	}
 	if(effect==0 || effect==3 || effect==4) {
-		tint*=vec3(1.0)-squall*vec3(.24,.18,.12);
+		tint*=sky_dye*(vec3(1.0)-squall*vec3(.24,.18,.12));
 		tint+=vec3(.09,.15,.22)*flash;
 	}
 	ALBEDO=tint;
@@ -363,6 +396,11 @@ void fragment() {
 }
 """
 
+var _sea:MeshInstance3D
+var _foam:MeshInstance3D
+var _cloud:ShaderMaterial
+var _regrowth:Dictionary={}
+var _next_growth:=0.0
 var wind := 0.0
 var thunder := 0.0
 var butterfly := Vector3.ZERO
@@ -450,8 +488,13 @@ func setup(world: Node3D,quality: int) -> void:
 		if child is MeshInstance3D:
 			var title := String(child.name)
 			if title == "Lagoon":
+				_sea=child
 				_inlet(child)
 				child.material_override = _water
+			elif title=="Outer islands and trade winds":
+				child.material_override=_vista[0]
+			elif title=="Sun glitter":
+				_foam=child
 			elif title=="Lava":
 				child.material_override=_vista[1]
 			elif title=="Caldera":
@@ -466,6 +509,8 @@ func setup(world: Node3D,quality: int) -> void:
 	_build_pool()
 	_build_insect()
 	_build_lightning()
+	_build_wildlife()
+	configure(0,0,0)
 	# Each fall faces the bend from which it first becomes visible.
 	_falls(Vector3(-10.2,0,-141.),Vector3(.56,0,.83),8.65,3.8)
 	_falls(Vector3(15.7,0,-78.),Vector3(-.72,0,.69),7.4,3.55)
@@ -580,6 +625,7 @@ func _press(at:Vector3) -> void:
 	var x:=floori(4.*(at.x+12.))
 	var y:=floori(-4.*at.z)
 	if x<3 or x>92 or y<3 or y>836: return
+	_regrowth[Vector2i(x,y)]=_clock
 	if _trample_map.get_pixel(x,y).r>.96: return
 	for i in range(-2,3):
 		for j in range(-2,3):
@@ -587,6 +633,31 @@ func _press(at:Vector3) -> void:
 			if power>_trample_map.get_pixel(x+i,y+j).r:
 				_trample_map.set_pixel(x+i,y+j,Color(power,0,0))
 	_flattened=true
+
+# Only disturbed clumps are revisited. A second foot delays recovery.
+func _regrow() -> void:
+	if _regrowth.is_empty() or _clock<_next_growth: return
+	_next_growth=_clock+.15
+	for spot:Vector2i in _regrowth.keys():
+		var age:float=_clock-_regrowth[spot]
+		if age<1.4: continue
+		var strength:=1.-smoothstep(1.4,5.7,age)
+		for j in range(-2,3):
+			for i in range(-2,3):
+				var point:=spot+Vector2i(i,j)
+				_trample_map.set_pixelv(point,Color(0,0,0))
+		_flattened=true
+		if strength<=0: _regrowth.erase(spot)
+	# Rebuild overlapping stamps by taking the highest active pressure.
+	if not _flattened: return
+	for spot:Vector2i in _regrowth:
+		var strength:=1.-smoothstep(1.4,5.7,_clock-_regrowth[spot])
+		for j in range(-2,3):
+			for i in range(-2,3):
+				var point:=spot+Vector2i(i,j)
+				var amount:=strength*(1.-smoothstep(1.,7.,i*i+j*j))
+				if amount>_trample_map.get_pixelv(point).r:
+					_trample_map.set_pixelv(point,Color(amount,0,0))
 
 func _build_squall() -> void:
 	var gen:=RandomNumberGenerator.new()
@@ -629,12 +700,14 @@ func _build_squall() -> void:
 			var rim:=top.darkened(.11+.035*cos(a+.3*i))
 			col.append_array(PackedColorArray([under,rim,rim,rim,top,rim]))
 	uv.resize(v.size())
-	_front=_patch(v,uv,col,_material(CLOUD))
+	_cloud=_material(CLOUD)
+	_front=_patch(v,uv,col,_cloud)
 	_front.extra_cull_margin=1.6
 
 func _tide(dt:float,rider:Vector3,forward:Vector3,speed:float) -> void:
 	var s:float=-rider.z
 	_squall=clampf(storm,.0,1.)
+	_regrow()
 	if _flattened:
 		_trample_tex.update(_trample_map)
 		_flattened=false
@@ -642,7 +715,7 @@ func _tide(dt:float,rider:Vector3,forward:Vector3,speed:float) -> void:
 	var map_y:=clampi(floori((s+.097*cos(2.7*_clock+rider.z))*8),0,1679)
 	var darkness:=_shadow_map.get_pixel(map_x,map_y).r if _grade==0 else .0
 	shade=lerpf(shade,darkness,1.-exp(-dt*7.))
-	var wet:=rider.y<.14 and absf(s-66)<13.0
+	var wet:=rider.y<_sea.position.y+.14 and absf(s-66)<13.0
 	if wet:
 		_plume=maxf(_plume,.16+.84*dirt)
 	_plume=maxf(.0,_plume-dt*.42)
@@ -667,7 +740,7 @@ func _tide(dt:float,rider:Vector3,forward:Vector3,speed:float) -> void:
 
 # Stream the tiers as one batch each. One curved shoot is a wide base, a
 # folded blade and a narrow tip, all sharing a bend weight up its length.
-func _patch(verts: PackedVector3Array,uv: PackedVector2Array,colors: PackedColorArray,mat: ShaderMaterial) -> MeshInstance3D:
+func _shape(verts:PackedVector3Array,uv:PackedVector2Array,colors:PackedColorArray) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -679,8 +752,11 @@ func _patch(verts: PackedVector3Array,uv: PackedVector2Array,colors: PackedColor
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return mesh
+
+func _patch(verts: PackedVector3Array,uv: PackedVector2Array,colors: PackedColorArray,mat: ShaderMaterial) -> MeshInstance3D:
 	var item := MeshInstance3D.new()
-	item.mesh = mesh
+	item.mesh = _shape(verts,uv,colors)
 	item.material_override = mat
 	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	item.extra_cull_margin = 1.0
@@ -778,6 +854,9 @@ func _build_pool() -> void:
 	_rings = _instances(wave,true)
 
 func reset() -> void:
+	_reset_wildlife()
+	_next_growth=0
+	_regrowth.clear()
 	_active = 0
 	_prev_puff=.0
 	_puff_tick=.0
@@ -842,17 +921,17 @@ func contact(at:Vector3,mud:float,speed:float,weight:float=1.) -> void:
 	var s := -at.z
 	var power := clampf(speed/7.2,.25,1.3)*lerpf(.62,1.,clampf(weight,0,1.))
 	var back := Vector3(-sin(heading),0,cos(heading))
-	var water := at.y<.14 and absf(s-66)<13.0
+	var water := at.y<_sea.position.y+.14 and absf(s-66)<13.0
 	var jet := back*power
 	if water:
 		_drops[_next_drop]=Vector4(at.x,at.z,0,power)
 		_next_drop=(_next_drop+1)%6
 		_plume=maxf(_plume,.16+.84*dirt)
-		at.y = .071
-		_emit(Kind.RIPPLE,at,Vector3.ZERO,Color("d9fff2"),.55+.45*power,1.04)
+		at.y = _sea.position.y+.071
+		_emit(Kind.RIPPLE,at,Vector3.ZERO,Color("d9fff2").lerp(Color("20ffef"),_night),.55+.45*power,1.04)
 		for j in 6+_grade*3:
 			var v := _spread(2.33*power)+jet+Vector3.UP*_rand.randf_range(1.0,2.4+power)
-			_emit(Kind.SPRAY,at+_spread(.16),v,Color("71ebfa").lerp(Color.WHITE,_rand.randf()),_rand.randf_range(.065,.14),.68)
+			_emit(Kind.SPRAY,at+_spread(.16),v,Color("71ebfa").lerp(Color("1dffe8"),_night).lerp(Color.WHITE,_rand.randf()*.79),_rand.randf_range(.065,.14),.68)
 		return
 	if mud>.12:
 		for j in 4+_grade*2:
@@ -1002,6 +1081,7 @@ func update(dt:float,s:float,x:float,speed:float,mud:float,energy:float,volcano:
 	var direction := Vector3(sin(heading),0,-cos(heading))
 	_tide(step,rider,direction,speed)
 	_encounters(step,rider,direction,speed)
+	_wildlife(step,rider,speed)
 	for mat in _materials:
 		mat.set_shader_parameter("tick",_clock)
 		mat.set_shader_parameter("squall",_squall)
@@ -1301,3 +1381,371 @@ func _crowns(tops:PackedVector3Array) -> void:
 				frond.leaf(prev,next,end+wing,tone,tone.lightened(.11),.021+f*.42,f*.92)
 				prev=next
 	if not frond.v.is_empty(): _fronds=_patch(frond.v,frond.uv,frond.col,_canopy)
+
+# Shared atmosphere, updated on the slow lighting clock. Palettes refer to
+# the whole ride (golden hour, dawn, day, moonlight), not the system clock.
+var _route:=0
+var _period:=0
+var _variant:=0
+var _night:=0.
+var _stars:MeshInstance3D
+var flock:=0.
+var herd:=0.
+var _migration:MultiMesh
+var _birds:MultiMesh
+var _lift_at:=0.
+var _flight:=-1.
+var _march:=0.
+var _crossing:=113.
+var _wave:=0
+var _herd_count:=3
+var _pace:=1.
+var _on_shore:=false
+var _family:=PackedVector4Array()
+var _wild:ShaderMaterial
+
+func configure(route:int,period:int,seed_id:int) -> void:
+	_route=clampi(route,0,2)
+	_period=clampi(period,0,3)
+	_variant=posmod(seed_id,997)
+	_night=1. if _period==3 else 0.
+	_water.set_shader_parameter("night",_night)
+	_wild.set_shader_parameter("rest",_night)
+	_stars.visible=_night>.0
+	if _foam: _foam.visible=_night==0.
+	var ground_tint:Vector3=[Vector3.ONE,Vector3(.68,.85,.66),Vector3(.78,.62,.62)][_route]
+	var leaf_tint:Vector3=[Vector3.ONE,Vector3(.79,1.04,1.16),Vector3(1.13,.77,.71)][_route]
+	_ground.set_shader_parameter("dye",ground_tint)
+	_grasses.set_shader_parameter("dye",leaf_tint)
+	_canopy.set_shader_parameter("dye",leaf_tint)
+	_reset_wildlife()
+
+func light(env:Environment,day:ProceduralSkyMaterial,sun:DirectionalLight3D,rim:DirectionalLight3D,s:float,eruption:float) -> void:
+	var phase:=smoothstep(.0,200.,s)
+	var arrival:=smoothstep(165.,200.,s)
+	var rain:=_squall
+	var ash:=eruption*(1.0 if _route==2 else .26)
+	var mist:=1.0 if _route==1 else 0.
+	var zenith:Color
+	var horizon:Color
+	var beam:Color
+	var pitch:float
+	var yaw:float
+	var ambient:=Color("e2f0ff")
+	var energy:=.86
+	var haze:=.0026
+	var cloud:=Vector3.ONE
+	match _period:
+		1:
+			zenith=Color("726aac").lerp(Color("249edb"),phase)
+			horizon=Color("ffc29a").lerp(Color("fff4df"),phase)
+			pitch=lerpf(21.,43.,phase)
+			yaw=lerpf(118.,77.,phase)
+			beam=Color("ffc17b").lerp(Color("fff1d2"),phase)
+			cloud=Vector3(1.,.75,.65).lerp(Vector3.ONE,phase)
+			haze+=.0075*(1.-phase)
+			energy=.68+.20*phase
+		2:
+			zenith=Color("187cca").lerp(Color("0b92d0"),phase)
+			horizon=Color("e1fdff").lerp(Color("b2eafa"),phase)
+			pitch=65.+9.*sin(phase*PI)
+			yaw=40.+45.*phase
+			beam=Color("fff9ed")
+			energy=.92
+		3:
+			zenith=Color("06112b").lerp(Color("20183c"),phase)
+			horizon=Color("2a4669").lerp(Color("694d7d"),phase)
+			pitch=33.+9.*phase
+			yaw=124.-26.*phase
+			beam=Color("a7dbff")
+			ambient=Color("a2b9f1")
+			cloud=Vector3(.24,.32,.54)
+			energy=.52
+		_:
+			zenith=Color("2885be").lerp(Color("766396"),phase)
+			horizon=Color("ffe2b7").lerp(Color("ff946c"),phase)
+			pitch=42.-22.*phase
+			yaw=55.+66.*phase
+			beam=Color("fff0d3").lerp(Color("ffbb84"),phase)
+			ambient=Color("dfedfa").lerp(Color("ffebf6"),phase)
+			cloud=Vector3.ONE.lerp(Vector3(1.,.72,.60),phase)
+			energy=.85-.16*phase
+	var damp:=rain*(1.-.76*_night)
+	zenith=zenith.lerp(Color("526b91"),damp*.81)
+	horizon=horizon.lerp(Color("bdcbd3"),damp*.78)
+	horizon=horizon.lerp(Color("fc8b51"),ash*.29).lerp(Color("99fae1"),mist*.12*(1.-_night))
+	day.sky_top_color=zenith
+	day.sky_horizon_color=horizon
+	day.ground_horizon_color=horizon
+	day.ground_bottom_color=zenith.darkened(.44)
+	day.sun_angle_max=3.0 if _night>0 else 8.0
+	env.fog_light_color=horizon
+	env.fog_density=haze+ash*.004+.0038*rain+.0021*mist
+	env.ambient_light_color=ambient.lerp(Color("aac1dc"),damp*.83).lerp(Color("ffedce"),arrival*.27)
+	env.ambient_light_energy=.48+.08*arrival+.045*rain
+	rim.visible=_grade>0 or s>=199.
+	rim.light_color=Color("ffbb81").lerp(Color("ffc27a"),_night)
+	rim.light_energy=(.22+.16*arrival+.06*_night)*(1.0-.65*rain)
+	sun.rotation_degrees=Vector3(-pitch,yaw+.42*sin(_clock*.49),0)
+	sun.light_color=beam.lerp(Color("c3d6ed"),rain*.61)
+	sun.light_energy=(energy*(1.0-.29*rain)+.16*thunder)*(1.0-.19*shade if _grade==0 else 1.0)
+	_cloud.set_shader_parameter("sky_dye",cloud)
+	_wild.set_shader_parameter("sky_dye",cloud.lerp(Vector3.ONE,.31))
+	for i in [0,3,4]: _vista[i].set_shader_parameter("sky_dye",cloud)
+	_beams.set_shader_parameter("shaft",Vector3(beam.r,beam.g,beam.b)*(.36 if _night>0 else 1.0))
+
+# Three migration families share a single draw. The leg coordinate encodes
+# diagonal pairs, so a calf can match an adult with a quicker cadence.
+const WILD:="""
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform float tick;
+uniform float detail;
+uniform float breeze;
+uniform float squall;
+uniform float flash;
+uniform vec3 sky_dye=vec3(1.);
+uniform float rest;
+void vertex(){
+	float phase=INSTANCE_CUSTOM.x*6.283185;
+	float moving=INSTANCE_CUSTOM.y;
+	float tempo=INSTANCE_CUSTOM.z*16.;
+	float group=INSTANCE_CUSTOM.w;
+	if(group>.5){
+		// Wings fold down at rest and beat faster during takeoff.
+		float beat=sin(phase+tick*tempo);
+		float a=mix(-.27,beat*.97+.13,moving);
+		float reach=abs(VERTEX.x);
+		float wing=UV.x;
+		VERTEX.y+=wing*reach*sin(a);
+		VERTEX.x*=mix(1.,cos(a)*(.27+.73*moving),wing);
+		VERTEX.z+=wing*(1.-moving)*reach*.78;
+	} else {
+		float beat=phase;
+		float feed=UV.y;
+		// Neck pivots down to graze once the family reaches safety.
+		float inclination=mix(.5+.5*sin(tick*.97+tempo),.85+.08*cos(tick*.61+tempo),rest);
+		float bend=feed*(.10*sin(tick*2.7+tempo)+1.08*(1.-moving)*inclination);
+		vec2 offset=VERTEX.xy-vec2(-.64,1.26);
+		VERTEX.xy=vec2(-.64,1.26)+mat2(vec2(cos(bend),sin(bend)),vec2(-sin(bend),cos(bend)))*offset;
+		float leg=UV.x;
+		float foot=abs(leg);
+		VERTEX.x+=leg*moving*.49*cos(beat);
+		VERTEX.y+=foot*moving*.20*max(.0,sign(leg)*sin(beat));
+		VERTEX.y+=(1.-foot)*moving*.055*cos(2.*beat);
+		VERTEX.z+=smoothstep(.85,2.7,VERTEX.x)*.34*sin(tick*2.5+tempo+VERTEX.x);
+		COLOR.rgb*=mix(vec3(1.),vec3(.85,1.05,1.22),.5+.5*cos(tempo));
+	}
+}
+void fragment(){
+	ALBEDO=COLOR.rgb*sky_dye*(1.-.21*squall)+vec3(.14,.16,.18)*flash;
+	if(!OUTPUT_IS_SRGB){ALBEDO=pow(ALBEDO,vec3(2.2));}
+}
+"""
+
+# Low-poly tubes with a dorsal stripe; the same profiles describe the calf
+# and adult, and UV weights allow bending without separate skeletons.
+func _section(r:Ribbon,a:Vector3,b:Vector3,ra:float,rb:float,colour:Color,ua:=Vector2.ZERO,ub:=Vector2.ZERO) -> void:
+	var axis:=(b-a).normalized()
+	var side:=Vector3.BACK if absf(axis.z)<.92 else Vector3.RIGHT
+	var up:=axis.cross(side).normalized()
+	side=up.cross(axis).normalized()
+	if up.y<0: up=-up
+	for i in 7:
+		var t:=TAU*i/7.
+		var q:=t+TAU/7.
+		var edge:=up*cos(t)+side*sin(t)
+		var tip:=up*cos(q)+side*sin(q)
+		var ink:=colour.darkened(.19-.17*cos(t+.28))
+		var left:=a+ra*edge
+		var right:=b+rb*tip
+		r.v.append_array(PackedVector3Array([left,a+ra*tip,right,left,right,b+rb*edge]))
+		r.col.append_array(PackedColorArray([ink,ink,ink,ink,ink,ink]))
+		r.uv.append_array(PackedVector2Array([ua,ua,ub,ua,ub,ub]))
+
+func _wild_batch(r:Ribbon,count:int,title:String) -> MultiMesh:
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_custom_data=true
+	mm.mesh=_shape(r.v,r.uv,r.col)
+	mm.instance_count=count
+	mm.visible_instance_count=0
+	var node:=MultiMeshInstance3D.new()
+	node.name=title
+	node.multimesh=mm
+	node.material_override=_wild
+	node.extra_cull_margin=2.
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return mm
+
+func _build_wildlife() -> void:
+	_wild=_material(WILD)
+	var r:=Ribbon.new()
+	var teal:=Color("41b599")
+	var ochre:=Color("ffbd51")
+	var neck:=Vector2(0,1)
+	var hip:=Vector3(.65,1.13,0)
+	var back:=Vector3(.0,1.17,0)
+	var chest:=Vector3(-.69,1.26,0)
+	var throat:=Vector3(-1.01,1.66,0)
+	var head:=Vector3(-1.36,2.75,0)
+	var cheek:=Vector3(-1.62,2.76,0)
+	_section(r,hip,back,.45,.57,teal)
+	_section(r,back,chest,.57,.44,teal)
+	_section(r,hip,Vector3(1.5,1.01,0),.45,.19,teal)
+	_section(r,Vector3(1.5,1.01,0),Vector3(2.9,.81,0),.19,.01,ochre)
+	_section(r,chest,throat,.44,.28,teal,Vector2.ZERO,neck)
+	_section(r,throat,head,.28,.19,teal,neck,neck)
+	_section(r,head+Vector3(.16,.02,0),head,.0,.23,teal,neck,neck)
+	_section(r,head,cheek,.23,.22,teal,neck,neck)
+	_section(r,cheek,cheek+Vector3(-.26,-.04,0),.22,.12,ochre,neck,neck)
+	_section(r,cheek+Vector3(-.26,-.04,0),cheek+Vector3(-.28,-.04,0),.12,.0,ochre,neck,neck)
+	for sign_z in [-1,1]:
+		var eye:=head+Vector3(-.19,.032,.205*sign_z)
+		_section(r,eye-Vector3(.035,0,0),eye+Vector3(.055,0,0),.075,.064,Color("162b40"),neck,neck)
+		for sign_x in [-1,1]:
+			var knee:=Vector3(sign_x*.63,.53,sign_z*.31)
+			var foot:=knee+Vector3(-.05,-.56,0)
+			var limb:=Vector2(sign_x*sign_z,0)
+			_section(r,knee+Vector3(.0,.63,0),knee,.24,.14,teal,Vector2.ZERO,.47*limb)
+			_section(r,knee,foot,.14,.17,teal.darkened(.18),.47*limb,limb)
+	for i in 8:
+		var x:=-.7+.23*i
+		var point:=Vector3(x,1.7-.41*x*x,0)
+		_section(r,point-Vector3.UP*.13,point+Vector3(.082,.20,0),.14,.005,ochre)
+	_migration=_wild_batch(r,10,"Tidewatch herd")
+	r=Ribbon.new()
+	_section(r,Vector3(0,0,-.21),Vector3(0,0,.25),.11,.03,Color("f0ede0"))
+	for side in [-1,1]:
+		var a:=Vector3(.04*side,.02,-.14)
+		var b:=Vector3(.04*side,.0,.14)
+		var c:=Vector3(.38*side,.055,.094)
+		var d:=Vector3(.36*side,.055,-.17)
+		r.quad(a,b,c,d,Color("ffede0"),Color("fcab48"),1.,1.)
+		r.quad(d,c,Vector3(.78*side,0,.19),Vector3(.68*side,0,.018),Color("2f506e"),Color("19294c"),1.,1.)
+	r.leaf(Vector3(0,0,-.35),Vector3(-.078,.07,-.19),Vector3(.078,.07,-.19),ochre,ochre)
+	_birds=_wild_batch(r,16,"Shore birds")
+	var stars:=Ribbon.new()
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=7391
+	for i in 450:
+		var yaw:=rng.randf()*TAU
+		var p:=Vector3(sin(yaw),rng.randf_range(.04,1.08),cos(yaw)).normalized()*104.
+		var right:=Vector3(cos(yaw),0,-sin(yaw))*rng.randf_range(.069,.20)
+		var up:=right.cross(p).normalized()*right.length()
+		stars.quad(p-right,p+up,p+right,p-up,Color("a4cafd"),Color("fff7ef"))
+	_stars=_patch(stars.v,stars.uv,stars.col,_material(STARS))
+	_stars.name="Night sky"
+
+const STARS:="""
+shader_type spatial;
+render_mode unshaded,cull_disabled,fog_disabled;
+uniform float tick;
+uniform float detail;
+uniform float breeze;
+uniform float flash;
+uniform float squall;
+void fragment() {
+	ALBEDO=COLOR.rgb*(.85+.14*sin(tick*1.9+VERTEX.x))*(1.-.94*squall);
+}
+"""
+
+func _hide_crossing() -> void:
+	_on_shore=false
+	_family.resize(4)
+	_family.fill(Vector4(200.,200.,1.,1.))
+	if _ground: _ground.set_shader_parameter("family",_family)
+
+func _reset_wildlife() -> void:
+	_hide_crossing()
+	_lift_at=20.+float(_variant%8)
+	_wave=0
+	_flight=-1.
+	flock=0
+	herd=0
+	_march=0.
+	_crossing=111.6+float(_variant%4)*.69
+	_herd_count=3+_variant%2
+	_pace=[.78,1.0,.62,.18][_period]
+	if _birds: _birds.visible_instance_count=0
+	if _migration: _migration.visible_instance_count=0
+
+func _wildlife(dt:float,rider:Vector3,speed:float) -> void:
+	var s:=-rider.z
+	_stars.position=rider
+	if reduced:
+		if _on_shore: _hide_crossing()
+		_birds.visible_instance_count=0
+		_migration.visible_instance_count=0
+		flock=0
+		herd=0
+		return
+	if _flight<0. and s>_lift_at-6.2-clampf(speed,0.,8.)*.89: _flight=.0
+	flock=clampf(1.-_flight*.68,0,1) if _flight>=0 else .0
+	if _flight>=0: _flight+=dt
+	var birds:=0
+	if _wave<2 and absf(_lift_at-s)<29.:
+		var side:=1. if (_variant+_wave)%2==0 else -1.
+		for i in 8+4*_grade:
+			var t:=maxf(.0,_flight-.06*(i%7))
+			var station:=_lift_at+sin(i*4.6)*1.17
+			var x:=Land.center(station)+side*(1.3+(i%6)*.47)
+			var p:=Vector3(x,Land.surface(station,x)+.16,-station)
+			var direction:=Vector3(-side*(2.5+sin(i)*2.1),1.7+sin(i*2.7)*.77,-3.3-cos(i))
+			p+=direction*t+Vector3(.45*wind,1.15,0)*minf(1.,t*1.7)
+			var b:=Basis(Vector3.UP,atan2(-direction.x,-direction.z))
+			b=b.rotated(Vector3.FORWARD,.24*sin(t*3.+i)*smoothstep(0,.35,t))
+			b=b.scaled(Vector3.ONE*(.53+.13*sin(i*3.1)))
+			_birds.set_instance_transform(i,Transform3D(b,p))
+			_birds.set_instance_custom_data(i,Color(fposmod(i*.487,1.),smoothstep(.0,.16,t),.81+sin(i)*.175,1.))
+			birds+=1
+	_birds.visible_instance_count=birds
+	if _flight>6. or s>_lift_at+28.:
+		_wave+=1
+		_lift_at=158.+float(_variant%5)
+		_flight=-1.
+		if _wave>=2: _lift_at=999.
+	# Grazing on the west ridge before and after the crossing.
+	var n:=0
+	for ridge:float in [40.,171.]:
+		if s<ridge-52. or s>ridge+11.: continue
+		for i in 3:
+			var station:=ridge+i*5.6
+			var offset:=-14.4-.54*i+sin(_clock*.20*_pace+i)*1.32
+			var scale:=1.96 if i!=1 else 1.12
+			_dino(n,station,offset,scale,.17*_pace,(_clock*.39*_pace+i*.31),.42*sin(i+_clock*.14*_pace))
+			n+=1
+	# The second family cools off beyond the ford where there are no palms.
+	# Angling the faces offshore leaves the widest possible rider line free.
+	if s>=12. and s<76.:
+		for i in 3:
+			var station:=56.+i*5.8
+			var offset:=14.8+.48*sin(.16*_clock*_pace+2.7*i)
+			_dino(n,station,offset,1.56 if i!=1 else 1.03,.075*_pace,.15*_clock*_pace+.53*i,2.77+.22*sin(.31*_clock*_pace+i))
+			n+=1
+	if s>=_crossing-33.:
+		# With a fast rider the last calf still clears the entire playable lane.
+		_march=clampf(maxf(_march+dt*.153,1.-(_crossing-7.5-s)/25.5),0,1)
+	herd=maxf(0.,sin(_march*PI))
+	if s>=_crossing-52. and s<_crossing+9.:
+		for i in _herd_count:
+			var scale:=.71 if i==_herd_count-1 else 1.18
+			var offset:=lerpf(10.+i*1.84,-18.+i*1.42,_march)
+			var station:=_crossing+sin(i*4.7)*1.56+i*.18
+			var moving:=smoothstep(.0,.035,_march)*(1.-smoothstep(.92,1.,_march))
+			_dino(n,station,offset,scale,moving,-offset/(2.42*scale),.06*cos(i))
+			_family[i]=Vector4(Land.center(station)+offset,-station,.69/scale,1.34/scale)
+			n+=1
+		_on_shore=true
+		_ground.set_shader_parameter("family",_family)
+	elif _on_shore: _hide_crossing()
+	_migration.visible_instance_count=n
+
+func _dino(n:int,station:float,offset:float,size:float,moving:float,phase:float,yaw:float) -> void:
+	var x:=Land.center(station)+offset
+	var h:=Land._side_height(station,offset)
+	var slope:=atan2(Land._side_height(station,offset+.77)-Land._side_height(station,offset-.77),1.54)
+	var b:=Basis(Vector3.BACK,slope)*Basis(Vector3.UP,yaw)
+	_migration.set_instance_transform(n,Transform3D(b.scaled(Vector3.ONE*size),Vector3(x,h,-station)))
+	_migration.set_instance_custom_data(n,Color(fposmod(phase,1.),moving,.084*n,.0))

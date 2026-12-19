@@ -1,8 +1,69 @@
-# Wilde Blutlinien · Das letzte Ei · 0.8
+# Wilde Blutlinien · Das letzte Ei · 0.9
 
 [An der Smaragdküste losreiten](https://thetwokings.de/prototypes/dino-kueste/?lang=de) · [2D-Fassung im Entwicklungsbereich](https://thetwokings.de/entwicklung/?lang=de#dino-ritt)
 
 Am Vulkan liegt ein verlassenes Nest. Nimm das Ei bei Meter 12 mit und bring es auf Miras Rücken ins Dorf beim Leuchtturm. Die Strecke ist 200 Meter lang. Am Ziel schlüpft dein nächstes Reittier.
+
+## Unzertrennlich · Version 0.9
+
+Schalte vor dem Start den Ton ein. Wenn es ab Meter 18 klopft, tippe zweimal kurz ins Bild. Bei etwa 95 m führt die Kamera zum Baby. Klatsch mit ihm ab, solange es winkt. Am Leuchtturm wartet nach den Niesern noch eine kleine Überraschung. Beim Wiedersehen erinnert sich dasselbe Jungtier daran.
+
+| Weg | Freiwillige Aufgabe | So gelingt sie |
+| --- | --- | --- |
+| Strand | Die Fracht bergen | Bei 97 m rechts an die goldene Markierung fahren und die Kiste ins Dorf bringen. |
+| Dschungel | Ein Jungtier zurückführen | Bei 68 m links neben das Jungtier fahren und bis zur Herde bei 115 m begleiten. |
+| Vulkan | Dem Sturm entkommen | Vor Ablauf von 37 Sekunden bei 154 m am Kap ankommen. Früh auf der Geraden sprinten, vor dem Stamm wieder langsamer werden. |
+
+Jeder Weg ist 200 m lang. Alle nutzen dieselbe Küste, mit eigener Fahrlinie, Vegetation und Hindernissen. Auf jedem Weg ist das Ei das Hauptziel. Die Zusatzaufgaben sind freiwillig. Im Einstellungsmenü kannst du die Tageszeit und die Anzeige des eigenen besten Laufs auswählen. Nach dem Ziel kannst du sofort mit dem Nachwuchs oder deinem bisherigen Reittier weiterreiten.
+
+### Die 40 Änderungen
+
+1. Strand, Dschungel und Vulkan führen über drei unterschiedliche Linien derselben Insel.
+2. Lass beim ersten Buckel um 44 m genau beim Landen los. Links öffnet sich die goldene Spur am Stamm vorbei. Dort gibt es bis 82 m mehr Tempo.
+3. Umstürzende Bäume, Herden, wechselnde Tide und Ereigniszeitpunkte verändern den Ritt.
+4. Eine Serie von sanften Landungen belohnt dich mit Schwung. Die Anzeige „Perfekt“ ist enger getaktet als die normale Rettung.
+5. Bei knapper Rettung bremsen Zeit und Musik kurz ab. Die Einstellung für reduzierte Bewegung lässt die Zeitlupe aus.
+6. Ein durchscheinendes Tier zeigt die Bewegung des besten abgeschlossenen Ritts auf derselben Strecke im selben Hilfemodus. Abstand hält die eigene Figur frei. Zurückgesetzte Ritte zählen nicht als Rekord.
+7. Das Küstenalbum behält automatisch ein besonderes Bild pro Ritt. Es fasst bis zu vier Fotos und bietet einen JPEG-Download. Du kannst Aufnahmen in den Einstellungen abschalten.
+8. Nach einer Zusatzaufgabe, einer guten Serie oder einem beruhigten, behutsam über die Brücke getragenen Baby endet die Ankunft mit einem Freudenhüpfer. Sonst kuschelt es sich ein.
+9. „Neuer Ritt“ startet direkt aus dem Ergebnis. „Mit Saphir reiten“ bzw. „Mit Bernstein reiten“ wechselt dabei das Tier.
+10. Jede Strecke hat eine kleine Nebenaufgabe. Das Ei lässt sich auch nach einem verpassten Bonus retten.
+11. Morgendunst, Mittag, Abendrot und Mondlicht mit bewegtem Himmel.
+12. Lichtstreifen unter dem Blätterdach folgen Wind und Schatten.
+13. Weiche Kontaktschatten unter Mira, ihren Füßen, dem Sattel und dem Nachwuchs.
+14. Kleine Wasserperlen laufen über die Hörner.
+15. Nasse, trockene und lehmige Haut unterscheiden sich in Farbe, Glanz und Oberfläche.
+16. Berührte Gräser richten sich allmählich wieder auf.
+17. Vögel steigen vor dem herannahenden Reittier auf.
+18. Nachts leuchtet das Plankton bei Wasserkontakt.
+19. Entfernte Herden grasen und ziehen weiter. Bei reduzierter Bewegung bleiben Schwärme und Wanderherden ausgeblendet.
+20. Eine seitlich versetzte Kamera hält die beiden Nasen im Blick.
+21. Auf der Brücke lässt sich der Rückstoß der Planken durch rechtzeitiges Loslassen nutzen.
+22. Die vier Beine reagieren unabhängig auf Druck, Boden und Entlastung.
+23. Mira geht vor dem Absprung in die Knie. Im freien Ritt verlängert Halten die Vorbereitung.
+24. Der Schwanz liefert ein Gegenmoment und trifft Hindernisse beim Ausschwenken.
+25. Wasser bildet bei der Durchfahrt eine stilisierte Bugwelle.
+26. Fahrspuren im Lehm bleiben pro Strecke erhalten und verwittern. Sie beeinflussen Seitengrip und Einsinken.
+27. Hände und Füße können den Fall abfangen. Der Körper rollt abhängig von Auftreffwinkel und Untergrund ab.
+28. Masse und Aufprall bestimmen, ob Holz splittert, der Stamm rollt oder ein Hindernis stehen bleibt.
+29. Die Nasen geben bei Berührung nach.
+30. Erfolgreiche Ritte und sanfte Landungen beruhigen die Ausgleichsbewegungen des Reiters.
+31. Das Ei antwortet auf zwei Tipps. Als Reittier spielt der Nachwuchs den gespeicherten Abstand mit dem Vorderfuß nach.
+32. In der Nahaufnahme reagiert die Pfote auf Antippen oder B. Das Jungtier bietet sie beim Wiedersehen von selbst an.
+33. Nach einem harten Aufprall nimmt Mira kurz Tempo heraus und schaut zum Korb. Aktives Beschleunigen hat Vorrang.
+34. Erfolge auf der Brücke beeinflussen den Mut beim Blick in die Tiefe.
+35. Ruhig über die Planken reiten, damit das Kleine weiterschläft. Dann weckt es ein Schmetterling auf der Nase.
+36. Vier unterschiedliche Rufaufnahmen für Mira ergänzen die synthetischen Atem- und Reaktionsklänge.
+37. Vier weitere Aufnahmen, wechselnde Tonhöhe, Pausen und die beiden Temperamente prägen die Babylaute.
+38. Die Musik mischt einen eigens erzeugten Klangteppich mit einem im Browser gespielten Arrangement bei 108 BPM. Strecke, Tempo, Landungen, Gefahr, Schlaf und Finale bestimmen die Instrumente.
+39. Vier Holzaufnahmen, Lederknarren und schnellere Atemzüge machen Last, Spannung und Ausdauer hörbar.
+40. Beim ersten Treffen mit dem eigenen Schatten folgt auf das „Miep“ Miras Stampfer. Beim nächsten Treffen jagt das Kleine den Schatten selbst. Die projizierte Silhouette funktioniert auch auf der mobilen Grafikstufe.
+
+### Ton, Speicher und Grenzen
+
+Die 13 von ElevenLabs und ElevenCreative erzeugten, für die Wiedergabe bearbeiteten Tondateien liegen unter [audio](audio/manifest.json). Sie laden erst nach dem Einschalten des Tons von TTK. Die Synthese springt bei fehlenden Dateien ein. Zum Spielen ist kein externes Konto nötig. Das Spiel überträgt keine Aufnahmen, verwendet weder Mikrofon noch Gerätekamera und stellt keine Anfragen an den Audiodienst.
+
+Spielstand, Spuren, Bestzeiten und Erinnerungsfotos bleiben im Browser auf diesem Gerät. Die Bilder liegen im separaten Schlüssel `ttk.coast.photos.v1`. Bei Speichermangel kann das Album kleiner sein. Die Geisterfahrt ist eine vereinfachte, alle 0,2 s abgetastete Darstellung. Die Sprung-, Wasser-, Körper- und Bodenmodelle sind stilisiert. Tageszeit und Strecke lassen sich vor einem neuen Ritt wechseln. Das 2D-Spiel bleibt separat.
 
 ## Erster Ritt
 
@@ -22,11 +83,11 @@ Im Einstieg hält Mira die gewählte Spur, federt gewöhnliche Bodenwellen ab un
 
 Die Neigung und der Ton sind freiwillig. Vor einer neuen Kalibrierung das Gerät kurz in der bequemen Spielposition halten. Im Browser bleiben Freischaltungen, Auswahl, Vertrauen, die Bindung zu jedem Jungtier, Brückenerinnerung und Einstellungen lokal gespeichert. Das Profil heißt `ttk.coast.lastEgg.v1`. Ohne verfügbaren Browserspeicher gilt der Fortschritt nur bis zum Neuladen. Keine Übernahme oder Änderung von 2D-Spielständen.
 
-## Das Ei lebt bereits
+## Rückblick · Das Ei lebt bereits
 
 Die fünf Klopfzeichen kommen bei 18, 52, 101, 149 und 161 Metern. Mira schaut zum Korb und nimmt etwas Tempo heraus. Ab Meter 69 öffnet sich die Schale ein Stück. Bei 164 Metern schaut der Nachwuchs vollständig heraus. Das Baby holt Luft und niest bei Meter 180. Mira erschrickt, das Junge klettert und der Korb schaukelt. Wer nach dem Auftauchen kurz ins Bild tippt, beruhigt es und gewinnt einmalig vier Vertrauenspunkte. Die Hilfe verzeiht das erste Erschrecken. Im freien Ritt kann ein Sprint hier zum Abwurf führen. Dann lohnt sich das Festhalten.
 
-## Zwei Herzen · Version 0.8
+## Rückblick · Zwei Herzen · Version 0.8
 
 **Kamera ausprobieren.** Wenn das Baby aus dem Korb schaut, zum Beispiel bei Meter 95, kurz auf das Kamerasymbol tippen oder C drücken. Der Ritt läuft für einige Sekunden langsamer. Das Baby winkt, schnuppert an der Linse und hinterlässt einen feuchten Abdruck. Nochmal tippen beendet die Nahaufnahme vorzeitig. Bei der Ankunft kannst du mit „Vorspulen“ oder der Leertaste das Tempo verdreifachen.
 
@@ -156,7 +217,7 @@ Drei sichtbare Rissstufen zeigen Schaden durch harte Landungen und Kollisionen. 
 
 ## Technik und Grenzen
 
-Godot 4.7.2 führt im Browser `roam.gd` und `expedition.gd` in 60 festen Schritten pro Sekunde aus. `trike.gd` verwendet prozedurale Geometrie, `stunt.gd` löst die Gelenke in Teilschritten. Gelenke, Brückenlasten, Oberflächenwellen und Schalenschäden sind vereinfachte Spielmodelle. Die Haut und die Körperbewegungen werden prozedural erzeugt. Es gibt keinen freien Fußweg nach dem Absteigen. Lichtschächte, Wasserreflexe und Regen sind für WebGL stilisiert. Der Vulkan ist Teil der Inszenierung. Der Weg hat keine ablaufende Frist. Die Brückenreparatur ist ein lokaler Ablauf in dieser Szene.
+Godot 4.7.2 führt im Browser `roam.gd` und `expedition.gd` in 60 festen Schritten pro Sekunde aus. `trike.gd` verwendet prozedurale Geometrie, `stunt.gd` löst die Gelenke in Teilschritten. Gelenke, Brückenlasten, Oberflächenwellen und Schalenschäden sind vereinfachte Spielmodelle. Die Haut und die Körperbewegungen werden prozedural erzeugt. Es gibt keinen freien Fußweg nach dem Absteigen. Lichtschächte, Wasserreflexe und Regen sind für WebGL stilisiert. Der Vulkan ist Teil der Inszenierung. Die 37 Sekunden am Vulkan gelten nur für das freiwillige Zusatzziel. Die Brückenreparatur ist ein lokaler Ablauf in dieser Szene.
 
 Die separate C++17-Referenz in `core/roam.hpp` deckt Bodenhaftung, Absprung und Landestoß ab. Das ältere Paar `ride.gd` und `core/ride.hpp` bleibt als Vergleich für die vorherige Spurführung erhalten. Das Webpaket enthält nur die neue Szene. Es verwendet die geteilte Godot-Laufzeit unter `/das-wehr/` und den vorhandenen Neigungssensor des 2D-Spiels. Der letzte 2D-Stand ist in [PR 121](https://github.com/SirCollinsXI/thetwokings/pull/121) gesichert.
 
@@ -165,7 +226,7 @@ Die separate C++17-Referenz in `core/roam.hpp` deckt Bodenhaftung, Absprung und 
 ```sh
 python3 core/check.py
 python3 core/roam_check.py
-for suite in motion world effects chick stunt trike; do
+for suite in motion world effects chick stunt trike excursion; do
   godot --headless --path . --script "${suite}_test.gd"
 done
 godot --headless --path . --script sight_test.gd
@@ -174,4 +235,4 @@ python3 pack.py
 godot --headless --main-pack coast.zip --quit-after 10
 ```
 
-Der Browserlauf nutzt Playwright mit Chromium und Software-WebGL. `browser.cjs` öffnet die Seite unter `BASE_URL` oder einem lokalen HTTP-Server auf Port 8080 im Repository-Stamm. Die Tests simulieren Touch und Neigung. Auf einem echten iPhone oder Tablet bleiben Bildschirmdrehung, Sensorverzögerung, Bildrate und Erwärmung getrennt zu prüfen.
+`audio_test.cjs` prüft alle 13 Tondateien und den Ausfall der Downloads. Der Browserlauf nutzt Playwright mit Chromium und Software-WebGL. `browser.cjs` öffnet die Seite unter `BASE_URL` oder einem lokalen HTTP-Server auf Port 8080 im Repository-Stamm. Die Tests simulieren Touch und Neigung. Auf einem echten iPhone oder Tablet bleiben Bildschirmdrehung, Sensorverzögerung, Bildrate und Erwärmung getrennt zu prüfen.

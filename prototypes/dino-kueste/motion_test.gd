@@ -227,7 +227,100 @@ func rigging() -> void:
 	for tick in 45: m.advance(STEP,-1,0,0,false,false,false,false)
 	check(m.x==parked,"lateral wind does not drag a planted animal")
 
+func leap(hold:bool) -> Vector2:
+	var m:=Model.new()
+	m.reset_at(15)
+	m.floor_probe=func(_s:float,_x:float)->float: return 0.0
+	m.speed=4.6
+	m.y=0
+	var origin:=0.
+	var loaded:=false
+	var flight:=false
+	for tick in 95:
+		m.advance(STEP,0,0,0,false,false,tick==0 or hold,false)
+		if not flight and not m.airborne and m.windup>.65: loaded=true
+		if m.airborne and not flight:
+			origin=m.distance
+			flight=true
+		if flight and not m.airborne:
+			check(loaded,"hind legs visibly fold before takeoff")
+			return Vector2(m.launch_speed,m.distance-origin)
+	return Vector2.ZERO
+
+func flow() -> void:
+	var tap:=leap(false)
+	var hold:=leap(true)
+	check(tap.x>3 and hold.x>tap.x+.25 and hold.y>tap.y+.20,"longer preparation extends ballistic range")
+	var m:=Model.new()
+	m.reset_at(39)
+	m.loaded=true
+	m.speed=4.6
+	var notices:=0
+	for tick in 1350:
+		var was:=m.saves
+		m.advance(STEP,0,0,0,m.warning>0.38 and m.warning<3.0,false,false,true)
+		if m.saves>was and m.perfect>0: notices+=1
+		if m.travel>93: break
+	check(notices==2 and m.streak==2 and m._rush>0 and m.expertise>.09,"manual timing unlocks speed chain and learns")
+	m.crash()
+	check(m.streak==0 and m.best_streak==2 and m.expertise>0,"crash ends chain but keeps personal progress")
+	var compression:=Model.new()
+	var recoil:=Model.new()
+	for ride:Model in [compression,recoil]:
+		ride.reset_at(128)
+		ride.speed=4.6
+		for i in 12: ride.advance(STEP,0,0,0,true,false,false,true)
+	compression.bridge_probe=func(_s:float,_x:float)->Vector2: return Vector2(-.04,-.35)
+	recoil.bridge_probe=func(_s:float,_x:float)->Vector2: return Vector2(-.04,.35)
+	compression.advance(STEP,0,0,0,false,false,false,true)
+	recoil.advance(STEP,0,0,0,false,false,false,true)
+	check(recoil.spring>0 and compression.spring==0 and recoil.speed>compression.speed+.39,"only a rising plank pays back energy")
+	for i in 15: recoil.advance(STEP,0,0,0,true,false,false,true)
+	recoil.advance(STEP,0,0,0,false,false,false,true)
+	check(recoil.spring<.6 and recoil.rebound==0,"one loaded section cannot be farmed by mashing")
+	var base:=Model.new()
+	var shortcut:=Model.new()
+	for ride:Model in [base,shortcut]:
+		ride.reset_at(62)
+		ride.x-=2.7
+		ride.fast_line=ride==shortcut
+		for i in 110: ride.advance(STEP,0,0,0,false,false,false,false)
+	check(shortcut.speed>base.speed+.6,"open inside line carries more speed")
+
+func impressions() -> void:
+	var m:=Model.new()
+	m.reset_at(94)
+	var fresh:=m._feet(STEP,0)
+	m.track_probe=func(_s:float,_x:float)->Vector2: return Vector2(.025,0)
+	var packed:=m._feet(STEP,0)
+	m.track_probe=func(_s:float,_x:float)->Vector2: return Vector2(.056,.9)
+	var wet:=m._feet(STEP,0)
+	check(wet<fresh-.08 and packed>fresh+.08,"old tracks grip until flooded or deep")
+	m.reset_at(69)
+	m.x+=6.5
+	m.water_probe=func(_s:float,_x:float)->float: return .84
+	m._feet(STEP,0)
+	check(absf(m.water-.84)<.001,"live ford tide changes drag")
+	m.reset_at(5)
+	var edge:=m.x
+	m.floor_probe=func(s:float,x:float)->float: return .16 if s>5 and x<edge else .0
+	for i in 48: m.advance(STEP,-1,0,0,false,false,false,true)
+	check(m.suspension.x>m.suspension.y+.04 and absf(m.suspension.x)<.141,"independent compression at raised front foot")
+	m.reset_at(15)
+	check(m.suspension==Vector4.ZERO and m.spring==0 and m.windup==0,"reset clears strut and bridge energy")
+	var shakes:=Vector2.ZERO
+	for i in 2:
+		m=Model.new()
+		m.expertise=float(i)
+		m.tail_hit(1)
+		for tick in 60:
+			m.advance(STEP,-1,0,0,false,false,false,true)
+			shakes[i]+=absf(m._rock)
+	check(shakes.y<shakes.x,"experience damps recoil")
+
 func _init() -> void:
+	flow()
+	impressions()
 	momentum()
 	planning()
 	rigging()

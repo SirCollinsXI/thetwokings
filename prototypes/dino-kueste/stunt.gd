@@ -54,6 +54,10 @@ var recovering := 0.0
 var recovery := ""
 var effort := 0.0
 var ground_impact := 0.0
+var near_miss := 0.0
+var braced := false
+var _fold := 0.0
+var _purchase := 0.0
 var _spring := 0.0
 var _air_speed := 0.0
 var _return_velocity := Vector3.ZERO
@@ -193,6 +197,10 @@ func reset() -> void:
 	recovering = 0.0
 	recovery = ""
 	ground_impact = 0.0
+	near_miss = 0.0
+	braced = false
+	_fold = 0.0
+	_purchase = 0.0
 	_spring = 0.0
 	_air_speed = 0.0
 	_return_velocity = Vector3.ZERO
@@ -353,6 +361,8 @@ func _launch() -> void:
 	_egg_v = Vector3(2.94*side,3.93,-.33-_air_speed)
 
 func _recover() -> void:
+	# Pulse once as the trajectory changes, before the .69 s vault ends.
+	if phase=="air" or _time>GRIP_TIME*.67: near_miss=.58
 	phase = "return"
 	protect = 0.0
 	_time = 0.0
@@ -544,6 +554,37 @@ func _fly(inward: float, reach: float) -> void:
 			grasp = grasp.lerp(_egg,reach)
 		_muscle(hand,grasp,66.0+90.0*reach,1.5)
 		_muscle(knee,_root(i+2)-_basis.z*.36*tuck-_basis.y*(.43-.16*tuck),50.0,1.1)
+	if _body_velocity.y< -1.2:
+		_prepare_contact()
+
+func _prepare_contact() -> void:
+	# Use time to impact, including sloping ground. Reaching in from a
+	# failed catch now plants the outer glove and extends the leading boot.
+	# The other arm tucks in to clear the shoulder on the subsequent roll.
+	var below:=_p[HIP]+_body_velocity*.085
+	var height:=maxf(0.0,_p[HIP].y-_floor_height(below)-.34)
+	var vy:=_body_velocity.y
+	var left:=(vy+sqrt(vy*vy+19.62*height))/9.81
+	if left>.31: return
+	_fold=(1.0-smoothstep(.04,.31,left))*(.28+.72*_brace)
+	var forward:=Vector3(_body_velocity.x,0,_body_velocity.z).normalized()
+	for i in 2:
+		var lead:=i!=_anchor()
+		var across:=-1.0 if i==0 else 1.0
+		var hand:=_root(i)+Vector3(across*.07,-.46,0)+forward*.12
+		if not lead: hand=_p[NECK]-_basis.z*.18+_basis.x*across*.12
+		hand.y=maxf(hand.y,_floor_height(hand)+.07)
+		var foot:=_root(i+2)+Vector3(.16*across,-.82 if lead else -.44,0)
+		foot+=forward*(.20 if lead else -.34)
+		foot.y=maxf(foot.y,_floor_height(foot)+.11)
+		_muscle(3+i*2,hand,335*_fold,6*_fold)
+		_muscle(7+i*2,foot,215*_fold,4*_fold)
+	# Only award the full benefit if a limb is actually within contact
+	# tolerance of the collision plane. Releasing the key can't undo it.
+	for tip in [3,5,7,9]:
+		var gap:float=_p[tip].y-_floor_height(_p[tip])-RADIUS[tip]
+		if gap<.045:
+			_purchase=maxf(_purchase,_fold*_brace)
 
 func _touch_down() -> void:
 	phase = "ground"
@@ -562,7 +603,8 @@ func _touch_down() -> void:
 	impact_point = to_global(_hit)
 	# Use the approach before the contact solver removes normal velocity.
 	var fall := maxf(-_approach_v.y,-_body_velocity.y)
-	ground_impact = clampf(fall/6.4,0,1)*(1.0-.17*_brace)
+	braced=_purchase>.32
+	ground_impact = clampf(fall/6.4,0,1)*(1.0-.17*_brace-.20*_purchase)
 	var run := Vector3(_approach_v.x,0,_approach_v.z).limit_length(6.6)
 	var direction := run.normalized()
 	if direction.is_zero_approx(): direction=Vector3.RIGHT*side
@@ -571,9 +613,9 @@ func _touch_down() -> void:
 	var slope := Vector3(_floor_height(_hit-Vector3.RIGHT*.24)-_floor_height(_hit+Vector3.RIGHT*.24),
 		0,_floor_height(_hit-Vector3.BACK*.24)-_floor_height(_hit+Vector3.BACK*.24))
 	var downhill := slope.limit_length(.22)*(.46 if medium!="ice" else 2.8)
-	_push = direction*(slide*(1-.39*_brace)+.08)+downhill
+	_push = direction*(slide*(1-.39*_brace-.19*_purchase)+.08)+downhill
 	_land = _hit+_push
-	_recovery_time = _pad.w*(1.0-.13*_brace)
+	_recovery_time = _pad.w*(1.0-.13*_brace-.085*_purchase)
 
 func _rise(dino: Node3D) -> void:
 	recovering = minf(1.0,_time/_recovery_time)
@@ -591,6 +633,9 @@ func _rise(dino: Node3D) -> void:
 		# A tucked lateral shoulder roll transfers weight onto both feet.
 		var finish := .53 if medium=="grass" else .62
 		roll = -side*TAU*(1.0-smoothstep(.0,finish,t))
+		# A placed glove feeds directly into a tighter shoulder roll;
+		# an uncontrolled spill keeps the arms spread for longer.
+		if braced: roll+=side*.47*sin(TAU*minf(1.0,t/finish))
 		if medium=="grass": up=smoothstep(.24,.74,t)
 	elif recovery=="slip":
 		skid = sin(smoothstep(.24,.62,t)*PI)
@@ -636,7 +681,13 @@ func _rise(dino: Node3D) -> void:
 			palm += forward*s*.23*(1.0-up)
 		if medium=="rock" or medium=="gravel":
 			knee -= Vector3.UP*.13*(1.0-up) if s==side else Vector3.ZERO
-		if recovery=="roll": brace *= smoothstep(.24,.46,t)
+		if recovery=="roll":
+			brace*=smoothstep(.24,.46,t)
+			if braced:
+				var tuck:=1.0-smoothstep(.26,.55,t)
+				hand=hand.lerp(chest-forward*.13+approach.x*s*.16,tuck)
+				foot=foot.lerp(pelvis+approach.x*s*.18-forward*.30,tuck)
+				knee=knee.lerp(pelvis+forward*.32-lean*.17,tuck)
 		if recovery=="wade":
 			hand+=approach.x*s*(.19*absf(cough)+.16*(1.0-up))
 			foot.y+=.19*maxf(0.0,s*sin(15*t))*sin(t*PI)
@@ -647,6 +698,7 @@ func _rise(dino: Node3D) -> void:
 
 func _simulate(dino: Node3D, inward: float, catching: bool) -> void:
 	_time += STEP
+	near_miss=maxf(0,near_miss-STEP)
 	var reach := maxf(inward,1.0 if catching else 0.0)
 	if phase in ["air","ground"]:
 		_brace = lerpf(_brace,reach,1.0-exp(-12*STEP))
@@ -712,7 +764,8 @@ func _render() -> void:
 		if phase=="grip": _source.set("fallen_grip",to_global(_p[3+2*_anchor()]))
 	var helmet := _pilot.get_node("Aviator") as MeshInstance3D
 	var pant := sin(_time*30)*smoothstep(.42,.54,recovering)*(1-smoothstep(.81,1,recovering)) if recovery=="wade" else 0.0
-	helmet.rotation = Vector3(.11*sin(_time*9)+.23*pant,-.2*side,.19*_basis.y.x)
+	var tuck:=_fold if phase=="air" else _fold*(1.0-smoothstep(.13,.49,recovering)) if phase=="ground" else 0.0
+	helmet.rotation = Vector3(.11*sin(_time*9)+.23*pant-.28*tuck,-.2*side,.19*_basis.y.x)
 	if _visor:
 		# A loosely fitted cap shifts on impact before the rider gets up.
 		var jolt := .65*ground_impact*exp(-4.3*recovering)

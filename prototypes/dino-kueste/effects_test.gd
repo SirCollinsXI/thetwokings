@@ -87,5 +87,64 @@ func _test():
 	check(not effects._rain[0].visible and not effects._rays[0].visible,"reduced motion")
 	effects.reset()
 	check(effects._active==0 and effects._trample_map.get_pixel(floori(4.*(Island.center(20.)+16.)),80).r==0.,"restart")
-	if failures==0:print("EFFECTS OK · waves, falls, flora, wind, magma, clay, butterfly, sneeze, reduced motion")
+	_test_atmosphere(effects)
+	if failures==0:print("EFFECTS OK · weather, flowers, sneeze, 12 light/route pairs, grass regrowth, plankton, flock & migration")
 	quit(1 if failures>0 else 0)
+
+func _test_atmosphere(effects):
+	var sun:=DirectionalLight3D.new()
+	var rim:=DirectionalLight3D.new()
+	var sky:=ProceduralSkyMaterial.new()
+	var scene:=Environment.new()
+	effects.reduced=false
+	effects.storm=0
+	for route in 3:
+		for period in 4:
+			effects.configure(route,period,route*4+period)
+			effects.reset()
+			effects.light(scene,sky,sun,rim,0,0)
+			var from:=sun.rotation_degrees
+			var zenith:=sky.sky_top_color
+			effects.light(scene,sky,sun,rim,200,0)
+			check(from.distance_to(sun.rotation_degrees)>2.0 and zenith!=sky.sky_top_color,"sun and atmosphere evolve")
+			check(sun.light_energy>.34 and rim.visible,"finale rim light")
+			check((effects._water.get_shader_parameter("night")>0)==(period==3),"plankton shader")
+			check(effects._stars.visible==(period==3),"night sky")
+			var dye:Vector3=effects._ground.get_shader_parameter("dye")
+			check((dye==Vector3.ONE)==(route==0),"trail palette")
+	sun.free()
+	rim.free()
+	effects.configure(0,0,42)
+	effects.reset()
+	var x:=Island.center(20.)+4.
+	var spot:=Vector3(x,Island.surface(20.,x),-20.)
+	effects.contact(spot,0,4)
+	var col:=floori(4.*(x+12.))
+	check(effects._trample_map.get_pixel(col,80).r>.96,"foot flattens grass")
+	for i in 36: effects.update(.1,19.,1.,4.,.0,1.,.0)
+	var halfway:float=effects._trample_map.get_pixel(col,80).r
+	check(halfway>.05 and halfway<.95,"gradual grass recovery")
+	for i in 31: effects.update(.1,19.,1.,4.,.0,1.,.0)
+	check(effects._trample_map.get_pixel(col,80).r==0. and effects._regrowth.is_empty(),"grass grows back")
+	for grade in 3:
+		effects.set_quality(grade)
+		effects.configure(grade,grade,grade+101)
+		effects.reset()
+		effects.update(.04,effects._lift_at-10.,1.,7.,.0,1.,.0)
+		check(effects.flock>.8 and effects._birds.visible_instance_count==8+4*grade,"a fast approach starts the flock")
+		for i in 72: effects.update(.1,32.,1.,4.,.0,1.,.0)
+		check(effects.flock==0. and effects._birds.visible_instance_count==0,"birds have left")
+		check(effects._migration.visible_instance_count==6,"hill and ford grazers")
+		effects.update(.04,effects._crossing-21.,1.,6.,.0,1.,.0)
+		check(effects.herd>.4 and effects._migration.visible_instance_count==effects._herd_count,"active crossing")
+		var before:float=effects._march
+		effects.update(.04,effects._crossing-25.,1.,1.,.0,1.,.0)
+		check(effects._march>=before,"herd never reverses")
+		effects.update(.04,effects._crossing-7.5,1.,9.,.0,1.,.0)
+		for point:Vector4 in effects._family:
+			if point.x==200.:continue
+			check(point.x-Island.center(-point.y)<-11.,"fast rider clears last calf")
+		effects.reduced=true
+		effects.update(.04,114.,1.,4.,.0,1.,.0)
+		check(effects._birds.visible_instance_count==0 and effects._migration.visible_instance_count==0 and not effects._on_shore,"reduced animation hides wildlife and shadows")
+		effects.reduced=false

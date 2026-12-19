@@ -11,6 +11,13 @@ const HINGE := Vector3(0,.121,-.223)
 const TONES := [
 	[Color("4174bf"),Color("78cede"),Color("313665"),Color("da548f"),Color("ffbb44"),Color("d9edf4")],
 	[Color("c25b34"),Color("ffa54c"),Color("642748"),Color("237070"),Color("5ae1c2"),Color("ffe1ad")]]
+var playmate:=preload("res://playmate.gd").new()
+var proud:=false
+var chase:=false
+var friends:=false
+var _return_five:=false
+var _slap:=-1.0
+var _carried_nut:=false
 var palm := Vector3.ZERO
 var stunt
 var at_nest:MeshInstance3D:
@@ -76,6 +83,7 @@ func setup(dino:Node3D) -> void:
 		_babies.append(_build_chick(gene))
 	_make_fruit()
 	_make_drops()
+	playmate.setup(self)
 	reset()
 
 func _pose_parts(baby:Node3D) -> Array[Node3D]:
@@ -86,7 +94,23 @@ func _pose_parts(baby:Node3D) -> Array[Node3D]:
 func body_world() -> Vector3:
 	return _babies[_active].global_position if _frame.visible else _shell.global_position
 
+func paw_world()->Vector3:
+	return _babies[_active].get_node("LittlePaw1").to_global(Vector3(.048,-.025,.132))
+
+func high_five()->bool:
+	if act!="wave" or _slap>=0 or at_nest!=null or not _frame.visible:return false
+	_slap=0
+	friends=true
+	return true
+
 func reset() -> void:
+	proud=false
+	chase=false
+	friends=false
+	_return_five=false
+	_slap=-1
+	_carried_nut=false
+	playmate.reset()
 	act="normal"
 	intensity=0
 	tilt=0
@@ -184,8 +208,16 @@ func _build_chick(gene:int) -> Node3D:
 		_host._egg(Vector3(.048*s,-.025,.132),.054,.05,.058,sky)
 		for j in [-1,0,1]:
 			_host._egg(Vector3(.048*s+.025*j,-.047,.182-.011*absf(j)),.014,.028,.016,CREAM,6)
+		# Three pads become visible as the wrist turns to face the lens.
+		_host._egg(Vector3(.048*s,-.073,.117),.032,.009,.021,Color("f59983"),9)
+		for j in [-1,0,1]:
+			_host._egg(Vector3(.048*s+.022*j,-.072,.152-.007*absf(j)),.011,.009,.011,Color("f78f79"),7)
 		var paw:Node3D = _host._piece(baby,"LittlePaw%d"%i)
 		paw.position = Vector3(.105*s,.011,.036)
+	# A short forearm joins the reaching wrist to its shoulder.
+	_host._rod(Vector3.ZERO,Vector3.BACK,.056,.049,blue,8)
+	var reach:Node3D=_host._piece(baby,"Reach")
+	reach.visible=false
 	# Hindquarters fold beneath the shell rim. The tiny dorsal plates and
 	# two jointed tail pieces are uncovered as the youngster crawls out.
 	_host._egg(Vector3(0,-.015,-.106),.145,.145,.181,blue,12)
@@ -368,6 +400,7 @@ func _peek(gene:int,reveal:float,sneeze:float,climb:float) -> void:
 	_active=g
 	var baby:=_babies[g]
 	baby.get_node("Rump").visible=false
+	baby.get_node("Reach").visible=false
 	baby.visible=true
 	_babies[1-g].visible=false
 	var head:=baby.get_node("Lookout") as Node3D
@@ -403,12 +436,13 @@ func _peek(gene:int,reveal:float,sneeze:float,climb:float) -> void:
 	var blink:=smoothstep(.0,.073,absf(fposmod(t,2.4)-1.04))
 	var aperture:=clampf(blink*(1.0-1.54*blow-.77*draw),.065,1.0)
 	eyes.scale.y=aperture
+	pupils.scale=Vector3.ONE
 	pupils.position=Vector3(.012*cos(2.4*t),.011*sniff,0)
 	brows.position.y=.045+.054*aperture-.022*blow
 	for i in 2:
 		var paw:=baby.get_node("LittlePaw%d"%i) as Node3D
 		var s:float=-1.0 if i==0 else 1.0
-		paw.position.y=.011
+		paw.position=Vector3(.105*s,.011,.036)
 		paw.scale=Vector3.ONE
 		paw.rotation=Vector3(.48*up-.58*effort-.66*climb*s*wiggle-.38*recoil,.23*s,-.38*s*effort)
 	if at_nest==null and intensity>.0001:
@@ -419,9 +453,13 @@ func _peek(gene:int,reveal:float,sneeze:float,climb:float) -> void:
 func update(dt:float,egg_genes:int,knock:float,peek:float,sneeze:float,climb:float,coconut:float) -> void:
 	_timer+=dt
 	if act!=_acting:
+		if act=="wave":_return_five=friends
+		else:_slap=-1
 		_clock=0
 		_acting=act
 	_clock+=dt
+	if _slap>=0:_slap+=dt
+	if coconut>=1.6 and at_nest==null:_carried_nut=true
 	_spray+=dt
 	var tossed:bool=_host.fallen and stunt!=null and stunt.visible
 	var carried:bool=_host.cargo and (not _host.fallen or tossed) and at_nest==null
@@ -469,6 +507,41 @@ func _act(baby:Node3D,head:Node3D,nose:Node3D,a:float) -> void:
 	var phase:=_clock*(1.12 if _active==0 else .89)
 	var aim:=a*curve
 	match act:
+		"check":
+			# Raise both arms in protest, then look back towards Mira.
+			var fuss:=.5+.5*sin(phase*29.0)
+			head.rotation.y=lerp_angle(head.rotation.y,1.08,a)
+			head.rotation.x-=.41*a
+			baby.position.y+=a*(.052+.026*fuss)
+			jaw.rotation.x+=a*(.24+.52*fuss)
+			eyes.scale.y*=1-.47*a*fuss
+			paw.rotation.x-=a*(1.17+.8*fuss)
+			other.rotation.x-=a*(1.84-.8*fuss)
+		"heights":
+			var shy:=1-clampf(curve,0,1)
+			var dive:=smoothstep(.42,.73,_clock)*shy
+			baby.position.x+=a*(.16-.24*dive)
+			baby.position.y+=a*(.062-.142*dive)
+			baby.rotation.z-=a*(.43-.78*dive)
+			head.rotation.x=lerp_angle(head.rotation.x,.82-1.11*dive,a)
+			head.rotation.y=lerp_angle(head.rotation.y,.89-.78*dive,a)
+			eyes.scale.y=lerpf(eyes.scale.y,1.14-.92*dive,a)
+			pupils.position.y-=.016*a
+			paw.rotation.y+=.49*a
+			other.rotation.x-=a*.72
+			_pivot.rotation.x+=.51*a*dive
+		"wake":
+			# One sleepy blink. Cross-eyed pupils follow the butterfly.
+			var wake:=smoothstep(.04,.44,_clock)
+			var twitch:=sin(27*_clock)*a
+			eyes.scale.y=lerpf(eyes.scale.y,.05+1.06*wake,a)
+			pupils.position.y-=a*.019
+			pupils.scale.x=1-.19*a*wake
+			head.rotation.x=lerp_angle(head.rotation.x,-.32+.027*twitch,a)
+			head.rotation.z+=.17*a
+			nose.position.y+=.012*twitch
+			nose.scale.y+=.11*twitch
+			jaw.rotation.x+=.33*a*wake
 		"hiccup":
 			var pulse:=a*pow(.5+.5*cos(phase*15.0),3.0)
 			baby.position.y+=.083*pulse
@@ -542,10 +615,25 @@ func _act(baby:Node3D,head:Node3D,nose:Node3D,a:float) -> void:
 			head.rotation.x=lerp_angle(head.rotation.x,pitch,a)
 			head.rotation.z+=.23*a-.27*kiss
 			pupils.position.x=lerpf(pupils.position.x,.012*yaw,a)
-			var hello:=Vector3(.171+.025*cos(phase*15),.082+.077*sin(phase*15),.064)
-			var direction:=Vector3(.048,-.025,.132).normalized()
-			paw.quaternion=paw.quaternion.slerp(Quaternion(direction,hello.normalized()),wave)
-			paw.scale=Vector3.ONE*(1.0+.33*wave)
+			if wave>0:
+				# Present the pads, reach on contact and bounce gently back.
+				var hit:=0.0 if _slap<0 else smoothstep(0,.026,_slap)*(1-smoothstep(.03,.13,_slap))
+				var invite:=maxf(hit,.81 if _return_five else .0)*wave
+				var rising:=.33*sin(phase*26)*(1.0-invite)
+				var pose:=Basis.from_euler(Vector3(-1.07-.22*invite,-.09,-.22+rising))
+				paw.quaternion=paw.quaternion.slerp(pose.get_rotation_quaternion(),wave)
+				paw.scale=Vector3.ONE*(1+.37*wave+.24*invite+.19*hit)
+				paw.position.z+=.084*wave+.079*invite
+				var arm:=baby.get_node("Reach") as Node3D
+				var start:=Vector3(.1,.014,.028)
+				var end:=paw.position-start+Vector3.UP*.021
+				arm.visible=true
+				arm.transform=Transform3D(Basis.looking_at(end,Vector3.UP,true).scaled_local(Vector3(1,1,end.length())),start)
+				baby.position.x-=.042*wave
+				head.rotation.z-=.36*hit
+				jaw.rotation.x+=.45*hit
+				eyes.scale.y*=1-.8*hit
+				if lens!=Vector3.ZERO:baby.global_position+=(lens-nose.global_position).limit_length(.09)*hit
 			other.rotation.x-=.81*kiss
 			nose.scale+=Vector3(.16,.18,.22)*kiss
 			if kiss>0 and lens!=Vector3.ZERO:
@@ -635,7 +723,8 @@ func finale(time:float,egg_genes:int,nest:Vector3,touch:Vector3,dt:float) -> voi
 	var pos:=baby.global_position
 	pos.y-=.077*sin(PI*launch)
 	pos=pos.lerp(nest+Vector3.UP*.276,air)
-	pos.y+=4.905*.66*.66*air*(1-air)
+	# The straw cap sits 18 cm above the nest root. Keep the feet on it.
+	pos.y+=.168*air+4.905*.66*.66*air*(1-air)
 	pos+=right*.077*sin(PI*air)
 	if _landed: pos+=(_trail_end-nest)*stride*(1.0-flip)
 	pos.y+=4.905*.56*.56*flip*(1.0-flip)
@@ -675,6 +764,9 @@ func finale(time:float,egg_genes:int,nest:Vector3,touch:Vector3,dt:float) -> voi
 	jaw.rotation.x+=.83*cry+.45*inhale_again+.23*clumsy+.38*toss
 	eyes.scale.y*=1.0-.67*cry-.71*inhale_again-.73*toss
 	if nudge>0:
+		# Flatten at the tip before solving the final coupled nose target.
+		var pressure:=smoothstep(7.65,7.88,t)*(1-smoothstep(8.02,8.29,t))
+		nose.scale*=Vector3(1+.12*pressure,1+.08*pressure,1-.23*pressure)
 		var focus:=baby.to_local(touch)-head.position
 		head.rotation.y=lerp_angle(head.rotation.y,clampf(atan2(focus.x,focus.z),-.57,.57),nudge)
 		head.rotation.x=lerp_angle(head.rotation.x,clampf(-atan2(focus.y,Vector2(focus.x,focus.z).length())-.1,-1.23,.55),nudge)
@@ -682,6 +774,7 @@ func finale(time:float,egg_genes:int,nest:Vector3,touch:Vector3,dt:float) -> voi
 		head.global_position+=delta.limit_length(.064)
 		baby.global_position+=delta-delta.limit_length(.064)
 		eyes.scale.y*=1.0-.88*nudge
+	playmate.scene(t,baby,_fruit,nest,_host.global_basis.orthonormalized(),chase,_carried_nut,proud)
 	face_point=nose.to_global(Vector3(0,.011,.084))
 	if t>=9 and not _final_blow:
 		_spray=0

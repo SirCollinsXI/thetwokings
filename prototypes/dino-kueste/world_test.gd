@@ -125,5 +125,74 @@ func _test():
 	check(world._bend==0 and world._fix==0 and world._board_load[25]==Vector2.ZERO,"deck reset")
 	world.bridge(135,.6,0,Vector4(100,0,0,0),PI)
 	check(world._board_load[24].y>world._board_load[24].x and world._board_load[27]==Vector2.ZERO,"return crossing")
-	if failures==0: print("WORLD OK · seven surfaces / rain-filled tracks / bending wood / gravel / bridge loads / reset")
+	_routes()
+	if failures==0: print("WORLD OK · eight surfaces / three routes / submerged tracks / impact mass / windfall / shortcut / tide / bridge")
 	quit(1 if failures>0 else 0)
+
+func _routes() -> void:
+	world.set_cargo(false)
+	var x:=Island.center(91.)-1.
+	world.configure_route(1,1)
+	var link:=world.dangers
+	check(world.route_ideal(74.)< -1. and world.route_ideal(100.)>1.5,"jungle line through grove")
+	world.dig(91.,x,.88)
+	var old:=world.track_at(91.,x).x
+	var tracks:=world.track_data()
+	check(old>.05 and tracks.length()<3500,"compact track record")
+	world.set_cargo(false)
+	world.configure_route(1,3,tracks)
+	check(world.track_at(91.,x).x<old and absf(world.track_at(91.,x).x-.68*old)<.001,"partially weathered track")
+	world.rain=1.
+	for tick in 78: world._process(STEP)
+	check(world.track_at(91.,x).y>.2,"old tracks refill in a storm")
+	world.set_cargo(false)
+	world.configure_route(2,2,"junk")
+	check(world.route_ideal(74.)>1.2 and world.route_ideal(100.)< -1.5,"volcano bends")
+	check(world.track_at(91.,x)==Vector2.ZERO and world.track_data()=="","track isolation")
+	var stone:=false
+	for i in link.size():
+		var e:Dictionary=link[i]
+		if e.kind=="basalt":
+			world.strike(i,8.0)
+			world._process(STEP)
+			stone=true
+			check(e.node.position==e.home and not e.spent,"solid basalt")
+	check(stone,"current hazard list is shared with stunt physics")
+	world.set_cargo(false)
+	world.configure_route(0,0)
+	check(is_zero_approx(world.route_ideal(74.)) and link.size()==8,"beach course and no stale obstacles")
+	var rider:={"travel":12.,"speed":4.65,"elapsed":1.,"airborne":false,"offset":0.,"x":Island.center(12.),"heading":0.,"fast_line":false}
+	world.follow(rider,false,STEP)
+	check(world.tree_falling and world._windfall.node.visible,"tree starts falling on approach")
+	for tick in 120: world.follow(rider,false,STEP)
+	var tree:=world._windfall
+	check(not world.tree_falling and tree.radius>1.85 and tree.height<.68,"tree settles into obstacle")
+	check(absf(tree.x-Island.center(tree.s))>tree.radius+1.5,"clear passage after fall")
+	var log_obj:=world.dangers[0]
+	world.strike(0,5.)
+	for tick in 85: world._process(STEP)
+	check(log_obj.s>60.3 and is_equal_approx(log_obj.s,-log_obj.node.position.z),"impulse moves heavy log and collision")
+	rider.travel=62.
+	rider.offset=-3.3
+	rider.x=Island.center(62.)+rider.offset
+	world.follow(rider,true,STEP)
+	check(world.fast_line and rider.fast_line and world._shortcut.visible and world._rock_rolling,"shortcut reward clears loose boulder")
+	rider.offset=8.
+	rider.x=Island.center(62.)+rider.offset
+	var high:=world.water_at(62.,rider.x)
+	rider.elapsed=9.
+	for tick in 18: world.follow(rider,true,STEP)
+	world._process(STEP)
+	check(world.water_at(62.,rider.x)<high and is_equal_approx(world._sea.position.y,world.tide),"tide changes visible and simulated depth")
+	check(not rider.fast_line and world._wake.visible and is_equal_approx(world._wake.position.x,rider.x),"bow wave under load")
+	rider.speed=0.
+	for tick in 84: world.follow(rider,true,STEP)
+	check(not world._wake.visible,"bow wave dissipates")
+	world.bridge(130.,.83)
+	for tick in 13: world._process(STEP)
+	var location:=Island.center(130.)
+	var bridge:=world.bridge_motion(130.,location)
+	check(bridge.x<0 and is_equal_approx(bridge.x+Island.ground(130.,location),world.floor_at(130.,location)),"rebound reads actual bridge")
+	world.bridge(130.,0.)
+	for tick in 6: world._process(STEP)
+	check(world.bridge_motion(130.,location).y>.018,"bridge lifts when load released")
