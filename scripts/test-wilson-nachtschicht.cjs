@@ -124,6 +124,48 @@ async function exercise(browser, lang, width, colorScheme, blocked = false) {
     assert.match(probe.pathname, /^\/wilson-lernlabor\/werkzeugschliessen(?:\.html)?$/);
     assert.equal(probe.searchParams.get('lang'), lang);
     assert.equal(probe.searchParams.get('mode'), 'probe');
+    // Read the rendered plot independently of the game's scoring model.
+    const traces = async () => page.locator('#traces polyline').evaluateAll(lines =>
+      lines.map(line => Array.from(line.points, point => [point.x, point.y])));
+    await action('challenge', 'read');
+    const first = await traces();
+    const seen = new Set();
+    for (let n = 1; n <= 3; n++) {
+      const pair = await traces();
+      const arrivals = pair.map(points => points.find(([x,y]) => y === 52)?.[0] ?? Infinity);
+      seen.add(arrivals.filter(Number.isFinite).length);
+      const [a,b] = arrivals;
+      const correct = a === b ? 'neither' : a < b ? 'traceA' : 'traceB';
+      assert.equal(await el('number').innerText(), n + ' / 3');
+      assert.ok(await el('traces').isVisible());
+      if (n === 1) {
+        const other = lang === 'de' ? 'en' : 'de';
+        await page.locator('[data-lang="' + other + '"]').click();
+        assert.deepEqual(await traces(), pair);
+        await page.locator('[data-lang="' + lang + '"]').click();
+        await action(correct === 'traceA' ? 'traceB' : 'traceA', 'reveal');
+      } else {
+        await action(correct, 'reveal');
+      }
+      const answerLabel = await el(correct).textContent();
+      assert.ok((await el('title').innerText()).endsWith(answerLabel));
+      assert.ok((await el('label').textContent()).includes((n - 1) + '/3'));
+      assert.deepEqual(await traces(), pair);
+      if (n < 3) await action('advance', 'read');
+    }
+    assert.deepEqual([...seen].sort(), [0,1,2]);
+    await action('advance', 'read');
+    assert.notDeepEqual(await traces(), first);
+    assert.ok((await el('label').textContent()).includes('0/3'));
+    await wait(360);
+    await page.evaluate(() => {
+      document.getElementById('traceA').click();
+      document.getElementById('advance').click();
+    });
+    await state('reveal');
+    assert.equal(await el('number').innerText(), '1 / 3');
+    await action('finish', 'solved');
+    await el('probe').waitFor();
     await action('again', 'intro');
     await action('follow', 'path');
     await checkStorage();
