@@ -91,3 +91,15 @@ footer { padding:1rem 0 6rem; gap:1.4rem }
   body { padding-inline:.68rem }
   .mast svg { width:27px }
 }
+body[data-step="read"] #actions { grid-template-columns:1fr 1fr 1.25fr }
+#traceA,#traceB,#neither { font-size:1.04rem; padding-inline:.35rem }
+#traceA::before,#traceB::before { content:""; display:inline-block; width:1.15em; border-top:3px solid; margin-right:.45em; vertical-align:middle }
+#traceB::before { border-top-style:dashed }
+#finish { grid-column:1/-1 }
+#traces .winner > :first-child { stroke:white; stroke-width:5 }
+#traces .winner text { text-decoration:underline }
+body:is([data-step="read"],[data-step="reveal"]) h1 { font-size:clamp(1.7rem,3vw,2.7rem) }
+@media(max-width:50rem) {
+  body:is([data-step="read"],[data-step="reveal"]) .view { aspect-ratio:1.9 }
+  body:is([data-step="read"],[data-step="reveal"]) .story { padding-bottom:.5rem }
+}

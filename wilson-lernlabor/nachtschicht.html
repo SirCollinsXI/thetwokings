@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Nachtschicht am Kai · TheTwoKings</title>
-  <link rel="stylesheet" href="nachtschicht.css?v=1">
+  <link rel="stylesheet" href="nachtschicht.css?v=2">
   <script defer src="scene.js?v=ring-1"></script>
-  <script defer src="nachtschicht.js?v=1"></script>
+  <script defer src="nachtschicht.js?v=2"></script>
 </head>
 <body data-step="intro">
   <header>
@@ -59,6 +59,22 @@
           <g id="drop"><use href="#product" transform="translate(218 218)scale(.23)"/></g>
           </g>
           <g id="mystery" display="none"><rect x="66" y="46" width="518" height="222" rx="16" stroke="#537281" fill="#102d36"/><g stroke="#395766"><path d="M91 96H557M91 153H557M91 211H557M195 76V232M325 76V232M455 76V232" stroke-dasharray="5 6"/></g><path d="M93 223L160 191 235 156 315 127 407 105 483 87H562" fill="none" stroke="#6bdeb9" stroke-width="5"/><path d="M93 223L160 191 235 156 315 127 407 105 483 97H562" fill="none" stroke="#f6b366" stroke-width="5" stroke-dasharray="10 8"/><circle cx="483" cy="97" r="6" fill="#feb96a"/><path d="M483 103V153H441" fill="none" stroke="#ffbd77" stroke-width="2"/><text x="355" y="189" fill="#ffcc89" font-size="35" font-family="monospace" font-weight="bold" id="mysteryText">99,9 %</text><text x="92" y="88" fill="#7beac2" font-size="22" font-family="monospace">100 %</text></g>
+          <g id="traces" display="none" fill="#ecf8f6" font-size="26">
+            <path d="M120 52V252H564M120 152H564M231 52V252M342 52V252M453 52V252M564 52V252" fill="none" stroke="#688592" stroke-width="2"/>
+            <path d="M120 52H609" stroke="#faf7e5" stroke-width="3"/>
+            <g text-anchor="end">
+              <text x="110" y="61">100%</text><text x="110" y="161" id="scaleMid"></text><text x="110" y="261">99%</text>
+            </g>
+            <path d="M120 286H565L554 275M565 286L554 297" stroke="#afcbcd" stroke-width="3" fill="none"/>
+            <g fill="none" stroke-width="6" stroke-linejoin="round">
+              <polyline id="lineA" stroke="#70f5c5"/>
+              <polyline id="lineB" stroke="#ffc376" stroke-dasharray="14 9"/>
+            </g>
+            <g font-size="30" font-weight="800">
+              <g id="endA" fill="#70f5c5"><circle r="9"/><text x="15" y="10">A</text></g>
+              <g id="endB" fill="#ffc376"><rect x="-9" y="-9" width="18" height="18"/><text x="15" y="10">B</text></g>
+            </g>
+          </g>
           </svg>
           <button id="pin" hidden></button>
         </div>
@@ -87,6 +103,12 @@
           <button id="stop" hidden></button>
           <button class="text" id="radio" hidden></button>
           <a class="primary" id="probe" hidden href="werkzeugschliessen?lang=de&amp;mode=probe"></a>
+          <button id="challenge" hidden></button>
+          <button id="traceA" hidden></button>
+          <button id="traceB" hidden></button>
+          <button id="neither" hidden></button>
+          <button class="primary" id="advance" hidden></button>
+          <button class="text" id="finish" hidden></button>
           <button class="text" id="again" hidden></button>
         </div>
         <p id="feedback" role="status" hidden></p>
