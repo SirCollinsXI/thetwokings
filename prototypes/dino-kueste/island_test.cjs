@@ -59,6 +59,31 @@ async function test(browser){
  const state=await save();
  assert.deepEqual([state.hatches,state.genes,state.trust,state.memory,state.sapphire,state.amber,state.runs['1a'].time],[7,2,92,2,87,78,44]);
  await tap('volcano');await tap('challenge');await tap('go');
+ // The real game reports a reason, independent of the next station.
+ const gate=(cue,flash=0,lane=0,target=.62,route=2)=>page.evaluate(([cue,flash,lane,target,route])=>{
+   const g=Saddle3D; g.route=route;
+   g.gates(flash>0?1:0,flash?1:0,flash?27:4,lane,flash,cue,target);
+   g.showRide(18,5,20,1,0,0,0,0,false,32,0,0,1,100,true,'ride','curious',100,70,0,'',0,'',0,0,false);
+   const get=id=>document.getElementById(id);
+   return [get('hint').textContent,get('gateScore').dataset.flash,get('gateTarget').hidden,
+     !!get('jump').dataset.prompt,!!get('burst').dataset.prompt];
+ },[cue,flash,lane,target,route]);
+ assert.deepEqual(await gate('speed'),['Sprint halten!','',false,false,true]);
+ const stick=await page.locator('#stick').boundingBox(),mark=await page.locator('#gateTarget').boundingBox();
+ assert(Math.abs(mark.x+mark.width/2-stick.x-stick.width*(.5+.32*(.11+.89*.62)))<1,'diamond marks input position');
+ await page.touchscreen.tap(mark.x+mark.width/2,mark.y+mark.height/2);
+ assert(Math.abs(await page.evaluate(()=>Saddle3D.turn)-.62)<.05,'tap passes through the suggested lane');
+ await page.screenshot({path:'coast-pro-sprint.jpg'});
+ assert.deepEqual(await gate('speed',-1),['Spur ✓ · Zu langsam','action',true,false,false]);
+ assert.deepEqual(await gate('jump',0,0,.2,1),['Jetzt springen!','',false,true,false]);
+ assert.deepEqual(await gate('jump',-1,0,.2,1),['Spur ✓ · Sprung zu niedrig','action',true,false,false]);
+ assert.deepEqual(await gate('aim',0,-1,-.8,0),['← Spur wechseln · 4 m','',false,false,false]);
+ assert.deepEqual(await gate('right',-1),['Rechts vorbei','miss',true,false,false]);
+ assert.deepEqual(await gate('left',-1),['Links vorbei','miss',true,false,false]);
+ assert.deepEqual(await gate('hit',1),['✓ Treffer · 1/5','hit',true,false,false]);
+ await page.evaluate(()=>{Saddle3D.assisted=false});
+ assert.equal((await gate('speed'))[2],true,'no target in free mode');
+ await page.evaluate(()=>{Saddle3D.assisted=true});
  await finish(1,true);
  assert.equal((await save()).hatches,7);
  await tap('retry');

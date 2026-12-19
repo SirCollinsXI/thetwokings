@@ -6,6 +6,11 @@
  const t=(de,en,zh)=>lang==='en'?en:lang==='zh'?zh:de;
  const generation=d=>t('Gen. ','Gen. ','第 ')+d.generation+(lang==='zh'?' 代':'');
  const label=d=>d.id===1?t('Saphir','Sapphire','蓝宝石'):d.id===2?t('Bernstein','Amber','琥珀'):d.name;
+ // Native iOS menus only display the option text. Keep the symbol first so
+ // it survives truncation, and spell out its meaning in the profile.
+ const sexSymbol=sex=>sex==='m'?'♂':'♀';
+ const sexLabel=sex=>sexSymbol(sex)+' '+(sex==='m'?t('Männchen','Male','雄性'):t('Weibchen','Female','雌性'));
+ const tagged=d=>sexSymbol(d.sex)+' '+label(d);
  const rarity=[t('Häufig','Common','普通'),t('Selten','Rare','稀有'),t('Legendär','Legendary','传说')];
  const marks=[t('Punkte','Dots','斑点'),t('Flecken','Spots','斑块'),t('Streifen','Stripes','条纹'),t('Goldrauten','Gold diamonds','金菱形')];
  const icons={
@@ -71,7 +76,7 @@
    quick.setAttribute('aria-label',t('Dino auswählen','Choose a dino','选择恐龙'));
    function populate(){
      quick.replaceChildren();
-     source.list.forEach(d=>quick.add(new Option(label(d)+' · '+generation(d),String(d.id))));
+     source.list.forEach(d=>quick.add(new Option(tagged(d)+' · '+generation(d),String(d.id))));
      prev.hidden=next.hidden=source.list.length<2;
    }
    quick.onchange=()=>select(Number(quick.value));
@@ -103,7 +108,7 @@
    const heading=el('div','n-heading');
    heading.append(identity,tabs);
    panel.append(heading,content);dialog.append(view,panel);
-   const plus=IslandPlus.create({herd,events,book,dialog,view,panel,bar,content,button,el,icon,t,label,rarity,generation,pressed,select});
+   const plus=IslandPlus.create({herd,events,book,dialog,view,panel,bar,content,button,el,icon,t,label,tagged,sexLabel,rarity,generation,pressed,select});
    const family=d=>[d,...d.parents.map(id=>source.list[id])];
    function exit(rideId=null){
      if(closed)return;
@@ -144,7 +149,7 @@
    function readBook(d){
      const demo=source!==herd;
      Pedigree.show({d,source,book:demo?new CoastBook(source):book,demo,content,
-       label,generation,marks,rarity,t,el,visit,switchBook,
+       label,tagged,sexLabel,generation,marks,rarity,t,el,visit,switchBook,
        previous:history.length?source.list[history[history.length-1]]:null,
        back:()=>select(history.pop(),true),
        plan:()=>{
@@ -187,7 +192,7 @@
      const lineage=el('div','n-family');
      if(d.parents.length&&d.parents.every(id=>byId.has(id))){
        lineage.append(t('Eltern','Parents','父母'));
-       d.parents.forEach(id=>lineage.append(button('',name(id),()=>select(id),'n-link')));
+       d.parents.forEach(id=>lineage.append(button('',tagged(byId.get(id)),()=>select(id),'n-link')));
      }else{
        lineage.append(d.id===0?t('Mira war als Erste auf der Insel.','Mira was first on the island.','米拉最先来到岛上。'):
          t('An der Smaragdküste gefunden.','Found on the Emerald Coast.','发现于翡翠海岸。'));
@@ -234,28 +239,36 @@
    }
    function breeding(d){
      const valid=herd.pair.length===2&&herd.compatible(...herd.pair);
+     const pending=valid?herd.pair:herd.legacyPair;
      const status=el('div','n-plan');
      status.setAttribute('aria-live','polite');
-     status.textContent=t('Nächstes Ei','Next egg','下一枚蛋')+' · '+(valid?herd.pair.map(name).join(' × '):t('Wildfund','Wild','野生'));
+     status.textContent=t('Nächstes Ei','Next egg','下一枚蛋')+' · '+(pending?pending.map(id=>tagged(byId.get(id))).join(' × '):t('Wildfund','Wild','野生'));
      if(herd.reward)status.append(' · '+rarity[herd.reward]);
+     if(herd.legacyPair)status.append(el('div','n-legacy',t(
+       'Früher vorgemerkt. Dieses Ei bleibt erhalten, bis du es rettest oder eine neue Wahl bestätigst.',
+       'Reserved earlier. Your egg stays until you rescue it or confirm a new choice.',
+       '旧版本已预订。确认新选择前，这枚蛋将一直保留到获救。')));
      content.append(status);
      if(adults.length<2){
        const missing=herd.list.filter(a=>a.growth<1).sort((a,b)=>b.growth-a.growth)[0];
        content.append(el('div','n-tip',t(
-         'Für die Zucht brauchst du zwei erwachsene Dinos. Mit jedem geretteten Ei wachsen alle Jungtiere um 25 %.',
-         'You need two adults. Each rescued egg adds 25% growth to every youngster.',
-         '需要两只成年恐龙。每救一枚蛋，所有幼崽成长25%。')));
-       if(missing)content.append(button('',label(missing)+' · '+Math.round(missing.growth*100)+' %',()=>{tab='Profile';select(missing.id)},'n-link'));
+         'Für ein Paar brauchst du ein erwachsenes ♀ Weibchen und ein erwachsenes ♂ Männchen. Jedes gerettete Ei bringt den Jungtieren 25 % Wachstum.',
+         'You need an adult ♀ female and an adult ♂ male. Each rescued egg adds 25% growth to every youngster.',
+         '需要成年雌性 ♀ 与成年雄性 ♂ 配对。每救一枚蛋，所有幼崽成长25%。')));
+       if(missing)content.append(button('',tagged(missing)+' · '+Math.round(missing.growth*100)+' %',()=>{tab='Profile';select(missing.id)},'n-link'));
        return;
      }
      const rows=el('div','n-parents');
-     function parent(suffix,title){
+     function parent(suffix,title,count){
        const box=el('label','',title),select=el('select');
        select.id='nurseryParents'+suffix;
+       if(count)box.append(count);
        box.append(select);rows.append(box);return select;
      }
-     const first=parent('A',t('Elterntier 1','Parent 1','亲本 1'));
-     const second=parent('B',t('Elterntier 2','Parent 2','亲本 2'));
+     const females=adults.filter(x=>x.sex==='f').length;
+     const first=parent('A',t('Zuchtreif','Adults','成年'),el('span','n-count',' · '+females+' ♀ '+(adults.length-females)+' ♂'));
+     const partnerCount=el('span','n-count');
+     const second=parent('B',t('Passend','Eligible','可配对'),partnerCount);
      const actions=el('div','n-actions');
      const wild=button('Wild',t('Wildfund','Wild egg','野生蛋'),()=>{herd.pair=[];update('Pair')});
      const pair=button('Pair',t('Paar wählen','Choose pair','选择配对'),()=>{
@@ -263,7 +276,8 @@
        if(!second.value||!herd.compatible(...ids))return;
        herd.pair=ids;update('Wild');
      },'n-primary');
-     const help=el('div','n-tip');
+     const help=el('div','n-tip'),empty=el('div','n-tip n-empty');
+     empty.setAttribute('role','status');
      const forecast=el('section','b-forecast');
      forecast.id='bookForecast';
      forecast.setAttribute('aria-live','polite');
@@ -275,46 +289,56 @@
        const saved=match&&valid&&herd.pair.includes(a)&&herd.pair.includes(b);
        draft=match?[a,b]:null;
        forecast.hidden=!match;
+       suggestion.section.hidden=!match;
+       help.hidden=!match;
+       empty.hidden=match;
        voices.replaceChildren();
        if(match){
          const duo=[byId.get(a),byId.get(b)];
-         const title=el('h2','i-pair-title',duo.map(label).join(' × '));
+         const title=el('h2','i-pair-title',duo.map(tagged).join(' × '));
          title.id='nurseryName';
          identity.replaceChildren(swatch(duo[0]),title,swatch(duo[1]));
          plus.preview(duo,herd);
          Pedigree.forecast({forecast,book,a,b,t,el,name,rarity});
          plus.voices(voices,herd,duo);
        }else{
-         const title=el('h2','',name(a));
+         const title=el('h2','',tagged(byId.get(a)));
          title.id='nurseryName';
          identity.replaceChildren(swatch(byId.get(a)),title);
          plus.preview([byId.get(a)],herd);
        }
        suggestion.recommend();
-       wild.disabled=!valid;pair.disabled=!match||saved;
+       wild.disabled=!pending;pair.disabled=!match||saved;
        pair.textContent=saved?t('Gewählt','Selected','已选'):t('Paar wählen','Choose pair','选择配对');
-       help.textContent=match?t(
+       help.textContent=t(
         'Das nächste gerettete Ei erbt Farben und Fähigkeiten beider Eltern. Danach findest du wieder wilde Eier.',
         'The next rescued egg inherits colors and traits from both parents. Later eggs are wild again.',
-        '下一枚获救的蛋会继承双亲的颜色与能力，之后恢复为野生蛋。'):t(
-        'Kein passendes Gegenstück. Wähle ein anderes erwachsenes Tier. Geschwister und direkte Vorfahren sind ausgeschlossen.',
-        'No match. Choose another adult. Siblings and direct ancestors are excluded.',
-        '没有合适的配对。请选择另一只成年恐龙。同胞及直系亲属不可配对。');
+        '下一枚获救的蛋会继承双亲的颜色与能力，之后恢复为野生蛋。');
      }
      function options(prior=second.value){
-       const a=Number(first.value);
+       const a=Number(first.value),other=byId.get(a).sex==='m'?'f':'m';
        second.replaceChildren();
-       for(const entry of adults)if(herd.compatible(a,entry.id))second.add(new Option(label(entry),String(entry.id)));
-       if(!second.options.length)second.add(new Option(t('Kein Paar','No match','无配对'),''));
+       for(const entry of adults)if(herd.compatible(a,entry.id))second.add(new Option(tagged(entry),String(entry.id)));
+       partnerCount.textContent=' · '+second.options.length+' '+sexSymbol(other);
+       if(!second.options.length){
+         second.add(new Option(t('Kein Paar','No match','无配对'),''));
+         empty.textContent=adults.some(x=>x.sex===other)?t(
+           'Die passenden Erwachsenen sind zu eng verwandt. Wähle ein anderes erstes Tier oder rette weitere Eier.',
+           'The other adults of the required sex are close relatives. Pick a different first parent or rescue more eggs.',
+           '异性成体均为近亲。请更换第一只恐龙或继续救蛋。'):t(
+           'Es fehlt noch ein erwachsenes '+sexLabel(other)+'. Rette weitere Eier, damit die Jungtiere wachsen.',
+           'You still need an adult '+sexLabel(other)+'. Rescue more eggs to help the youngsters grow.',
+           '还缺少成年'+sexLabel(other)+'。继续救蛋，让幼崽长大。');
+       }
        else if([...second.options].some(o=>o.value===prior))second.value=prior;
        second.disabled=!second.value;validate();
      }
-     adults.forEach(entry=>first.add(new Option(label(entry),String(entry.id))));
+     adults.forEach(entry=>first.add(new Option(tagged(entry),String(entry.id))));
      const choice=draft||(valid?herd.pair:null);
      first.value=String(choice?choice[0]:d.growth===1?d.id:adults[0].id);
      options(choice?String(choice[1]):'');
      first.onchange=()=>options();second.onchange=validate;
-     actions.append(wild,pair);content.append(rows,actions,suggestion.section,forecast,voices,help);
+     actions.append(wild,pair);content.append(rows,empty,actions,suggestion.section,forecast,voices,help);
    }
    function swatch(d){
      const chip=el('div','n-swatch');
@@ -332,7 +356,8 @@
      dialog.dataset.demo=String(source!==herd);
      for(const b of tabs.children)pressed(b,b.id==='nursery'+tab);
      const title=el('h2','',label(d));title.id='nurseryName';
-     const info=el('span','n-type',generation(d)+' · '+rarity[d.rarity]);
+     const info=el('span','n-type');
+     info.append(el('b','n-sex',sexLabel(d.sex)),generation(d)+' · '+rarity[d.rarity]);
      info.dataset.rarity=String(d.rarity);
      identity.replaceChildren(swatch(d),title,info);
      if(source===herd)identity.append(plus.star(d));

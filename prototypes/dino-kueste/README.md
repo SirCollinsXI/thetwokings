@@ -1,6 +1,16 @@
-# Wilde Blutlinien · Das letzte Ei · 0.12
+# Wilde Blutlinien · Das letzte Ei · 0.12.1
 
 [An der Smaragdküste losreiten](https://thetwokings.de/prototypes/dino-kueste/?lang=de) · [Zuchtbuch öffnen](https://thetwokings.de/prototypes/dino-kueste/?lang=de&buch=herde)
+
+## 0.12.1 · Paarwahl, Profi-Tore und Neigung
+
+**Meine Insel → Zucht** zeigt ♀ und ♂ am Namen. Du kannst mit jedem zuchtreifen Tier beginnen. Im zweiten Feld stehen nur passende erwachsene Tiere des anderen Geschlechts. Direkte Vorfahren und Nachkommen, Voll- und Halbgeschwister sind gesperrt. Der Filter unter **Herde** hilft bei der Suche. Eine Gruppe mit einem Männchen und fünf Weibchen ist eine mögliche Spielentscheidung. Eine feste Quote gibt es nicht. Mira und Bernstein starten als Weibchen, Saphir als Männchen. Danach hat jedes Ei im Spiel ungefähr gleiche Chancen. Der Zufallswert dafür ist von den bisherigen Erbanlagen unabhängig.
+
+Das v1-Geburtenprotokoll bleibt erhalten. Bei älteren Herden werden bisherige Elternpaare nach Möglichkeit gegengeschlechtlich zugeordnet. Historische Geburten bleiben auch bei widersprüchlichen Paarungen erhalten. Ein bereits vorgemerktes Ei aus der älteren Version kann noch genau einmal gerettet werden. Die Auswahl eines neuen Paares oder „Wildfund“ ersetzt diese Vormerkung. Neue Geburten legen die Zuordnung in `herd.sexes` mit ab.
+
+**Profi** zeigt bis zu 16 m vor dem nächsten Tor einen Hinweis. Mit Lenkhilfe markiert eine Raute am Stick die empfohlene Spur. Tippe auf die Raute. Sie wird mintgrün, wenn die aktuelle Linie ins Tor führt. Beim Dschungel und am Vulkan leuchtet die passende Aktion auf. Die Pfosten bleiben bei der Auswertung auf derselben Breite. Grün bedeutet Treffer. Gelb bedeutet, dass die Spur stimmt, aber Sprunghöhe oder Tempo nicht reichen. Rot zeigt eine verpasste Spur oder einen Sturz. Die Auswertung nennt den Grund. Bei Gelb und Rot gibt es keinen Treffer.
+
+**Handy neigen** kalibriert die aktuelle Haltung. Am oberen Stickrand zeigt ein Handysymbol die wirksame Seitenneigung. Der weiße Punkt rechts folgt dem Vor- und Zurücklehnen. Beides dient der Gewichtsverlagerung. Der Stick bleibt zum Lenken frei. Beim Absteigen, Pausieren und bei fehlendem Sensorsignal verschwindet die Skala.
 
 ## 0.12 · Zuchtinsel, Steuerung und Audio 2.0
 
@@ -51,8 +61,8 @@ Tippe oben links auf **Meine Insel**. Wische über die 3D-Ansicht, nutze die Pfe
 | Strecke | Prüfung | Tipp |
 | --- | --- | --- |
 | Strand | Küstenslalom | Lenke mit kurzen Impulsen in die angezeigte Richtung und lass den Stick zum Ausrichten los. |
-| Dschungel | Wurzelsprung | Spring bei normalem Tempo ungefähr zwei Meter vor der Wurzel. Federe die Landung ab. |
-| Vulkan | Glutpass | Richte dich frühzeitig am Tor aus. Sprinte gezielt auf den letzten acht Metern und erhole dich dazwischen. |
+| Dschungel | Wurzelsprung | Spring auf das Signal. Beim Überqueren sind mindestens 20 cm Sprunghöhe nötig. Federe die Landung ab. |
+| Vulkan | Glutpass | Richte dich frühzeitig am Tor aus. Halte bei Bedarf auf den letzten zehn Metern Sprint. Die Wertung verlangt mindestens 6,1 m/s an der Torlinie. |
 
 ### Speicher und Tests
 

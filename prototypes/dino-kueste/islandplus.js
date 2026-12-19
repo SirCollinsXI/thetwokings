@@ -3,7 +3,7 @@
 (()=>{
  'use strict';
  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
- function create({herd,events,book,dialog,view,panel,bar,content,button,el,icon,t,label,rarity,generation,pressed,select}){
+ function create({herd,events,book,dialog,view,panel,bar,content,button,el,icon,t,label,tagged,sexLabel,rarity,generation,pressed,select}){
    const stamina=t('Ausdauer','Stamina','耐力'),balance=t('Balance','Balance','平衡');
    const decimal=n=>String(n).replace('.',t(',','.','.'));
    const tracks={beach:t('Strand','Beach','沙滩'),jungle:t('Dschungel','Jungle','丛林'),volcano:t('Vulkan','Volcano','火山')};
@@ -239,9 +239,11 @@
      search.placeholder=t('Name oder Nummer','Name or number','名字或编号');search.value=state.query;
      tag(search,search.placeholder);
      const groups={all:()=>true,stars:x=>favorites.has(x.id),adults:x=>x.growth===1,young:x=>x.growth<1,
+       f:x=>x.sex==='f',m:x=>x.sex==='m',
        rare:x=>x.rarity===1,legend:x=>x.rarity===2,pro:x=>medals(x)};
      const filter=picker('Filter',t('Filter','Filter','筛选'),[
        ['all',t('Alle','All','全部')],['stars',t('Favoriten','Favorites','收藏')],
+       ...['f','m'].map(sex=>[sex,sexLabel(sex)+' · '+herd.list.filter(groups[sex]).length]),
        ['adults',t('Zuchtreif','Adults','成年')],['young',t('Junge','Young','幼崽')],
        ['rare',rarity[1]],['legend',rarity[2]],['pro',t('Mit Zeit','Timed','有成绩')]
      ],state.filter);
@@ -264,7 +266,7 @@
          const detail=['stamina','balance','rarity'].includes(state.sort)?
            (state.sort==='rarity'?rarity[entry.rarity]:(state.sort==='stamina'?stamina:balance)+' '+entry[state.sort]):
            generation(entry)+' · '+Math.round(entry.growth*100)+'%';
-         details.append(el('b','',prefix+label(entry)),el('span','',detail));
+         details.append(el('b','',prefix+tagged(entry)),el('span','',detail));
          tile.append(hatchling(entry),details);
          pressed(tile,entry.id===d.id);grid.append(tile);
        }
@@ -288,7 +290,7 @@
        ['even',t('Ausgewogen','Balanced','均衡')],['stamina',stamina],['balance',balance],['rare',t('Seltenheit','Rarity','稀有度')]
      ],goal);
      const advice=el('div','n-tip'),pick=button('Recommendation','',()=>{
-       if(!best)return;
+       if(!best||!herd.compatible(Number(first.value),best.id))return;
        second.value=String(best.id);validate();
      });
      let best;
@@ -305,7 +307,7 @@
          if(value>ranking){ranking=value;best={id,r}}
        }
        pick.disabled=!best||String(best.id)===second.value;
-       pick.textContent=best?label(herd.list[best.id])+(pick.disabled?' ✓':' →'):'–';
+       pick.textContent=best?tagged(herd.list[best.id])+(pick.disabled?' ✓':' →'):'–';
        const prefix=goal==='even'?t('Beide Mittelwerte erreichen mindestens','Both means reach at least','两项平均值均不低于'):
          goal==='rare'?t('Chance auf legendär','Legendary chance','传说概率'):
          t('Höchster Mittelwert','Highest mean','最高平均值');

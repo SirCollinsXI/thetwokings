@@ -16,6 +16,7 @@ function replay(h){
 function member(d){
   assert(Number.isInteger(d.id)&&d.id>=0);
   assert(d.name.length);
+  assert(['m','f'].includes(d.sex));
   assert.match(d.color,/^#[0-9a-f]{6}$/i);
   assert.match(d.accent,/^#[0-9a-f]{6}$/i);
   assert.notEqual(d.color,d.accent);
@@ -36,6 +37,7 @@ for(let count=0;count<=99;count++){
   assert.equal(h.list.length,count+1);
   assert.equal(h.mount,genes);
   assert.deepEqual(h.list.slice(0,3).map(d=>d.name),['Mira','Saphir','Bernstein'].slice(0,count+1));
+  assert.equal(h.list.slice(0,3).map(d=>d.sex).join(''),'fmf'.slice(0,count+1));
   assert.equal(h.list[0].growth,1);
   for(let id=1;id<=count;id++){
     const d=h.list[id];
@@ -65,7 +67,7 @@ for(let count=0;count<=99;count++){
   h.pair=[0,1];
   const egg=replay(h).egg();
   assert.deepEqual(egg,{
-    id:5,name:'Komo',genes:1,color:'#41869c',accent:'#82caa9',stamina:74,balance:43,
+    id:5,name:'Komo',sex:'m',genes:1,color:'#41869c',accent:'#82caa9',stamina:74,balance:43,
     parents:[0,1],growth:.25,mark:1,rarity:0,generation:2
   });
   assert.deepEqual(h.egg(),egg,'previewing the egg must not reroll it');
@@ -77,8 +79,9 @@ for(let count=0;count<=99;count++){
   assert.equal(second.rarity,2);
   assert.deepEqual(h.rescue(1),second);
   assert(h.egg().rarity>=1);
-  h.pair=[0,2];
+  h.pair=[0,3];
   const half=h.rescue();
+  assert.deepEqual(half.parents,[0,3]);
   assert(half.rarity>=1);
   assert.equal(h.reward,0);
   assert.deepEqual(h.egg().parents,[]);
@@ -94,8 +97,97 @@ for(let count=0;count<=99;count++){
   for(let i=0;i<3;i++)h.rescue();
   assert.equal(h.compatible(0,grandchild.id),false);
   assert.equal(h.compatible(grandchild.id,1),false);
-  assert(h.compatible(grandchild.id,3));
+  assert(h.compatible(grandchild.id,4));
   replay(h);
+}
+
+// Mutating the input array, assigning a same-sex pair directly, or loading
+// an invalid selection from a new-format save must never bypass the rules.
+{
+  const h=seeded(20261219,10);
+  for(const [a,b] of [[0,2],[1,3],[2,0],[3,1],[0,9],[0,0],[1,500]]){
+    assert(!h.compatible(a,b));
+    h.pair=[a,b];
+    assert.deepEqual(h.pair,[]);
+    assert.deepEqual(h.egg().parents,[]);
+    const newSave=new Herd({herd:{...h.snapshot(),pair:[a,b]}});
+    assert.equal(newSave.legacyPair,null);
+    assert.deepEqual(newSave.rescue().parents,[]);
+  }
+  const choice=[1,2];
+  h.pair=choice;
+  choice[0]=0;
+  assert.throws(()=>{h.pair[0]=0},TypeError);
+  assert.deepEqual(h.rescue().parents,[1,2]);
+  assert(h.compatible(2,1));
+}
+
+// Old v1 allowed Mira × Saphir, Saphir × Bernstein and Mira × Bernstein
+// in the same herd. Never discard historical parents or a promised egg.
+{
+  const log=[0,0,0,0,[0,1,0],[1,2,0],[0,2,2],[0,3,1],[1,4,0],[3,4,0]];
+  const old={herd:{v:1,seed:1234,log,pair:[0,2],reward:2}};
+  const h=new Herd(old);
+  assert.deepEqual(h.log,log);
+  assert.deepEqual(h.list[7],{id:7,name:'Yubo',sex:'f',genes:2,color:'#4f545c',accent:'#ebd978',
+    stamina:58,balance:73,parents:[0,2],growth:1,mark:1,rarity:2,generation:2});
+  assert.equal(h.compatible(0,2),false);
+  assert.deepEqual(h.pair,[]);
+  assert.deepEqual(h.legacyPair,[0,2]);
+  h.mount=5;h.normalize();
+  const saved=replay(h),egg=saved.egg();
+  assert.deepEqual(egg,{id:11,name:'Seri',sex:'m',genes:2,color:'#90b8ac',accent:'#9363ce',
+    stamina:52,balance:69,parents:[0,2],growth:.25,mark:1,rarity:2,generation:2});
+  const originalSexes=h.snapshot().sexes;
+  const savedOld=h.snapshot();
+  assert.equal(new Herd({herd:{...savedOld,log:[...log,0]}}).legacyPair,null);
+  assert.equal(new Herd({herd:{...savedOld,pair:[2,0]}}).legacyPair,null);
+  assert.deepEqual(saved.rescue(),egg);
+  assert.equal(saved.legacyPair,null);
+  assert.equal(saved.snapshot().legacyEgg,undefined);
+  assert.equal(replay(saved).snapshot().sexes,originalSexes+egg.sex);
+  saved.pair=[0,2];
+  assert.deepEqual(saved.egg().parents,[]);
+  assert.deepEqual(saved.log.slice(0,10),log);
+  for(const selection of [[],[1,2]]){
+    const changed=reload(h);
+    changed.pair=selection;
+    assert.equal(changed.legacyPair,null);
+    assert.deepEqual(replay(changed).egg().parents,selection);
+    assert.equal(changed.reward,2);
+  }
+  for(const pair of [[0,7],[0,0],[5,6],[1,10],[0,99]]){
+    const invalid=new Herd({herd:{...old.herd,pair}});
+    assert.equal(invalid.legacyPair,null);
+    assert.deepEqual(invalid.egg().parents,[]);
+  }
+}
+
+// In a conflict-free historical cohort, preserve every pair as reusable.
+{
+  const h=new Herd({herd:{v:1,seed:20261219,log:[0,0,0,0,0,0,0,0,[3,4,0],[4,5,0],[5,6,0]]}});
+  for(const [a,b] of [[3,4],[4,5],[5,6]])assert(h.compatible(a,b));
+  assert.equal(h.list[4].sex,'f');
+  replay(h);
+}
+
+// The birth draw has no quotas, conditioning on rarity, or coupling to sex
+// of the chosen mount. Check a reproducible population of unforced births.
+{
+  let males=0,total=0;
+  for(let seed=0;seed<256;seed++){
+    const h=seeded(seed,5);
+    for(let i=0;i<64;i++){
+      h.pair=[1,2];
+      const sex=h.egg().sex;
+      h.mount=i%3;
+      assert.equal(h.rescue(i%3).sex,sex);
+      males+=Number(sex==='m');total++;
+    }
+    replay(h);
+  }
+  assert(Math.abs(males/total-.5)<.02);
+  console.log('PASS COAST birth sex',males,'male',total-males,'female, v1 pending egg and odd cycle');
 }
 
 // Distinct seeded coat variations and naturally occurring rare animals.
@@ -147,8 +239,9 @@ for(const n of [0,1,5,6,7,18]){
   let h=seeded(402);
   for(let id=1;id<=425;id++){
     if(id>=5&&id%4===1){
-      assert(h.compatible(id-4,id-5));
-      h.pair=[id-4,id-5];
+      const mate=h.list.slice(0,id-4).reverse().find(d=>!d.parents.length&&h.compatible(id-4,d.id));
+      assert(mate);
+      h.pair=[id-4,mate.id];
     }
     const baby=h.rescue(id%11===0?2:0);
     member(baby);
@@ -162,7 +255,12 @@ for(const n of [0,1,5,6,7,18]){
   assert.equal(new Set(h.list.map(d=>d.name)).size,426);
   assert.equal(h.list[425].generation,107);
   assert.equal(h.compatible(0,421),false);
-  assert(h.compatible(421,2));
+  assert(h.compatible(421,h.list[425].parents[1]));
+  // Replay the original 0.12 deep tree, including now-ineligible pairs.
+  const log=Array.from({length:425},(_,i)=>i>=4&&i%4===0?[i-3,i-4,i%11===10?2:0]:i%11===10?[null,null,2]:0);
+  const legacy=new Herd({herd:{v:1,seed:402,log}});
+  assert.deepEqual(legacy.log,log);
+  assert.equal(replay(legacy).list[425].generation,107);
 }
 
 // Invalid references cannot create cycles, combine immature animals or point

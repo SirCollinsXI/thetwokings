@@ -211,6 +211,11 @@ html{overscroll-behavior-x:none}
 #paths #challenge{color:var(--sun);border:1px solid #ffdc7f75}
 #paths #challenge[aria-pressed=true]{color:var(--deep);background:var(--sun)}
 #trail #gateScore{font-size:11px;color:var(--sun);margin-top:5px}
+#gateTarget{position:absolute;z-index:3;top:50%;width:17px;height:17px;transform:translate(-50%,-50%) rotate(45deg);pointer-events:none;border:3px solid #082532;border-radius:4px;background:var(--sun);box-shadow:0 0 0 1.5px #fff,0 1px 5px #00232d9c}
+#gateTarget[data-aligned=yes]{background:var(--mint)}
+#gateTarget[data-aligned=yes]::before{content:"";position:absolute;inset:3px;background:#082532;border-radius:50%}
+#actions button[data-prompt=true]:not([aria-pressed=true]){border-color:var(--sun);box-shadow:0 0 0 3px var(--sun),0 0 12px #163a40}
+#trail #gateScore[data-flash=action]{color:var(--sun)}
 #trail #gateScore[data-flash=miss]{color:#ffb99b}
 #trail #gateScore[data-flash=hit]{color:var(--mint)}
 #storageNote{position:absolute;background:var(--sun);color:#102937;left:var(--edge);top:calc(var(--top) + 60px);padding:5px 12px;max-width:85%;border-radius:8px;font-size:12px;z-index:2;pointer-events:none}
@@ -269,6 +274,15 @@ html{overscroll-behavior-x:none}
 #stick{width:clamp(114px,34vw,146px);height:clamp(114px,34vw,146px);background:#0b2835b3;border-color:#c5ffebad}
 #stick::before{height:16px;background:#d3fff2;clip-path:polygon(0 50%,10% 0,10% 42%,90% 42%,90% 0,100% 50%,90% 100%,90% 58%,10% 58%,10% 100%)}
 #stick::after{background:#c9fff085}
+/* Both scales sit on the rim, independent of the thumb and its hit area. */
+#tiltRing{position:absolute;inset:-8px;z-index:2;pointer-events:none;color:var(--mint)}
+#tiltRing svg{display:block;width:100%;height:100%;overflow:visible}
+#tiltRing .tiltBase{stroke:#082634;stroke-width:10}
+#tiltRing .tiltScale{stroke:#51737b;stroke-width:4}
+#tiltRing .tiltFill{stroke:currentColor;stroke-width:4.5}
+#tiltRing .tiltTicks{stroke:#edfff9;stroke-width:1.75}
+#tiltPhone,#tiltPoint{fill:currentColor;stroke:#082634;stroke-width:1.7}
+#tiltPoint{fill:#fffaf0}
 #actions{right:max(16px,calc(env(safe-area-inset-right) + 10px))}
 @media (orientation:landscape) and (max-height:520px){
  #actions :is(#rise,#jump,#burst){min-height:clamp(49px,16vh,68px);width:110px;flex-direction:row;gap:6px;font-size:12px;border-radius:19px}

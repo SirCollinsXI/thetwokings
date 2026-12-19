@@ -44,6 +44,8 @@ async function test(page){
    const text=await page.locator('#nursery').innerText();
    const grandparents={de:['Saphir','Bernstein'],en:['Sapphire','Amber'],zh:['蓝宝石','琥珀']};
    for(const word of ['Kivi','Seya','Liko','83','58',...grandparents[lang]])assert(text.includes(word),lang+' missing '+word);
+   assert.match(await page.textContent('.b-tree #bookNode6 b'),/^♀ Seya/);
+   assert.match(await page.textContent('.b-tree #bookNode5 b'),/^♂ Liko/);
    await page.locator('#bookValues').waitFor();
    await checkLayout(page);
  };

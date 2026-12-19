@@ -12,7 +12,7 @@
    if(id)b.id=id;
    return b;
  }
- function show({d,source,book,demo,content,label,generation,marks,rarity,t,el,visit,switchBook,previous,back,plan}){
+ function show({d,source,book,demo,content,label,tagged,sexLabel,generation,marks,rarity,t,el,visit,switchBook,previous,back,plan}){
    const record=book.entry(d.id),origin=book.origin(d.id);
    const get=id=>source.list[id],name=id=>label(get(id));
    const top=el('div','b-tools');
@@ -29,9 +29,9 @@
      const n=action(nodes.has(id)?'':'bookNode'+id,'',()=>visit(id),small?'b-node b-small':'b-node');
      nodes.add(id);
      const description=el('span');
-     description.append(el('b','',label(x)),el('small','',generation(x)));
+     description.append(el('b','',tagged(x)),el('small','',generation(x)));
      n.append(hatchling(x),description);
-     n.setAttribute('aria-label',label(x)+' · '+generation(x)+' · '+rarity[x.rarity]);
+     n.setAttribute('aria-label',label(x)+' · '+sexLabel(x.sex)+' · '+generation(x)+' · '+rarity[x.rarity]);
      return n;
    }
    if(d.parents.length){
@@ -48,6 +48,10 @@
        parents.append(branch);
      }
      tree.append(parents);
+     if(get(d.parents[0]).sex===get(d.parents[1]).sex)tree.append(el('div','n-legacy',t(
+       'Frühere Paarung aus dem alten Spielstand. Die Abstammung bleibt erhalten.',
+       'Pairing from an earlier save. The family tree is preserved.',
+       '旧存档的配对，保留原始血统记录。')));
    }else{
      tree.append(el('div','b-origin',d.id===0?
        t('Mit Mira beginnt die Herde.','Mira started the herd.','米拉是群体的创始个体。'):

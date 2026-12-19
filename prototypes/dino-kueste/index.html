@@ -7,10 +7,10 @@
 <meta name="theme-color" content="#103545">
 <title>Das letzte Ei · Smaragdküste</title>
 <link rel="icon" href="/crown.svg">
-<link rel="stylesheet" href="shore.css?v=12">
-<link rel="stylesheet" href="nursery.css?v=12">
-<link rel="stylesheet" href="pedigree.css?v=12">
-<link rel="stylesheet" href="islandplus.css?v=12">
+<link rel="stylesheet" href="shore.css?v=12.1">
+<link rel="stylesheet" href="nursery.css?v=12.1">
+<link rel="stylesheet" href="pedigree.css?v=12.1">
+<link rel="stylesheet" href="islandplus.css?v=12.1">
 </head>
 <body data-scene="loading">
 <canvas id="canvas" tabindex="-1" aria-label="Mira · 3D"></canvas>
@@ -78,7 +78,23 @@
 </main>
 <div id="hud" hidden>
  <div id="hint" role="status"></div>
- <div id="reins"><div id="stick" role="group"><div class="finger"></div></div><button id="mount" class="sm"></button></div>
+ <div id="reins">
+  <div id="stick" role="group">
+   <div class="finger"></div>
+   <span id="gateTarget" aria-hidden="true" hidden></span>
+   <div id="tiltRing" role="img" hidden>
+    <svg viewBox="-60 -60 120 120" aria-hidden="true">
+     <path class="tiltBase" d="M-42.07 -30.57A52 52 0 0 1 42.07 -30.57 M47.87 -20.32A52 52 0 0 1 47.87 20.32"/>
+     <path class="tiltScale" d="M-42.07 -30.57A52 52 0 0 1 42.07 -30.57 M47.87 -20.32A52 52 0 0 1 47.87 20.32"/>
+     <path id="tiltRoll" class="tiltFill"/><path id="tiltPitch" class="tiltFill"/>
+     <path class="tiltTicks" d="M0 -55.5V-48.5M48.5 0H55.5M-24.7 -48.6l1.9 3.8M24.7 -48.6l-1.9 3.8"/>
+     <g id="tiltPhone"><rect x="-5.5" y="-59" width="11" height="14" rx="3"/><path d="M-1 -48h2"/></g>
+     <circle id="tiltPoint" cx="52" cy="0" r="4.3"/>
+    </svg>
+   </div>
+  </div>
+  <button id="mount" class="sm"></button>
+ </div>
  <div id="actions"><button id="burst" class="sm">Sprint</button><button id="jump"></button><button id="rise"></button></div>
  <div id="desktop"></div>
 </div>
@@ -138,15 +154,15 @@
  </form>
 </dialog>
 <script src="../dino-ritt/sensor.js?v=4"></script>
-<script src="sound.js?v=12"></script>
-<script src="photos.js?v=12"></script>
-<script src="herd.js?v=12"></script>
-<script src="studbook.js?v=12"></script>
-<script src="hatchling.js?v=12"></script>
-<script src="pedigree.js?v=12"></script>
-<script src="islandplus.js?v=12"></script>
-<script src="nursery.js?v=12"></script>
-<script src="shore.js?v=12"></script>
+<script src="sound.js?v=12.1"></script>
+<script src="photos.js?v=12.1"></script>
+<script src="herd.js?v=12.1"></script>
+<script src="studbook.js?v=12.1"></script>
+<script src="hatchling.js?v=12.1"></script>
+<script src="pedigree.js?v=12.1"></script>
+<script src="islandplus.js?v=12.1"></script>
+<script src="nursery.js?v=12.1"></script>
+<script src="shore.js?v=12.1"></script>
 <script src="/das-wehr/engine-1b0e53e05581b69f.js"></script>
-<script src="boot.js?v=12"></script>
+<script src="boot.js?v=12.1"></script>
 </body></html>
