@@ -140,3 +140,12 @@ h3{margin-top:22px;color:var(--sun);font-size:17px}
 #trail[data-living=true] #crack{display:none}
 @keyframes listen{0%,100%{transform:rotate(0)}27%{transform:rotate(12deg) scale(1.13)}75%{transform:rotate(-14deg)}}
 @media(prefers-reduced-motion:no-preference){#trail[data-pulse=true] #shell{animation:listen .32s ease-in-out 3}}
+
+#fast{position:absolute;bottom:var(--foot);right:var(--edge);font-size:14px;min-height:44px}
+body[data-scene=arrival] #glass{background:linear-gradient(180deg,#0e34491c,transparent 23%,transparent 80%,#081d2830)}
+body[data-scene=arrival] header{justify-content:flex-end}
+#print{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) rotate(-12deg);width:clamp(115px,26vmin,230px);pointer-events:none}
+#print svg{width:100%;height:auto;fill:#d9f9ff8c;stroke:#81c9dd88;stroke-width:3px;filter:drop-shadow(0 3px 4px #0e455852)}
+#cam[data-baby=true]:not([aria-pressed=true]){color:var(--mint);border-color:#90fdd2}
+#choices button{max-width:100%}
+@media (max-width:380px){body[data-scene=finish] #choices button{font-size:14px;padding:0 12px}}

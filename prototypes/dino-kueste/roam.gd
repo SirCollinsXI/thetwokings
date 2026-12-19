@@ -62,6 +62,19 @@ var startle := 0.0
 var exhausted := false
 var pursuit := false
 var floor_probe: Callable
+var obstacle_probe: Callable  # local relief above the surface, in metres
+var wind := 0.0 # signed gust intensity along world +X
+var baby_movement := Vector2.ZERO # lateral and forward reach, normalized
+var saddle_slide := 0.0 # signed fraction of 9 cm travel
+var tension := Vector4.ONE # front L/R, rear L/R, relative to static quarter weight
+var footholds: Array[Vector2] = [Vector2.ZERO,Vector2.ZERO,Vector2.ZERO,Vector2.ZERO]
+var _plans: Array[Vector2] = [Vector2.ZERO,Vector2.ZERO,Vector2.ZERO,Vector2.ZERO]
+var _scanned := [false,false,false,false]
+var _saddle_rate := 0.0
+var _strap_rate := Vector4.ZERO
+var _wind_push := 0.0
+var _load_arm := Vector2.ZERO
+var _squat := 0.0
 
 var rig_angles := Vector4.ZERO
 var pitch_body := 0.0
@@ -142,6 +155,9 @@ func reset_at(s:float) -> void:
 	_lengthwise_accel=0; _braking=0; _skid_time=0; _skid_delay=0
 	_drag=0; _incline=0; _lurch=0; _tumble=0; _impact_pitch=0
 	_tail_feedback=0; _shock=0; pursuit=false; startle=0
+	footholds.fill(Vector2.ZERO); _plans.fill(Vector2.ZERO); _scanned.fill(false)
+	tension=Vector4.ONE; _strap_rate=Vector4.ZERO; _saddle_rate=0; saddle_slide=0
+	_load_arm=Vector2.ZERO; _wind_push=0; wind=0; _squat=0; baby_movement=Vector2.ZERO
 	_warn()
 
 # Portable parts: the same three constitutive laws run in core/roam.hpp.
@@ -184,6 +200,54 @@ func _unload() -> void:
 	traction=Vector4.ZERO
 	mud=0; water=0; _drag=0
 
+# Scan a small fan once during swing, predicting touchdown along the current
+# turn. Compare steps across holes, loose stones and slippery patches. A
+# planted foot keeps its offset until toe-off, independent of later choices.
+const FOOT_TRIES := [Vector2.ZERO,Vector2(.20,0),Vector2(-.15,0),Vector2(0,-.17),Vector2(0,.17),Vector2(.14,-.12),Vector2(.14,.12)]
+func _plan(i:int,cycle:float) -> Vector2:
+	var span:=(1.0-cycle)*STRIDE
+	var yaw:=_yaw*span/maxf(.3,stride_speed)
+	var sign_x:=-1.0 if i%2==0 else 1.0
+	var step:=Vector2(strafe, (1.0-2.0*backpedal)*(1.0-absf(strafe)))
+	var hip:=Vector2(x,travel)+(step*span).rotated(-heading-.5*yaw)
+	var axis:=heading+yaw
+	var across:=Vector2.RIGHT.rotated(-axis)
+	var along:=Vector2.DOWN.rotated(-axis)
+	var centre:=hip+across*(.44*sign_x)+along*(.75 if i<2 else -.73)+(step*STRIDE*.195).rotated(-axis)
+	var floor_y:=_surface(hip.y,hip.x)
+	var best:=INF
+	var chosen:=Vector2.ZERO
+	for delta:Vector2 in FOOT_TRIES:
+		var local:=Vector2(delta.x*sign_x,delta.y)
+		var v:=centre+across*local.x-along*local.y
+		var h:=_surface(v.y,v.x)
+		var toe:=v+.15*along
+		var rim:=v+.11*sign_x*across
+		var uneven:=absf(h-_surface(toe.y,toe.x))+absf(h-_surface(rim.y,rim.x))
+		var rock:=float(obstacle_probe.call(v.y,v.x)) if obstacle_probe.is_valid() else 0.0
+		var grip:=.105 if Island.material_at(v.y,v.x)=="ice" else grip_at(v.y,v.x-Island.center(v.y))
+		var cost:=1.6*uneven+.38*absf(h-floor_y)+rock*2.6+.23*(1.0-grip)+local.length()*.18
+		if cost<best:
+			chosen=local
+			best=cost
+		if best<.027: break
+	return chosen
+
+func _choose_step(i:int,cycle:float,mix:float) -> void:
+	if mix<.35:
+		footholds[i]=Vector2.ZERO
+		_scanned[i]=false
+		return
+	if cycle<.40: return
+	if cycle<.66:
+		_scanned[i]=false
+		footholds[i]=Vector2.ZERO
+		return
+	if not _scanned[i]:
+		_plans[i]=_plan(i,cycle)
+		_scanned[i]=true
+	footholds[i]=_plans[i]*smoothstep(.66,.95,cycle)
+
 func _feet(dt:float,weight:float) -> float:
 	material=Island.material_at(travel,x)
 	if airborne:
@@ -196,10 +260,10 @@ func _feet(dt:float,weight:float) -> float:
 	# Lean, turning inertia and the location of the load set separate left /
 	# right and fore / hind weight transfers. Sum all support forces afterwards.
 	var lateral := (_yaw*speed/GRAVITY)*(.25 if _guided else .56)
-	var load_offset := (sway*.46+cargo_offset*.51)*cargo
-	var shift := clampf(.52*roll-lateral+(.42*balance*RIDER_MASS+load_offset+.30*TAIL_KG*tail_force)/(mass*.44),-.7,.7)
+	var load_offset := (sway*.46+cargo_offset*.51+_load_arm.x)*cargo+.09*saddle_slide*RIDER_MASS
+	var shift := clampf(.52*roll-lateral+.09*_wind_push+(.42*balance*RIDER_MASS+load_offset+.30*TAIL_KG*tail_force)/(mass*.44),-.7,.7)
 	var landing_bias:=_shock*clampf(-pitch_body*.84,-.26,.26)
-	var front := clampf(.08-.047*_lengthwise_accel+.095*forward_lean-.20*pitch_body-.52*cargo/mass+landing_bias,-.48,.54)
+	var front := clampf(.08-.062*_lengthwise_accel+.095*forward_lean-.20*pitch_body+(-.52+_load_arm.y/.74)*cargo/mass+landing_bias,-.52,.62)
 	var gait_mix := minf(1.0,stride_speed*.72)
 	var supports := Vector4.ZERO
 	var softness := Vector4.ZERO
@@ -216,10 +280,12 @@ func _feet(dt:float,weight:float) -> float:
 		# transferring weight during the final 4% of toe descent so the
 		# displaced footprint and the impulse use the same touchdown.
 		var landing_cycle:=cycle+stride_speed*dt/STRIDE
+		_choose_step(i,cycle,gait_mix)
 		var stance := 1.0-smoothstep(.32,.425,cycle)+smoothstep(.96,1.0,landing_cycle)
 		var dz := STRIDE*(cycle-.195-smoothstep(.39,1.0,cycle))*gait_mix
-		var side := (-.44 if i%2==0 else .44)-strafe*dz*.53
+		var side := (-.44 if i%2==0 else .44)-strafe*dz*.53+footholds[i].x
 		var forward := (.75 if i<2 else -.73)-dz*(1.0-2.0*backpedal)*(1.0-absf(strafe))
+		forward-=footholds[i].y
 		var s := travel+forward*right-side*ahead
 		var fx := x+side*right+forward*ahead
 		var cross_track := fx-Island.center(s)
@@ -367,7 +433,11 @@ func _joint_system(dt:float,acceleration:float) -> void:
 	if airborne:
 		_pitch_rate+=(-9.0*forward_lean-3.1*_pitch_rate-5.0*_pitch_air)*dt
 		_pitch_air=clampf(_pitch_air+_pitch_rate*dt,-.60,.55)
-	var desired:=_incline+.015*_lengthwise_accel-.062*forward_lean-.04*compression+_impact_pitch
+	# Opposing compression of the fore and hind legs under longitudinal
+	# acceleration pitches the chest down under braking, hips down on launch.
+	var transfer:=clampf(.026*_lengthwise_accel-.30*_load_arm.y*_cargo_kg()/RIDER_MASS,-.23,.16)
+	_squat=lerpf(_squat,0.0 if airborne else transfer,1.0-exp(-dt*12.0))
+	var desired:=_incline+_squat-.062*forward_lean-.04*compression+_impact_pitch
 	if airborne: desired=_pitch_air+clampf(vertical*.043,-.19,.19)
 	var pitch_target:=Vector2(desired+target_spine*.45,desired-target_spine*.55)
 	var substeps:=maxi(1,ceili(dt*120.0-.000001))
@@ -394,28 +464,77 @@ func _joint_system(dt:float,acceleration:float) -> void:
 		_tail_feedback=-motor*.00063
 	pitch_body=rig_angles.z*.57+rig_angles.w*.43
 
+func _pace(dt:float,goal:float,grip:float) -> void:
+	# Active legs have a finite force budget. During braking the friction
+	# circle reserves part of the ground reaction for lateral acceleration.
+	var mass:=BODY_MASS+RIDER_MASS+_cargo_kg()
+	var mu_limit:=GRAVITY*grip
+	var turn_cost:=minf(.86*mu_limit,absf(speed*_yaw-_wind_push))
+	var braking:=minf(18400.0/mass,sqrt(maxf(0,mu_limit*mu_limit-turn_cost*turn_cost)))
+	var thrust:=minf(mu_limit,12100.0*grip/mass)
+	var slope:=GRAVITY*sin(_incline)
+	var acceleration:=maxf(.42,thrust-.36*slope) if speed<goal else maxf(.53,braking+.55*slope)
+	speed=move_toward(speed,goal,dt*acceleration)
+
+func _tack(dt:float,lateral:float) -> void:
+	# Leather sticks until tangential force exceeds static friction. Restoring
+	# girth tension and viscous drag oppose the slip, with more purchase when
+	# the rider stands. The saddle carries the rider and the basket together.
+	var kg:=RIDER_MASS+_cargo_kg()
+	var pressure_bias:=.09*saddle_slide
+	var shear:=kg*(GRAVITY*(.51*roll+.29*balance)-lateral+_wind_push)-pressure_bias*4800.0
+	var hold:=kg*GRAVITY*(.11+.10*stand-.05*minf(1,mud+water))
+	var n:=maxi(1,ceili(dt*120.0-.000001))
+	var h:=dt/float(n)
+	for _sub in n:
+		_saddle_rate+=(shear/kg/.09-9.2*_saddle_rate)*h
+		_saddle_rate=move_toward(_saddle_rate,0,hold*h/kg/.09)
+		saddle_slide=clampf(saddle_slide+_saddle_rate*h,-1,1)
+		if absf(saddle_slide)>=1: _saddle_rate=0.0
+	if not loaded:
+		tension=Vector4.ONE
+		_strap_rate=Vector4.ZERO
+		return
+	# The moving hatchling is already part of the load. Its motion changes
+	# the mass moment without creating extra weight. Four independent damped
+	# straps stretch with the corner load, then slacken in free fall.
+	var lat:=clampf((_load_arm.x+.15*cargo_offset+.08*sway)/.28+.21*roll-.033*lateral,-.86,.86)
+	var fore:=clampf(_load_arm.y/.25-.042*_lengthwise_accel-.26*pitch_body,-.86,.86)
+	var ratio:=(1.0+_shock)*_cargo_kg()/BASKET_LOAD if not airborne else .08
+	for i in 4:
+		var target:=ratio*(1.0+(lat if i%2==1 else -lat))*(1.0+(fore if i<2 else -fore))
+		for _sub in n:
+			_strap_rate[i]+=(242.0*(target-tension[i])-19.5*_strap_rate[i])*h
+			tension[i]=maxf(0.0,tension[i]+_strap_rate[i]*h)
+			if tension[i]==0.0: _strap_rate[i]=0.0
+
 func _body(dt:float, weight:float, grip:float) -> void:
 	var cargo:=_cargo_kg()
 	var rider_load:=1.0+cargo/RIDER_MASS
 	var acceleration:float=0.0 if airborne else _yaw*speed
 	if _guided: acceleration*=.35
+	_tack(dt,acceleration)
 	_joint_system(dt,acceleration)
-	var demand:=acceleration/GRAVITY
+	var demand:=(acceleration-_wind_push)/GRAVITY
 	var bank:=clampf(demand*.81,-.82,.82)+sin(gait)*.045*speed/6.0
 	if airborne: bank=clampf(-weight*.58+roll*.25,-.68,.68)
 	var pull:=.5*(rope.x+rope.y)
 	var torque:=69.0*(weight*.88+.35*roll-balance)-9.0*(_rock-_tilt)
 	if agile: torque+=18.0*(weight*.88-balance)-1.4*_rock
-	torque+=cargo*.30*(sway-balance+cargo_offset*.64)
+	torque+=cargo*.30*(sway-balance+cargo_offset*.64+_load_arm.x*2.8)
+	torque+=_wind_push*3.1+saddle_slide*3.6
 	torque+=5.5*(rope.y-rope.x)-pull*2.7*_rock
-	var pendulum:=cargo*.092*(sway+cargo_offset*.85)
+	var twist:=.25*(tension.y+tension.w-tension.x-tension.z)
+	var pendulum:=cargo*.092*(sway+cargo_offset*.85+twist*.42)+_wind_push*1.35
 	_tilt+=(46.0*(bank-roll)-9.5*_tilt-torque*.105*rider_load+pendulum+_tail_feedback)*dt
 	_rock+=(torque/rider_load-10.0*balance-3.8*_rock-acceleration*(1.9+stand*.66))*dt
 	roll=clampf(roll+_tilt*dt,-1.0,1.0)
 	balance=clampf(balance+_rock*dt,-1.0,1.0)
-	_swing+=(26.0*(balance-sway+.55*cargo_offset)-5.2*_swing-acceleration*1.03)*dt
+	_swing+=(26.0*(balance-sway+.55*cargo_offset+.35*twist+.19*saddle_slide)-5.2*_swing-acceleration*1.03+_wind_push)*dt
 	sway=clampf(sway+_swing*dt,-1.0,1.0)
-	if airborne: return
+	if airborne:
+		_slide+=_wind_push*dt
+		return
 	# Leaning into the bend relieves the outer feet; steering alone cannot
 	# generate arbitrarily high lateral forces on wet surfaces.
 	var error:=absf(demand-.80*balance+tail_force*.094)
@@ -423,7 +542,8 @@ func _body(dt:float, weight:float, grip:float) -> void:
 	var target:=clampf((overload*.95+.17*mud*speed/6.0)*rider_load,0.0,1.0)
 	slip=lerpf(slip,target,1.0-exp(-dt*(7 if target>slip else (5 if agile else 3))))
 	var drift:=(traction.x-traction.y+traction.z-traction.w)*.48
-	_slide=lerpf(_slide,drift-signf(demand)*slip*speed*.45,1.0-exp(-dt*5.2))
+	var buffeting:=_wind_push*(.14 if _guided else .31)*(1.4-grip)
+	_slide=lerpf(_slide,drift-signf(demand)*slip*speed*.45+buffeting,1.0-exp(-dt*5.2))
 
 func _footwork(dt:float,drive:float,turn:float,weight:float) -> void:
 	var stopped:=drive<-.93 and speed<.09 and not airborne and not pursuit and _kick<=0 and absf(turn)<.055
@@ -544,6 +664,11 @@ func advance(dt:float,throttle:float,turn:float,weight:float,rise:bool,sprint:bo
 	_shock*=exp(-dt*12.0)
 	_impact_pitch*=exp(-dt*8.0)
 	var drive:=clampf(throttle,-1,1)
+	# Dynamic pressure on the exposed flank. A full gust is 26 m/s over
+	# 5 m² projected broadside. Rotate into the animal's local lateral axis.
+	var gust:=26.0*clampf(wind,-1,1)*cos(heading)
+	_wind_push=.5*1.225*5.0*gust*absf(gust)/(BODY_MASS+RIDER_MASS+_cargo_kg())
+	_load_arm=baby_movement.limit_length(1.0)*Vector2(.32,.23)*(10.0/_cargo_kg()) if loaded else Vector2.ZERO
 	_reins(dt,drive,turn)
 	var grip:=_feet(dt,weight)
 	if jump and not _jump_down and not airborne:
@@ -564,7 +689,7 @@ func advance(dt:float,throttle:float,turn:float,weight:float,rise:bool,sprint:bo
 		goal*=clampf(1.0-_drag-.14*startle,.66,1.0)
 		if _kick>0.0: goal=0.0
 		if sprint and speed<.20 and goal>6: _lurch=.53
-		speed=move_toward(speed,goal,dt*(5.0*grip if speed<goal else 7.5))
+		_pace(dt,goal,grip)
 	_lengthwise_accel=lerpf(_lengthwise_accel,(speed-previous_speed)/dt,1.0-exp(-dt*10.0))
 	_footwork(dt,drive,turn,weight)
 	_steering(dt,clampf(turn,-1.0,1.0),assisted,grip)

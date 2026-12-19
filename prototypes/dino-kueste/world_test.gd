@@ -21,6 +21,57 @@ func _test():
 	check(world.coconut.distance_to(Island._path(31)+Vector3.UP*5.8)<.001,"coconut at crown")
 	check(world.branch_at(159,Island.center(159)+1.4)!=Vector3.ZERO,"reachable branch")
 	check(world.branch_at(159,Island.center(159))==Vector3.ZERO,"branch clears middle")
+	# Mucky steps are load-dependent, displace clay and hold rainwater
+	# locally. The water surface must never become solid ground.
+	var x:=Island.center(91.0)-1.0
+	var dry:=world.floor_at(91.0,x)
+	world.rain=1.0
+	for tick in 15: world._process(STEP)
+	check(world.puddle_depth(91.0,x)==0,"level ground drains")
+	world.dig(91.0,x,.32)
+	var soft:=world.floor_at(91.0,x)
+	world.dig(91.0,x,.94)
+	var deep:=world.floor_at(91.0,x)
+	var raised:=false
+	for rut in world._ruts: raised=raised or rut<0
+	check(deep+.03<soft and soft<dry and raised,"deep compacted core and displaced rim")
+	for tick in 56: world._process(STEP)
+	var depth:=world.puddle_depth(91.0,x)
+	check(depth>.025 and depth<dry-deep and world.floor_at(91.0,x)==deep,"rain fills the actual depression")
+	check(world._pool.visible and world._liquid.get_surface_count()==1 and world.puddle_depth(91.0,x+1.4)==0,"isolated pool footprint")
+	world.dig(91.0,x,1.0)
+	check(world.puddle_depth(91.0,x)<depth*.6,"water displaced by new step")
+	world.rain=0.0
+	for tick in 720: world._process(STEP)
+	check(world.puddle_depth(91.0,x)<.001 and not world._pool.visible,"rain drains without erasing footprint")
+	world.set_cargo(false)
+	check(world._wells.is_empty() and world._cells.is_empty() and world.floor_at(91.0,x)==dry,"rain and mud reset")
+	var pebble:=Vector4.ZERO
+	for bucket in world._gravel.values():
+		for stone:Vector4 in bucket:
+			if stone.w>pebble.w: pebble=stone
+	check(is_equal_approx(world.foot_obstacle(pebble.y,pebble.x),pebble.w) and world.foot_obstacle(15,0)==0,"gravel corresponds to actual stones")
+	var young:Dictionary
+	for d in world.dangers:
+		if d.get("sapling",false): young=d
+	world.strike(world.dangers.find(young),4.4)
+	world.strike(world.dangers.find(world._trunk),4.4)
+	for tick in 8: world._process(STEP)
+	check(young.bend.length()>world._trunk.bend.length()*3.0 and young.s>39.0,"impact direction and trunk compliance")
+	var hinge:Vector3=world._branch.node.to_global(world._branch.joint)
+	check(hinge.distance_to(world._trunk.node.to_global(Vector3.UP*3.7))<.001,"branch follows moving socket")
+	world.wind=-.85
+	for tick in 200: world._process(STEP)
+	check(young.bend.x<-.03 and young.bend.x<world._trunk.bend.x,"crosswind and elastic recovery")
+	world.wind=0
+	world.set_cargo(false)
+	var twig:=world.dangers.find(world._branch)
+	world.strike(twig,3.55)
+	check(not world._branch.spent and world._branch.fatigue>0,"first impact leaves weakened hanging limb")
+	world.strike(twig,3.55)
+	check(world._branch.spent and world._debris.size()==7,"repeated loading fractures branch")
+	world.set_cargo(false)
+	check(world._branch.fatigue==0 and young.bend==Vector2.ZERO,"flex reset")
 	var kinds:={}
 	for i in world.dangers.size():
 		var e:=world.dangers[i]
@@ -74,5 +125,5 @@ func _test():
 	check(world._bend==0 and world._fix==0 and world._board_load[25]==Vector2.ZERO,"deck reset")
 	world.bridge(135,.6,0,Vector4(100,0,0,0),PI)
 	check(world._board_load[24].y>world._board_load[24].x and world._board_load[27]==Vector2.ZERO,"return crossing")
-	if failures==0: print("WORLD OK · seven surfaces / independent boards / force balance / broken members / reset")
+	if failures==0: print("WORLD OK · seven surfaces / rain-filled tracks / bending wood / gravel / bridge loads / reset")
 	quit(1 if failures>0 else 0)

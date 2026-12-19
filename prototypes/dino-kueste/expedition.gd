@@ -3,6 +3,9 @@ extends RefCounted
 const Motion = preload("res://roam.gd")
 const Island = preload("res://world.gd")
 const Hatching = preload("res://hatching.gd")
+const Bond = preload("res://bond.gd")
+var bond := Bond.new()
+var arrived := false
 var ride := Motion.new()
 var egg := Hatching.new()
 var affection := 0.0
@@ -78,8 +81,11 @@ func reset(retry:bool):
 	_stunt_time=0
 	_hit_tail.clear()
 	ride.floor_probe=world.floor_at
+	ride.obstacle_probe=world.foot_obstacle
 	ride.pursuit=false
 	egg.reset(ride.travel,retry and egg.coconut>=1.6)
+	bond.reset(egg_genes,ride.travel)
+	arrived=false
 	dino.set_markings(genes)
 	stunt.reset()
 	_hit.clear()
@@ -152,7 +158,7 @@ func _obstacles(previous:float):
 		if ride.jump_height>=obj.height-.13: continue
 		_hit[i] = true
 		world.strike(i,ride.speed,ride.heading)
-		if obj.kind in ["bush","branch"]:
+		if obj.kind in ["bush","branch"] or obj.get("sapling",false):
 			ride.speed*=.95
 			continue
 		if obj.kind=="fence" and obj.get("spent",false):
@@ -192,12 +198,19 @@ func _goal():
 	for marker:float in [16.0,72.0,112.0,154.0]:
 		if s>=marker and not ride.airborne: checkpoint=maxf(checkpoint,marker)
 	if s>=200.0 and not ride.airborne and ride.landing<=0 and stunt.phase=="":
-		stage="hatched"
+		stage="arrival"
+		arrived=true
 		ride.speed=0
-		ride.loaded=false
-		trust=minf(100,trust+6)
 		_note=""
 		_hold=0
+
+func complete():
+	if not arrived or stage!="arrival": return
+	stage="hatched"
+	ride.loaded=false
+	bond.finish(self)
+	trust=minf(100,trust+6)
+	_cues()
 
 func _resolve_fall(dt:float,weight:float,catching:bool):
 	if not catching: _arm=true
@@ -206,7 +219,8 @@ func _resolve_fall(dt:float,weight:float,catching:bool):
 	# retains its own velocity. Follow the moving saddle in world space.
 	var braking:= -.24 if stunt.phase=="grip" else (-.66 if _stunt_time<1.46 else -1.0)
 	if stunt.phase=="return": braking=-.29
-	var catch_turn:float=.30*stunt.steer_hint*(.40+.60*trust*.01)
+	if stunt.phase=="ground": braking=-.84 if stunt.protect>.18 else -1.0
+	var catch_turn:float=.46*stunt.intercept
 	ride.pursuit=true
 	ride.advance(dt,braking,catch_turn,0,false,false,false,false)
 	stunt.speed=ride.speed
@@ -291,7 +305,7 @@ func _cues():
 	if ride.saved>0 or notice in ["bold","catch","nest","rescue"]: emotion="happy"
 	if _panic>0 or ride.slip>.58: emotion="afraid"
 	if _brace>0 or notice=="refuse": emotion="defiant"
-	if stage=="hatched":
+	if stage in ["arrival","hatched"]:
 		emotion="happy"
 		focus=1.0
 		return
@@ -321,18 +335,20 @@ func _cues():
 		direction=int(signf(angle_difference(ride.heading,goal)))
 
 func advance(dt:float,throttle:float,turn:float,weight:float,rise:bool,sprint:bool,jump:bool,catching:bool):
-	if stage in ["lost","hatched"]: return
+	if stage in ["lost","hatched","arrival"]: return
 	_hold = maxf(0,_hold-dt)
 	_recover = maxf(0,_recover-dt)
 	_panic = maxf(0,_panic-dt)
 	_brace = maxf(0,_brace-dt)
 	if stunt.phase!="":
+		bond.advance(dt,self)
 		_resolve_fall(dt,weight if absf(weight)>.16 else turn,catching)
 		_cues()
 		return
 	if not jump: _catch_jump=false
 	var s := ride.travel
 	var cue:=egg.update(dt,ride,weight,ride.loaded)
+	bond.advance(dt,self)
 	if cue!="":
 		_say(cue,.82 if cue=="bonk" else (2.4 if cue=="climb" else 1.2))
 	ride.extra_load=egg.extra if ride.loaded else 0.0
@@ -355,6 +371,9 @@ func advance(dt:float,throttle:float,turn:float,weight:float,rise:bool,sprint:bo
 		if energy>32: _tired=false
 	energy=clampf(energy+dt*(-(6.7 if genes==1 else 8.5) if sprint and ride.speed>5 else 4.3),0,100)
 	if energy<=0: _tired=true
+	# Learned calm when the rescued youngster becomes the next mount.
+	var calm:=0.0 if genes==0 else (bond.history[genes-1]-50.0)*.01
+	if calm>0: ride.startle*=1.0-.52*calm
 	ride.agile=genes==2
 	var saves:=ride.saves
 	var help := assisted and not jump and not ride.airborne and absf(ride.offset)<1.9 and ride.speed>3.65 and (60.0-s)*cos(ride.heading)>0 and absf(60.0-s)<ride.speed*.36

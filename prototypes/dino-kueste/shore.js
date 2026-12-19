@@ -1,6 +1,6 @@
 /* Only the shared Godot 4.7.2 runtime. No data or savegames from Das Wehr. */
 window.fetchDinoAsset = async (file, options) => {
-  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=7";
+  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=8";
   if(file!=='/das-wehr/index.wasm')return fetch(file,options);
   const r=await fetch('/das-wehr/engine-0-fb5b94f7619eb49f.bin',options);
   if(!r.ok)throw Error('WASM '+r.status);
@@ -69,12 +69,13 @@ const labels={
  energy:t('Ausdauer','Stamina','体力'),mood:t('Stimmung','Mood','心情')
 };
 const copy={
+ fast:t('Vorspulen ››','Fast forward ››','快进 ››'),
  adaptiveLabel:t('Leistung automatisch anpassen','Adapt to frame rate','自动调节性能'),
  paddingLabel:t('Korbpolster','Basket lining','篮子内衬'),
  reed:t('Schilf','Reeds','芦苇'),wool:t('Wolle','Wool','羊毛'),down:t('Daunen','Down','羽绒'),
  padInfo:t('Schilf ist leicht. Daunen sind dicker und verteilen Stöße auf mehr Fläche.','Reeds travel light. Thick down spreads impacts over a wider area.','芦苇轻便，厚实的羽绒则能分散冲击。'),
- moves:t('Zum Rückwärtsgehen die Bremse halten. Lehn dich dabei zur Seite für einen Seitenschritt. Tippe ins Bild oder drücke B, um das Baby zu beruhigen oder nach dem Absteigen dein Reittier zu streicheln.','Hold the brake to back up. Lean while braking to sidestep. Tap the scene or press B to soothe the baby or pet your mount after dismounting.','按住刹车后退，刹车时侧倾可横移。轻点画面或按 B 安抚宝宝，下鞍后可以抚摸坐骑。'),
- title:mission,kicker:track.toUpperCase()+'   /   3D  ·  07',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
+ moves:t('Zum Rückwärtsgehen die Bremse halten. Lehn dich dabei zur Seite für einen Seitenschritt. Tippe ins Bild oder drücke B, um das Baby zu beruhigen oder nach dem Absteigen dein Reittier zu streicheln. Wenn das Baby schaut, tippe auf die Kamera und warte kurz.','Hold the brake to back up. Lean while braking to sidestep. Tap the scene or press B to soothe the baby or pet your mount after dismounting. When the baby peeks out, tap the camera and wait a moment.','按住刹车后退，刹车时侧倾可横移。轻点画面或按 B 安抚宝宝，下鞍后可以抚摸坐骑。宝宝探头时，轻触相机，等一会儿。'),
+ title:mission,kicker:track.toUpperCase()+'   /   3D  ·  08',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
  burst:t('Sprint','Sprint','冲刺'),reset:t('Neustart','Restart','重来'),jump,rise,
  reload:t('Neu laden','Reload','重新加载'),tilt:t('Handy neigen','Tilt phone','倾斜手机'),
  retry:t('Ab Kontrollpunkt','From checkpoint','从存档点继续'),optsTitle:t('Dein Ritt','Your ride','骑行设置'),
@@ -97,13 +98,14 @@ try{profile=JSON.parse(localStorage.getItem(profileKey))||{}}catch{}
 const int=(n,max=100,fallback=0)=>Number.isFinite(n)?clamp(Math.round(n),0,max):fallback;
 const hatches=int(profile.hatches,99);
 function save(){
- const {trust,memory,hatches,genes,assisted,quality,adaptive,padding}=api;
- try{localStorage.setItem(profileKey,JSON.stringify({trust,memory,hatches,genes,assisted,quality,adaptive,padding}))}catch{}
+ const {trust,memory,hatches,genes,assisted,quality,adaptive,padding,sapphire,amber}=api;
+ try{localStorage.setItem(profileKey,JSON.stringify({trust,memory,hatches,genes,assisted,quality,adaptive,padding,sapphire,amber}))}catch{}
 }
 function remember(trust,memory){
  const n=int(trust,100,api.trust),m=int(memory,3,api.memory);
  if(api.trust!==n||api.memory!==m){api.trust=n;api.memory=m;save()}
 }
+let arriving=false,canWatch=false;
 let phase='',inFlight=false,pulse=0,jumpTap=false,result='';
 const pad=$('stick'),finger=pad.firstElementChild,canvas=$('canvas');
 let ready=false, tilt=false, music=false;
@@ -139,6 +141,8 @@ function getWeight(axis){
  return manual?(axis==='x'?aimX:aimY):tilt?(axis==='x'?sensor.value:sensor.pitch):0;
 }
 const api=window.Saddle3D={
+ sapphire:int(profile.sapphire,100,50),amber:int(profile.amber,100,50),
+ inspectBaby:false,fast:false,leaveCloseup(){api.inspectBaby=false;pressed('cam',api.side)},
  mode:0,roundId:0,patId:0,side:false,mounted:true,yaw:0,pitch:0,
  reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,
  get compact(){return innerWidth>innerHeight&&innerHeight<=520},
@@ -161,21 +165,32 @@ const api=window.Saddle3D={
  hatches,genes:int(profile.genes,Math.min(hatches,2)),eggGenes:1+hatches%2,retry:false,
  booted(){ready=true;menu()},
  showRide(s,speed,warning,saves,landing,saved,balance,mud,done,seconds,offset,stand,mount,health,cargo,stage,emotion,energy,trust,memory,phase,dir,notice,slip,playHeading,airborne,
-   coconut=-1,peek=0,tickle=-1,soothed=false,tapped=0,steps=0,soil='sand',gait='idle',storm=0,dirt=0,affection=0,recovery=''){
+   coconut=-1,peek=0,tickle=-1,soothed=false,tapped=0,steps=0,soil='sand',gait='idle',storm=0,dirt=0,affection=0,recovery='',act='normal',intensity=0,stamp=0,sapphire=50,amber=50,home=0,thunder=0,watch=0){
   if(api.mode!==1)return;
-  if(music)ShoreSound.update(s,api.mounted?speed:0,mud,saves,stage==='hatched',landing,cargo,stage,phase,offset,notice,health,coconut,peek,tickle,tapped,steps,soil,storm,soothed);
+  if(music)ShoreSound.update(s,api.mounted?speed:0,mud,saves,stage==='hatched',landing,cargo,stage,phase,offset,notice,health,coconut,peek,tickle,tapped,steps,soil,storm,soothed,act,intensity,stamp,home,thunder);
   const egg=int(health),stamina=int(energy);
   inFlight=!!airborne;
   document.body.dataset.airborne=String(inFlight);
   remember(trust,memory);
-  Object.assign(document.body.dataset,{travel:s.toFixed(2),offset:offset.toFixed(2),balance:balance.toFixed(2),stand:stand.toFixed(2),mount:mount.toFixed(2),saves:String(saves),stage,cargo,health:egg,energy:stamina,trust:api.trust,memory:api.memory,phase,slip,heading:playHeading,emotion,notice,warning,coconut,peek,tickle,soothed,tapped,steps,soil,gait,storm,dirt,recovery});
+  Object.assign(document.body.dataset,{travel:s.toFixed(2),offset:offset.toFixed(2),balance:balance.toFixed(2),stand:stand.toFixed(2),mount:mount.toFixed(2),saves:String(saves),stage,cargo,health:egg,energy:stamina,trust:api.trust,memory:api.memory,phase,slip,heading:playHeading,emotion,notice,warning,coconut,peek,tickle,soothed,tapped,steps,soil,gait,storm,dirt,recovery,act,intensity,stamp,home,watch});
+  if(stage==='arrival'){
+   if(!arriving){arriving=true;release();sensor.stop();tilt=false;api.side=false;api.leaveCloseup();menu()}
+   return;
+  }
+  canWatch=stage==='ride'&&peek>.3&&s<198&&!phase&&!airborne&&api.mounted;
+  $('cam').dataset.baby=canWatch;
+  const camTitle=canWatch?t('Das Baby anschauen','Look at the baby','看看宝宝'):labels.cam;
+  if($('cam').title!==camTitle){$('cam').title=camTitle;$('cam').setAttribute('aria-label',camTitle)}
+  show('print',stamp>0&&!arriving);
+  if(stamp>0)$('print').style.opacity=String(Math.min(1,stamp*.96));
+
   $('trail').dataset.living=peek>.35;
   $('trail').dataset.pulse=notice==='knock'||notice==='sneeze';
   if(stage==='hatched'||stage==='lost'){
    const won=stage==='hatched';
-   api.mode=won?3:4;
-   if(won){api.hatches=Math.min(99,api.hatches+1);save()}
-   result=(won?geneNames[api.eggGenes]+' · '+traits[api.eggGenes]+' · '+t('Schale','Shell','蛋壳')+' '+egg+' % · '+t('Vertrauen','Trust','信任')+' '+api.trust+' %':
+   api.mode=won?3:4;arriving=false;
+   if(won){api.sapphire=int(sapphire);api.amber=int(amber);api.hatches=Math.min(99,api.hatches+1);save()}
+   result=(won?geneNames[api.eggGenes]+' · '+traits[api.eggGenes]+' · '+t('Heil angekommen','Intact on arrival','抵达时完好度')+' '+egg+' % · '+t('Vertrauen','Trust','信任')+' '+api.trust+' %':
      t('Eine sanfte Landung schützt das Ei.','Soft landings protect the egg.','轻柔落地可以保护蛋。'))+
       ' · '+seconds.toFixed(1)+' s · '+saves+' '+t('abgefedert','soft landings','次缓冲');
    tilt=false;sensor.stop();release();menu();return;
@@ -197,7 +212,9 @@ function guide(s,speed,warning,landing,saved,saves,stunt,dir,code,affection){
  const releaseNow=landing>0||(warning<Math.max(.7,.27*speed)&&api.rise);
  const arrow=dir<0?'← ':dir>0?'→ ':'';
  let text='',tone='';
- if(catchable){
+ if(api.inspectBaby&&!catchable){
+   text='';
+ }else if(catchable){
    text=arrow+(touch.matches?t('Fangen halten!','Hold Catch!','按住抓住！'):t('J halten!','Hold J!','按住 J！'));
    tone='good';
  }else if(phase==='ground'){text=tips.thrown;tone='alert'}
@@ -241,16 +258,16 @@ function settings(){
  $('difficulty').disabled=api.mode===2;
  set('difficultyInfo',api.assisted?t('Dein Dino folgt dem Weg. Du kannst jederzeit selbst lenken.','Your dino follows the trail. Take over whenever you like.','恐龙跟随小径，可随时接手。'):t('Du lenkst selbst. Nimm das Ei am Nest bei 12 m mit.','Steer yourself. Collect the egg at the 12 m nest.','自主转向，在 12 米处拾取蛋。'));
  const progress=api.hatches?t('Geschlüpft','Hatched','已孵化')+' '+api.hatches:t('Rette das Ei, um mit Saphir zu reiten.','Save the egg to ride with Sapphire.','保护蛋，解锁蓝宝石。');
- set('profile',t('Vertrauen','Trust','信任')+' '+api.trust+' % · '+t('Brückenangst','Bridge fear','桥梁恐惧')+' '+api.memory+'/3\n'+progress);
+ set('profile',t('Vertrauen','Trust','信任')+' '+api.trust+' % · '+t('Brückenangst','Bridge fear','桥梁恐惧')+' '+api.memory+'/3\n'+progress+(api.hatches?'\n'+t('Bindung','Bond','亲密度')+' · '+geneNames[1]+' '+api.sapphire+' %'+(api.hatches>1?' · '+geneNames[2]+' '+api.amber+' %':''):'') );
  set('controls',touch.matches?phone:help+' · '+desktop+' '+t('J oder F zum Springen und Fangen.','J or F to jump and catch.','按 J 或 F 跳跃或抓住。'));
  set('modeLabel',api.assisted?copy.easy:copy.free);
 }
 function menu(){
  const isRun=api.mode===1,paused=api.mode===2,won=api.mode===3,lost=api.mode===4;
- document.body.dataset.scene=isRun?'run':won?'finish':lost?'lost':paused?'pause':'start';
- show('hud',isRun);show('card',!isRun);show('trail',isRun);show('link',!isRun);
- show('pause',isRun);show('cam',isRun);show('music',ready&&!isRun);show('settings',ready&&!isRun);
- show('choices',ready&&!isRun);show('tilt',!won&&!lost&&touch.matches);show('reset',paused);
+ document.body.dataset.scene=isRun?(arriving?'arrival':'run'):won?'finish':lost?'lost':paused?'pause':'start';
+ show('print',false);show('fast',isRun&&arriving);show('hud',isRun&&!arriving);show('card',!isRun);show('trail',isRun&&!arriving);show('link',!isRun);
+ show('pause',isRun);show('cam',isRun&&!arriving);show('music',ready&&!isRun);show('settings',ready&&!isRun);
+ show('choices',ready&&!isRun);show('tilt',!arriving&&!won&&!lost&&touch.matches);show('reset',paused);
  show('retry',lost);show('baby',won);
  if(isRun)return;
  settings();
@@ -280,6 +297,7 @@ function pause(){
 }
 function restart(retry=false){
  release();sensor.stop();tilt=false;until=0;phase='';inFlight=false;
+ arriving=canWatch=false;api.fast=api.inspectBaby=false;pressed('fast',false);set('fast',copy.fast);
  api.mode=0;api.retry=retry;api.mounted=true;api.side=false;
  if(!retry)api.eggGenes=1+api.hatches%2;
  api.roundId++;
@@ -287,7 +305,9 @@ function restart(retry=false){
  $('mount').disabled=false;set('hint','');
 }
 function swap(){
- if(api.mode!==1)return;
+ if(api.mode!==1||arriving)return;
+ if(api.inspectBaby){api.leaveCloseup();return}
+ if(canWatch){api.inspectBaby=true;api.side=false;api.pitch=api.yaw=0;pressed('cam',true);return}
  api.side=!api.side;pressed('cam',api.side);
 }
 function mountLabel(){
@@ -295,10 +315,12 @@ function mountLabel(){
  show('stick',api.mounted);show('actions',api.mounted);
 }
 function toggleMount(){
- if(api.mode!==1||phase||inFlight||jumpHeld())return;
+ if(api.mode!==1||arriving||phase||inFlight||jumpHeld())return;
+ api.leaveCloseup();
  api.mounted=!api.mounted;release();mountLabel();
 }
 mountLabel();
+$('fast').onclick=()=>{api.fast=!api.fast;pressed('fast',api.fast);set('fast',api.fast?t('Normaltempo','Normal speed','正常速度'):copy.fast)};
 $('go').onclick=()=>play();$('pause').onclick=pause;$('reset').onclick=()=>restart();$('cam').onclick=swap;
 $('retry').onclick=()=>{if(api.mode===4)play(true)};
 $('baby').onclick=()=>{if(api.mode===3){api.genes=api.eggGenes;save();play()}};
@@ -335,7 +357,7 @@ for(const id of ['rise','burst','jump']){
  equalEnd(el,e=>pointers.delete(e.pointerId));
 }
 canvas.onpointerdown=e=>{
- if(api.mode!==1||manual)return;
+ if(api.mode!==1||arriving||manual)return;
  manual={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),drag:false,look:e.button===2};
  canvas.setPointerCapture(e.pointerId);
 };
@@ -359,6 +381,7 @@ addEventListener('keydown',e=>{
   return;
  }
  if(e.code==='Escape'){pause();return}
+ if(arriving){if(!e.repeat&&e.code==='Space'){e.preventDefault();$('fast').click()}return}
  if(!e.repeat&&e.code==='KeyC')swap();
  if(!e.repeat&&e.code==='KeyE')toggleMount();
  if(!e.repeat&&e.code==='KeyB'&&!phase)api.patId++;

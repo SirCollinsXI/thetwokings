@@ -5,11 +5,13 @@ const Stunt := preload("res://stunt.gd")
 var dino := Trike.new()
 var stunt := Stunt.new()
 var errors := 0
+var assertions := 0
 
 func _initialize() -> void:
 	call_deferred("_test")
 
 func check(success: bool, label: String) -> void:
+	assertions+=1
 	if not success:
 		printerr("FAIL ",label)
 		errors += 1
@@ -76,7 +78,7 @@ func run_case(hz: int, side: float, mode: String) -> void:
 	stunt.reset()
 	check(not stunt.assisted and not stunt.caught,label+"reset")
 
-func _moving(drift: bool, input: float, surface_name: String, trusted: bool = false) -> Dictionary:
+func _moving(drift: bool, input: float, surface_name: String, trusted: bool = false, gust:float=0.0) -> Dictionary:
 	# Two trajectories with identical launch speed but different post-launch
 	# mount movement must leave the rider at the same world location in air.
 	var dt := 1.0/60
@@ -88,6 +90,7 @@ func _moving(drift: bool, input: float, surface_name: String, trusted: bool = fa
 	dino.fallen = false
 	dino.pose(dt,5,4,0,0,0,0,Vector4.ZERO)
 	stunt.speed = 4.0
+	stunt.wind = gust
 	stunt.medium = surface_name
 	stunt.start(dino,1,.92 if trusted else .4,true)
 	dino.fallen = true
@@ -100,6 +103,11 @@ func _moving(drift: bool, input: float, surface_name: String, trusted: bool = fa
 	var answer := ""
 	var flying := 0
 	var grip := true
+	var safe := true
+	var guard := false
+	var sink := 0.0
+	var lead := 0.0
+	var impacts := stunt.impact_id
 	for i in 240:
 		var s := stunt.phase
 		if s=="air" and flying==0: frame=stunt.global_transform
@@ -113,10 +121,12 @@ func _moving(drift: bool, input: float, surface_name: String, trusted: bool = fa
 		dino.pose(dt,5+i*dt*4,stunt.speed,0,0,0,0,Vector4.ZERO)
 		answer=stunt.step(dt,dino,input if s=="air" else 0,false)
 		if answer!="": break
+		safe=safe and is_finite(stunt.intercept) and absf(stunt.intercept)<=1
 		if s=="grip" and stunt.phase=="grip":
 			grip = grip and stunt._p[3].distance_to(stunt._stick)<.002
 		if s=="air" and stunt.phase=="air":
 			flying+=1
+			lead=maxf(lead,stunt.intercept)
 			signals = signals or absf(stunt.steer_hint)>.15
 			steady = steady and frame.is_equal_approx(stunt.global_transform)
 			if flying==14:
@@ -124,17 +134,31 @@ func _moving(drift: bool, input: float, surface_name: String, trusted: bool = fa
 				seen.egg = stunt.to_global(stunt._egg)
 				seen.hand = stunt._p[3]
 		if stunt.phase=="ground":
+			if stunt.protect>.45:
+				var origin:=stunt.to_local(stunt._threat)
+				var mark:=stunt.to_local(stunt.guard_point)
+				var to_mark:=Vector2(mark.x-origin.x,mark.z-origin.z)
+				var to_egg:=Vector2(stunt._egg.x-origin.x,stunt._egg.z-origin.z)
+				guard = guard or (to_mark.dot(to_egg)>0 and to_mark.length()<to_egg.length())
+			sink=maxf(sink,stunt._sink)
 			if stunt.recovering>.3 and stunt.recovering<.42: minimum=minf(minimum,stunt._p[0].y)
 			if stunt.recovering>.5 and stunt.recovering<.6: low=minf(low,stunt._p[0].y)
 	check(steady and signals,"independent release and pursuit hint")
 	check(grip,"hand locked to moving rein")
 	if answer=="thrown":
-		var styles := {"mud":"slip","water":"wade","sand":"roll","rock":"kneel"}
+		check(guard and stunt.impact_id==impacts+1 and stunt.impact_point.is_finite(),"guard and single contact "+surface_name)
+		var styles := {"mud":"slip","water":"wade","sand":"roll","rock":"kneel","ice":"slip","clay":"slip","grass":"roll","wood":"kneel","gravel":"kneel","bridge":"kneel","stone":"kneel","ford":"wade"}
 		check(stunt.recovery==styles[surface_name],"landing style "+surface_name)
 		check(stunt.recovering>.95 and stunt._basis.y.y>.85,"upright after "+surface_name)
 		check(stunt._p[0].y-stunt._floor_height(stunt._p[0])>.72,"stand after "+surface_name)
 		if surface_name=="mud": check(low+.05<minimum,"clay slip before getting up")
 	check(not answer.is_empty(),"stunt terminates")
+	check(safe and stunt.protect==0 and stunt.intercept==0,"control released")
+	if answer=="saved": check(stunt.impact_id==impacts,"no ground contact on catch")
+	seen.lead=lead
+	seen.sink=sink
+	seen.skid=stunt._push.length()
+	seen.duration=stunt._recovery_time
 	seen.answer=answer
 	seen.assist=stunt.assisted
 	stunt.reset()
@@ -164,5 +188,38 @@ func _test() -> void:
 	check(trust.assist and trust.answer=="saved","Mira intercept")
 	for ground in ["mud","water","rock"]:
 		check(_moving(false,0,ground).answer=="thrown",ground+" get up")
-	print("STUNT TEST ","PASS" if errors==0 else "FAIL")
+	var grass:=_moving(false,0,"grass")
+	var ice:=_moving(false,0,"ice")
+	var water:=_moving(false,0,"ford")
+	var wood:=_moving(false,0,"wood")
+	var stone:=_moving(false,0,"stone")
+	_moving(false,0,"clay")
+	_moving(false,0,"gravel")
+	check(sand.sink>grass.sink and sand.sink>.025 and grass.sink>ice.sink,"sand indentation")
+	check(ice.skid>sand.skid and sand.skid>water.skid,"skid follows traction")
+	check(ice.duration>grass.duration and wood.duration<stone.duration,"rise follows surface")
+	check(trust.lead>sand.lead and sand.lead>.25,"commitment depends on trust")
+	check(_moving(false,1,"bridge",true).answer=="thrown","outward weight blocks automatic rescue")
+	check(_moving(true,0,"grass",true).answer=="thrown","trust cannot teleport the saddle")
+	var left:=_moving(false,0,"sand",false,-1)
+	var right:=_moving(false,0,"sand",false,1)
+	check(right.egg.x>left.egg.x+.08 and right.pos.x>left.pos.x+.025,"wind affects loose cargo and rider")
+	stunt.wind=0
+	stunt.terrain_type=Stunt.Island.material_at
+	for item in [[21,0,"sand"],[21,4.2,"grass"],[61,7.5,"water"],[90,1,"mud"],[140,0,"bridge"],[165,-3.0,"ice"]]:
+		var place:=Vector3(Stunt.Island.center(item[0])+item[1],1,-item[0])
+		check(stunt._material(stunt.to_local(place))==item[2],"terrain mapping "+item[2])
+	# Choose a live threat for an intervening guard position.
+	var shell:=Vector3(0,1,-10)
+	var rock:=Node3D.new()
+	root.add_child(rock)
+	rock.position=Vector3(4,.36,-10)
+	stunt.hazards.append({"kind":"tree","x":-3.0,"s":10.0,"radius":.4,"spent":false})
+	stunt.hazards.append({"kind":"fence","x":.3,"s":10.0,"radius":.2,"spent":true})
+	check(stunt._danger_near(shell).x<0,"broken fence ignored")
+	stunt.hazards.append({"kind":"rock","x":4.0,"s":9.0,"radius":.68,"spent":true,"node":rock,"velocity":Vector3(-6,0,0)})
+	check(is_equal_approx(stunt._danger_near(shell).x,1.12),"closing boulder takes priority")
+	stunt.hazards.clear()
+	rock.queue_free()
+	print("STUNT TEST ","PASS" if errors==0 else "FAIL"," · ",assertions," assertions")
 	quit(0 if errors==0 else 1)

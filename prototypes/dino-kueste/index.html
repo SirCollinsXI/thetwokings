@@ -7,11 +7,16 @@
 <meta name="theme-color" content="#103545">
 <title>Das letzte Ei · Smaragdküste</title>
 <link rel="icon" href="/crown.svg">
-<link rel="stylesheet" href="shore.css?v=7">
+<link rel="stylesheet" href="shore.css?v=8">
 </head>
 <body data-scene="loading">
 <canvas id="canvas" tabindex="-1" aria-label="Mira · 3D"></canvas>
 <div id="glass"></div>
+<div id="print" aria-hidden="true" hidden>
+ <svg viewBox="0 0 160 110"><defs><filter id="soft"><feGaussianBlur stdDeviation="1.8"/></filter></defs>
+ <g filter="url(#soft)"><path fill-rule="evenodd" d="M11 45C18 14 43 12 78 21S132 2 149 42Q162 91 91 94Q20 103 11 45ZM33 45Q39 83 63 67Q69 43 42 39ZM94 64Q122 80 128 39Q97 31 94 64Z"/><circle cx="25" cy="93" r="5"/><circle cx="4" cy="65" r="3"/><circle cx="140" cy="87" r="3"/><circle cx="50" cy="102" r="3"/></g></svg>
+</div>
+<button id="fast" aria-pressed="false" hidden>Vorspulen ››</button>
 <header>
  <a id="link" href="../dino-ritt/?balance=1"><span aria-hidden="true">‹</span> Dino-Ritt 2D</a>
  <div id="trail" hidden>
@@ -86,8 +91,8 @@
  </form>
 </dialog>
 <script src="../dino-ritt/sensor.js?v=4"></script>
-<script src="sound.js?v=7"></script>
-<script src="shore.js?v=7"></script>
+<script src="sound.js?v=8"></script>
+<script src="shore.js?v=8"></script>
 <script src="/das-wehr/engine-1b0e53e05581b69f.js"></script>
-<script src="boot.js?v=7"></script>
+<script src="boot.js?v=8"></script>
 </body></html>

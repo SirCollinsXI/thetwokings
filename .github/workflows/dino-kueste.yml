@@ -15,7 +15,7 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,10 +65,10 @@ jobs:
           curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/prototypes/dino-kueste/ >/dev/null
           node prototypes/dino-kueste/browser.cjs
       - name: Spielpakete auf Pages abgleichen
-        if: github.repository == 'SirCollinsXI/thetwokings' && (github.event_name == 'push' || (github.head_ref == 'feature/lebendiges-ei' && github.event.pull_request.head.repo.full_name == github.repository))
+        if: github.repository == 'SirCollinsXI/thetwokings' && (github.event_name == 'push' || (github.head_ref == 'feature/zwei-herzen' && github.event.pull_request.head.repo.full_name == github.repository))
         working-directory: prototypes/dino-kueste
         run: |
-          site="https://feature-lebendiges-ei.wuesten-bogen-app.pages.dev/prototypes"
+          site="https://feature-zwei-herzen.wuesten-bogen-app.pages.dev/prototypes"
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then site="https://thetwokings.de/prototypes"; fi
           # Pages serves directory URLs for index.html. Use the actual play links.
           compare() {
@@ -83,7 +83,7 @@ jobs:
             compare "$site/dino-kueste/?lang=de" index.html || return 1
             compare "$site/dino-ritt/?balance=1&lang=de" ../dino-ritt/index.html || return 1
             for f in shore.js sound.js boot.js shore.css coast.zip; do
-              compare "$site/dino-kueste/$f?v=7" "$f" || return 1
+              compare "$site/dino-kueste/$f?v=8" "$f" || return 1
             done
             for f in game.js i18n.js balance.js balance.css sensor.js terrain.js trail.js lineage.js lineage.css sounds.js acrobat.js coast.js dino.js stage.js; do
               compare "$site/dino-ritt/$f?v=4" "../dino-ritt/$f" || return 1

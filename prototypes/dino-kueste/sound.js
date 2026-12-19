@@ -139,7 +139,7 @@
       return true;
     }catch{stop();return false;}
   }
-  function update(travel,speed,mud,saves,done,landing=0,cargo=false,stage='',phase='',offset=0,notice='',health=100,coconut=-1,peek=0,tickle=-1,tapped=0,steps=null,soil='',storm=0,soothed=false){
+  function update(travel,speed,mud,saves,done,landing=0,cargo=false,stage='',phase='',offset=0,notice='',health=100,coconut=-1,peek=0,tickle=-1,tapped=0,steps=null,soil='',storm=0,soothed=false,act='',intensity=0,stamp=0,home=0,thunder=0){
     if(!bus||finished)return;
     const lost=stage==='lost';
     done=done||lost||stage==='hatched';
@@ -170,6 +170,18 @@
       return;
     }
     if(events){
+      // Trigger from simulation time, even at reduced speed or after a pause.
+      if(events.thunder<.33&&thunder>=.33)play('tremor',.54,.79,.11,-.48);
+      if(act==='hiccup'&&intensity>.35&&events.intensity<=.35)play('hatchling',.32,1.63);
+      if(act==='bite'&&events.act!=='bite')play('nut',.39,1.8,.33,.2);
+      if(act==='sleep'&&events.act!=='sleep')play('breath',.17,1.7);
+      if(act==='roar'&&events.act!=='roar'){play('sniff',.24,.92);play('hatchling',.37,1.36,.51)}
+      if(stamp>0&&events.stamp<=0){play('ford',.32,1.82);play('hatchling',.2,1.29,.19)}
+      if(stage==='arrival'){
+        for(const [at,key,gain,rate] of [[.33,'breath',.26,.75],[1.61,'creak',.17,1.1],[2.5,'sand',.23,1.15],[3.1,'sand',.23,1.03],[4.35,'shell',.25,1.13],[5,'sand',.33,1.52],[5.3,'hatchling',.29,1.1],[5.94,'breath',.39,.82],[6.58,'sand',.19,1.4],[6.94,'sand',.21,1.61],[7.74,'bell',.14,1.5],[8.28,'hatchling',.47,1.58],[8.68,'sniff',.37,1.51],[9,'sneeze',.67,1.08],[9.49,'sniff',.43,.95],[10.1,'sneeze',.67,.51],[10.68,'sand',.32,1.23],[11.03,'hatchling',.25,.84]]){
+          if(events.home<at&&home>=at)play(key,gain,rate);
+        }
+      }
       if(events.tapped<tapped){
         play('tap',.38,1.16);play('tap',.36,1.29,.24);play('tap',.26,1.04,.47);
       }
@@ -181,7 +193,11 @@
       if(!events.soothed&&soothed)play('hatchling',.28,.87);
       if(events.storm<.65&&storm>=.65)play('tremor',.31,.68,0,.36);
     }
-    events={tapped,coconut,peek,tickle,s:travel,storm,soothed};
+    events={tapped,coconut,peek,tickle,s:travel,storm,soothed,act,intensity,stamp,home,thunder};
+    if(stage==='arrival'){
+      surf.level.setTargetAtTime(.043,t,.33);wind.level.setTargetAtTime(.014,t,.3);
+      return;
+    }
     const coast=travel<50||travel>122;
     surf.level.setTargetAtTime((coast ? .15 : .048)*(.7+.3*sin(t*1.52)),t,.15);
     wind.level.setTargetAtTime(.034+.095*storm+.009*speed+.013*sin(.88*t),t,.18);

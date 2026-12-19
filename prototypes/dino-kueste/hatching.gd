@@ -111,8 +111,8 @@ func update(dt:float,r,weight:float,active:bool) -> String:
 			cue="bonk"
 		if old<1.6 and coconut>=1.6: cue="nut"
 	helmet=smoothstep(.78,.93,coconut)*(1.0-smoothstep(1.70,2.25,coconut))
-	if _highest>=164.0 and peek<=0: cue="peek"
-	peek=move_toward(peek,smoothstep(164,171,_highest),dt*1.8)
+	if _highest>69.0 and peek<=0: cue="peek"
+	peek=move_toward(peek,(.72*smoothstep(69,78,_highest)+.28*smoothstep(164,171,_highest)),dt*1.8)
 	if _highest>=180 and tickle<0 and peek>.82:
 		tickle=0.0
 		cue="sneeze"
