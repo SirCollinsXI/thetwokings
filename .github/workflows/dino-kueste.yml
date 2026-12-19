@@ -63,14 +63,11 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/prototypes/dino-kueste/ >/dev/null
-          node prototypes/dino-kueste/audio_test.cjs
-          node prototypes/dino-kueste/audio12_test.cjs
-          node prototypes/dino-kueste/controls_test.cjs
-          node prototypes/dino-kueste/herd_test.cjs
-          node prototypes/dino-kueste/studbook_test.cjs
-          node prototypes/dino-kueste/island_test.cjs
-          node prototypes/dino-kueste/book_test.cjs
-          node prototypes/dino-kueste/islandplus_test.cjs
+          failed=0
+          for test in controls_test audio_test audio12_test herd_test studbook_test island_test book_test islandplus_test; do
+            node "prototypes/dino-kueste/$test.cjs" || failed=1
+          done
+          exit "$failed"
       - name: 3D mit Touch, Tastatur und Maus
         if: github.event_name == 'pull_request'
         env:

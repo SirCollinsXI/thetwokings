@@ -224,6 +224,13 @@ $('hud').append(center);
 function centerView(){
  manual=null;aimX=aimY=api.yaw=api.pitch=0;api.side=false;api.leaveCloseup();center.hidden=true;
 }
+// A drag on the canvas can suppress the following synthetic touch click.
+      // Reset on direct contact, including when a second thumb holds the stick.
+center.onpointerdown=e=>{
+ if(e.button!==0)return;
+ e.preventDefault();
+ centerView();
+};
 center.onclick=centerView;
 function look(yaw,pitch){
  api.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
