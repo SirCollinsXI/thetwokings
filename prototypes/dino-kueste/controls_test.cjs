@@ -1,0 +1,137 @@
+'use strict';
+// Use the shipped HUD and pointer handlers. Replace only the renderer so
+// touch sequences never depend on WebGL frame rate or simulation progress.
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+const base=(process.env.BASE_URL||'http://127.0.0.1:8080').replace(/\/+$/,'');
+const url=base.endsWith('/dino-kueste')?base+'/':base+'/prototypes/dino-kueste/';
+
+async function exercise(browser){
+  const page=await browser.newPage({viewport:{width:393,height:651},isMobile:true,hasTouch:true});
+  page.setDefaultTimeout(5000);
+  const errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  // Exercise the optional media switch without affecting any host media.
+  await page.addInitScript(()=>Object.defineProperty(navigator,'audioSession',{value:{type:'auto'}}));
+  await page.route(/\/das-wehr\/engine-[^/]+\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'application/javascript',body:''}));
+  await page.route(/\/boot\.js(?:\?.*)?$/,r=>r.fulfill({contentType:'application/javascript',body:'Saddle3D.booted()'}));
+  await page.goto(url+'?lang=de');
+  const cdp=await page.context().newCDPSession(page);
+  const touch=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const tap=id=>page.locator('#'+id).tap();
+  const centre=async(id,number)=>{
+    const b=await page.locator('#'+id).boundingBox();
+    assert(b,'Missing '+id);
+    return {id:number,x:Math.round(b.x+b.width/2),y:Math.round(b.y+b.height/2)};
+  };
+  const check=async(scene,turn=0,rise=false)=>{
+    // Chromium can coalesce pointer moves until the next display frame.
+    // Odd-sized sticks put the exact centre between two touch coordinates.
+    await page.waitForFunction(([scene,turn,rise])=>document.body.dataset.scene===scene&&
+      Math.abs(Saddle3D.turn-turn)<.01&&Saddle3D.rise===rise,[scene,turn,rise]);
+  };
+  const paused=async reason=>{
+    await check('pause');
+    assert.equal(await page.getAttribute('body','data-pause-reason'),reason);
+  };
+  await tap('music');
+  await tap('go');
+  // Populate the HUD with three-digit values, so empty labels cannot hide overflow.
+  await page.evaluate(()=>Saddle3D.showRide(103,5,20,1,0,0,0,0,false,32,0,0,1,100,true,
+    'ride','curious',100,70,0,'',0,'',0,0,false));
+  for(const [width,height] of [[393,651],[353,585],[320,568],[568,320],[844,390]]){
+    await page.setViewportSize({width,height});
+    await check('run');
+    const trail=await page.locator('#trail').boundingBox();
+    const nav=await page.locator('header nav').boundingBox();
+    assert(trail&&nav&&trail.x+trail.width<=nav.x&&nav.x+nav.width<=width,'Header overflow at '+width);
+    for(const id of ['music','cam','pause']){
+      const {x,y}=await centre(id,0);
+      assert.equal(await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('button')?.id,[x,y]),id);
+    }
+
+    const stick=await centre('stick',1), left={...stick,x:1}, rise=await centre('rise',2);
+    await touch('touchStart',stick);
+    await touch('touchMove',left);
+    await check('run',-1);
+    // A visible web view may briefly lose focus during an edge gesture.
+    await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+    await check('run',-1);
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await touch('touchStart',left,rise);
+    await check('run',-1,true);
+    await touch('touchMove',{...stick,x:stick.x+45},rise);
+    await check('run',1,true);
+    await touch('touchCancel');
+    await check('run');
+    await touch('touchStart',stick);
+    await touch('touchMove',left);
+    await check('run',-1);
+    await touch('touchEnd');
+    await check('run');
+  }
+
+  await tap('pause');
+  await paused('manual');
+  await tap('go');
+  await page.keyboard.press('Escape');
+  await paused('keyboard');
+  await tap('go');
+  const stick=await centre('stick',1);
+  await touch('touchStart',stick);
+  await touch('touchMove',{...stick,x:1});
+  await check('run',-1);
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{value:true,configurable:true});
+    Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+    delete document.hidden;
+    delete document.visibilityState;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await paused('visibilitychange');
+  await touch('touchCancel');
+  await tap('go');
+  await check('run');
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));
+  await paused('pagehide');
+  await page.setViewportSize({width:353,height:585});
+  await page.reload();
+  assert.equal(await page.getAttribute('#music','aria-pressed'),'false');
+  await tap('go');
+  assert.equal(await page.evaluate(()=>ShoreSound.state),'idle','saved mute does not load audio');
+  await tap('music');
+  await page.waitForFunction(()=>ShoreSound.state==='running');
+  await check('run');
+  await tap('pause');
+  await tap('settings');
+  const volume=await centre('level-music',3);
+  await touch('touchStart',volume);
+  await touch('touchMove',{...volume,x:volume.x-30});
+  await touch('touchEnd');
+  const level=await page.inputValue('#level-music');
+  assert(+level>0&&+level<50,'touch volume');
+  await tap('mediaSound');
+  await tap('testSound');
+  await paused('manual');
+  assert.equal(await page.evaluate(()=>navigator.audioSession.type),'playback');
+  await tap('close');
+  await page.waitForFunction(()=>navigator.audioSession.type==='auto');
+  await page.reload();
+  assert.equal(await page.evaluate(()=>ShoreSound.state),'idle');
+  await tap('settings');
+  assert.equal(await page.inputValue('#level-music'),level);
+  assert.equal(await page.isChecked('#mediaSound'),true);
+  await page.fill('#level-master','0');
+  assert.equal(await page.getAttribute('#music','aria-pressed'),'false');
+  await tap('testSound');
+  await page.waitForFunction(()=>ShoreSound.state==='running');
+  assert.equal(await page.inputValue('#level-master'),'100');
+  assert.equal(await page.inputValue('#level-music'),level);
+  assert.deepEqual(errors,[]);
+  console.log('PASS COAST touch steering, blur, multitouch, cancellation, pause, background, resize, volume and saved mute');
+}
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+  try{await exercise(browser)}finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

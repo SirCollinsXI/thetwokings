@@ -63,7 +63,7 @@ const tips={
 };
 const labels={
  music:t('Klang','Sound','声音'),cam:t('Kamera','Camera','视角'),pause:t('Pause','Pause','暂停'),
- settings:t('Steuerung und Einstellungen','Controls and settings','操作和设置'),close:t('Schließen','Close','关闭'),
+ settings:t('Ton und Spieleinstellungen','Sound and game settings','声音和游戏设置'),close:t('Schließen','Close','关闭'),
  stick:t('Lenken und Tempo','Steer and change speed','方向与速度'),
  distance:t('Weg zum Leuchtturm','Distance to lighthouse','灯塔路程'),
  energy:t('Ausdauer','Stamina','体力'),mood:t('Stimmung','Mood','心情')
@@ -79,7 +79,7 @@ const copy={
  reed:t('Schilf','Reeds','芦苇'),wool:t('Wolle','Wool','羊毛'),down:t('Daunen','Down','羽绒'),
  padInfo:t('Schilf ist leicht. Daunen sind dicker und verteilen Stöße auf mehr Fläche.','Reeds travel light. Thick down spreads impacts over a wider area.','芦苇轻便，厚实的羽绒则能分散冲击。'),
  moves:t('Zum Rückwärtsgehen die Bremse halten. Lehn dich dabei zur Seite für einen Seitenschritt. Tippe ins Bild oder drücke B, um das Baby zu beruhigen oder nach dem Absteigen dein Reittier zu streicheln. Wenn das Baby schaut, tippe auf die Kamera und warte kurz.','Hold the brake to back up. Lean while braking to sidestep. Tap the scene or press B to soothe the baby or pet your mount after dismounting. When the baby peeks out, tap the camera and wait a moment.','按住刹车后退，刹车时侧倾可横移。轻点画面或按 B 安抚宝宝，下鞍后可以抚摸坐骑。宝宝探头时，轻触相机，等一会儿。'),
- title:mission,kicker:track.toUpperCase()+'   /   3D  ·  09',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
+ title:mission,kicker:track.toUpperCase()+'   /   3D  ·  09.1',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
  burst:t('Sprint','Sprint','冲刺'),reset:t('Neustart','Restart','重来'),jump,rise,
  reload:t('Neu laden','Reload','重新加载'),tilt:t('Handy neigen','Tilt phone','倾斜手机'),
  retry:t('Ab Kontrollpunkt','From checkpoint','从存档点继续'),optsTitle:t('Dein Ritt','Your ride','骑行设置'),
@@ -87,6 +87,9 @@ const copy={
  qualityLabel:t('Grafik','Graphics','画质'),mobile:t('Mobil','Mobile','移动'),standard:t('Standard','Standard','标准'),ultra:t('Ultra','Ultra','超高'),
  mountChoiceLabel:t('Reittier','Mount','坐骑'),helpTitle:t('So schützt du das Ei','Protect the egg','保护恐龙蛋'),
  objective:t('Halte vor einer Bodenwelle die Taste zum Aufstehen gedrückt. Lass beim Landen los, um den Stoß abzufedern. Wenn du abrutschst, lenke in Pfeilrichtung und halte Fangen.','Hold Rise before a bump. Release on landing to cushion the egg. If you slip, steer with the arrow and hold Catch.','遇到颠簸前按住起身，落地时松开以保护蛋。如果失去平衡，按箭头转向并按住抓住。'),
+ toneTitle:t('Ton','Sound','声音'),rideTitle:t('Spiel','Game','游戏'),
+ mediaLabel:t('Als Medien abspielen','Play as media','作为媒体播放'),
+ mediaInfo:t('Bei lautlosem Handy ausprobieren. Kann andere Musik pausieren.','Try this in silent mode. It may pause other music.','静音模式下可尝试此选项，可能会暂停其他音乐。'),
  apply:t('Fertig','Done','完成')
 };
 document.documentElement.lang=['de','en','zh'][l];document.title=mission+' · '+track;
@@ -361,7 +364,7 @@ function menu(){
  const isRun=api.mode===1,paused=api.mode===2,won=api.mode===3,lost=api.mode===4;
  document.body.dataset.scene=isRun?(arriving?'arrival':'run'):won?'finish':lost?'lost':paused?'pause':'start';
  show('print',false);show('fast',isRun&&arriving);show('hud',isRun&&!arriving);show('card',!isRun);show('trail',isRun&&!arriving);show('link',!isRun);
- show('pause',isRun);show('cam',isRun&&!arriving);show('music',ready&&!isRun);show('settings',ready&&!isRun);
+ show('pause',isRun);show('cam',isRun&&!arriving);show('music',ready);show('settings',ready&&!isRun);
  show('choices',ready&&!isRun);show('tilt',!arriving&&!won&&!lost&&touch.matches);show('reset',paused);
  show('retry',lost);show('baby',won);
  show('paw',false);album();
@@ -375,22 +378,126 @@ function menu(){
  set('subtitle',won||lost?result:paused?(touch.matches?phone:desktop):intro);
  set('go',won||lost?t('Neuer Ritt','New ride','重新骑行'):paused?t('Weiter','Resume','继续'):t('Losreiten','Ride','出发'));
 }
-function sound(v){
- music=v&&ShoreSound.enable();
- if(!music)ShoreSound.stop();
- pressed('music',music);
+// The preference is separate from the active audio graph. Loading a profile
+// never creates a context. First playback stays inside a real user gesture.
+const soundKey='ttk.coast.sound.v1';
+const sliders=[
+ ['master',t('Gesamt','Master','总音量'),100],
+ ['voices',t('Dino-Laute','Dino voices','恐龙叫声'),100],
+ ['music',t('Musik','Music','音乐'),75],
+ ['effects',t('Effekte','Effects','音效'),90],
+ ['ambient',t('Umgebung','Ambience','环境音'),85]
+];
+let stored;
+try{stored=JSON.parse(localStorage.getItem(soundKey))}catch{}
+const mix={enabled:stored?.enabled!==false,media:stored?.media===true};
+const audioSession=navigator.audioSession;
+const mediaSupported=!!audioSession&&'type' in audioSession;
+let audioError=false,testing=false,mediaActive=false;
+const soundOn=()=>mix.enabled&&mix.master>0&&sliders.slice(1).some(([k])=>mix[k]>0);
+function mediaMode(active){
+ if(!mediaSupported||mediaActive===active)return;
+ try{
+   audioSession.type=active?'playback':'auto';
+   mediaActive=active;
+ }catch{mix.media=false;$('mediaSound').checked=false;show('mediaChoice',false)}
 }
+function drawSound(){
+ const on=soundOn(),blocked=on&&(audioError||((api.mode===1||testing)&&ShoreSound.state!=='running'));
+ pressed('music',on&&!blocked);
+ $('music').dataset.blocked=blocked;
+ $('music').title=blocked?t('Ton erneut starten','Retry audio','重试声音'):on?t('Stummschalten','Mute','静音'):t('Ton einschalten','Unmute','开启声音');
+ $('music').setAttribute('aria-label',blocked?$('music').title:labels.music);
+ pressed('soundPower',on);
+ set('soundPower',on?t('Ton an','On','声音开'):t('Ton aus','Off','声音关'));
+ set('testLabel',on?t('Ton testen','Test sound','测试声音'):t('Einschalten und testen','Enable and test','开启并测试'));
+ set('soundStatus',blocked?t('Ton unterbrochen. Zum Starten erneut tippen.','Audio paused. Tap to retry.','声音已中断，轻点重试。'):
+   testing?t('Nichts zu hören? Prüfe Medienlautstärke und Lautlosmodus.','No sound? Check media volume and silent mode.','没有声音？请检查媒体音量和静音模式。'):'');
+}
+function applyMix(saveMix=true){
+ const values={};
+ for(const [k] of sliders){
+   values[k]=mix[k]/100;
+   const field=$('level-'+k);
+   field.value=String(mix[k]);
+   field.setAttribute('aria-valuetext',mix[k]+' %');
+   set('percent-'+k,mix[k]+' %');
+ }
+ ShoreSound.setLevels(values);
+ if(!soundOn())silence();
+ if(saveMix)try{localStorage.setItem(soundKey,JSON.stringify(mix))}catch{}
+ drawSound();
+}
+function silence(){
+ music=testing=audioError=false;
+ ShoreSound.stop();
+ mediaMode(false);
+}
+function startSound(action){
+ if(!soundOn())return;
+ mediaMode(mix.media);
+ testing=action==='preview';
+ music=action==='enable';
+ audioError=!ShoreSound[action]();
+ drawSound();
+}
+function enableMix(){
+ mix.enabled=true;
+ if(!mix.master)mix.master=100;
+ if(!soundOn())for(const [k,,value] of sliders)mix[k]=value;
+ applyMix();
+}
+function toggleSound(){
+ if(soundOn()&&$('music').dataset.blocked!=='true'){
+   mix.enabled=false;applyMix();
+ }else{
+   enableMix();
+   startSound(api.mode===1?'enable':'preview');
+ }
+}
+for(const [k,title,fallback] of sliders){
+ mix[k]=int(stored?.[k],100,fallback);
+ const label=document.createElement('label'),name=document.createElement('span');
+ const input=document.createElement('input'),percent=document.createElement('span');
+ name.textContent=title;
+ input.type='range';input.min='0';input.max='100';input.id='level-'+k;
+ label.htmlFor=input.id;percent.id='percent-'+k;percent.setAttribute('aria-hidden','true');
+ input.oninput=()=>{
+   mix[k]=Number(input.value);
+   if(k==='master'&&mix.master)mix.enabled=true;
+   applyMix();
+ };
+ label.append(name,input,percent);$('levels').append(label);
+}
+show('mediaChoice',mediaSupported);
+$('mediaSound').checked=mix.media;
+$('mediaSound').onchange=()=>{
+ mix.media=$('mediaSound').checked;
+ if(testing)mediaMode(mix.media);
+ applyMix();
+};
+$('testSound').onclick=()=>{enableMix();startSound('preview')};
+$('soundPower').onclick=toggleSound;
+$('options').addEventListener('close',()=>{if(api.mode!==1){silence();drawSound()}});
+addEventListener('shoresoundstate',drawSound);
+function retryAudio(e){
+ if(api.mode!==1||!music||ShoreSound.state==='running'||document.hidden||$('music').contains(e.target))return;
+ audioError=!ShoreSound.unlock();
+ drawSound();
+}
+for(const event of ['pointerdown','pointerup','keydown'])document.addEventListener(event,retryAudio,true);
+applyMix(false);
 function play(retry=false){
  if(api.mode===1||!ready||$('options').open||$('keepsakes')?.open)return;
  if(api.mode===3||api.mode===4)restart(retry);
  if(!tilt)sensor.stop();
- if(music&&!tilt)sound(true);
- release();api.mode=1;menu();
+ release();api.mode=1;startSound('enable');menu();
  canvas.focus({preventScroll:true});
 }
-function pause(){
+function pause(reason='manual'){
  if(api.mode!==1)return;
- api.mode=2;release();sensor.stop();tilt=false;ShoreSound.stop();menu();
+ document.body.dataset.pauseReason=reason;
+ api.mode=2;release();sensor.stop();tilt=false;silence();drawSound();menu();
 }
 function restart(retry=false){
  release();sensor.stop();tilt=false;until=0;phase='';inFlight=false;
@@ -402,7 +509,7 @@ function restart(retry=false){
  }
  replyLeft=0;lastHit=-1;trip={};record=false;save();
  api.roundId++;
- pressed('cam',false);mountLabel();ShoreSound.stop();menu();
+ pressed('cam',false);mountLabel();silence();drawSound();menu();
  $('mount').disabled=false;set('hint','');
 }
 function swap(){
@@ -422,10 +529,10 @@ function toggleMount(){
 }
 mountLabel();
 $('fast').onclick=()=>{api.fast=!api.fast;pressed('fast',api.fast);set('fast',api.fast?t('Normaltempo','Normal speed','正常速度'):copy.fast)};
-$('go').onclick=()=>play();$('pause').onclick=pause;$('reset').onclick=()=>restart();$('cam').onclick=swap;
+$('go').onclick=()=>play();$('pause').onclick=()=>pause();$('reset').onclick=()=>restart();$('cam').onclick=swap;
 $('retry').onclick=()=>{if(api.mode===4)play(true)};
 $('baby').onclick=()=>{if(api.mode===3){api.genes=api.eggGenes;save();play()}};
-$('settings').onclick=()=>{sensor.stop();tilt=false;menu();$('options').showModal()};
+$('settings').onclick=()=>{sensor.stop();tilt=false;menu();$('options').showModal();$('options').scrollTop=0};
 $('difficulty').onchange=()=>{api.assisted=$('difficulty').value==='easy';if(api.mode===0)api.roundId++;save();settings()};
 for(const [i,name] of names.entries())$(name).onclick=()=>{
  if(api.mode===1||api.mode===2||i===api.route)return;
@@ -441,8 +548,8 @@ $('adaptive').onchange=()=>{api.adaptive=$('adaptive').checked;save()};
 $('padding').onchange=()=>{api.padding=Number($('padding').value);save()};
 $('quality').onchange=()=>{api.quality=Number($('quality').value);save()};
 $('mountChoice').onchange=()=>{api.genes=Number($('mountChoice').value);save()};
-$('music').onclick=()=>sound(!music);$('mount').onclick=toggleMount;
-$('tilt').onclick=()=>{sensor.start();if(music)sound(true)};
+$('music').onclick=toggleSound;$('mount').onclick=toggleMount;
+$('tilt').onclick=()=>{startSound('prime');sensor.start()};
 $('reload').onclick=()=>location.reload();
 touch.addEventListener('change',()=>{if(api.mode!==1&&ready)menu()});
 function drive(e){
@@ -452,8 +559,12 @@ function drive(e){
  x=Math.abs(a)<.1?0:a/k;y=Math.abs(b)<.1?0:b/k;
  finger.style.transform='translate('+x*r.width*.29+'px,'+(-y*r.height*.29)+'px)';
 }
+// Suppress the browser's touch callout and compatibility mouse events only on
+// the stick. Keep the rest of the page, including range inputs, native.
+pad.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 pad.onpointerdown=e=>{
- if(padId!==null)return;
+ if(api.mode!==1||padId!==null)return;
+ e.preventDefault();
  padId=e.pointerId;pad.setPointerCapture(padId);drive(e);
 };
 pad.onpointermove=e=>{if(e.pointerId===padId)drive(e)};
@@ -493,7 +604,7 @@ addEventListener('keydown',e=>{
   if(!e.repeat&&e.code==='Enter'&&!e.target.closest('button,a'))play();
   return;
  }
- if(e.code==='Escape'){pause();return}
+ if(e.code==='Escape'){pause('keyboard');return}
  if(arriving){if(!e.repeat&&e.code==='Space'){e.preventDefault();$('fast').click()}return}
  if(!e.repeat&&e.code==='KeyC')swap();
  if(!e.repeat&&e.code==='KeyE')toggleMount();
@@ -504,12 +615,17 @@ addEventListener('keydown',e=>{
  }
 },true);
 addEventListener('keyup',e=>held.delete(e.code),true);
-function inactive(){
- if(api.mode===1)pause();
- else if(sensor.active){sensor.stop();tilt=false;menu()}
- ShoreSound.stop();
+function inactive(event){
+ if(api.mode===1){pause(event.type);return}
+ sensor.stop();tilt=false;silence();drawSound();
+ if(ready)menu();
 }
-addEventListener('blur',()=>{if(api.mode===1)pause()});
+// A visible touch window can lose focus mid-drag. Keep pointer capture
+// until pointerup / cancel. A real tab or app switch still pauses the ride.
+addEventListener('blur',()=>{
+ held.clear();
+ if(api.mode===1&&!touch.matches&&padId===null)pause('blur');
+});
 addEventListener('pagehide',inactive);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)inactive()});
+document.addEventListener('visibilitychange',e=>{if(document.hidden)inactive(e)});
 })();

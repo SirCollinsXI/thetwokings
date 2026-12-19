@@ -1,12 +1,20 @@
-# Wilde Blutlinien · Das letzte Ei · 0.9
+# Wilde Blutlinien · Das letzte Ei · 0.9.1
 
 [An der Smaragdküste losreiten](https://thetwokings.de/prototypes/dino-kueste/?lang=de) · [2D-Fassung im Entwicklungsbereich](https://thetwokings.de/entwicklung/?lang=de#dino-ritt)
 
 Am Vulkan liegt ein verlassenes Nest. Nimm das Ei bei Meter 12 mit und bring es auf Miras Rücken ins Dorf beim Leuchtturm. Die Strecke ist 200 Meter lang. Am Ziel schlüpft dein nächstes Reittier.
 
+## Ton und Touchsteuerung · Version 0.9.1
+
+Der Ton startet beim ersten Losreiten. Über den Lautsprecher oben kannst du ihn jederzeit aus- und wieder einschalten. Das Spiel merkt sich diese Wahl und fünf Lautstärken auf deinem Gerät unter `ttk.coast.sound.v1`. Vor dem Start und in der Pause findest du unter dem Reglersymbol die Einstellungen für Gesamtlautstärke, Dino-Laute, Musik, Effekte und Umgebung.
+
+Mit **Ton testen** hörst du eine kurze Probe, ohne dass Mira losläuft. Bei Stummschaltung heißt die Taste **Einschalten und testen**. Wenn dein Handy lautlos ist, kannst du auf unterstützten Geräten **Als Medien abspielen** ausprobieren. Dieser Modus kann andere Musik pausieren und ist anfangs ausgeschaltet.
+
+Der Stick liegt weiter vom Displayrand entfernt. Zum vollen Lenkeinschlag reicht eine Bewegung innerhalb des Kreises. Ein kurzer Fokusverlust bei sichtbarer Touchseite unterbricht den Ritt nicht mehr. Die Pausentaste, Escape am Rechner und der Wechsel in den Hintergrund pausieren weiterhin. `data-pause-reason` am Seitenelement `body` benennt den letzten Auslöser nur im aktuellen Tab.
+
 ## Unzertrennlich · Version 0.9
 
-Schalte vor dem Start den Ton ein. Wenn es ab Meter 18 klopft, tippe zweimal kurz ins Bild. Bei etwa 95 m führt die Kamera zum Baby. Klatsch mit ihm ab, solange es winkt. Am Leuchtturm wartet nach den Niesern noch eine kleine Überraschung. Beim Wiedersehen erinnert sich dasselbe Jungtier daran.
+Wenn es ab Meter 18 klopft, tippe zweimal kurz ins Bild. Bei etwa 95 m führt die Kamera zum Baby. Klatsch mit ihm ab, solange es winkt. Am Leuchtturm wartet nach den Niesern noch eine kleine Überraschung. Beim Wiedersehen erinnert sich dasselbe Jungtier daran.
 
 | Weg | Freiwillige Aufgabe | So gelingt sie |
 | --- | --- | --- |
@@ -235,4 +243,4 @@ python3 pack.py
 godot --headless --main-pack coast.zip --quit-after 10
 ```
 
-`audio_test.cjs` prüft alle 13 Tondateien und den Ausfall der Downloads. Der Browserlauf nutzt Playwright mit Chromium und Software-WebGL. `browser.cjs` öffnet die Seite unter `BASE_URL` oder einem lokalen HTTP-Server auf Port 8080 im Repository-Stamm. Die Tests simulieren Touch und Neigung. Auf einem echten iPhone oder Tablet bleiben Bildschirmdrehung, Sensorverzögerung, Bildrate und Erwärmung getrennt zu prüfen.
+`audio_test.cjs` prüft alle 13 Tondateien, den Ausfall der Downloads, die einzelnen Tonspuren und die Wiederaufnahme nach Unterbrechung. `controls_test.cjs` prüft den Stick in fünf Handyformaten mit simulierten Touch- und Fokusereignissen, die Hörprobe und das lokale Speichern der Tonwahl. Der Browserlauf nutzt Playwright mit Chromium und Software-WebGL. `browser.cjs` öffnet die Seite unter `BASE_URL` oder einem lokalen HTTP-Server auf Port 8080 im Repository-Stamm. Die Tests simulieren Touch und Neigung. Auf einem echten iPhone oder Tablet bleiben Bildschirmdrehung, Sensorverzögerung, Bildrate und Erwärmung getrennt zu prüfen.

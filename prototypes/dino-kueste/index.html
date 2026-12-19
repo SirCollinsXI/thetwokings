@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#103545">
 <title>Das letzte Ei · Smaragdküste</title>
 <link rel="icon" href="/crown.svg">
-<link rel="stylesheet" href="shore.css?v=9">
+<link rel="stylesheet" href="shore.css?v=91">
 </head>
 <body data-scene="loading">
 <canvas id="canvas" tabindex="-1" aria-label="Mira · 3D"></canvas>
@@ -76,6 +76,23 @@
 <dialog id="options" aria-labelledby="optsTitle">
  <form method="dialog">
   <div class="optionsHead"><h2 id="optsTitle"></h2><button id="close" type="submit" autofocus>×</button></div>
+  <section id="mixer" aria-labelledby="toneTitle">
+   <div class="mixHead">
+    <h3 id="toneTitle"></h3>
+    <button id="soundPower" type="button" aria-pressed="true"></button>
+   </div>
+   <div id="levels"></div>
+   <button id="testSound" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg>
+    <span id="testLabel"></span>
+   </button>
+   <small id="soundStatus" role="status"></small>
+   <div id="mediaChoice" hidden>
+    <label for="mediaSound"><span id="mediaLabel"></span><input id="mediaSound" type="checkbox" aria-describedby="mediaInfo"></label>
+    <small id="mediaInfo"></small>
+   </div>
+  </section>
+  <h3 id="rideTitle"></h3>
   <label for="difficulty"><span id="difficultyLabel"></span>
    <select id="difficulty"><option id="easy" value="easy"></option><option id="free" value="free"></option></select>
   </label>
@@ -106,9 +123,9 @@
  </form>
 </dialog>
 <script src="../dino-ritt/sensor.js?v=4"></script>
-<script src="sound.js?v=9"></script>
-<script src="photos.js?v=9"></script>
-<script src="shore.js?v=9"></script>
+<script src="sound.js?v=91"></script>
+<script src="photos.js?v=91"></script>
+<script src="shore.js?v=91"></script>
 <script src="/das-wehr/engine-1b0e53e05581b69f.js"></script>
-<script src="boot.js?v=9"></script>
+<script src="boot.js?v=91"></script>
 </body></html>

@@ -1,11 +1,12 @@
 /* Smaragdküste · local character recordings, foley and adaptive score.
-   No network request or AudioContext before the player switches sound on.
+   No network request or AudioContext before a start or sound test gesture.
    The score uses the audio clock; actions use Godot simulation events. */
 (() => {
   'use strict';
   const hz=24000, tau=2*Math.PI, {sin,exp,min,max,random,abs,cos,PI}=Math;
   const live=new Set();
-  let ctx, samples, bus, surf, wind, previous, lastSave, nextCall, finished;
+  const levels={master:1,music:1,voices:1,effects:1,ambient:1};
+  let ctx, samples, bus, channels, surf, wind, previous, lastSave, nextCall, finished;
   let wasCarrying, wasLanding, wasOnBridge, lastPhase, lastTremor, nextCreak;
   let lastNotice, lastHealth, events, music, beat, nextNote, hush, mix, amber;
   let nextLeather, nextPant, nextVoice, nextWarning, bed;
@@ -145,7 +146,27 @@
     }
     await Promise.all([worker(),worker()]);
   }
-  function play(key,volume,rate=1,delay=0,pan=0,loop=false,output=bus,gate=0,offset=0){
+  // Keep the player's faders independent of score ducking, fades and weather.
+  function setLevels(values){
+    for(const key of Object.keys(levels)){
+      const value=values?.[key];
+      if(!Number.isFinite(value))continue;
+      levels[key]=max(0,min(1,value));
+      if(!channels)continue;
+      const gain=channels[key].gain, now=ctx.currentTime, from=gain.value;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(from,now);
+      gain.linearRampToValueAtTime(levels[key],now+.016);
+    }
+  }
+  function outputFor(key){
+    switch(key){
+      case 'sniff':case 'sneeze':case 'breath':case 'hatchling':return channels.voices;
+      case 'waves':case 'air':case 'gull':return channels.ambient;
+      default:return channels.effects;
+    }
+  }
+  function play(key,volume,rate=1,delay=0,pan=0,loop=false,output=outputFor(key),gate=0,offset=0){
     const src=ctx.createBufferSource(), gain=ctx.createGain();
     src.buffer=samples[key];
     src.playbackRate.value=rate;
@@ -176,11 +197,11 @@
     if(id&&id===lastTake[family])id=pool[(pool.indexOf(id)+1)%pool.length];
     lastTake[family]=id;
     const rate=pitch*(.965+.07*random())*(family==='kid'?(amber? .89:1.07):1);
-    if(id)play(id,gain,rate,delay,pan,false,bus,gate);
+    if(id)play(id,gain,rate,delay,pan,false,family==='wood'?channels.effects:channels.voices,gate);
     else play(({mira:'breath',kid:'hatchling',wood:'creak'})[family],gain,rate,delay,pan);
   }
   function knock(reply=false){
-    if(!bus||finished||ctx.state!=='running')return;
+    if(!music||finished||ctx.state!=='running')return;
     play('tap',.43,reply?(amber?1.2:1.39):.86,0,reply? .14:-.09);
   }
   // 108 BPM. Shared harmonic rhythm keeps every layer in phase as the
@@ -251,34 +272,66 @@
     if(!bus)return;
     const t=ctx.currentTime;
     bus.gain.setTargetAtTime(0,t,.005);
+    if(ctx.state!=='running')bus.disconnect();
     for(const src of live)src.stop(t+.028);
     live.clear();
-    bus=surf=wind=music=bed=null;
+    bus=channels=surf=wind=music=bed=null;
   }
-  function enable(){
+  // Call synchronously in the gesture, before decoding or awaiting anything.
+  // Safari also reports "interrupted" after calls and app switches.
+  function openMixer(){
     const Context=window.AudioContext||window.webkitAudioContext;
     if(!Context)return false;
     try{
       if(!ctx||ctx.state==='closed'){
         ctx=new Context();
-        bus=samples=null;
+        ctx.onstatechange=()=>window.dispatchEvent(new Event('shoresoundstate'));
+        bus=channels=surf=wind=music=bed=samples=null;
         loading=false;
         for(const family in takes)takes[family].length=0;
         live.clear();
       }
       if(ctx.state!=='running')ctx.resume()?.catch(()=>{});
-      if(bus&&!finished)return true;
-      stop();
+      if(bus)return true;
       bus=ctx.createGain();
       bus.gain.value=.56;
       bus.connect(ctx.destination);
-      music=ctx.createGain();
-      mix=music.gain.value=0;
-      music.connect(bus);
-      beat=hush=nextLeather=nextPant=nextVoice=nextWarning=0;
-      nextNote=null;
+      channels={};
+      for(const key of Object.keys(levels)){
+        const node=channels[key]=ctx.createGain();
+        node.gain.value=levels[key];
+        node.connect(key==='master'?bus:channels.master);
+      }
       if(!samples)samples=palette();
       loadRecordings();
+      return true;
+    }catch{stop();return false;}
+  }
+  function unlock(){
+    if(!music||finished)return false;
+    return ctx.state==='closed'?enable():openMixer();
+  }
+  function preview(){
+    // A test during pause must not start a score, wind or surf loop. Replace
+    // the last paused test on repeated taps instead of stacking sounds.
+    if(!music||finished)stop();
+    if(!openMixer())return false;
+    play('waves',.16,.86,0,.39,false,channels.ambient,1.22);
+    play('helmet',.38,1.12);
+    play('key',.34,1.5,.04,-.15,false,channels.music);
+    voice('kid',.51,1.02,.21,.17,.95);
+    return true;
+  }
+  function enable(){
+    if((!music&&live.size)||finished)stop();
+    if(!openMixer())return false;
+    if(music)return true;
+    try{
+      music=ctx.createGain();
+      mix=music.gain.value=0;
+      music.connect(channels.music);
+      beat=hush=nextLeather=nextPant=nextVoice=nextWarning=0;
+      nextNote=null;
       surf=play('waves',0,.86,0,.39,true);
       wind=play('air',0,1.08,0,-.17,true);
       previous=null;
@@ -304,7 +357,7 @@
     [15.85,'kid',.48,1.26]
   ];
   function update(travel,speed,mud,saves,done,landing=0,cargo=false,stage='',phase='',offset=0,notice='',health=100,coconut=-1,peek=0,tickle=-1,tapped=0,steps=null,soil='',storm=0,soothed=false,act='',intensity=0,stamp=0,home=0,thunder=0,options={}){
-    if(!bus||finished)return;
+    if(!music||finished)return;
     const lost=stage==='lost';
     done=done||lost||stage==='hatched';
     if(ctx.state!=='running'){if(done)stop();return;}
@@ -471,7 +524,8 @@
     }
     previous=count;
   }
-  window.ShoreSound={enable,stop,update,knock,
+  window.ShoreSound={enable,stop,prime:openMixer,unlock,preview,setLevels,update,knock,
+    get state(){return ctx?.state||'idle'},
     get loaded(){return {mira:takes.mira.length,kid:takes.kid.length,wood:takes.wood.length,ride:!!samples?.ride}}
   };
 })();
