@@ -175,6 +175,39 @@ func _test():
 			break
 	check(game.ride.distance-takeoff>.4,"mount continues during a fall")
 	check(started and caught and game.ride.loaded and not game.dino.fallen,"flight and recovery")
+	# The old reduced-motion pan lost the baby at ~0.4 s on tall displays.
+	# Check the actual projection from entry, through pause and fast forward.
+	root.content_scale_size=Vector2i(390,844)
+	root.size=root.content_scale_size
+	game.reduce=true
+	game.restart()
+	game.mode=1
+	j.assisted=true
+	j.egg_genes=2
+	j.stage="ride"
+	j.ride.reset_at(195.0)
+	j.ride.loaded=true
+	j.egg.reset(195.0,true)
+	j.bond.reset(2,195.0)
+	game.world.set_cargo(true)
+	var outside:=0
+	var paused:=false
+	for tick in 960:
+		game._physics_process(STEP)
+		if not j.arrived: continue
+		var point:=game.chick.body_world()
+		if not game.camera.is_position_in_frustum(point): outside+=1
+		if not paused and game.hatch_time>1.3:
+			var before_pause:=game.hatch_time
+			game.mode=2
+			for i in 12: game._physics_process(STEP)
+			check(game.hatch_time==before_pause and point==game.chick.body_world(),"no movement in paused handoff")
+			paused=true
+			game.mode=1
+			game.speed_up=true
+		if j.stage=="hatched": break
+	check(outside==0 and paused and j.stage=="hatched" and game.chick._babies[1].is_visible_in_tree(),"portrait reduced motion, fast forward and amber")
+	print("Portrait camera · ",outside," frames out of view")
 	print("Scene assertions failed: ",fails)
 	if fails==0: print("COAST OK · 200 m / ",traces," poses / egg, offspring, steering, flight, repairs, retry")
 	quit(1 if fails>0 else 0)

@@ -548,8 +548,11 @@ func _home_view(aspect:float,tall:bool):
 	delta=delta.lerp(Vector3(.26,.39,-2.31),contact)
 	delta=delta.lerp(Vector3(1.01,1.3,-4.6),settle)
 	if reduce:
-		delta=Vector3(4.9,1.2,-1.65)
-		aim=dino.to_global(Vector3(.83,.91,-.9))
+		# A single fixed three-quarter shot keeps both the basket and
+		# the nest in frame, even on a narrow phone. No rotating pan.
+		unveil=1.0
+		delta=Vector3(4.8,1.57,-3.95)
+		aim=dino.to_global(Vector3(.80,1.08,-.52))
 	var goal:Vector3=aim+dino.global_basis*delta*dist
 	camera.position=arrival_eye.lerp(goal,unveil)
 	camera.near=.11
