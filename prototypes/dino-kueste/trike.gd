@@ -74,6 +74,13 @@ var fallen := false
 var markings := 0
 var _hatchling := false
 var _dye_id := 0
+var _dye_key := []
+# Body, highlights, shadows, crest, trim and underbelly. The same pigments
+# colour the little animal and the full-size mount it will become.
+const COATS := [
+	[JADE,MINT,DEEP,CORAL,GOLD,PALE],
+	[Color("4174bf"),Color("78cede"),Color("313665"),Color("da548f"),Color("ffbb44"),Color("d9edf4")],
+	[Color("c25b34"),Color("ffa54c"),Color("642748"),Color("237070"),Color("5ae1c2"),Color("ffe1ad")]]
 var _skin_parts: Array[MeshInstance3D] = []
 var _base_skin: Array[Mesh] = []
 var _saddle: MeshInstance3D
@@ -1368,41 +1375,126 @@ func pose(dt: float,travel: float,speed: float,balance: float,stand: float,compr
 	for i in 2: _limbs(i,t,swing_pose,dt)
 	_line_primed=true
 
-# Retain a pristine skin for each joint. Swapping the phenotype modifies the
-# vertex colours once, never the rider, leatherwork, egg or body transforms.
-func set_markings(value: int) -> void:
-	markings = clampi(value,0,2)
-	if _skin_parts.is_empty() or _dye_id==markings:
+func coat_palette(data:Dictionary,gene:int) -> Array:
+	var base:Array=COATS[gene]
+	var body:=Color.from_string(str(data.get("color","")),base[0])
+	var accent:=Color.from_string(str(data.get("accent","")),base[1])
+	if body.is_equal_approx(base[0]) and accent.is_equal_approx(base[1]):
+		return base
+	return [body,accent,body.lerp(INK,.64),body.lerp(accent,.48),
+		accent.lightened(.18),Color("fff0d6").lerp(accent,.23)]
+
+func coat_pigments(before:Array,after:Array) -> Dictionary:
+	var pigment:={}
+	for j in before.size():
+		var base:Color=before[j]
+		var tone:Color=after[j]
+		pigment[base.to_rgba32()]=tone
+		if j<3:
+			pigment[base.darkened(.115).to_rgba32()]=tone.darkened(.115)
+	return pigment
+
+# Raised spots, slashes or lozenges. Merge them into the existing bone's
+# mesh so wearing a different coat never costs an extra draw call.
+func coat_motif(p:Vector3,out:Vector3,r:float,mark:int,tint:Color) -> void:
+	var n:=out.normalized()
+	var h:=Vector3.UP.cross(n).normalized()*r
+	var v:=n.cross(h)
+	var sides:=8 if mark==1 else 4
+	var edge:=PackedVector3Array()
+	for i in sides:
+		var theta:=i*TAU/sides
+		var point:=h*cos(theta)+v*sin(theta)
+		if mark==2:
+			var y:=1.0 if i<2 else -1.0
+			point=h*((.36 if i in [0,3] else -.36)+.42*y)+v*y
+		elif mark==3:
+			point=h*cos(theta)*.77+v*sin(theta)*1.24
+		edge.append(p+point)
+	for i in sides:
+		var a:=edge[i]
+		var b:=edge[(i+1)%sides]
+		_tri(p+n*r*.34,b,a,tint)
+		_tri(p-n*r*.4,a,b,tint.darkened(.21))
+
+# Read only the original per-joint geometry, never a previous animal's
+# recoloured mesh. All three vertices of a triangle share a tint in _tri.
+func coat_mesh(source:Mesh,pigment:Dictionary) -> Mesh:
+	var arrays:=source.surface_get_arrays(0)
+	var tones:PackedColorArray=arrays[Mesh.ARRAY_COLOR]
+	for k in range(0,tones.size(),3):
+		var tone:Color=pigment.get(tones[k].to_rgba32(),tones[k])
+		tones[k]=tone
+		tones[k+1]=tone
+		tones[k+2]=tone
+	if not _v.is_empty():
+		var points:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		var normals:PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+		points.append_array(_v)
+		normals.append_array(_n)
+		tones.append_array(_c)
+		arrays[Mesh.ARRAY_VERTEX]=points
+		arrays[Mesh.ARRAY_NORMAL]=normals
+		# Let Godot regenerate the tangent channel to match the expanded mesh.
+		arrays[Mesh.ARRAY_TANGENT]=null
+		_v.clear()
+		_n.clear()
+		_c.clear()
+	arrays[Mesh.ARRAY_COLOR]=tones
+	var painted:=ArrayMesh.new()
+	painted.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return painted
+
+func _coat_spots(part:MeshInstance3D,mark:int,accent:Color) -> void:
+	if part==_head:
+		for rear in [false,true]:
+			var normal:=Vector3.BACK if rear else Vector3.FORWARD
+			for i in [2,5,8,11,14]:
+				coat_motif(_frill_point(i,.745,rear)+normal*.018,normal,.069,mark,accent)
+	elif part==_body:
+		# A second arc sits above the hip joints, in sight of the chase camera.
+		# Follow the taper of the last three rings in _barrel.
+		var rump:=[Vector3(.446,.257,.91),Vector3(.293,.27,1.035),Vector3(.148,.279,1.12)]
+		for side in [-1,1]:
+			for j in 3:
+				var p:=Vector3(side*(.618-.012*j-.014*j*j),.034-.058*j,.56+.165*j)
+				coat_motif(p,Vector3(side,0,.29),.076,mark,accent)
+				var q:Vector3=rump[j]
+				q.x*=side
+				var n:=Vector3(q.x,q.y+.065,.37).normalized()
+				coat_motif(q,n,.098,mark,INK)
+				coat_motif(q+n*.017,n,.077,mark,accent)
+	elif part in _tail:
+		var segment:=_tail.find(part)
+		var width:float=[.305,.182,.073][segment]
+		coat_motif(Vector3(0,width,.302),Vector3(.05,1,.20),width*.42,mark,accent)
+
+func set_markings(value:int) -> void:
+	# The expedition reset also calls this for the base movement class.
+	# Keep the already-selected individual's colouring in the same class.
+	if not _dye_key.is_empty() and _dye_id==value:
+		markings=value
 		return
-	_dye_id = markings
+	apply_coat({"genes":value})
+
+func apply_coat(data:Dictionary) -> void:
+	markings=clampi(int(data.get("genes",0)),0,2)
+	var mark:=clampi(int(data.get("mark",0)),0,3)
+	var colors:=coat_palette(data,markings)
+	var key:=[markings,mark,colors]
+	if _skin_parts.is_empty() or key==_dye_key:return
+	_dye_key=key
+	_dye_id=markings
 	for i in _crest_variants.size():
-		_crest_variants[i].visible = markings==i+1
-	var pigment := {}
-	if markings==1:
-		pigment = {JADE.to_rgba32():Color("4174bf"),MINT.to_rgba32():Color("78cede"),
-			DEEP.to_rgba32():Color("313665"),GOLD.to_rgba32():Color("ffbb44"),
-			CORAL.to_rgba32():Color("da548f"),PALE.to_rgba32():Color("d9edf4")}
-	elif markings==2:
-		pigment = {JADE.to_rgba32():Color("c25b34"),MINT.to_rgba32():Color("ffa54c"),
-			DEEP.to_rgba32():Color("642748"),GOLD.to_rgba32():Color("5ae1c2"),
-			CORAL.to_rgba32():Color("237070"),PALE.to_rgba32():Color("ffe1ad")}
-	# The shaded half of each raised scale inherits the same pigment.
-	for base in [JADE,MINT,DEEP]:
-		if markings:
-			var tone: Color = pigment[base.to_rgba32()]
-			pigment[base.darkened(.115).to_rgba32()] = tone.darkened(.115)
+		_crest_variants[i].visible=mark==0 and markings==i+1
+	var pigment:=coat_pigments(COATS[0],colors)
 	for i in _skin_parts.size():
-		if markings==0:
-			_skin_parts[i].mesh = _base_skin[i]
+		var part:=_skin_parts[i]
+		if mark==0 and colors==COATS[0]:
+			part.mesh=_base_skin[i]
 			continue
-		var arrays := _base_skin[i].surface_get_arrays(0)
-		var tones: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
-		for k in tones.size():
-			tones[k] = pigment.get(tones[k].to_rgba32(),tones[k])
-		arrays[Mesh.ARRAY_COLOR] = tones
-		var painted := ArrayMesh.new()
-		painted.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-		_skin_parts[i].mesh = painted
+		if mark:_coat_spots(part,mark,colors[1])
+		part.mesh=coat_mesh(_base_skin[i],pigment)
 
 func set_hatchling(value: bool) -> void:
 	_hatchling = value

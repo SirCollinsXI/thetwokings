@@ -201,3 +201,41 @@ html{overscroll-behavior-x:none}
 #soundStatus:empty{display:none}
 #options #mediaChoice label{margin-top:8px;min-height:40px}
 @media(max-width:360px){#options #levels label{font-size:13px;gap:5px}}
+/* Island and opt-in challenge */
+#island{gap:7px;padding:0 12px;color:var(--mint);line-height:1;font-size:14px;min-height:46px}
+#island svg{width:24px;height:24px}
+#island:active{color:var(--deep)}
+#population{display:grid;place-items:center;min-width:23px;height:23px;border-radius:20px;padding:0 5px;color:var(--deep);background:var(--mint);font-size:12px}
+#island[data-newborn] #population{background:var(--sun)}
+#link{width:max-content;margin:6px auto 16px}
+#paths #challenge{color:var(--sun);border:1px solid #ffdc7f75}
+#paths #challenge[aria-pressed=true]{color:var(--deep);background:var(--sun)}
+#trail #gateScore{font-size:11px;color:var(--sun);margin-top:5px}
+#trail #gateScore[data-flash=miss]{color:#ffb99b}
+#trail #gateScore[data-flash=hit]{color:var(--mint)}
+#storageNote{position:absolute;background:var(--sun);color:#102937;left:var(--edge);top:calc(var(--top) + 60px);padding:5px 12px;max-width:85%;border-radius:8px;font-size:12px;z-index:2;pointer-events:none}
+@media (max-width:480px){
+ #paths button{padding:0 9px;font-size:13px}
+ #paths{gap:1px}
+ #paths svg{width:15px;height:15px}
+ body[data-challenge=true] #hint{top:calc(var(--top) + 100px)}
+ #island{gap:5px;font-size:13px;padding:0 10px}
+ #modeLabel{display:none}
+ header #settings{width:44px;padding:0}
+}
+@media (max-width:389px),(max-height:520px) and (orientation:landscape) and (max-width:720px){
+ #paths button{padding:0 8px}
+ #paths svg{display:none}
+}
+@media (max-width:340px){#island{padding:0 8px;font-size:12px}#island svg{display:none}#paths button{font-size:12px;padding:0 7px}}
+@media (orientation:landscape) and (max-height:520px){
+ #paths button{padding:0 8px;font-size:13px}
+ #paths{gap:1px}
+ #island{font-size:13px}
+}
+@media (orientation:landscape) and (max-height:375px){
+ #paths button{font-size:12px;padding:0 6px}
+ body[data-scene=finish] #subtitle{font-size:11px;line-height:1.2}
+ body[data-scene=finish] h1{font-size:23px}
+ body[data-scene=finish] #choices button{font-size:12px;min-height:40px}
+}

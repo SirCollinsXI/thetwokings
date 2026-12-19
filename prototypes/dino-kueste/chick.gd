@@ -8,9 +8,9 @@ const WHITE := Color("fffef3")
 const GOLD := Color("ffbf43")
 const ORANGE := Color("ee7252")
 const HINGE := Vector3(0,.121,-.223)
-const TONES := [
-	[Color("4174bf"),Color("78cede"),Color("313665"),Color("da548f"),Color("ffbb44"),Color("d9edf4")],
-	[Color("c25b34"),Color("ffa54c"),Color("642748"),Color("237070"),Color("5ae1c2"),Color("ffe1ad")]]
+const COATS=preload("res://trike.gd").COATS
+var _plain:Array[Dictionary]=[]
+var _coat_keys:=[[],[]]
 var playmate:=preload("res://playmate.gd").new()
 var proud:=false
 var chase:=false
@@ -80,7 +80,13 @@ func setup(dino:Node3D) -> void:
 	_pivot.position = HINGE
 	_split_shell()
 	for gene in 2:
-		_babies.append(_build_chick(gene))
+		var baby:=_build_chick(gene)
+		_babies.append(baby)
+		var original:={}
+		for part in baby.find_children("*","MeshInstance3D",true,false):
+			original[part]=part.mesh
+		_plain.append(original)
+		_coat_keys[gene]=[0,COATS[gene+1]]
 	_make_fruit()
 	_make_drops()
 	playmate.setup(self)
@@ -187,8 +193,40 @@ func _split_shell() -> void:
 				_host._tri(a-origin,b*.91-origin,a*.91-origin,CREAM)
 		_host._piece(_pivot if high else _frame,"Cap" if high else "Cup")
 
+# Keep the active rig intact throughout the handoff from basket to nest.
+# At the start of each ride only the incoming baby's skin needs painting.
+func apply_coat(data:Dictionary) -> void:
+	var gene:=clampi(int(data.get("genes",1)),1,2)
+	var index:=gene-1
+	var colors:Array=_host.coat_palette(data,gene)
+	var mark:=clampi(int(data.get("mark",0)),0,3)
+	var key:=[mark,colors]
+	if key==_coat_keys[index]:return
+	_coat_keys[index]=key
+	var palette:Dictionary=_host.coat_pigments(COATS[gene],colors)
+	for part:MeshInstance3D in _plain[index]:
+		var source:Mesh=_plain[index][part]
+		if mark==0 and colors==COATS[gene]:
+			part.mesh=source
+			continue
+		if mark and part.name=="Lookout":
+			# Between the small horn buds, leaving the inherited eye markings.
+			for i in [-3,-1,1,3]:
+				var angle:float=i*.403
+				var p:=Vector3(.171*sin(angle),.042+.134*cos(angle),-.018)
+				_host.coat_motif(p,Vector3.BACK,.020,mark,colors[1])
+			for side in [-1,1]:
+				var p:=Vector3(.145*side,-.018,.099)
+				_host.coat_motif(p,Vector3(side,0,.53),.017,mark,colors[1])
+		elif mark and part.name=="Rump":
+			for side in [-1,1]:
+				for j in [-1,0,1]:
+					var p:=Vector3(side*(.14-.007*j*j),.008,-.106+.056*j)
+					_host.coat_motif(p,Vector3(side,.15,.3*j),.023,mark,colors[1])
+		part.mesh=_host.coat_mesh(source,palette)
+
 func _build_chick(gene:int) -> Node3D:
-	var colors:Array = TONES[gene]
+	var colors:Array = COATS[gene+1]
 	var blue:Color = colors[0]
 	var sky:Color = colors[1]
 	var deep:Color = colors[2]

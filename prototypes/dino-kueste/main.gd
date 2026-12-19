@@ -1,5 +1,13 @@
 extends Node3D
 # Three rides on a shared 200 m coast. Scene and camera use the same height field as the feet.
+const Caravan = preload("res://caravan.gd")
+const Sanctuary = preload("res://sanctuary.gd")
+const Gauntlet = preload("res://gauntlet.gd")
+var caravan := Caravan.new()
+var gauntlet := Gauntlet.new()
+var sanctuary: Sanctuary
+var island_revision := -1
+var island_open := false
 const Island = preload("res://world.gd")
 const Trike = preload("res://trike.gd")
 const Expedition = preload("res://expedition.gd")
@@ -94,6 +102,9 @@ func _ready():
 	stunt.surface = world.floor_at
 	stunt.terrain_type = Island.material_at
 	stunt.hazards=world.dangers
+	add_child(caravan)
+	caravan.visible=false
+	add_child(gauntlet)
 	add_child(outing)
 	add_child(nursery)
 	nursery.add_child(hand)
@@ -253,6 +264,40 @@ func _imprint(i:int):
 	p.visible = true
 	next_print = (next_print+1)%prints.size()
 
+# Only read compact JSON when a selection changes. Never send the full family
+# registry over the web bridge or regenerate companions on a physics tick.
+func _visit_island(dt:float) -> bool:
+	if not bool(web.onIsland):
+		if island_open:
+			island_open=false
+			sanctuary.visible=false
+			light_tick=0
+			_view(0.0)
+		return false
+	if not island_open:
+		island_open=true
+		if sanctuary==null:
+			sanctuary=Sanctuary.new()
+			add_child(sanctuary)
+			sanctuary.reduced=reduce
+		sanctuary.visible=true
+		caravan.visible=false
+		# A storm during the expedition must not darken the island portraits.
+		sun.light_energy=.78
+		sun.light_color=Color("#fff1d8")
+		env.ambient_light_color=Color("#deeefa")
+		env.ambient_light_energy=.55
+		env.fog_density=.003
+		day.sky_top_color=Color("#2184c4")
+		day.sky_horizon_color=Color("#c2edf5")
+	if island_revision!=int(web.islandRevision):
+		island_revision=int(web.islandRevision)
+		var family:Array=JSON.parse_string(str(web.islandData))
+		sanctuary.configure(family)
+	var size:=get_viewport().get_visible_rect().size
+	sanctuary.tick(dt,camera,size.x/maxf(1.0,size.y))
+	return true
+
 func restart(retry:=false):
 	if web!=null:
 		journey.genes=int(web.genes)
@@ -268,6 +313,10 @@ func restart(retry:=false):
 		period=clampi(int(web.period),0,3)
 		seed_id=clampi(int(web.weather),0,8100)
 		journey.bond.height_practice=int(web.courage)
+		var animal:Dictionary=JSON.parse_string(str(web.mountData))
+		dino.apply_coat(animal)
+		journey.stamina_rating=float(animal.stamina)
+		journey.balance_rating=float(animal.balance)
 	journey.reset(retry)
 	if not retry:
 		world.configure_route(route,seed_id,str(web.tracks) if web!=null else "")
@@ -294,6 +343,13 @@ func restart(retry:=false):
 	stepped=0
 	soil="sand"
 	ride=journey.ride
+	caravan.visible=false
+	if web!=null:
+		var egg_coat:Dictionary=JSON.parse_string(str(web.eggData))
+		chick.apply_coat(egg_coat)
+		var companions:Array=JSON.parse_string(str(web.caravanData))
+		caravan.configure(companions)
+	gauntlet.configure(web!=null and bool(web.challenge),route,journey,retry)
 	elements.reset()
 	elements.configure(route,period,seed_id)
 	if web!=null:
@@ -392,6 +448,7 @@ func _take_photo(rank:int):
 
 func _physics_process(dt:float):
 	if web!=null:
+		if _visit_island(dt): return
 		if int(web.roundId)!=serial:
 			serial=int(web.roundId)
 			restart(bool(web.retry))
@@ -441,6 +498,7 @@ func _physics_process(dt:float):
 				forward=-mouse_pull.y
 				ride.forward_lean=forward
 				journey.advance(dt,throttle,turn,mouse_pull.x,Input.is_physical_key_pressed(KEY_SPACE),Input.is_physical_key_pressed(KEY_SHIFT),jump,jump)
+			if gauntlet.active: gauntlet.tick(dt,journey)
 			if journey.arrived: mode=3
 			elif journey.stage=="lost": mode=4
 	if mode!=2:
@@ -472,12 +530,17 @@ func _physics_process(dt:float):
 				elif bond.watch_time>1.25: _take_photo(3)
 		if journey.arrived: _hatch(dt)
 		_atmosphere(dt)
-	if mode!=2: _view(real_delta)
+	if mode!=2:
+		_view(real_delta)
+		caravan.visible=mode==1 and mounted and show_card<.42 and not inspect and not journey.arrived
+		if caravan.visible: caravan.tick(dt,world,ride,quality)
 	hud_time-=real_delta
 	if hud_time<=0 or last_mode!=mode:
 		last_mode=mode
 		hud_time=.09
 		if web!=null:
+			if gauntlet.active:
+				web.gates(gauntlet.hits,gauntlet.passed,gauntlet.distance,gauntlet.lane,gauntlet.flash)
 			var egg:=journey.egg
 			var straps:=ride.tension
 			var strain:=clampf((maxf(maxf(straps.x,straps.y),maxf(straps.z,straps.w))-1)*.8,0,1)

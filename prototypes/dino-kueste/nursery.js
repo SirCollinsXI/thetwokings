@@ -1,0 +1,309 @@
+/* The camera and 3D animals stay in Godot. This dialog owns only the
+   controls and commits choices through the same save path as a ride. */
+(()=>{
+ 'use strict';
+ const lang=new URL(location.href).searchParams.get('lang')||document.documentElement.lang;
+ const t=(de,en,zh)=>lang==='en'?en:lang==='zh'?zh:de;
+ const generation=d=>t('Gen. ','Gen. ','第 ')+d.generation+(lang==='zh'?' 代':'');
+ const label=d=>d.id===1?t('Saphir','Sapphire','蓝宝石'):d.id===2?t('Bernstein','Amber','琥珀'):d.name;
+ const rarity=[t('Häufig','Common','普通'),t('Selten','Rare','稀有'),t('Legendär','Legendary','传说')];
+ const marks=[t('Punkte','Dots','斑点'),t('Flecken','Spots','斑块'),t('Streifen','Stripes','条纹'),t('Goldrauten','Gold diamonds','金菱形')];
+ const icons={
+  back:'M15 5l-7 7 7 7',
+  next:'M9 5l7 7-7 7',
+  arrow:'M4 12h16m-7-7 7 7-7 7',
+  check:'M4 12l5 5L20 6',
+  star:'m12 3 2.8 5.9 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.6-4.5 6.4-.9z',
+  down:'m6 9 6 6 6-6',
+  herd:'M8 3a3 3 0 1 1 0 6 3 3 0 1 1 0-6Zm-6 15c0-8 12-8 12 0v2H2Zm13-14a3 3 0 1 1 0 6m1 3c3 0 6 1 6 5v2h-4',
+  egg:'M12 2C7 2 3.5 11 4 15a8.1 8.1 0 0 0 16 0c.5-4-3-13-8-13Zm-8 11 4-2 4 3 4-3 4 2',
+  paw:'M5 8a1.8 2.6 0 1 1-.1 0m7-5a2 2.8 0 1 1-.1 0m7 5a1.8 2.6 0 1 1-.1 0M6 17c0-2 4-6 6-6s6 4 6 6c0 5-4 3-6 3s-6 2-6-3Z'
+ };
+ function icon(key){
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   svg.setAttribute('viewBox','0 0 24 24');
+   svg.setAttribute('aria-hidden','true');
+   const path=document.createElementNS(svg.namespaceURI,'path');
+   path.setAttribute('d',icons[key]);svg.append(path);
+   return svg;
+ }
+ function el(tag,cls='',text=''){
+   const element=document.createElement(tag);
+   if(cls)element.className=cls;
+   if(text)element.textContent=text;
+   return element;
+ }
+ function button(id,text,action,cls='',symbol){
+   const b=el('button',cls);
+   b.type='button';
+   if(id)b.id='nursery'+id;
+   if(symbol)b.append(icon(symbol));
+   b.append(text);b.onclick=action;
+   return b;
+ }
+ function arrow(id,symbol,name,action){
+   const b=button(id,'',action,'n-round',symbol);
+   b.setAttribute('aria-label',name);
+   return b;
+ }
+ function pressed(element,value){element.setAttribute('aria-pressed',String(value))}
+ function open(herd,events){
+   if(document.getElementById('nursery')||!herd.list.length)return;
+   const byId=new Map(herd.list.map(d=>[d.id,d]));
+   const adults=herd.list.filter(d=>d.growth>=1);
+   const name=id=>label(byId.get(id));
+   let index=herd.list.length-1,tab='Profile',closed=false,draft=null;
+   const current=()=>herd.list[index];
+   const dialog=el('dialog');
+   dialog.id='nursery';
+   dialog.setAttribute('aria-label',t('Meine Insel','My island','我的岛屿'));
+   const view=el('div','n-view'),bar=el('div','n-bar'),panel=el('section','n-panel');
+   const tabs=el('div','n-tabs'),content=el('div','n-content');
+   const close=button('Close',t('Zurück','Back','返回'),()=>exit(),'', 'back');
+   const picker=el('label','n-picker'),count=el('span'),quick=el('select');
+   quick.id='nurserySelect';
+   quick.setAttribute('aria-label',t('Dino auswählen','Choose a dino','选择恐龙'));
+   herd.list.forEach(d=>quick.add(new Option(label(d),String(d.id))));
+   quick.onchange=()=>select(Number(quick.value));
+   picker.append(count,icon('down'),quick);
+   bar.append(close,picker);
+   const prev=arrow('Prev','back',t('Voriger Dino','Previous dino','上一只'),()=>move(-1));
+   const next=arrow('Next','next',t('Nächster Dino','Next dino','下一只'),()=>move(1));
+   prev.hidden=next.hidden=herd.list.length<2;
+   view.append(bar,prev,next);
+   const pages=[
+    ['Profile',t('Dino','Dino','恐龙'),'paw'],
+    ['Herd',t('Herde','Herd','群体'),'herd'],
+    ['Breed',t('Zucht','Breeding','繁育'),'egg']
+   ];
+   for(const [id,title,symbol] of pages){
+     tabs.append(button(id,title,()=>{if(tab!==id){tab=id;render()}},'',symbol));
+   }
+   const identity=el('div','n-identity');
+   identity.setAttribute('aria-live','polite');
+   const heading=el('div','n-heading');
+   heading.append(identity,tabs);
+   panel.append(heading,content);dialog.append(view,panel);
+   function exit(rideId=null){
+     if(closed)return;
+     closed=true;
+     if(dialog.open)dialog.close();
+     dialog.remove();
+     document.body.classList.remove('nursery-open');
+     if(rideId===null)events.close();
+     else events.ride(rideId);
+   }
+   function select(id){
+     const idx=herd.list.findIndex(d=>d.id===id);
+     if(idx<0)return;
+     index=idx;draft=null;
+     quick.value=String(id);
+     count.textContent=t('Meine Insel','My island','我的岛屿')+'  ·  '+(index+1)+' / '+herd.list.length;
+     events.select(id);
+     render();
+   }
+   function move(delta){select(herd.list[(index+delta+herd.list.length)%herd.list.length].id)}
+   function update(focus){
+     events.change();
+     render();
+     if(focus)dialog.querySelector('#nursery'+focus)?.focus({preventScroll:true});
+   }
+   function mount(d){
+     herd.mount=d.id;
+     if(herd.pin===d.id)herd.pin=null;
+   }
+   function profile(d){
+     const stats=el('div','n-stats');
+     for(const [caption,value,unit=''] of [
+       [t('Ausdauer','Stamina','耐力'),d.stamina],[t('Balance','Balance','平衡'),d.balance],
+       [t('Wachstum','Growth','成长'),d.growth*100,'%']
+     ]){
+       const cell=el('div'),line=el('div','n-value'),meter=el('progress');
+       line.append(caption,el('b','',String(Math.round(value))+unit));
+       meter.max=100;meter.value=value;
+       meter.setAttribute('aria-label',caption);
+       cell.append(line,meter);stats.append(cell);
+     }
+     const choose=button('Mount',herd.mount===d.id?t('Reittier','Mount','坐骑'):t('Als Reittier','Set mount','选为坐骑'),
+        ()=>{mount(d);update('Ride')},'n-choose',herd.mount===d.id?'check':undefined);
+     pressed(choose,herd.mount===d.id);choose.disabled=herd.mount===d.id;
+     const ride=button('Ride',t('Losreiten','Ride','出发'),()=>{
+       mount(d);events.change();exit(d.id);
+     },'n-primary');
+     ride.append(icon('arrow'));
+     const actions=el('div','n-actions');actions.append(choose,ride);
+     content.append(stats,actions);
+     const lineage=el('div','n-family');
+     if(d.parents.length&&d.parents.every(id=>byId.has(id))){
+       lineage.append(t('Eltern','Parents','父母'));
+       d.parents.forEach(id=>lineage.append(button('',name(id),()=>select(id),'n-link')));
+     }else{
+       lineage.append(d.id===0?t('Mira war als Erste auf der Insel.','Mira was first on the island.','米拉最先来到岛上。'):
+         t('An der Smaragdküste gefunden.','Found on the Emerald Coast.','发现于翡翠海岸。'));
+     }
+     content.append(lineage);
+     const rides=Math.max(0,Math.ceil((1-d.growth)*4));
+     if(rides)content.append(el('div','n-tip',t(
+       'Bis zur Zuchtreife noch '+rides+(rides===1?' Ei':' Eier')+' retten.',
+       'Rescue '+rides+(rides===1?' more egg':' more eggs')+' to reach adulthood.',
+       '再救'+rides+'枚蛋即可成年。')));
+     if(herd.list.length===1)content.append(el('div','n-tip',t(
+       'Rette dein erstes Ei. Das Jungtier zieht hier ein und kann dich gleich begleiten.',
+       'Save an egg. The hatchling moves in and can join your very next ride.',
+       '救出第一枚蛋，小恐龙就会入住并陪你骑行。')));
+   }
+   function companions(d){
+     const all=button('All',t('Ganze Herde','Whole herd','全体跟随'),()=>{
+       herd.all=!herd.all;update('All');
+     },'n-option','herd');
+     const toggle=el('span','n-switch');all.append(toggle);pressed(all,herd.all);
+     const active=herd.pin===d.id,riding=herd.mount===d.id;
+     const pin=button('Pin',riding?t('Dein Reittier','Your mount','当前坐骑'):active?t('Fester Begleiter','Always joins','固定同伴'):t('Immer mitnehmen','Always bring along','设为同伴'),
+       ()=>{herd.pin=active?null:d.id;update('Pin')},'n-option','star');
+     pressed(pin,active);pin.disabled=riding;
+     if(active)pin.append(icon('check'));
+     pin.title=active?t('Begleitung lösen','Unpin companion','取消固定'):pin.textContent;
+     content.append(all,pin);
+     const hasPin=byId.has(herd.pin);
+     const line=el('div','n-tip');
+     if(herd.list.length===1)line.textContent=t('Rette ein Ei, damit Mira Gesellschaft bekommt.','Rescue an egg to give Mira a companion.','救出一枚蛋，给米拉找个同伴。');
+     else if(herd.all)line.textContent=herd.list.length-1>herd.limit?
+      t('Bis zu '+herd.limit+' Dinos wechseln sich ab. Ein fester Begleiter bleibt immer dabei.',
+        'Up to '+herd.limit+' dinos take turns. Your chosen companion always joins.',
+        '最多'+herd.limit+'只轮流跟随，固定同伴每次都会一起。'):
+      t('Alle anderen Dinos begleiten dich.','All your other dinos will join.','其他恐龙都一起出发。');
+     else line.textContent=hasPin?t('Nur dein fester Begleiter kommt mit.','Only your chosen companion joins.','只有固定同伴跟随。'):
+       t('Du reitest allein. Wähle einen Dino aus, wenn er mitkommen soll.','You ride solo. Pick a dino above to bring it along.','你将独自骑行。可选择上方恐龙随行。');
+     content.append(line);
+     const plan=el('div','n-family');
+     plan.append(t('Reittier','Mount','坐骑'),button('',name(herd.mount),()=>select(herd.mount),'n-link'));
+     if(hasPin)plan.append(t('Begleiter','Companion','同伴'),button('',name(herd.pin),()=>select(herd.pin),'n-link'));
+     content.append(plan);
+     if(herd.list.length>1){
+       const roster=el('div','n-roster');
+       content.append(roster);
+       for(const entry of herd.list){
+         const card=button('Member'+entry.id,'',()=>{
+           select(entry.id);
+           dialog.querySelector(entry.id===herd.mount?'#nurseryAll':'#nurseryPin')?.focus({preventScroll:true});
+         },'n-card');
+         const details=el('span');
+         details.append(el('b','',label(entry)),el('span','',generation(entry)+' · '+Math.round(entry.growth*100)+'%'));
+         card.append(swatch(entry),details);
+         pressed(card,entry.id===d.id);roster.append(card);
+       }
+     }
+   }
+   function breeding(d){
+     const valid=herd.pair.length===2&&herd.compatible(...herd.pair);
+     const status=el('div','n-plan');
+     status.setAttribute('aria-live','polite');
+     status.textContent=t('Nächstes Ei','Next egg','下一枚蛋')+' · '+(valid?herd.pair.map(name).join(' × '):t('Wildfund','Wild','野生'));
+     if(herd.reward)status.append(' · '+rarity[herd.reward]);
+     content.append(status);
+     if(adults.length<2){
+       const missing=herd.list.filter(a=>a.growth<1).sort((a,b)=>b.growth-a.growth)[0];
+       content.append(el('div','n-tip',t(
+         'Für die Zucht brauchst du zwei erwachsene Dinos. Mit jedem geretteten Ei wachsen alle Jungtiere um 25 %.',
+         'You need two adults. Each rescued egg adds 25% growth to every youngster.',
+         '需要两只成年恐龙。每救一枚蛋，所有幼崽成长25%。')));
+       if(missing)content.append(button('',label(missing)+' · '+Math.round(missing.growth*100)+' %',()=>{tab='Profile';select(missing.id)},'n-link'));
+       return;
+     }
+     const rows=el('div','n-parents');
+     function parent(suffix,title){
+       const box=el('label','',title),select=el('select');
+       select.id='nurseryParents'+suffix;
+       box.append(select);rows.append(box);return select;
+     }
+     const first=parent('A',t('Elterntier 1','Parent 1','亲本 1'));
+     const second=parent('B',t('Elterntier 2','Parent 2','亲本 2'));
+     const actions=el('div','n-actions');
+     const wild=button('Wild',t('Wildfund','Wild egg','野生蛋'),()=>{herd.pair=[];update('Pair')});
+     const pair=button('Pair',t('Paar wählen','Choose pair','选择配对'),()=>{
+       const ids=[Number(first.value),Number(second.value)];
+       if(!second.value||!herd.compatible(...ids))return;
+       herd.pair=ids;update('Wild');
+     },'n-primary');
+     const help=el('div','n-tip');
+     function validate(){
+       const a=Number(first.value),b=Number(second.value);
+       const match=!!second.value&&herd.compatible(a,b);
+       const saved=match&&valid&&herd.pair.includes(a)&&herd.pair.includes(b);
+       draft=match?[a,b]:null;
+       wild.disabled=!valid;pair.disabled=!match||saved;
+       pair.textContent=saved?t('Gewählt','Selected','已选'):t('Paar wählen','Choose pair','选择配对');
+       help.textContent=match?t(
+        'Das nächste gerettete Ei erbt Farben und Fähigkeiten beider Eltern. Danach findest du wieder wilde Eier.',
+        'The next rescued egg inherits colors and traits from both parents. Later eggs are wild again.',
+        '下一枚获救的蛋会继承双亲的颜色与能力，之后恢复为野生蛋。'):t(
+        'Kein passendes Gegenstück. Wähle ein anderes erwachsenes Tier. Geschwister und direkte Vorfahren sind ausgeschlossen.',
+        'No match. Choose another adult. Siblings and direct ancestors are excluded.',
+        '没有合适的配对。请选择另一只成年恐龙。同胞及直系亲属不可配对。');
+     }
+     function options(){
+       const a=Number(first.value),prior=second.value;
+       second.replaceChildren();
+       for(const entry of adults)if(herd.compatible(a,entry.id))second.add(new Option(label(entry),String(entry.id)));
+       if(!second.options.length)second.add(new Option(t('Kein Paar','No match','无配对'),''));
+       else if([...second.options].some(o=>o.value===prior))second.value=prior;
+       second.disabled=!second.value;validate();
+     }
+     adults.forEach(entry=>first.add(new Option(label(entry),String(entry.id))));
+     const choice=draft||(valid?herd.pair:null);
+     first.value=String(choice?choice[0]:d.growth===1?d.id:adults[0].id);
+     options();
+     if(choice)second.value=String(choice[1]);
+     validate();
+     first.onchange=options;second.onchange=validate;
+     actions.append(wild,pair);content.append(rows,actions,help);
+   }
+   function swatch(d){
+     const chip=el('div','n-swatch');
+     chip.style.setProperty('--coat',d.color);
+     chip.style.setProperty('--accent',d.accent);
+     chip.dataset.mark=String(d.mark);
+     chip.setAttribute('role','img');
+     chip.setAttribute('aria-label',marks[d.mark]);
+     return chip;
+   }
+   function render(){
+     const d=current();
+     for(const b of tabs.children)pressed(b,b.id==='nursery'+tab);
+     const title=el('h2','',label(d));title.id='nurseryName';
+     const info=el('span','n-type',generation(d)+' · '+rarity[d.rarity]);
+     info.dataset.rarity=String(d.rarity);
+     identity.replaceChildren(swatch(d),title,info);
+     content.replaceChildren();
+     if(tab==='Profile')profile(d);
+     else if(tab==='Herd')companions(d);
+     else breeding(d);
+     content.scrollTop=0;
+   }
+   let start=null;
+   view.onpointerdown=e=>{
+     if(e.target!==view||!e.isPrimary)return;
+     start={x:e.clientX,y:e.clientY,id:e.pointerId};
+     view.setPointerCapture(e.pointerId);
+   };
+   view.onpointercancel=()=>{start=null};
+   view.onpointerup=e=>{
+     if(start?.id!==e.pointerId)return;
+     const dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;
+     if(Math.abs(dx)>Math.max(44,Math.abs(dy)*1.5))move(dx<0?1:-1);
+   };
+   dialog.onkeydown=e=>{
+     if(e.target.tagName==='SELECT'||e.metaKey||e.altKey||e.ctrlKey)return;
+     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+       e.preventDefault();move(e.key==='ArrowLeft'?-1:1);
+     }
+   };
+   dialog.oncancel=e=>{e.preventDefault();exit()};
+   dialog.onclose=()=>exit();
+   document.body.append(dialog);
+   document.body.classList.add('nursery-open');
+   dialog.showModal();
+   select(current().id);
+ }
+ window.Nursery={open};
+})();

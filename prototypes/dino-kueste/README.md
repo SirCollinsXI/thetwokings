@@ -1,8 +1,29 @@
-# Wilde Blutlinien · Das letzte Ei · 0.9.1
+# Wilde Blutlinien · Das letzte Ei · 0.10
 
 [An der Smaragdküste losreiten](https://thetwokings.de/prototypes/dino-kueste/?lang=de) · [2D-Fassung im Entwicklungsbereich](https://thetwokings.de/entwicklung/?lang=de#dino-ritt)
 
 Am Vulkan liegt ein verlassenes Nest. Nimm das Ei bei Meter 12 mit und bring es auf Miras Rücken ins Dorf beim Leuchtturm. Die Strecke ist 200 Meter lang. Am Ziel schlüpft dein nächstes Reittier.
+
+## Meine Insel · Version 0.10
+
+Tippe oben links auf **Meine Insel**. Wische über die 3D-Ansicht, nutze die Pfeile oder wähle einen Namen in der Liste oben rechts. Die Insel ist eine Ansicht mit fester Kamera. Vorn steht dein ausgewählter Dino. Dahinter stehen bei einem gezüchteten Tier die Eltern. Über **Losreiten** kannst du sofort mit ihm starten. Den Link zum alten Dino-Ritt 2D findest du in den Einstellungen.
+
+- **Dino** zeigt Werte, Generation, Farbe und Wachstum. Jedes gerettete Ei zieht als eigenes Tier mit einer festen Nummer ein. Ein Jungtier beginnt bei 25 % und wird nach drei weiteren erfolgreichen Rettungen erwachsen. Du kannst es bereits vorher in Reitgröße spielen.
+- **Herde** lässt die freigeschalteten Tiere mitlaufen. Fürs Handy begleiten dich bis zu sechs Dinos gleichzeitig, größere Gruppen wechseln sich zwischen den Ritten ab. Mira läuft mit, wenn du ein anderes Tier reitest und die Herde aktiviert hast. Über **Immer mitnehmen** kannst du einen freien Platz fest vergeben. Für einen Ritt zu zweit schalte danach **Ganze Herde** aus. Ohne festes Tier reitest du dann allein. Die Begleiter bewegen sich auf eigenen Spuren und lösen keine Hindernisse aus.
+- **Zucht** wählt zwei erwachsene Eltern für genau die nächste erfolgreiche Rettung. Geschwister, Halbgeschwister und direkte Vorfahren sind ausgeschlossen. Die beiden Eltern tragen zu Farbe, Ausdauer und Balance bei. Die Werte variieren leicht. Höhere Ausdauer senkt den Verbrauch beim Sprint. Bessere Balance erhöht die Rutschgrenze und beschleunigt ab 75 Punkten die Erholung. Über die Elternnamen kannst du mehrere Generationen zurückgehen. Eine verlorene Runde verbraucht die Wahl nicht.
+- **Profi** schaltet auf jeder der drei Küstenstrecken eine eigene Prüfung mit fünf Stationen hinzu. Ein Treffer füllt zehn Ausdauerpunkte auf, ein Fehler kostet zwölf. Rette das Ei mit vier Treffern für ein mindestens seltenes nächstes Ei oder mit fünf Treffern für ein legendäres. Die Belohnung bleibt bis zur nächsten Rettung erhalten und lässt sich mit der Elternwahl kombinieren. Die Profi-Bestzeit erfordert mindestens vier Treffer und einen vollständigen Lauf. Normale Strecken und Profi-Prüfungen haben getrennte Bestzeiten.
+
+| Strecke | Prüfung | Tipp |
+| --- | --- | --- |
+| Strand | Küstenslalom | Lenke mit kurzen Impulsen in die angezeigte Richtung und lass den Stick zum Ausrichten los. |
+| Dschungel | Wurzelsprung | Spring bei normalem Tempo ungefähr zwei Meter vor der Wurzel. Federe die Landung ab. |
+| Vulkan | Glutpass | Richte dich frühzeitig am Tor aus. Sprinte gezielt auf den letzten acht Metern und erhole dich dazwischen. |
+
+### Speicher und Tests
+
+Die lokale Speicherung nutzt weiterhin `ttk.coast.lastEgg.v1`. Das Feld `herd` ergänzt einen Startwert, Geburtenfolge, Auswahl und offene Belohnung. Alte Profile werden aus der gespeicherten Zahl geretteter Eier rekonstruiert. Die ersten zwei sind Saphir und Bernstein. Frühere weitere Rettungen bekommen feste eigene Merkmale und bleiben Wildfunde, weil die alte Fassung keine individuelle Abstammung erfasst hat. Für die Zucht werden nur neu ausgewählte Eltern eingetragen. Keine Synchronisation zwischen Geräten, Browsern oder Vorschau und Hauptdomain.
+
+`herd_test.cjs` prüft alte Profile, viele Generationen, eigene Werte, Auswahl und Wiederherstellung. `island_test.cjs` prüft das Zusammenspiel von Browseroberfläche und Spielstand mit simulierten Ergebnissen. Die Godot-Tests `coat`, `caravan`, `sanctuary` und `gauntlet` prüfen Fellzeichnung, Bewegung, Kamerabild und alle drei Prüfungen mit und ohne Eingaben. `browser.cjs` startet zusätzlich das echte WebGL-Spiel.
 
 ## Ton und Touchsteuerung · Version 0.9.1
 
@@ -221,7 +242,7 @@ Der Szenentest verfolgt das aktive Jungtier in jedem Physikschritt, misst Ortswe
 
 ## Schale und Nachwuchs
 
-Drei sichtbare Rissstufen zeigen Schaden durch harte Landungen und Kollisionen. Bei einem Bruch lässt sich der letzte erreichte Abschnitt mit einem intakten Ei wiederholen. Die Wegpunkte liegen bei 16, 72, 112 und 154 Metern. An der Küste schlüpfen abwechselnd Saphir mit längerer Sprintausdauer und Bernstein mit schnellerer Gleichgewichtserholung. Beide behalten ihre Zeichnung und ihren Vorteil beim nächsten Ritt. Diese beiden festen Varianten sind die erste Stufe der Vererbung. Ein Stammbaum und Kreuzungen bleiben dem Zuchtprojekt vorbehalten.
+Drei sichtbare Rissstufen zeigen Schaden durch harte Landungen und Kollisionen. Bei einem Bruch lässt sich der letzte erreichte Abschnitt mit einem intakten Ei wiederholen. Die Wegpunkte liegen bei 16, 72, 112 und 154 Metern. Bis Version 0.9.1 schlüpften abwechselnd Saphir und Bernstein. Seit 0.10 wächst mit jeder erfolgreichen Rettung die eigene Herde.
 
 ## Technik und Grenzen
 

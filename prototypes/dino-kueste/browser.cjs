@@ -25,12 +25,19 @@ async function test(browser,phone){
     await wait('start');
     await page.waitForTimeout(600);
     await shot('start');
-    assert.match(await page.locator('#kicker').textContent(),/09\.1/);
+    assert.match(await page.locator('#kicker').textContent(),/3D\s*·\s*10/);
     assert.equal(await page.evaluate(()=>ShoreSound.state),'idle');
     assert.equal(await page.getAttribute('#music','aria-pressed'),'true');
     assert.equal(await page.locator('#title').textContent(),'Das letzte Ei');
     assert.deepEqual(await page.evaluate(()=>[Saddle3D.assisted,Saddle3D.quality,Saddle3D.hatches]),[true,phone?0:1,0]);
     if(phone){
+      await fire('island');
+      await page.waitForSelector('#nursery[open]');
+      assert.equal(await page.textContent('#nurseryName'),'Mira');
+      await page.waitForTimeout(1600);
+      await shot('island');
+      await fire('nurseryClose');
+      assert.equal(await page.evaluate(()=>Saddle3D.onIsland),false);
       await fire('jungle');
       assert.equal(await page.evaluate(()=>Saddle3D.route),1);
       await fire('volcano');
@@ -210,10 +217,15 @@ async function test(browser,phone){
         await shot('album');
         await page.locator('#keepsakes .exit').tap();
         console.log('PASS COAST path record, shadow and photo album');
+        await fire('island');
+        assert.equal(await page.textContent('#nurseryName'),'Saphir');
+        await shot('youngster');
+        await fire('nurseryClose');
         await fire('baby');
         await wait('run');
         await page.waitForFunction(()=>document.body.dataset.stage==='nest');
         assert.deepEqual(await page.evaluate(()=>[Saddle3D.genes,Saddle3D.eggGenes]),[1,2]);
+        assert.deepEqual(await page.evaluate(()=>JSON.parse(Saddle3D.caravanData).map(d=>d.name)),['Mira']);
         await shot('offspring');
         const bond=await page.evaluate(()=>Saddle3D.sapphire);
         await page.reload();
