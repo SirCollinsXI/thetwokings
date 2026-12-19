@@ -1,6 +1,6 @@
 /* Only the shared Godot 4.7.2 runtime. No data or savegames from Das Wehr. */
 window.fetchDinoAsset = async (file, options) => {
-  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=11";
+  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=11b";
   if(file!=='/das-wehr/index.wasm')return fetch(file,options);
   const r=await fetch('/das-wehr/engine-0-fb5b94f7619eb49f.bin',options);
   if(!r.ok)throw Error('WASM '+r.status);
@@ -102,12 +102,39 @@ for(const [id,v] of Object.entries(copy))set(id,v);
 $('link').href='../dino-ritt/?balance=1&lang='+document.documentElement.lang;
 $('link').lastChild.textContent=t(' Dino-Ritt 2D',' Dino Ride 2D',' 恐龙骑行 2D');
 const profileKey='ttk.coast.lastEgg.v1';
-let profile={};
-try{profile=JSON.parse(localStorage.getItem(profileKey))||{}}catch{}
+let profile={},lastSaved=null;
+try{lastSaved=localStorage.getItem(profileKey);profile=JSON.parse(lastSaved)||{}}catch{}
+const newer=$('newerHerd');
+set('newerTitle',t('Deine Herde hat sich geändert','Your herd has changed','你的群体已更新'));
+set('newerText',t('Ein anderer Tab hat den Spielstand geändert. Lade die aktuelle Herde, damit du keine Rettung überschreibst. Die letzte Änderung in diesem Tab wurde nicht gespeichert.',
+  'Another tab changed your save. Load the latest herd to keep your rescues. The last change in this tab was not saved.',
+  '另一个标签页更新了存档。请加载最新群体，避免覆盖已救出的恐龙。本页最后一次改动未保存。'));
+set('loadHerd',t('Aktuelle Herde laden','Load latest herd','加载最新群体'));
+$('loadHerd').onclick=()=>location.reload();
+newer.oncancel=e=>e.preventDefault();
+function currentProfile(){
+ try{
+   if(localStorage.getItem(profileKey)===lastSaved)return true;
+ }catch{return true} // Storage can be unavailable. Still allow a temporary game.
+ if(!newer.open)newer.showModal();
+ return false;
+}
+function persist(data){
+ if(!currentProfile())return;
+ try{
+   const next=JSON.stringify(data);
+   localStorage.setItem(profileKey,next);
+   lastSaved=next;
+   show('storageNote',false);
+ }catch{show('storageNote',true)}
+}
 const int=(n,max=100,fallback=0)=>Number.isFinite(n)?clamp(Math.round(n),0,max):fallback;
 const herd=new CoastHerd(profile);
 let activeEgg=herd.egg(),lastBorn=null;
 const hatches=herd.list.length-1;
+// Fix the seed of migrated wild founders before the first book view, even
+// when a device cannot start WebGL. Preserve unrelated legacy fields.
+if(hatches&&profile.herd==null)persist({...profile,herd:herd.snapshot()});
 let score=0,passed=0,gateDistance=-1,gateLane=0,gateFlash=0;
 const challengeNames=[t('Küstenslalom','Coast slalom','海岸回旋'),t('Wurzelsprung','Root jump','飞跃树根'),t('Glutpass','Ember pass','烈焰隘口')];
 const challengeGoals=[t('Durch die goldenen Tore lenken','Steer through the gold gates','穿过金色拱门'),t('Über die Wurzeln springen','Jump the roots','跳过树根'),t('Durch die Tore sprinten','Sprint through the gates','冲刺穿门')];
@@ -136,7 +163,7 @@ const winLines=[t('Fracht gerettet','Delivery saved','货物已送达'),t('Famil
 let trip={},record=false,lastHit=-1,replyAt=0,replyLeft=0;
 function save(){
  const {trust,memory,hatches,genes,assisted,quality,adaptive,padding,sapphire,amber,route,period,ghost,photos,paws,beat,courage,weather,seen}=api;
- try{localStorage.setItem(profileKey,JSON.stringify({trust,memory,hatches,genes,assisted,quality,adaptive,padding,sapphire,amber,route,period,ghost,photos,paws,beat,courage,weather,seen,runs,marks,challenge:api.challenge,herd:herd.snapshot()}));show('storageNote',false)}catch{show('storageNote',true)}
+ persist({trust,memory,hatches,genes,assisted,quality,adaptive,padding,sapphire,amber,route,period,ghost,photos,paws,beat,courage,weather,seen,runs,marks,challenge:api.challenge,herd:herd.snapshot()});
 }
 function remember(trust,memory){
  const n=int(trust,100,api.trust),m=int(memory,3,api.memory);
@@ -260,9 +287,6 @@ const api=window.Saddle3D={
    document.body.dataset.bookOnly='true';
  },
  booted(){
-   // Commit the migration seed before the first visit so reloading the island
-   // cannot change the animals generated from a legacy rescue count.
-   if(profile.herd?.v!==1&&hatches)save();
    ready=true;delete document.body.dataset.bookOnly;
    set('islandText',copy.islandText);menu()
  },
@@ -561,6 +585,7 @@ for(const event of ['pointerdown','pointerup','keydown'])document.addEventListen
 applyMix(false);
 function play(retry=false){
  if(api.mode===1||!ready||$('options').open||api.onIsland||$('keepsakes')?.open)return;
+ if(!currentProfile())return;
  if(api.mode===3||api.mode===4)restart(retry);
  if(!tilt)sensor.stop();
  release();api.mode=1;startSound('enable');menu();
@@ -712,7 +737,7 @@ equalEnd(canvas,e=>{
 });
 document.oncontextmenu=e=>e.preventDefault();
 addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||!ready||$('options').open||api.onIsland||$('keepsakes')?.open)return;
+ if(newer.open||e.metaKey||e.ctrlKey||e.altKey||!ready||$('options').open||api.onIsland||$('keepsakes')?.open)return;
  if(api.mode!==1){
   if(!e.repeat&&e.code==='Enter'&&!e.target.closest('button,a'))play();
   return;

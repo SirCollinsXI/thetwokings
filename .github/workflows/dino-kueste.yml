@@ -54,7 +54,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/wacht" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           "$RUNNER_TEMP/wacht/node_modules/.bin/playwright-core" install --only-shell chromium
-      - name: 3D mit Touch, Tastatur und Maus
+      - name: Zuchtbuch, Spielstände, Steuerung und Ton
         if: github.event_name == 'pull_request'
         env:
           NODE_PATH: ${{ runner.temp }}/wacht/node_modules
@@ -69,6 +69,15 @@ jobs:
           node prototypes/dino-kueste/studbook_test.cjs
           node prototypes/dino-kueste/island_test.cjs
           node prototypes/dino-kueste/book_test.cjs
+      - name: 3D mit Touch, Tastatur und Maus
+        if: github.event_name == 'pull_request'
+        env:
+          NODE_PATH: ${{ runner.temp }}/wacht/node_modules
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 >"$RUNNER_TEMP/dino-webgl.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/prototypes/dino-kueste/ >/dev/null
           node prototypes/dino-kueste/browser.cjs
       - name: Spielpakete auf Pages abgleichen
         if: github.repository == 'SirCollinsXI/thetwokings' && (github.event_name == 'push' || (github.head_ref == 'feature/herdeninsel' && github.event.pull_request.head.repo.full_name == github.repository))
@@ -89,7 +98,7 @@ jobs:
             compare "$site/dino-kueste/?lang=de" index.html || return 1
             compare "$site/dino-ritt/?balance=1&lang=de" ../dino-ritt/index.html || return 1
             for f in shore.js sound.js photos.js boot.js shore.css nursery.js nursery.css herd.js studbook.js hatchling.js pedigree.js pedigree.css coast.zip; do
-              compare "$site/dino-kueste/$f?v=11" "$f" || return 1
+              compare "$site/dino-kueste/$f?v=11b" "$f" || return 1
             done
             for f in audio/*.mp3; do
               compare "$site/dino-kueste/$f?v=9" "$f" || return 1

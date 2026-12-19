@@ -89,3 +89,7 @@ body[data-scene=loading] #nursery :is(.n-tabs,.b-plan){display:none}
  #nursery .n-tabs{grid-template-columns:.75fr .86fr 1fr 1.25fr}
  #nursery .b-legend b{overflow-wrap:anywhere}
 }
+
+#newerHerd{padding:24px;text-align:center}
+#newerHerd p{font-size:15px;line-height:1.55;font-weight:500;margin:15px auto 22px}
+#newerHerd button{border-radius:14px}

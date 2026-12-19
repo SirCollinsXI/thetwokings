@@ -33,7 +33,7 @@ async function test(page){
  page.setDefaultTimeout(9000);
  page.on('pageerror',err=>errors.push(err.message));
  await page.route(/\/das-wehr\/engine-[^/]+\.js/,r=>r.fulfill({contentType:'application/javascript',body:''}));
- await page.route(/\/boot\.js/,r=>r.fulfill({contentType:'application/javascript',body:'Saddle3D.booted()'}));
+ await page.route(/\/boot\.js/,r=>r.fulfill({contentType:'application/javascript',body:"location.hash==='#offline'?Saddle3D.bookOnly():Saddle3D.booted()"}));
  const tap=id=>page.locator('#'+id).tap();
  const save=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
  const egg=()=>page.evaluate(()=>JSON.parse(Saddle3D.eggData));
@@ -109,6 +109,32 @@ async function test(page){
  const tree=await page.innerText('.b-tree');
  for(const name of ['Seya','Kami','Saphir','Bernstein'])assert(tree.includes(name),name);
  await checkLayout(page);
+ // The browser may have another tab with a newer birth. Never overwrite it.
+ const newer=await save();
+ newer.hatches++;
+ newer.herd.log.push(0);
+ await page.evaluate(([k,record])=>localStorage.setItem(k,JSON.stringify(record)),[key,newer]);
+ await tap('nurseryBreed');
+ await page.selectOption('#nurseryParentsA','6');
+ await page.selectOption('#nurseryParentsB','5');
+ await tap('nurseryPair');
+ await page.waitForSelector('#newerHerd[open]');
+ assert.deepEqual(await save(),newer);
+ await tap('loadHerd');
+ await page.waitForFunction(()=>window.Saddle3D?.hatches===12);
+ assert.deepEqual(await save(),newer);
+ // A migrated founder must not change after a refresh without WebGL.
+ await page.evaluate(k=>localStorage.setItem(k,JSON.stringify({hatches:5,genes:1,trust:72})),key);
+ await page.goto(url+'de&buch=herde#offline');
+ await page.waitForSelector('#nurseryBook',{state:'attached'});
+ const founders=await family();
+ const migrated=await save();
+ assert.equal(migrated.trust,72);
+ assert.equal(migrated.herd.log.length,5);
+ await page.reload();
+ await page.waitForSelector('#bookValues');
+ assert.deepEqual(await family(),founders);
+ assert.deepEqual(await save(),migrated);
  assert.deepEqual(errors,[]);
  console.log('PASS COAST book • DE EN ZH • example isolation, touch, rotation, ancestry, pairing, birth, mount, reload');
 }

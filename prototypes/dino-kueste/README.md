@@ -17,6 +17,8 @@ Unter **Meine Insel → Zuchtbuch** wählst du ein Tier. Tippe auf Eltern, Groß
 - Aus der Geburtenfolge rekonstruiert das Spiel Farbquellen, Muster und die geerbte Variante. Die Erblinie zeigt die letzten fünf Glieder der Variantenweitergabe. Die vollständige Abstammung ist über die Eltern erreichbar. Für Wildfunde bleiben unbekannte Eltern leer. Alte Einträge, der seit 0.10 festgelegte Zufallsgenerator und das lokale Speicherformat bleiben erhalten.
 - `node studbook_test.cjs` prüft die Modellwerte, Verwandtschaft, Grenzfälle und das unveränderte offene Ei. `node book_test.cjs` prüft Touch, Rotation, drei Sprachen, das Beispiel, die Paarung und den erneuten Aufruf mit simulierten Spielereignissen. `browser.cjs` öffnet zusätzlich die 3D-Insel im WebGL-Spiel.
 
+Bei einem inzwischen geänderten Spielstand in einem anderen Tab fordert das Spiel vor dem Speichern zum Neuladen auf. Alte Wildfunde bekommen ihren festen Startwert bereits vor dem Start der 3D-Ansicht.
+
 ## Meine Insel · Version 0.10
 
 Tippe oben links auf **Meine Insel**. Wische über die 3D-Ansicht, nutze die Pfeile oder wähle einen Namen in der Liste oben rechts. Die Insel ist eine Ansicht mit fester Kamera. Vorn steht dein ausgewählter Dino. Dahinter stehen bei einem gezüchteten Tier die Eltern. Über **Losreiten** kannst du sofort mit ihm starten. Den Link zum alten Dino-Ritt 2D findest du in den Einstellungen.
