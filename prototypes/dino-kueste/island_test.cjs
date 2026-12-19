@@ -19,7 +19,7 @@ async function test(browser){
  const finish=(hits,lost=false)=>page.evaluate(([hits,lost])=>{
    const game=Saddle3D;
    game.gates(hits,5,-1,0,0);
-   game.logRide(lost?'':'QUJD','',true,41.5);
+   game.logRide(lost?'':'QUJD','',true,41.5,!lost&&!game.retry);
    for(let n=0;n<2;n++)game.showRide(200,0,99,1,0,0,0,0,true,41.5,0,0,1,lost?0:100,true,
      lost?'lost':'hatched','happy',100,96,0,'',0,'',0,0,false);
  },[hits,lost]);
@@ -66,7 +66,10 @@ async function test(browser){
  await finish(5);
  const won=await save();
  assert.equal(won.hatches,8);assert.equal(won.herd.reward,2);assert.deepEqual(won.herd.pair,[]);
- assert.equal(won.runs['2ac'].time,41.5);
+ // The checkpoint still grants the egg and the reward, never a full-course time.
+ assert.equal(won.runs['2ac'],undefined);
+ assert.equal(won.runs['1a'].time,44);
+ assert.deepEqual(await page.evaluate(()=>CoastRecords.forDino(0)),[]);
  await tap('baby');
  assert.deepEqual(await page.evaluate(()=>JSON.parse(Saddle3D.mountData)),child);
  assert.equal((await egg()).rarity,2);
@@ -81,6 +84,18 @@ async function test(browser){
  await finish(0);
  assert.equal((await save()).herd.reward,0);
  assert.equal((await save()).hatches,9);
+ assert.equal((await save()).runs['2ac'],undefined,'not enough gates');
+ await tap('go');
+ await finish(5);
+ const full=await save();
+ assert.equal(full.runs['2ac'].time,41.5,'fresh start, all five gates');
+ assert.equal(full.runs['2ac'].path,'QUJD');
+ assert.deepEqual(await page.evaluate(()=>CoastRecords.forDino(8)),[
+   {id:8,track:'volcano',mode:'assisted-pro',seconds:41.5}
+ ]);
+ await page.reload();
+ assert.equal((await save()).runs['2ac'].time,41.5);
+ assert.equal(await page.evaluate(()=>CoastRecords.forDino(8)[0].seconds),41.5);
  assert.deepEqual(errors,[]);
  console.log('PASS COAST island, legacy profile, parents, companions, challenge, retry, single hatch, next egg and reload');
 }

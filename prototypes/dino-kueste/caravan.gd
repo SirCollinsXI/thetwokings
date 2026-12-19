@@ -134,6 +134,7 @@ static func make_member(data:Dictionary) -> Node3D:
 	f.egg(Vector3(0,-.077,.018),Vector3(.398,.36,.723),BONE.lerp(accent,.2),10,5)
 	f.egg(Vector3.ZERO,Vector3(.448,.434,.791),base,12,7)
 	_hide_pattern(f,mark,accent)
+	if bool(data.get("award",false)): _rosette(f)
 	m.spine=f.part(m,"Spine")
 	_portrait(f,m,base,accent,mark)
 	_feet(f,m,base,accent)
@@ -288,6 +289,24 @@ class HerdMate extends Node3D:
 	var shadow:MeshInstance3D
 	var clock:=0.0
 	var growth:=0.0
+
+# Bake the awards into the spine mesh, so each follows the shoulder
+# through the breathing cycle without two more draw calls on mobile.
+static func _rosette(f:Facets):
+	for side:int in [-1,1]:
+		var normal:=Vector3.RIGHT*side
+		var root:=Vector3(side*.428,.056,-.118)
+		for flap:int in [-1,1]:
+			var end:=root+Vector3(side*.019,-.263,.084*flap)
+			f.taper(root,end,.062,.047,Color("d74429"),5)
+			f.taper(end,end+Vector3(0,-.038,.014*flap),.047,.042,GOLD,5)
+		f.taper(root,root+normal*.037,.168,.158,Color("ff7429"),12)
+		f.taper(root+normal*.038,root+normal*.056,.15,.13,GOLD,12)
+		f.taper(root+normal*.056,root+normal*.063,.108,.103,Color("ad6022"),10)
+		var center:=root+normal*.065
+		for i in 5:
+			var dir:=Vector3(0,cos(TAU*i/5),sin(TAU*i/5))
+			f.taper(center,center+dir*.096,.046,.006,Color("fff1a7"),5)
 
 static func _hide_pattern(f:Facets,mark:int,accent:Color):
 	var count:=[6,3,4,3][mark] as int

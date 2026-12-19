@@ -22,6 +22,7 @@ var genes := 0
 # individual inherits two independent scores, including mixed descendants.
 var stamina_rating := -1.0
 var balance_rating := -1.0
+var parcel_mass := 0.0
 
 func endurance() -> float:
 	if stamina_rating<0: return 6.7 if genes==1 else 8.5
@@ -378,8 +379,8 @@ func advance(dt:float,throttle:float,turn:float,weight:float,rise:bool,sprint:bo
 	bond.advance(dt,self)
 	if cue!="":
 		_say(cue,.82 if cue=="bonk" else (2.4 if cue=="climb" else 1.2))
-	ride.extra_load=egg.extra if ride.loaded else 0.0
-	ride.cargo_offset=egg.shift if ride.loaded else 0.0
+	ride.extra_load=(egg.extra if ride.loaded else 0.0)+parcel_mass
+	ride.cargo_offset=(egg.shift if ride.loaded else 0.0)+parcel_mass*.041
 	ride.startle=egg.startle
 	ride.exhausted=_tired
 	if egg.sneeze>.05 and assisted:

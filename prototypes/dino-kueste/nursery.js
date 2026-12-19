@@ -9,6 +9,8 @@
  const rarity=[t('Häufig','Common','普通'),t('Selten','Rare','稀有'),t('Legendär','Legendary','传说')];
  const marks=[t('Punkte','Dots','斑点'),t('Flecken','Spots','斑块'),t('Streifen','Stripes','条纹'),t('Goldrauten','Gold diamonds','金菱形')];
  const icons={
+  center:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M8 12a4 4 0 1 1 8 0 4 4 0 1 1-8 0',
+  voice:'M3 9v6h4l5 4V5L7 9zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14',
   book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   back:'M15 5l-7 7 7 7',
   next:'M9 5l7 7-7 7',
@@ -101,9 +103,11 @@
    const heading=el('div','n-heading');
    heading.append(identity,tabs);
    panel.append(heading,content);dialog.append(view,panel);
+   const plus=IslandPlus.create({herd,events,book,dialog,view,panel,bar,content,button,el,icon,t,label,rarity,generation,pressed,select});
+   const family=d=>[d,...d.parents.map(id=>source.list[id])];
    function exit(rideId=null){
      if(closed)return;
-     closed=true;
+     closed=true;plus.destroy();
      if(dialog.open)dialog.close();
      dialog.remove();
      document.body.classList.remove('nursery-open');
@@ -126,7 +130,7 @@
      quick.value=String(id);
      count.textContent=(source===herd?t('Meine Insel','My island','我的岛屿'):t('Beispiel','Example','示例'))+
        '  ·  '+(index+1)+' / '+source.list.length;
-     events.select(id,source);
+
      portrait.replaceChildren(hatchling(current()));
      render();
    }
@@ -226,20 +230,7 @@
      plan.append(t('Reittier','Mount','坐骑'),button('',name(herd.mount),()=>select(herd.mount),'n-link'));
      if(hasPin)plan.append(t('Begleiter','Companion','同伴'),button('',name(herd.pin),()=>select(herd.pin),'n-link'));
      content.append(plan);
-     if(herd.list.length>1){
-       const roster=el('div','n-roster');
-       content.append(roster);
-       for(const entry of herd.list){
-         const card=button('Member'+entry.id,'',()=>{
-           select(entry.id);
-           dialog.querySelector(entry.id===herd.mount?'#nurseryAll':'#nurseryPin')?.focus({preventScroll:true});
-         },'n-card');
-         const details=el('span');
-         details.append(el('b','',label(entry)),el('span','',generation(entry)+' · '+Math.round(entry.growth*100)+'%'));
-         card.append(swatch(entry),details);
-         pressed(card,entry.id===d.id);roster.append(card);
-       }
-     }
+     plus.roster(d);
    }
    function breeding(d){
      const valid=herd.pair.length===2&&herd.compatible(...herd.pair);
@@ -276,13 +267,30 @@
      const forecast=el('section','b-forecast');
      forecast.id='bookForecast';
      forecast.setAttribute('aria-live','polite');
+     const suggestion=plus.suggestion(first,second,validate);
+     const voices=el('div');
      function validate(){
        const a=Number(first.value),b=Number(second.value);
        const match=!!second.value&&herd.compatible(a,b);
        const saved=match&&valid&&herd.pair.includes(a)&&herd.pair.includes(b);
        draft=match?[a,b]:null;
        forecast.hidden=!match;
-       if(match)Pedigree.forecast({forecast,book,a,b,t,el,name,rarity});
+       voices.replaceChildren();
+       if(match){
+         const duo=[byId.get(a),byId.get(b)];
+         const title=el('h2','i-pair-title',duo.map(label).join(' × '));
+         title.id='nurseryName';
+         identity.replaceChildren(swatch(duo[0]),title,swatch(duo[1]));
+         plus.preview(duo,herd);
+         Pedigree.forecast({forecast,book,a,b,t,el,name,rarity});
+         plus.voices(voices,herd,duo);
+       }else{
+         const title=el('h2','',name(a));
+         title.id='nurseryName';
+         identity.replaceChildren(swatch(byId.get(a)),title);
+         plus.preview([byId.get(a)],herd);
+       }
+       suggestion.recommend();
        wild.disabled=!valid;pair.disabled=!match||saved;
        pair.textContent=saved?t('Gewählt','Selected','已选'):t('Paar wählen','Choose pair','选择配对');
        help.textContent=match?t(
@@ -293,8 +301,8 @@
         'No match. Choose another adult. Siblings and direct ancestors are excluded.',
         '没有合适的配对。请选择另一只成年恐龙。同胞及直系亲属不可配对。');
      }
-     function options(){
-       const a=Number(first.value),prior=second.value;
+     function options(prior=second.value){
+       const a=Number(first.value);
        second.replaceChildren();
        for(const entry of adults)if(herd.compatible(a,entry.id))second.add(new Option(label(entry),String(entry.id)));
        if(!second.options.length)second.add(new Option(t('Kein Paar','No match','无配对'),''));
@@ -304,11 +312,9 @@
      adults.forEach(entry=>first.add(new Option(label(entry),String(entry.id))));
      const choice=draft||(valid?herd.pair:null);
      first.value=String(choice?choice[0]:d.growth===1?d.id:adults[0].id);
-     options();
-     if(choice)second.value=String(choice[1]);
-     validate();
-     first.onchange=options;second.onchange=validate;
-     actions.append(wild,pair);content.append(rows,actions,forecast,help);
+     options(choice?String(choice[1]):'');
+     first.onchange=()=>options();second.onchange=validate;
+     actions.append(wild,pair);content.append(rows,actions,suggestion.section,forecast,voices,help);
    }
    function swatch(d){
      const chip=el('div','n-swatch');
@@ -322,33 +328,31 @@
    function render(){
      const d=current();
      dialog.dataset.tab=tab;
+     if(window.Saddle3D)window.Saddle3D.islandSection=tab;
      dialog.dataset.demo=String(source!==herd);
      for(const b of tabs.children)pressed(b,b.id==='nursery'+tab);
      const title=el('h2','',label(d));title.id='nurseryName';
      const info=el('span','n-type',generation(d)+' · '+rarity[d.rarity]);
      info.dataset.rarity=String(d.rarity);
      identity.replaceChildren(swatch(d),title,info);
+     if(source===herd)identity.append(plus.star(d));
+     if(tab!=='Breed'||adults.length<2)plus.preview(family(d),source);
      content.replaceChildren();
-     if(tab==='Profile')profile(d);
+     if(tab==='Profile'){
+       profile(d);
+       plus.results(d);
+       plus.voices(content,source,family(d));
+     }
      else if(tab==='Herd')companions(d);
-     else if(tab==='Book')readBook(d);
+     else if(tab==='Book'){
+       readBook(d);
+       plus.voices(content,source,family(d));
+     }
      else breeding(d);
      content.scrollTop=0;
    }
-   let start=null;
-   view.onpointerdown=e=>{
-     if(e.target!==view||!e.isPrimary)return;
-     start={x:e.clientX,y:e.clientY,id:e.pointerId};
-     view.setPointerCapture(e.pointerId);
-   };
-   view.onpointercancel=()=>{start=null};
-   view.onpointerup=e=>{
-     if(start?.id!==e.pointerId)return;
-     const dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;
-     if(Math.abs(dx)>Math.max(44,Math.abs(dy)*1.5))move(dx<0?1:-1);
-   };
    dialog.onkeydown=e=>{
-     if(e.target.tagName==='SELECT'||e.metaKey||e.altKey||e.ctrlKey)return;
+     if(['SELECT','INPUT'].includes(e.target.tagName)||e.metaKey||e.altKey||e.ctrlKey)return;
      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
        e.preventDefault();move(e.key==='ArrowLeft'?-1:1);
      }
@@ -358,6 +362,7 @@
    document.body.append(dialog);
    document.body.classList.add('nursery-open');
    dialog.showModal();
+   plus.watch();
    if(initial==='kivi')switchBook(true);
    else select(current().id);
  }

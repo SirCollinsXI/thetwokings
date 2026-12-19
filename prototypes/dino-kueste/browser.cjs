@@ -25,7 +25,7 @@ async function test(browser,phone){
     await wait('start');
     await page.waitForTimeout(600);
     await shot('start');
-    assert.match(await page.locator('#kicker').textContent(),/3D\s*·\s*11/);
+    assert.match(await page.locator('#kicker').textContent(),/3D\s*·\s*12/);
     assert.equal(await page.evaluate(()=>ShoreSound.state),'idle');
     assert.equal(await page.getAttribute('#music','aria-pressed'),'true');
     assert.equal(await page.locator('#title').textContent(),'Das letzte Ei');

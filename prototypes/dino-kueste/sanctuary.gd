@@ -14,6 +14,25 @@ var _surf:MeshInstance3D
 var _kite:MeshInstance3D
 var _clock := 0.0
 var _intro := 0.0
+var _turn := 0.0
+var _zoom := 1.0
+var _pitch := 0.0
+var _center := Vector2.ZERO
+var _space := Vector2.ZERO
+var _duo := false
+
+# Normalised geometry of the portion of the WebGL canvas visible above
+# or beside the movable sheet. No rebuild of the herd while dragging.
+func frame(values:Array) -> void:
+	if values.size()<7: return
+	for i in 7:
+		if typeof(values[i]) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(values[i])): return
+	_turn=wrapf(values[0],-PI,PI)
+	_zoom=clampf(values[1],.75,1.55)
+	_center=Vector2(clampf(values[2],.03,.97),clampf(values[3],.03,.97))
+	_space=Vector2(clampf(values[4],.08,1.0),clampf(values[5],.08,1.0))
+	_pitch=clampf(values[6],-.15,.66)
+	if absf(_turn)+absf(_zoom-1.0)+absf(_pitch)>.001: _intro=2.0
 
 func configure(list:Array) -> void:
 	if _surf==null:
@@ -22,6 +41,7 @@ func configure(list:Array) -> void:
 	for animal in _animals:
 		animal.free()
 	_animals.clear()
+	_duo=list.size()==2 and list[0] is Dictionary and bool(list[0].get("duo",false))
 	var known:Dictionary={}
 	for row in list:
 		if _animals.size()>=STANDS.size(): break
@@ -30,7 +50,7 @@ func configure(list:Array) -> void:
 		if known.has(id): continue
 		known[id]=true
 		var member:=Caravan.make_member(row)
-		member.position=STANDS[_animals.size()]
+		member.position=Vector3(-1.43 if _animals.is_empty() else 1.43,0,0) if _duo else STANDS[_animals.size()]
 		member.rotation.y=YAW[_animals.size()]
 		_animals.append(member)
 		add_child(member)
@@ -41,6 +61,10 @@ func tick(dt:float,camera:Camera3D,aspect:float) -> void:
 	_intro+=dt
 	for i in _animals.size():
 		var age:=_clock+3.173*i
+		# Rotate the specimen over its own shadow so the meadow, parents,
+		# and light stay still while comparing marks on opposite flanks.
+		var facing:float=YAW[i+1] if _duo else YAW[i]
+		_animals[i].rotation.y=facing+(_turn if i==0 or _duo else 0.0)
 		# The herd looks towards the selected animal, then back at the player.
 		var glance:float=.15*sin(age*1.14)-(.28 if i==0 else .13)*smoothstep(.0,.7,cos(age*.79))
 		Caravan.pose_member(_animals[i],age,0.0,0.0,glance if not reduced else 0.0)
@@ -53,26 +77,31 @@ func tick(dt:float,camera:Camera3D,aspect:float) -> void:
 	# Keep the selected dino centred in the unobstructed part of either HUD.
 	var overview:=0.0 if reduced else 1.0-smoothstep(.04,1.52,_intro)
 	var stacked:=aspect<=1.0
+	var center:=_center if _space.y>0 else Vector2(.5,.325) if stacked else Vector2(.26,.5)
+	var space:=_space if _space.y>0 else Vector2(.96,.41) if stacked else Vector2(.50,.83)
 	var growth:float=1.0 if _animals.is_empty() else _animals[0].scale.x
-	var focus:=global_position+UP*.83*growth
-	var span:=maxf(4.72/maxf(.25,aspect),6.6) if stacked else maxf(4.84,8.9/aspect)
-	span*=lerpf(.88,1.0,growth)
-	span=lerpf(span,maxf(span,15.2/aspect if stacked else 27.0/aspect),overview)
-	camera.near=.20
-	camera.fov=52.0 if stacked else 41.0
-	camera.h_offset=0
-	camera.v_offset=0
-	var tan_y:=tan(deg_to_rad(camera.fov*.5))
-	var elevation:=lerpf(.145 if stacked else .212,.99,overview)
-	var pitch:float=-atan(.35*tan_y) if stacked else 0.0
-	var yaw:float=0.0 if stacked else -atan(.48*aspect*tan_y)
-	var range_to_focus:=span/(2*tan_y*cos(yaw)*cos(pitch))
-	var bearing:=.24*overview if not reduced else 0.0
+	var family:=_animals.size()>1 and not _duo
+	var focus:=global_position+UP*(.925 if family else .814 if _duo else (.796 if _space.y>0 else .83)*growth)
+	if family: focus.z-=.62
+	var width:=6.34 if family else 5.84 if _duo else 3.27*growth
+	var height:=(2.91 if family else 2.41 if _duo else 2.28*growth)*(1.0+.29*maxf(0,_pitch))
+	var span:=maxf(width/(space.x*aspect),height/space.y)/_zoom
+	span=lerpf(span,maxf(span,13.4/minf(space.x*aspect,space.y)),overview)
+	var elevation:=lerpf(.206+_pitch,.99,overview)
+	var tan_y:=tan(deg_to_rad(24.0 if stacked else 19.0))
+	var range_to_focus:=span/(2*tan_y)
+	var bearing:=.24*overview
 	var direction:=Vector3(0,sin(elevation),cos(elevation)).rotated(UP,bearing)
 	camera.global_position=focus+direction*range_to_focus
 	camera.look_at(focus,UP)
-	camera.rotate_object_local(UP,yaw)
-	camera.rotate_object_local(R,pitch)
+	camera.h_offset=0
+	camera.v_offset=0
+	# Shift the centre of projection instead of tilting the whole camera.
+	# This preserves the same angle and scale left/right in a parent pair.
+	var near_plane:=.20
+	var near_h:=2*tan_y*near_plane
+	var shift:=Vector2((.5-center.x)*aspect,center.y-.5)*near_h
+	camera.set_frustum(near_h,shift,near_plane,370.0)
 
 # Borrow the same low-poly primitives, materials and palette as the coast.
 # The builder stays outside the tree, so it never creates another track.

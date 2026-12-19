@@ -13,6 +13,10 @@ var _history:=PackedFloat32Array()
 var _path:=PackedFloat32Array()
 var _ghost:=Node3D.new()
 var _parcel:=Node3D.new()
+var _ties:Array[MeshInstance3D]=[]
+var _pickup:=0.0
+var _parcel_tilt:=0.0
+var _parcel_velocity:=0.0
 var _animal:=Node3D.new()
 var _family:=Node3D.new()
 var _beacon:=Node3D.new()
@@ -74,6 +78,15 @@ func _ready():
 	for x in [-.29,.29]:
 		_part(_parcel,Vector3(x,.39,0),Vector3(.104,.75,.77),Color("#ffcc72"),1)
 	_part(_parcel,Vector3.UP*.39,Vector3(.88,.16,.8),Color("#ffcf72"),1)
+	# Leather loops run to the near and far edge of the saddle. The
+	# horizontal gold band stays on the box while it is on the beach.
+	for side:int in [-1,1]:
+		var tie:=_part(self,Vector3.ZERO,Vector3.ONE,Color("#723421"),1)
+		tie.visible=false
+		_ties.append(tie)
+		var loop:=Vector3(.456,.56,side*.235)
+		_part(_parcel,loop,Vector3(.06,.17,.13),Color("#c5782b"),1)
+		_part(_parcel,loop+Vector3.RIGHT*.026,Vector3(.053,.102,.069),Color("#fff6a0"),1)
 	_creature(_animal)
 	_creature(_family)
 	_creature(_ghost,true)
@@ -93,6 +106,10 @@ func start(which:int,rec:String,retry:bool,show_ghost:bool):
 		_timer=0
 	else:
 		record_ok=false
+	_pickup=1.0 if job==1 else 0.0
+	_parcel_tilt=0.0
+	_parcel_velocity=0.0
+	for tie in _ties: tie.visible=false
 	ghost_enabled=show_ghost
 	slow=0; near=0; _lock=0
 	_previous=0
@@ -149,6 +166,41 @@ func spot(world,s:float,offset:float) -> Vector3:
 	var x:=Island.center(s)+offset
 	return Vector3(x,world.floor_at(s,x),-s)
 
+func _carry_parcel(dt:float,dino,r,target:Vector3,animate:bool):
+	if job!=1:
+		for tie in _ties: tie.visible=false
+		if job==0: _parcel.global_transform=Transform3D(Basis.IDENTITY,target)
+		return
+	# Anchor to the animated saddle instead of the rigid dinosaur root.
+	# Dampen relative swing against the straps. A full hard landing gives
+	# the pannier a little kick but cannot pull it through the hind leg.
+	var saddle:Transform3D=dino._saddle.global_transform
+	_pickup=minf(1.0,_pickup+dt/.36) if animate else 1.0
+	var blend:=smoothstep(0.0,1.0,_pickup)
+	var rest:=clampf(.23*r.roll-.094*r.sway+.12*r.compression,-.145,.145) if animate else 0.0
+	var step:=minf(dt,1.0/30.0)
+	_parcel_velocity+=(107.0*(rest-_parcel_tilt)-13.5*_parcel_velocity)*step
+	_parcel_tilt=clampf(_parcel_tilt+_parcel_velocity*step,-.17,.17)
+	var socket:=saddle*Vector3(.842,.143-.058*r.compression,.674)
+	var loc:=target.lerp(socket,blend)
+	loc.y+=.59*sin(PI*blend)
+	var basis:=saddle.basis.orthonormalized()*Basis(Vector3.BACK,_parcel_tilt)
+	var scale_factor:=lerpf(1.0,.47*saddle.basis.get_scale().y,blend)
+	var orientation:=Basis.IDENTITY.slerp(basis,blend).scaled(Vector3.ONE*scale_factor)
+	_parcel.global_transform=Transform3D(orientation,loc)
+	for i in 2:
+		var tie:=_ties[i]
+		var side:float=i*2-1
+		tie.visible=blend>.91
+		if not tie.visible: continue
+		var hook:=saddle*Vector3(.47,.467,.329+.08*side)
+		var latch:=_parcel.to_global(Vector3(.485,.56,.235*side))
+		var span:=latch-hook
+		var axis:=span.normalized()
+		var width:=axis.cross(saddle.basis.y).normalized()
+		var thickness:=axis.cross(width)
+		tie.global_transform=Transform3D(Basis(width*.043,thickness*.024,span),hook+span*.5)
+
 func update(dt:float,j,dino,can_animate:bool):
 	var r=j.ride
 	var world=j.world
@@ -184,9 +236,7 @@ func update(dt:float,j,dino,can_animate:bool):
 	_beacon.position=target+Vector3.UP*(1.73+.15*sin(_timer*4))
 	if beach:
 		_parcel.visible=(job==0 and absf(station-s)<42) or job==1
-		_parcel.position=target if job==0 else dino.to_global(Vector3(-.69,1.29,.44))
-		_parcel.scale=Vector3.ONE*(1.0 if job==0 else .45)
-		_parcel.rotation.y=0 if job==0 else dino.rotation.y
+		_carry_parcel(dt,dino,r,target,can_animate)
 		return
 	_family.visible=s>=74 and s<140 and job>0
 	_family.position=spot(world,115,-4.5)
