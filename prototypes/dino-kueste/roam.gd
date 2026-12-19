@@ -144,6 +144,8 @@ var _pending := 0.0
 var _reason := ""
 var _forward := 1.0
 var _line := 0.0
+var lane_input := false
+var auto_lean := false
 var _kick := 0.0
 var _slide := 0.0
 var _cooldown := 0.0
@@ -166,7 +168,7 @@ func reset_at(s:float) -> void:
 	impact_kind=""; collision=false; sway=0.0; refused=false; launch_speed=0.0
 	water=0.0; vertical=0.0; _yaw=0.0; _turn_limit=0.0; _tilt=0.0; _rock=0.0
 	_swing=0.0; _sink=0.0; _jump_down=false; _up=false; _release=0.0
-	_pending=0.0; _reason=""; _forward=1.0; _line=0.0; _kick=0.0; _slide=0.0
+	_pending=0.0; _reason=""; _forward=1.0; _line=0.0; lane_input=false; _kick=0.0; _slide=0.0
 	_cooldown=0.0; _last_bump=-1; bump=0.0; _guided=false; _auto_pad=false; _press=0.0
 	rig_angles=Vector4.ZERO; pitch_body=0; tail_force=0; rope=Vector2.ZERO
 	gait_name="idle"; stride_speed=0; stagger=WALK; strafe=0; backpedal=0
@@ -433,11 +435,15 @@ func _steering(dt:float, turn:float, assisted:bool, grip:float) -> void:
 	var tangent := atan(slope)
 	var along := cos(heading-tangent)
 	if absf(along)>.25: _forward=signf(along)
-	_guided = assisted and absf(turn)<.055 and _kick<=0.0
+	# Touch and stick name a lateral track in metres. Only the steering
+	# angle changes. Contact, inertia and terrain still control motion.
+	var aiming:=assisted and lane_input and _kick<=0.0
+	if aiming: _line=clampf(turn,-1.0,1.0)*2.7
+	_guided = assisted and (aiming or absf(turn)<.055) and _kick<=0.0
 	_press = 0.0 if absf(turn)<.055 else _press+dt
 	var desired := turn*(2.33-.124*speed)*(.948+.066*absf(rope.y-rope.x))
 	if assisted: desired *= lerpf(1.0,.73,minf(1.0,speed/4.0))
-	if _guided and (backpedal>.02 or absf(strafe)>.02):
+	if _guided and not aiming and (backpedal>.02 or absf(strafe)>.02):
 		# Side and reverse steps pick a new line rather than steering the
 		# shoulders back towards the abandoned track.
 		_line = offset-_line_at(travel)
@@ -448,7 +454,7 @@ func _steering(dt:float, turn:float, assisted:bool, grip:float) -> void:
 		var bounds := _lane(travel+_forward*maxf(2.0,speed))
 		var goal := clampf(_line+_line_at(travel+.5*_forward*speed),bounds.x+.5,bounds.y-.5)
 		var angle := tangent+(0.0 if _forward>0 else PI)
-		angle += atan((goal-offset)*_forward*.48)
+		angle += atan((goal-offset)*_forward*(.75 if aiming else .48))
 		desired = clampf(angle_difference(heading,angle)*5.5,-2.40,2.40)
 	elif not assisted or absf(turn)>=.055:
 		# A quick tap has to move the chosen line even before yaw builds up.
@@ -811,7 +817,13 @@ func advance(dt:float,throttle:float,turn:float,weight:float,rise:bool,sprint:bo
 	var gust:=26.0*clampf(wind,-1,1)*cos(heading)
 	_wind_push=.5*1.225*5.0*gust*absf(gust)/(BODY_MASS+RIDER_MASS+_cargo_kg())
 	_load_arm=baby_movement.limit_length(1.0)*Vector2(.32,.23)*(10.0/_cargo_kg()) if loaded else Vector2.ZERO
-	_reins(dt,drive,turn)
+	# Once the chosen lane is reached, centre the rider and reins even if
+	# the thumb still holds the target. Preserve independent sensor input.
+	var pull:=turn
+	if assisted and lane_input and not airborne:
+		pull=clampf(2.7*turn+_line_at(travel)-offset,-1.0,1.0)
+		if auto_lean and weight*turn>0: weight*=minf(1,absf(pull))
+	_reins(dt,drive,pull)
 	var grip:=_feet(dt,weight)
 	_prepare_jump(dt,jump,assisted,grip)
 	if not airborne:

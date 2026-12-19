@@ -104,50 +104,93 @@
       air:sample(3.17,(t,l,h)=>.72*l+.29*h)
     };
   }
-  // Decode the four takes in each family progressively. For field tests
-  // without a network or decoder, all three families have a synth voice.
+  // The short clips use one shared bank. Decode two at a time, with the
+  // next requested sound ahead of ambient and supporting voices.
   const takes={mira:[],kid:[],wood:[]}, lastTake={};
-  let loading=false;
-  async function loadRecordings(){
-    if(loading||typeof fetch!=='function'||!ctx.decodeAudioData)return;
-    loading=true;
-    const owner=ctx, bank=samples;
-    const jobs=[];
-    for(let i=1;i<=4;i++)for(const family of Object.keys(takes))jobs.push([family,family+i]);
-    jobs.splice(3,0,['music','ride']);
-    async function worker(){
-      while(jobs.length&&owner===ctx){
-        const [family,id]=jobs.shift();
-        try{
-          const response=await fetch('audio/'+id+'.mp3?v=9',{credentials:'same-origin'});
-          if(!response.ok)continue;
-          const b=await owner.decodeAudioData(await response.arrayBuffer());
-          if(owner!==ctx||!b||b.duration<.04||b.duration>(family==='music'?60:8))continue;
-          if(family==='music'){
-            // The four-bar master is already looped. Keep its exact duration;
-            // remove any discontinuity left at the splice by MP3 decoding.
-            const n=Math.round(.002*b.sampleRate);
-            for(let c=0;c<b.numberOfChannels;c++){
-              const pcm=b.getChannelData(c);
-              const edge=(pcm[0]+pcm[pcm.length-1])*.5;
-              for(let i=0;i<n;i++){
-                const blend=.5+.5*cos(PI*i/n), j=pcm.length-1-i;
-                pcm[j]+=blend*(edge-pcm[j]);
-                pcm[i]+=blend*(edge-pcm[i]);
-              }
-            }
-            bank.ride=b;
-            continue;
-          }
-          bank[id]=b;
-          takes[family].push(id);
-        }catch{/* The procedural sound already in the palette remains available. */}
-      }
+  const calls=['purr','snort','chuff','sapphire','flute','amber','trumpet',
+    'horn','trill','whistle','trilldeep','rumble','bass','coo','croon'];
+  const young=['kidsoft','kidplay','kidwow','kidsleep','kidcall','kidchirp','kiddream','kidlaugh'];
+  const field=['waves','forest','volcano','rain','wind','birds'];
+  const variant=(id,n,count=4)=>id+(n%count?String(n%count+1):'');
+  const shortCache=new Map();
+  function storeClip(id,b){
+    const key=recorded(id);
+    samples[key]=b;
+    const take=id.slice(0,-1);
+    if(takes[take]){takes[take].push(key);return}
+    if(id==='ride')return;
+    shortCache.set(id,b.length*b.numberOfChannels*4);
+    // Keep at most ~13 MiB of decoded supporting clips on mobile.
+    let bytes=0;
+    for(const n of shortCache.values())bytes+=n;
+    for(const [name,n] of shortCache){
+      if(bytes<=13*1024*1024)break;
+      shortCache.delete(name);failed.delete(name);
+      delete samples[recorded(name)];bytes-=n;
     }
-    await Promise.all([worker(),worker()]);
+  }
+  const grounds=['sand','wood','mud','rock','water','grass'];
+  const recorded=id=>'clip_'+id;
+  let loading=false, enabled=true, track='auto', islandMode=false;
+  let queue=[], pending=0, failed=new Set(), ambientLayers=[];
+  const requestable=()=>typeof fetch==='function'&&ctx?.decodeAudioData;
+  async function decode(id,owner){
+    const res=await fetch('audio/'+id+'.mp3?v=12',{credentials:'same-origin'});
+    if(!res.ok)throw Error('Missing audio');
+    const data=await res.arrayBuffer();
+    return new Promise((resolve,reject)=>{
+      const job=owner.decodeAudioData(data,resolve,reject);
+      if(job?.then)job.then(resolve,reject);
+    });
+  }
+  function loadClip(id,priority=false){
+    if(!requestable()||samples[recorded(id)]||failed.has(id))return;
+    if(priority)queue.unshift(id);else queue.push(id);
+    failed.add(id); // also prevents duplicates while queued
+    pump();
+  }
+  function pump(){
+    const owner=ctx;
+    while(pending<2&&queue.length){
+      const id=queue.shift();
+      pending++;
+      decode(id,owner).then(b=>{
+        if(!b||owner!==ctx||b.duration<.04||b.duration>(/^(wild|finale)/.test(id)?20:9.2))return;
+        storeClip(id,b);
+      }).catch(()=>{}).finally(()=>{
+        if(owner===ctx){pending--;pump()}
+      });
+    }
+  }
+  function loadRecordings(){
+    if(loading||!requestable())return;
+    loading=true;
+    for(let i=1;i<=4;i++)for(const family of Object.keys(takes))loadClip(family+i);
+  }
+  function ready(id,fallback){return samples[recorded(id)]?recorded(id):fallback}
+  function soundOf(g,baby,serial=0){
+    // A repeat uses another take of the same creature. Variants 31 and
+    // 32 share the baby's laugh family with 29 and 30.
+    const n=(baby?g.baby:g.adult)-1;
+    return variant((baby?young:calls)[n>>2],n+serial);
+  }
+  function outroId(route,record){
+    return variant(record?'finale':'wild',child.baby+route,record?7:8);
+  }
+  function warmRide(){
+    if(levels.effects){
+      loadClip(variant('sandstep',weather));
+      for(const id of ['leap','touchdown','crack'])loadClip(variant(id,weather));
+    }
+    if(levels.voices){
+      loadClip(soundOf(rider,false),true);loadClip(soundOf(child,true),true);
+      loadClip(variant('purr',rider.family));
+    }
   }
   // Keep the player's faders independent of score ducking, fades and weather.
   function setLevels(values){
+    if(typeof values?.enabled==='boolean')enabled=values.enabled;
+    if(['auto','restlicht','route','heart'].includes(values?.track))track=values.track;
     for(const key of Object.keys(levels)){
       const value=values?.[key];
       if(!Number.isFinite(value))continue;
@@ -158,6 +201,7 @@
       gain.setValueAtTime(from,now);
       gain.linearRampToValueAtTime(levels[key],now+.016);
     }
+    if(!enabled||levels.master===0)stop();
   }
   function outputFor(key){
     switch(key){
@@ -166,9 +210,10 @@
       default:return channels.effects;
     }
   }
-  function play(key,volume,rate=1,delay=0,pan=0,loop=false,output=outputFor(key),gate=0,offset=0){
+  function play(key,volume,rate=1,delay=0,pan=0,loop=false,output=outputFor(key),gate=0,offset=0,range=null){
     const src=ctx.createBufferSource(), gain=ctx.createGain();
-    src.buffer=samples[key];
+    src.buffer=range?.buffer||samples[key];
+    if(range){src.loopStart=range.begin;src.loopEnd=range.end}
     src.playbackRate.value=rate;
     src.loop=loop;
     gain.gain.value=volume;
@@ -184,43 +229,240 @@
       gain.connect(p);
       p.connect(output);
     }else gain.connect(output);
-    src.onended=()=>live.delete(src);
+    src.onended=()=>{live.delete(src);src.disconnect?.();gain.disconnect?.()};
     src.start(when,offset);
     if(gate>0)src.stop(when+gate+.01);
     live.add(src);
     return {src,level:gain.gain};
   }
-  // Pick a different take at each call. Amber sounds rounder and lower.
-  function voice(family,gain,pitch=1,delay=0,pan=0,gate=1.5){
-    const pool=takes[family];
+  // Acoustic traits are derived from the birth log, never from age, the
+  // selected mount, runtime randomness or save order. Evaluate ancestors
+  // before the child, including very deep pedigrees without recursion.
+  function profile(dino,herd){
+    const voices=new Map(), stack=[dino||{id:0}];
+    while(stack.length){
+      const d=stack[stack.length-1], id=d.id|0;
+      const pair=(d.parents||[]).map(k=>k>=0&&k<id?herd?.list?.[k]:null);
+      const parents=pair.length===2&&pair[0]&&pair[1];
+      if(parents){
+        const missing=pair.find(x=>!voices.has(x.id));
+        if(missing){stack.push(missing);continue}
+      }
+      let seed=((herd?.seed||0)^Math.imul(id+1,0x71d67fff)^parseInt((d.color||'').slice(1),16))>>>0;
+      const randomGene=()=>{
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        return seed/4294967296;
+      };
+      const side=randomGene()<.5?0:1;
+      const a=parents&&voices.get(pair[side].id), b=parents&&voices.get(pair[1-side].id);
+      const family=a?a.family:(id<3?id+1:1+Math.floor(randomGene()*6));
+      // The two named founders have distinct recorded calls in every herd.
+      const timbre=b?b.timbre:id===1?2:id===2?1:1+Math.floor(randomGene()*5);
+      const pitch=a?(a.pitch+b.pitch)*.5+(randomGene()-.5)*.05:
+        [.97,.88,1.10,1.06,.82,1.15][family-1]+(randomGene()-.5)*.095;
+      const baby=(family-1)*5+timbre, register=randomGene()<.5?0:1;
+      voices.set(id,{family,timbre,pitch,adult:2*baby-1+register,baby,
+        familyFrom:a?pair[side].id:null,timbreFrom:b?pair[1-side].id:null});
+      stack.pop();
+    }
+    return voices.get(dino?.id|0);
+  }
+  let rider=profile({id:0}), child=profile({id:1});
+  function family(herd,mount,egg){
+    lastTake.kidCount=lastTake.miraCount=0;
+    rider=profile(mount,herd);
+    child=profile(egg,herd);
+  }
+  const contours=[[1,.94],[1,.83],[1,1.17,1.08],[1,1.26,1.04],[1,.89,.76],[1,1.12]];
+  function callAnimal(g,baby,gain,pitch,delay,pan,gate,preview=false){
+    if(!levels.voices)return;
+    const key=baby?'kid':'mira';
+    const n=preview?0:(lastTake[key+'Count']||0);
+    if(!preview)lastTake[key+'Count']=n+1;
+    const age=soundOf(g,baby,n);
+    loadClip(age,true);
+    const fallback=baby?'hatchling':'breath';
+    let id=ready(age,fallback);
+    if(!preview&&(id===fallback||id===lastTake[key])&&takes[key].length){
+      const pool=takes[key];
+      id=pool[(pool.indexOf(lastTake[key])+1)%pool.length];
+    }
+    if(!preview){lastTake[key]=id;loadClip(soundOf(g,baby,n+1))}
+    // 6 call contours × 5 overtone colours × two adult registers.
+    const register=baby?1:g.adult%2? .946:1.059;
+    const rate=g.pitch*pitch*register;
+    const shade=g.timbre-1, contour=contours[g.family-1];
+    play(id,gain*(.98-.055*shade),rate,delay,pan,false,channels.voices,gate);
+    contour.forEach((v,i)=>{
+      const wait=i*(baby? .095:.158);
+      if(wait>=gate-.05)return;
+      const layer=baby?'hatchling':shade===4?'sniff':'breath';
+      play(layer,gain*(.16+.056*shade),v*rate*(.78+shade*.128),delay+wait,pan*.68,
+        false,channels.voices,min(gate-wait,baby? .19:.35));
+    });
+  }
+  let previewTimer=0, previewNodes=[];
+  function clearPreview(){
+    if(previewTimer){clearTimeout(previewTimer);previewTimer=0}
+    for(const node of previewNodes)if(live.has(node))try{node.stop()}catch{}
+    previewNodes=[];
+  }
+  function previewVoice(dino,herd){
+    if(!enabled||!levels.master||!levels.voices)return 'muted';
+    if(!dino||!openMixer())return 'error';
+    try{
+      clearPreview();
+      const g=profile(dino,herd), baby=dino.growth<1;
+      const chosen=soundOf(g,baby);
+      loadClip(chosen,true);
+      // A cold cache gets a short loading window before using the synth.
+      let tries=0;
+      const listen=()=>{
+        if(!bus||!levels.voices||!enabled)return;
+        if(!samples[recorded(chosen)]&&requestable()&&tries++<16){
+          previewTimer=setTimeout(listen,25);return;
+        }
+        if(islandMode)music.gain.setTargetAtTime(.14,ctx.currentTime,.018);
+        voiceUntil=ctx.currentTime+1.62;
+        const before=new Set(live);
+        callAnimal(g,baby,.79,1,0,0,1.62,true);
+        previewNodes=[...live].filter(node=>!before.has(node));
+      };
+      listen();
+      return 'ok';
+    }catch{return 'error'}
+  }
+  function voice(name,gain,pitch=1,delay=0,pan=0,gate=1.5){
+    if(name!=='wood'){
+      const baby=name==='kid';
+      callAnimal(baby?child:rider,baby,gain,pitch,delay,pan,gate);
+      return;
+    }
+    const pool=takes.wood;
     let id=pool[Math.floor(random()*pool.length)];
-    if(id&&id===lastTake[family])id=pool[(pool.indexOf(id)+1)%pool.length];
-    lastTake[family]=id;
-    const rate=pitch*(.965+.07*random())*(family==='kid'?(amber? .89:1.07):1);
-    if(id)play(id,gain,rate,delay,pan,false,family==='wood'?channels.effects:channels.voices,gate);
-    else play(({mira:'breath',kid:'hatchling',wood:'creak'})[family],gain,rate,delay,pan);
+    if(id&&id===lastTake.wood)id=pool[(pool.indexOf(id)+1)%pool.length];
+    lastTake.wood=id;
+    play(id||'creak',gain,pitch*(.965+.07*random()),delay,pan,false,channels.effects,gate);
   }
   function knock(reply=false){
     if(!music||finished||ctx.state!=='running')return;
     play('tap',.43,reply?(amber?1.2:1.39):.86,0,reply? .14:-.09);
   }
-  // 108 BPM. Shared harmonic rhythm keeps every layer in phase as the
-  // player moves between the main groove, a gallop and the sleeping bridge.
+  // The masters were stretched offline, so even the 84→150 change
+  // stays at unit playback rate. Keep only the playing and upcoming loop.
+  let current=null, pendingBeat=null, desired='', changedAt=0, bpm=108;
+  let waiting='', cached=null, scoreFailures=new Set();
+  let timer=0, voiceUntil=0, weather=0, ambientDue=0, landIndex=0, loadedRide=false;
+  function title(route){
+    if(islandMode){
+      const tab=window.Saddle3D?.islandSection;
+      return tab==='Breed'?'nursery':tab==='Book'?'heritage':'island';
+    }
+    if(track==='heart')return track;
+    if(track==='restlicht'||(track==='auto'&&window.Saddle3D?.challenge))return 'restlicht';
+    return (window.Saddle3D?.period===3?'night':'ride')+(route+1);
+  }
+  function tempo(speed,soil,travel,sprinting,stage,act){
+    if(islandMode||act==='sleep'||stage==='arrival')return 84;
+    const slow=soil==='water'||soil==='clay'||soil==='mud';
+    const fast=soil==='rock'||soil==='ice';
+    const goal=travel>=185?1.8:travel>=167?.85:0;
+    const v=abs(speed)+(sprinting&&speed>1?1.22:0)+(slow?-1.07:fast?.36:0)+goal;
+    return v<.55?84:v<2.8?96:v<4.2?108:v<5.55?120:v<6.65?132:v<8.5?144:150;
+  }
+  function edges(buffer,seconds){
+    const hz=buffer.sampleRate;
+    const extra=Math.round((buffer.duration-seconds)*44100);
+    // Account for decoders retaining LAME priming, or also the Info frame.
+    const lead=extra>=2302?2257:extra>=1102?1105:0;
+    const begin=Math.round(lead*hz/44100)/hz;
+    const end=min(buffer.duration,begin+Math.round(seconds*hz)/hz);
+    const a=Math.round(begin*hz), b=Math.round(end*hz), n=Math.round(.002*hz);
+    for(let c=0;c<buffer.numberOfChannels;c++){
+      const data=buffer.getChannelData(c);
+      for(let i=0;i<n;i++){data[a+i]*=i/n;data[b-i-1]*=i/n}
+    }
+    return {buffer,begin,end};
+  }
+  function requestMusic(id,n){
+    if(!requestable()||waiting||pendingBeat||!levels.music||cached?.id===id||current?.id===id||
+       pendingBeat?.id===id||scoreFailures.has(id))return;
+    const owner=ctx;
+    waiting=id;
+    decode(id,owner).then(b=>{
+      if(ctx!==owner)return;
+      if(abs(b.duration-1920/n)>.15)throw Error('Bad loop length');
+      cached={id,bpm:n,...edges(b,1920/n)};loadedRide=true;
+    }).catch(()=>{
+      if(ctx!==owner)return;
+      scoreFailures.add(id);
+      // v0.11 audio pack, when only the original soundtrack is installed.
+      if(!current&&!cached)loadClip('ride',true);
+    }).finally(()=>{if(ctx===owner)waiting=''});
+  }
+  function want(t,n,route){
+    const id=title(route)+'-'+n;
+    if(id!==desired){desired=id;changedAt=t}
+    if(cached&&cached.id!==id&&current)cached=null;
+    if(!current||t-changedAt>.18)requestMusic(id,n);
+  }
+  function advance(t){
+    if(pendingBeat&&t>=pendingBeat.start){
+      current=pendingBeat;pendingBeat=null;
+      bpm=current.bpm;bed=current.node;
+    }
+    if(!pendingBeat&&levels.music){
+      let use=null;
+      if(cached&&(cached.id===desired||!current&&cached.id.split('-')[0]===desired.split('-')[0])){
+        use=cached;cached=null;
+      }else if(!current&&samples.clip_ride){
+        use={id:'ride',bpm:108,...edges(samples.clip_ride,960/108)};
+      }
+      if(use){
+        const old=current;
+        const step=old?.step||60/bpm;
+        const origin=old?.start??(nextNote===null?t+.06:nextNote-(beat%2)*step*.5);
+        const delta=max(0,Math.ceil((t+.052-origin)/step));
+        const start=origin+step*delta, index=((old?.index??Math.floor(beat/2))+delta)%32;
+        const span=use.end-use.begin, gap=old?.028:0;
+        const stride=span/(use.id==='ride'?16:32);
+        const offset=use.begin+((index*stride+span-gap)%span);
+        const node=play('',0,1,start-gap-t,0,true,music,0,offset,use);
+        node.level.setValueAtTime(0,start-gap);
+        node.level.linearRampToValueAtTime(use.id==='ride'?.40:1,start+.028);
+        const plan={id:use.id,bpm:use.bpm,start,index,step:stride,node};
+        if(old){
+          old.node.level.setValueAtTime(old.id==='ride'?.40:1,start-gap);
+          old.node.level.linearRampToValueAtTime(0,start+.028);
+          old.node.src.stop(start+.031);
+          pendingBeat=plan;
+        }else{
+          current=plan;bed=node;bpm=use.bpm;
+        }
+      }
+    }
+    return current&&current.id!=='ride';
+  }
   const verse=[[-3,0,4,7],[-7,-3,0,4],[0,4,7,14],[-5,0,2,7]];
   const volcano=[[-3,0,4,7],[-7,-3,0,4],[-8,-5,-1,4],[-10,-7,-3,2]];
   const motif=[1,-1,2,3,-1,2,-1,-1,1,-1,3,-1,2,-1,1,-1];
-  const eighth=60/108/2;
-  function score(t,stage,act,phase,home,route,streak,speed,near,storm){
+  function score(t,stage,act,phase,home,route,streak,speed,near,storm,soil,travel,sprint){
+    const target=tempo(speed,soil,travel,sprint,stage,act);
+    want(t,target,route);
+    if(!current&&t-changedAt>.18)bpm=target;
+    const recordedScore=advance(t);
+    const eighth=60/bpm/2;
     const rest=act==='sleep', end=stage==='arrival';
     const danger=!!phase||near>0;
     if(danger&&t>=hush){
-      hush=t+.88;
+      hush=t+min(.86,60/bpm*(near>0?.96:1.16));
       play('heart',.49,.89);
       play('heart',.34,1.08,.19);
     }
     // Leave room for both sneezes and the shadow sequence's comic pauses.
     const space=end&&((home>7.7&&home<11)||(home>12.2&&home<15.6));
-    const level=t<hush? .015:space? .045:rest? .13:end? .48:act==='check'? .14:.43;
+    const level=t<hush? .035:space? .045:rest||t<voiceUntil? .14:end? .48:
+      act==='check'? .14:islandMode?.49:recordedScore?.76:.43;
     if(mix!==level){
       music.gain.setTargetAtTime(level,t,level<mix? .04:.19);
       mix=level;
@@ -231,13 +473,8 @@
       const gap=Math.ceil((t-nextNote)/eighth);
       beat+=gap;nextNote+=gap*eighth;
     }
-    if(!bed&&samples.ride){
-      // Enter at the current phrase position even on a slow connection.
-      const step=samples.ride.duration/32;
-      bed=play('ride',0,step/eighth,nextNote-t,0,true,music,0,(beat%32)*step);
-      bed.level.setTargetAtTime(.4,nextNote,.55);
-    }
-    while(nextNote<t+.32){
+    if(recordedScore)return;
+    while(nextNote<t+.20){
       const i=beat%8, bar=Math.floor(beat/8)%4;
       const dark=!end&&route===2, jungle=!end&&route===1;
       const chord=end?verse[2]:(dark?volcano:verse)[bar];
@@ -268,12 +505,93 @@
       beat++;nextNote+=eighth;
     }
   }
+  // Six independent beds and thunder, each with four recorded takes.
+  // Route, weather seed and time of day affect the active layers.
+  function atmosphere(t,route,storm,travel,speed){
+    if(t<ambientDue||!levels.ambient)return;
+    ambientDue=t+.24;
+    const coast=travel<50||travel>122;
+    const night=window.Saddle3D?.period===3;
+    const volumes=[islandMode?.28:route===0&&coast?.25:.045,
+      islandMode?.13:route===1?.26:coast?0:.072,
+      route===2?.18+storm*.085:0,storm*.36,.055+speed*.01+storm*.11,
+      (night?.028:islandMode?.145:.08)*(1-storm*.9)];
+    if(storm>.02)loadClip(variant('thunder',weather));
+    for(let i=0;i<field.length;i++){
+      const n=(weather+i+route)%5;
+      const key=variant(field[i],n);
+      let layer=ambientLayers[i];
+      if(!layer){
+        if(volumes[i]<.01)continue;
+        if(!samples[recorded(key)]){loadClip(key);continue}
+        const b=samples[recorded(key)], range=edges(b,min(8,b.duration));
+        layer=ambientLayers[i]=play('',0,n===4?.88:1,0,(i%2?.28:-.24),true,
+          channels.ambient,0,range.begin,range);
+      }
+      const gust=(n===4||night||storm>.65)?.76+.24*cos(.89*t+i):1;
+      layer.level.setTargetAtTime(volumes[i]*gust,t,.32);
+    }
+  }
+  const materials={wood:1,mud:2,gravel:3,rock:3,ice:3,ford:4,grass:5};
+  function contact(surface,landing,index,volume,pitch,delay,pan){
+    // Six surfaces, leap, touchdown, landing and skid with four takes each.
+    const material=materials[surface]||0, variantNo=(weather+index)&3;
+    const id=variant(grounds[material]+'step',variantNo);
+    if(levels.effects)loadClip(id);
+    const fallback=material===5?'sand':surface;
+    const step=ready(id,fallback), tone=pitch*[1.025,.965,1.064,.937][variantNo];
+    play(step,volume,tone,delay,pan);
+    if(landing){
+      const id=variant((index>>2)%2?'landing':'touchdown',weather+index);
+      if(levels.effects)loadClip(id);
+      play(ready(id,fallback),volume*.78,tone*1.14,delay+.059+.008*variantNo,-pan);
+    }
+    if(step!==fallback)play(fallback,volume*.42,tone*.94,delay+.014,pan);
+  }
+  const celebration=[[0,4,7,12],[0,7,9,16],[4,7,12,16],[0,2,7,9],[7,4,9,12]];
+  function hatchSong(route,record){
+    // 5 phrases with 3 cadences, a shell opening and the newborn's call.
+    const notes=celebration[(child.baby-1)%5], mode=(route+child.family)%3;
+    const crack=variant('crack',weather);
+    play(ready(crack,'shell'),.47,.96+mode*.06);
+    notes.forEach((v,i)=>play('bell',.26,2**((v+[0,2,-3][mode])/12),i*(.119+mode*.024)));
+    voice('kid',.59,1.04,.63,.16);
+    const outro=outroId(route,record);
+    if(samples[recorded(outro)])play(recorded(outro),.64,1,.08,0,false,channels.music);
+  }
+  function island(open){
+    stop();
+    if(!open||!enabled||!levels.master)return false;
+    islandMode=true;
+    if(!enable()){islandMode=false;return false}
+    const tick=()=>{
+      if(!music||!islandMode)return;
+      const t=ctx.currentTime;
+      score(t,'island','','',0,0,0,0,0,0,'sand',0,false);
+      atmosphere(t,0,0,0,0);
+      surf.level.setTargetAtTime(.089,t,.44);wind.level.setTargetAtTime(.038,t,.37);
+      timer=setTimeout(tick,120);
+    };
+    tick();
+    return true;
+  }
   function stop(){
+    clearPreview();
+    // Discard queued work from a previous scene, keeping already-decoded
+    // sounds as well as requests for the small legacy fallback bank.
+    queue=queue.filter(id=>{
+      if(id==='ride'||takes[id.slice(0,-1)])return true;
+      failed.delete(id);
+      return false;
+    });
+    if(timer){clearTimeout(timer);timer=0}
+    islandMode=false;ambientLayers=[];ambientDue=0;voiceUntil=0;
+    current=pendingBeat=null;desired='';
     if(!bus)return;
     const t=ctx.currentTime;
     bus.gain.setTargetAtTime(0,t,.005);
     if(ctx.state!=='running')bus.disconnect();
-    for(const src of live)src.stop(t+.028);
+    for(const src of live)try{src.stop(t+.028)}catch{}
     live.clear();
     bus=channels=surf=wind=music=bed=null;
   }
@@ -281,13 +599,14 @@
   // Safari also reports "interrupted" after calls and app switches.
   function openMixer(){
     const Context=window.AudioContext||window.webkitAudioContext;
-    if(!Context)return false;
+    if(!Context||!enabled||!levels.master)return false;
     try{
       if(!ctx||ctx.state==='closed'){
         ctx=new Context();
         ctx.onstatechange=()=>window.dispatchEvent(new Event('shoresoundstate'));
         bus=channels=surf=wind=music=bed=samples=null;
-        loading=false;
+        loading=false;loadedRide=false;cached=null;waiting='';
+        scoreFailures.clear();shortCache.clear();queue=[];pending=0;failed.clear();
         for(const family in takes)takes[family].length=0;
         live.clear();
       }
@@ -323,7 +642,7 @@
     return true;
   }
   function enable(){
-    if((!music&&live.size)||finished)stop();
+    if((!music&&live.size)||finished){const flag=islandMode;stop();islandMode=flag}
     if(!openMixer())return false;
     if(music)return true;
     try{
@@ -342,6 +661,10 @@
       nextCreak=0;
       finished=false;
       nextCall=ctx.currentTime+1.7;
+      weather=window.Saddle3D?.weather||0;landIndex=0;
+      bpm=islandMode?84:108;
+      want(ctx.currentTime,bpm,window.Saddle3D?.route||0);
+      if(!islandMode)warmRide();
       return true;
     }catch{stop();return false;}
   }
@@ -357,7 +680,7 @@
     [15.85,'kid',.48,1.26]
   ];
   function update(travel,speed,mud,saves,done,landing=0,cargo=false,stage='',phase='',offset=0,notice='',health=100,coconut=-1,peek=0,tickle=-1,tapped=0,steps=null,soil='',storm=0,soothed=false,act='',intensity=0,stamp=0,home=0,thunder=0,options={}){
-    if(!music||finished)return;
+    if(!music||finished||islandMode)return;
     const lost=stage==='lost';
     done=done||lost||stage==='hatched';
     if(ctx.state!=='running'){if(done)stop();return;}
@@ -366,12 +689,16 @@
     const {egg=1,route=0,energy=100,slip=0,streak=0,near=0,spring=0,high=0,sneezeAt=180,
       stress=.58+.25*speed/8,strap=0}=options;
     amber=egg===2;
+    if(levels.music&&travel>=165){
+      loadClip(outroId(route,false));
+      if(travel>=182)loadClip(outroId(route,true));
+    }
     if(lastHealth!==null&&health<lastHealth)play('shell',.51,.94+random()*.12);
     lastHealth=health;
     if(done){
       finished=true;
       music.gain.setTargetAtTime(0,t,.18);
-      for(const loop of [surf,wind,bed]){
+      for(const loop of [surf,wind,bed,pendingBeat?.node,...ambientLayers]){
         if(!loop)continue;
         loop.level.setTargetAtTime(0,t,.11);
         loop.src.stop(t+.65);
@@ -382,7 +709,7 @@
         play('bell',.21,.50,.53);
         play('breath',.34,.74,.56);
       }else{
-        [1,1.25,1.5,2].forEach((ratio,i)=>play('bell',.32,ratio,i*.136));
+        hatchSong(route,options.record);
         play('breath',.31,.91,.4);
         if(stage==='hatched'){
           play('hatchling',.41,1,.64,.18);
@@ -391,10 +718,16 @@
       }
       return;
     }
-    score(t,stage,act,phase,home,route,streak,speed,near,storm);
+    score(t,stage,act,phase,home,route,streak,speed,near,storm,soil,travel,options.sprint);
+    atmosphere(t,route,storm,travel,speed);
     if(events){
+      if(events.slip<=.36&&slip>.36){
+        const id=variant('skid',weather+landIndex);
+        if(levels.effects)loadClip(id);
+        play(ready(id,'gravel'),.36,1.04);
+      }
       // Trigger from simulation time, even at reduced speed or after a pause.
-      if(events.thunder<.33&&thunder>=.33)play('tremor',.54,.79,.11,-.48);
+      if(events.thunder<.33&&thunder>=.33)play(ready(variant('thunder',weather),'tremor'),.54,.92,.11,-.48,false,channels.ambient);
       if(act==='hiccup'&&intensity>.35&&events.intensity<=.35)play('hatchling',.32,1.63);
       if(act==='bite'&&events.act!=='bite')play('nut',.39,1.8,.33,.2);
       if(act==='sleep'&&events.act!=='sleep'){
@@ -434,7 +767,7 @@
       if(!events.soothed&&soothed&&!high)voice('kid',.34,.88);
       if(events.storm<.65&&storm>=.65)play('tremor',.31,.68,0,.36);
     }
-    events={tapped,coconut,peek,tickle,s:travel,storm,soothed,act,intensity,stamp,home,thunder,spring,high};
+    events={slip,tapped,coconut,peek,tickle,s:travel,storm,soothed,act,intensity,stamp,home,thunder,spring,high};
     if(stage==='arrival'){
       surf.level.setTargetAtTime(.043,t,.33);wind.level.setTargetAtTime(.014,t,.3);
       return;
@@ -465,8 +798,13 @@
     }
     const wood=travel>=122&&travel<=148;
     const ford=travel>58&&travel<74&&offset>6.6;
-    const surface=({water:'ford',gravel:'gravel',ice:'ice',bridge:'wood',clay:'mud',rock:'wood'})[soil]||
-      (wood?'wood':ford?'ford':mud>.12?'mud':'sand');
+    const surface=({grass:'grass',water:'ford',gravel:'gravel',ice:'ice',bridge:'wood',clay:'mud',rock:'gravel'})[soil]||
+      (wood?'wood':ford?'ford':mud>.12?'mud':route===1?'grass':'sand');
+    if(levels.effects){
+      loadClip(variant('skid',weather+landIndex));
+      loadClip(variant('leap',weather+landIndex));
+      loadClip(variant((landIndex>>2)%2?'landing':'touchdown',weather+landIndex));
+    }
     if(wasCarrying===false&&cargo){
       play('bell',.28,1);
       play('bell',.24,2,.19);
@@ -480,7 +818,10 @@
         play('bell',.25,1.5);
         play('bell',.22,2,.13);
       }
-      if(notice==='purr'&&!soothed){voice('mira',.56,.95);nextVoice=t+2.1}
+      if(notice==='purr'&&!soothed){
+        play(ready(variant('purr',rider.family),'breath'),.48,rider.pitch,0,0,false,channels.voices);
+        nextVoice=t+2.1;
+      }
       if(notice==='shake'){play('ford',.58,1.21);play('ford',.44,.8,.25)}
       if(notice==='timber'){play('wood',.66,.74);play('shell',.34,.51,.09)}
       if(notice==='seek')play('hatchling',.27,.85,0,max(-.8,min(.8,-offset*.19)));
@@ -502,8 +843,7 @@
     wasOnBridge=wood;
     // A landing window spans several render frames. Strike just once.
     if((landing>0&&wasLanding===false)||(phase==='ground'&&lastPhase!==phase)){
-      play(surface,.62,.68);
-      play(surface,.41,.81,.079,.18);
+      contact(surface,true,landIndex++,.66,.82,0,-.18);
     }
     wasLanding=landing>0;
     lastPhase=phase;
@@ -519,13 +859,24 @@
         const rear=i%2===1;
         const volume=(rear ? .29 : .48)*(.65+.044*speed);
         const pitch=(rear?1.12:.94)+.095*(random()-.5);
-        play(surface,volume,pitch,i===count&&count>previous+1? .052:0,i%4===0||i%4===3?-.22:.22);
+        contact(surface,false,i,volume,pitch,i===count&&count>previous+1? .052:0,i%4===0||i%4===3?-.22:.22);
       }
     }
     previous=count;
   }
-  window.ShoreSound={enable,stop,prime:openMixer,unlock,preview,setLevels,update,knock,
-    get state(){return ctx?.state||'idle'},
-    get loaded(){return {mira:takes.mira.length,kid:takes.kid.length,wood:takes.wood.length,ride:!!samples?.ride}}
+  window.addEventListener?.('coast:game',event=>{
+    if(!music||islandMode||finished||ctx.state!=='running')return;
+    if(event.detail?.type==='jump'){
+      const id=variant('leap',weather+landIndex);
+      if(levels.effects)loadClip(id);
+      play(ready(id,'cinch'),.39,.97+landIndex%4*.048);
+    }
+  });
+  window.CoastSound={voice:profile,previewVoice};
+  window.ShoreSound={enable,stop,prime:openMixer,unlock,preview,setLevels,update,knock,island,family,
+    get state(){return ctx?.state==='running'&&!bus?'idle':ctx?.state||'idle'},
+    get score(){return {bpm,track:current?.id||'synth',target:desired,island:islandMode}},
+    get loaded(){return {mira:takes.mira.length,kid:takes.kid.length,wood:takes.wood.length,
+      ride:!!(loadedRide||samples?.clip_ride)}}
   };
 })();

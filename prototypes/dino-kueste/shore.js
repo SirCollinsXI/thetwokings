@@ -1,6 +1,6 @@
 /* Only the shared Godot 4.7.2 runtime. No data or savegames from Das Wehr. */
 window.fetchDinoAsset = async (file, options) => {
-  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=11b";
+  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=12";
   if(file!=='/das-wehr/index.wasm')return fetch(file,options);
   const r=await fetch('/das-wehr/engine-0-fb5b94f7619eb49f.bin',options);
   if(!r.ok)throw Error('WASM '+r.status);
@@ -24,8 +24,9 @@ const touch=matchMedia('(any-pointer:coarse),(max-width:700px)');
 const track=t('Smaragdküste','Emerald Coast','翡翠海岸');
 const mission=t('Das letzte Ei','The Last Egg','最后一枚蛋');
 const help=t('A/D lenken · W/S Tempo · J springen · Leertaste federn · ⇧ Sprint · E absteigen','A/D steer · W/S speed · J jump · Space cushion · ⇧ sprint · E dismount','A/D 转向 · W/S 速度 · J 跳跃 · 空格缓冲 · ⇧ 冲刺 · E 下坐骑');
-const phone=t('Links lenkst du und bestimmst das Tempo. Zieh über die Landschaft oder neige dein Handy, um dich in die Kurve zu legen.','Use the left stick for speed and steering. Drag on the scenery or tilt your phone to lean into turns.','左侧控制方向与速度。拖动画面或倾斜手机来压弯。');
-const desktop=t('Zieh mit der Maus, um dich in die Kurve zu legen. Mit Rechtsklick ziehen zum Umschauen. C wechselt die Kamera.','Drag to lean into turns. Right-drag to look around. C switches cameras.','拖动鼠标压弯，右键拖动环视，C 切换视角。');
+const phone=t('Links lenken und Tempo ändern. Dein Körper lehnt sich mit. Wische im Bild für freie Sicht. Das Fadenkreuz zentriert die Kamera.','Steer and set the pace on the left. Lean follows steering. Swipe the view to look around. Tap the crosshair to recenter.','左侧控制方向与速度，身体自动侧倾。滑动画面环视，点准星回正视角。');
+const desktop=t('Ziehen zum Lehnen, mit rechts ziehen zum Umschauen. C wechselt die Kamera, R zentriert.','Drag to lean, right-drag to look around. C switches the camera and R recenters.','拖动鼠标压弯，右键拖动环视。C 切换视角，R 回正。');
+const gamepadHelp=t('Controller · Links lenken, rechts umsehen. A springen, X aufstehen, B sprinten. Rechten Stick drücken zum Zentrieren.','Controller · Left stick to steer, right to look. A jump, X rise, B sprint. Click the right stick to recenter.','手柄 · 左摇杆转向，右摇杆环视。A 跳跃，X 起身，B 冲刺。按下右摇杆回正。');
 const notice=t('Neigung nicht verfügbar. Du kannst direkt mit dem Finger steuern.','Tilt unavailable. Touch controls are ready.','无法使用倾斜控制，请使用触控。');
 const jump=t('Springen','Jump','跳跃'),rise=t('Aufstehen','Rise','起身'),grab=t('Fangen','Catch','抓住');
 const moods={
@@ -81,7 +82,7 @@ const copy={
  reed:t('Schilf','Reeds','芦苇'),wool:t('Wolle','Wool','羊毛'),down:t('Daunen','Down','羽绒'),
  padInfo:t('Schilf ist leicht. Daunen sind dicker und verteilen Stöße auf mehr Fläche.','Reeds travel light. Thick down spreads impacts over a wider area.','芦苇轻便，厚实的羽绒则能分散冲击。'),
  moves:t('Zum Rückwärtsgehen die Bremse halten. Lehn dich dabei zur Seite für einen Seitenschritt. Tippe ins Bild oder drücke B, um das Baby zu beruhigen oder nach dem Absteigen dein Reittier zu streicheln. Wenn das Baby schaut, tippe auf die Kamera und warte kurz.','Hold the brake to back up. Lean while braking to sidestep. Tap the scene or press B to soothe the baby or pet your mount after dismounting. When the baby peeks out, tap the camera and wait a moment.','按住刹车后退，刹车时侧倾可横移。轻点画面或按 B 安抚宝宝，下鞍后可以抚摸坐骑。宝宝探头时，轻触相机，等一会儿。'),
- title:mission,kicker:track.toUpperCase()+'   /   3D  ·  11',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
+ title:mission,kicker:track.toUpperCase()+'   /   3D  ·  12',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
  burst:t('Sprint','Sprint','冲刺'),reset:t('Neustart','Restart','重来'),jump,rise,
  reload:t('Neu laden','Reload','重新加载'),tilt:t('Handy neigen','Tilt phone','倾斜手机'),
  retry:t('Ab Kontrollpunkt','From checkpoint','从存档点继续'),optsTitle:t('Dein Ritt','Your ride','骑行设置'),
@@ -154,13 +155,51 @@ for(let i=0;i<3;i++){
 }
 const names=['beach','jungle','volcano'];
 const traces=()=>api.route+(api.assisted?'a':'f')+(api.challenge?'c':'');
+// Personal times are independent of the existing course ghost. A faster
+// ride by another mount must never hide this mount's first qualifying time.
+const recordsKey='ttk.coast.records.v1.'+herd.seed;
+const recordModes=['assisted','free','assisted-pro','free-pro'];
+const currentMode=()=>recordModes[Number(!api.assisted)+2*Number(api.challenge)];
+const records=new Map();
+const recordKey=({id,track,mode})=>id+'/'+track+'/'+mode;
+function readRecords(){
+ try{
+   const rows=JSON.parse(localStorage.getItem(recordsKey));
+   if(!Array.isArray(rows))return;
+   for(const row of rows){
+     if(!row||!Number.isInteger(row.id)||!herd.list[row.id]||!names.includes(row.track)||
+         !recordModes.includes(row.mode)||!Number.isFinite(row.seconds)||row.seconds<=0)continue;
+     const {id,track,mode,seconds}=row;
+     if((records.get(recordKey(row))?.seconds??Infinity)>seconds)records.set(recordKey(row),{id,track,mode,seconds});
+   }
+ }catch{}
+}
+readRecords();
+window.CoastRecords=Object.freeze({
+ forDino(id){return [...records.values()].filter(r=>r.id===id).map(r=>({...r}))}
+});
+function finishTime(seconds){
+ const ride={id:herd.mount,track:names[api.route],mode:currentMode(),seconds};
+ readRecords();
+ const key=recordKey(ride),best=records.get(key)?.seconds;
+ const eligible=!api.retry&&validRide&&(!api.challenge||score>=4)&&Number.isFinite(seconds)&&seconds>0;
+ const improved=eligible&&(!best||seconds<best);
+ if(improved&&currentProfile()){
+   records.set(key,ride);
+   try{localStorage.setItem(recordsKey,JSON.stringify([...records.values()]))}catch{show('storageNote',true)}
+ }
+ return {...ride,eligible,improved,bestSeconds:records.get(key)?.seconds??null};
+}
+function emit(type,data={}){
+ if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('coast:game',{detail:{type,...data}}));
+}
 const sides=[
  t('Kiste rechts im Schlamm bergen','Recover the crate on the right','在泥地右侧找回木箱'),
  t('Links das Jungtier mitnehmen','Lead the youngster on the left home','带左边的小恐龙回家'),
  t('Vor dem Sturm zum Kap · 37 s','Beat the storm to the cape · 37 s','在风暴前抵达海角 · 37 秒')
 ];
 const winLines=[t('Fracht gerettet','Delivery saved','货物已送达'),t('Familie vereint','Family reunited','一家团聚'),t('Sturm abgehängt','Outran the storm','躲过风暴')];
-let trip={},record=false,lastHit=-1,replyAt=0,replyLeft=0;
+let trip={},record=false,validRide=true,lastHit=-1,replyAt=0,replyLeft=0;
 function save(){
  const {trust,memory,hatches,genes,assisted,quality,adaptive,padding,sapphire,amber,route,period,ghost,photos,paws,beat,courage,weather,seen}=api;
  persist({trust,memory,hatches,genes,assisted,quality,adaptive,padding,sapphire,amber,route,period,ghost,photos,paws,beat,courage,weather,seen,runs,marks,challenge:api.challenge,herd:herd.snapshot()});
@@ -174,6 +213,23 @@ let phase='',inFlight=false,pulse=0,jumpTap=false,result='';
 const pad=$('stick'),finger=pad.firstElementChild,canvas=$('canvas');
 let ready=false, tilt=false, music=false;
 let padId=null, manual=null, x=0,y=0,aimX=0,aimY=0;
+let laneTap=null,lastSprint=false,laneTimer;
+const controller={x:0,y:0,jump:false,sprint:false,rise:false};
+const center=document.createElement('button');
+center.id='centerView';center.type='button';center.hidden=true;
+center.title=t('Kamera zentrieren','Recenter camera','视角回正');
+center.setAttribute('aria-label',center.title);
+center.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>';
+$('hud').append(center);
+function centerView(){
+ manual=null;aimX=aimY=api.yaw=api.pitch=0;api.side=false;api.leaveCloseup();center.hidden=true;
+}
+center.onclick=centerView;
+function look(yaw,pitch){
+ api.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+ api.pitch=clamp(pitch,-.18,.5);
+ center.hidden=Math.abs(api.yaw)+Math.abs(api.pitch)<.01;
+}
 let message='',until=0;
 const held=new Set(), pointers=new Map();
 const sensor=new RideSensor(signal=>{
@@ -191,19 +247,26 @@ const sensor=new RideSensor(signal=>{
 });
 const key=k=>held.has(k);
 const button=id=>[...pointers.values()].includes(id);
-const jumpHeld=()=>api.mounted&&(jumpTap||performance.now()<pulse||button('jump')||key('KeyJ')||key('KeyF'));
-function tapJump(){jumpTap=true;pulse=performance.now()+130}
+const jumpHeld=()=>api.mounted&&(jumpTap||performance.now()<pulse||controller.jump||button('jump')||key('KeyJ')||key('KeyF'));
+function tapJump(){jumpTap=true;pulse=performance.now()+130;if(!phase)emit('jump')}
 function note(v,ms=1600){message=v;until=performance.now()+ms}
 function pressed(id,v){$(id).setAttribute('aria-pressed',String(v))}
-function release(){
+function release(keepLook=false){
  jumpTap=false;pulse=0;held.clear();pointers.clear();padId=manual=null;
- x=y=aimX=aimY=api.yaw=api.pitch=0;finger.style.transform='';
+ x=y=aimX=aimY=0;laneTap=null;lastSprint=false;finger.style.transform='';
+ clearController();
+ if(!keepLook){api.yaw=api.pitch=0;center.hidden=true}
  pressed('jump',false);pressed('rise',false);pressed('burst',false);
 }
 function getWeight(axis){
- if(!api.mounted||manual?.look)return 0;
- return manual?(axis==='x'?aimX:aimY):tilt?(axis==='x'?sensor.value:sensor.pitch):0;
+ if(!api.mounted)return 0;
+ if(manual&&!manual.look)return axis==='x'?aimX:aimY;
+ if(tilt)return axis==='x'?sensor.value:sensor.pitch;
+ if(sidestep())return axis==='x'?stickTurn():0;
+ return axis==='x'?api.turn*(phase?1:.82):clamp(y+controller.y)*.45;
 }
+const stickTurn=()=>clamp((laneTap??x)+controller.x);
+const sidestep=()=>Math.min(y,controller.y)<-.93&&Math.abs(stickTurn())>.35&&!phase;
 function album(){
  const showAlbum=ready&&!!window.Souvenir?.available&&api.mode!==1;
  show('album',showAlbum);
@@ -212,6 +275,7 @@ function album(){
 window.addEventListener('albumchange',album);
 function tap(px=-1,py=-1){
  api.tapX=px;api.tapY=py;api.patId++;
+ emit('pat',{dino:herd.list[herd.mount]});
  const m=+document.body.dataset.travel;
  if(m<16||m>33||api.mode!==1||!api.mounted||document.body.dataset.cargo!=='true')return;
  const now=performance.now(), gap=(now-lastHit)/1000;
@@ -221,7 +285,7 @@ function tap(px=-1,py=-1){
  }else lastHit=now;
 }
 const api=window.Saddle3D={
- challenge:profile.challenge===true,onIsland:false,islandData:'[]',islandRevision:0,
+ challenge:profile.challenge===true,onIsland:false,islandData:'[]',islandView:'[]',islandRevision:0,
  get mountData(){return JSON.stringify(herd.list[herd.mount])},
  get eggData(){return JSON.stringify(activeEgg)},
  get caravanData(){return JSON.stringify(herd.companions(this.weather))},
@@ -248,8 +312,11 @@ const api=window.Saddle3D={
  },
  foot(){if(music)ShoreSound.knock()},
  souvenir(b64){if(this.photos)window.Souvenir?.store(b64)},
- logRide(path,tracks,brave,seconds){
-   if(path&&path.length<25000&&(!api.challenge||score>=4)){record=true;runs[traces()]={time:seconds,path}}
+ logRide(path,tracks,brave,seconds,valid=true){
+   validRide=valid;
+   if(valid&&!api.retry&&path&&path.length<25000&&(!api.challenge||score>=4)&&seconds>0&&seconds<(runs[traces()]?.time??Infinity)){
+     record=true;runs[traces()]={time:seconds,path}
+   }
    marks[this.route]=tracks;
    this.courage=clamp(this.courage+(brave?1:0),0,3);
    save()
@@ -263,10 +330,12 @@ const api=window.Saddle3D={
  reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,
  get compact(){return innerWidth>innerHeight&&innerHeight<=520},
  get weight(){return getWeight('x')},get lean(){return getWeight('y')},
- get turn(){return clamp(x+Number(key('KeyD')||key('ArrowRight'))-Number(key('KeyA')||key('ArrowLeft')))},
- get throttle(){return clamp(y+Number(key('KeyW')||key('ArrowUp'))-Number(key('KeyS')||key('ArrowDown')))},
- get sprint(){return button('burst')||key('ShiftLeft')||key('ShiftRight')||y>.94},
- get rise(){return button('rise')||key('Space')},
+ get autoLean(){return !tilt&&(!manual||manual.look)&&!sidestep()},
+ get laneInput(){return this.assisted&&!phase&&!sidestep()&&(padId!==null||laneTap!==null||!!controller.x||!!controller.y)},
+ get turn(){return clamp((sidestep()?0:stickTurn())+Number(key('KeyD')||key('ArrowRight'))-Number(key('KeyA')||key('ArrowLeft')))},
+ get throttle(){return clamp(y+controller.y+Number(key('KeyW')||key('ArrowUp'))-Number(key('KeyS')||key('ArrowDown')))},
+ get sprint(){return controller.sprint||button('burst')||key('ShiftLeft')||key('ShiftRight')},
+ get rise(){return controller.rise||button('rise')||key('Space')},
  // Keep a short tap until the physics loop samples it. A missed display
  // frame must not swallow a tap or turn a catch into a second jump.
  get jump(){
@@ -293,6 +362,10 @@ const api=window.Saddle3D={
  showRide(s,speed,warning,saves,landing,saved,balance,mud,done,seconds,offset,stand,mount,health,cargo,stage,emotion,energy,trust,memory,phase,dir,notice,slip,playHeading,airborne,
    coconut=-1,peek=0,tickle=-1,soothed=false,tapped=0,steps=0,soil='sand',gait='idle',storm=0,dirt=0,affection=0,recovery='',act='normal',intensity=0,stamp=0,sapphire=50,amber=50,home=0,thunder=0,watch=0){
   if(api.mode!==1)return;
+  laneTap=null;
+  if(this.sprint&&!lastSprint)emit('sprint');
+  if(notice==='catch'&&document.body.dataset.notice!=='catch')emit('catch');
+  lastSprint=this.sprint;
   document.body.dataset.lastTime=String(seconds);
   if(replyLeft&&performance.now()>=replyAt){
     replyAt=performance.now()+api.beat*1000;replyLeft--;
@@ -301,7 +374,7 @@ const api=window.Saddle3D={
   }
   show('paw',trip.high>0&&!arriving);
   if(trip.high>0)$('paw').style.opacity=String(Math.min(1,trip.high*1.65));
-  if(music)ShoreSound.update(s,api.mounted?speed:0,mud,saves,stage==='hatched',landing,cargo,stage,phase,offset,notice,health,coconut,peek,tickle,tapped,steps,soil,storm,soothed,act,intensity,stamp,home,thunder,{...trip,egg:api.eggGenes,energy,slip,route:api.route});
+  if(music)ShoreSound.update(s,api.mounted?speed:0,mud,saves,stage==='hatched',landing,cargo,stage,phase,offset,notice,health,coconut,peek,tickle,tapped,steps,soil,storm,soothed,act,intensity,stamp,home,thunder,{...trip,egg:api.eggGenes,energy,slip,route:api.route,sprint:api.sprint,record});
   const egg=int(health),stamina=int(energy);
   inFlight=!!airborne||trip.windup>0;
   document.body.dataset.airborne=String(inFlight);
@@ -323,17 +396,16 @@ const api=window.Saddle3D={
   if(stage==='hatched'||stage==='lost'){
    const won=stage==='hatched';
    api.mode=won?3:4;arriving=false;
-   if(won){api.seen|=1<<(api.eggGenes-1);api.sapphire=int(sapphire);api.amber=int(amber);lastBorn=herd.rescue(api.challenge&&score>=4?score-3:0);api.hatches=lastBorn.id;save()}
-   result=(won?displayName(lastBorn)+' · '+trait(lastBorn)+' · '+t('Heil angekommen','Intact on arrival','抵达时完好度')+' '+egg+' % · '+t('Vertrauen','Trust','信任')+' '+api.trust+' %':
-     t('Eine sanfte Landung schützt das Ei.','Soft landings protect the egg.','轻柔落地可以保护蛋。'))+
-      ' · '+seconds.toFixed(1)+' s · '+saves+' '+t('abgefedert','soft landings','次缓冲');
    if(won){
-    const special=[trip.job===2?winLines[api.route]:'',trip.quiet?t('Schlafbrücke','Quiet bridge','安静过桥'):'',trip.used?t('Abkürzung','Shortcut','捷径'):'',record?t('Bestzeit','Best time','最佳时间'):''].filter(Boolean);
-    if(special.length)result+=' · '+special.join(' · ');
-    if(api.challenge){
-      result+=' · '+challengeNames[api.route]+' '+score+'/5';
-      if(herd.reward)result+=' · '+nextEgg+' '+(herd.reward===2?legendaryText:rareText);
-    }
+    api.seen|=1<<(api.eggGenes-1);api.sapphire=int(sapphire);api.amber=int(amber);
+    lastBorn=herd.rescue(api.challenge&&score>=4?score-3:0);api.hatches=lastBorn.id;save();
+    const time=finishTime(seconds);
+    renderResult(time,egg,saves);
+    emit('finish',time);emit('hatch',{dino:lastBorn});
+   }else{
+    emit('fail');
+    result=t('Eine sanfte Landung schützt das Ei.','Soft landings protect the egg.','轻柔落地可以保护蛋。')+
+      ' · '+seconds.toFixed(1)+' s · '+saves+' '+t('abgefedert','soft landings','次缓冲');
    }
    tilt=false;sensor.stop();release();menu();return;
   }
@@ -351,6 +423,37 @@ const displayName=d=>d.id<3?geneNames[d.id]:d.name;
 const trait=d=>d.id<3&&!d.rarity?traits[d.id]:
  (d.rarity===2?legendaryText+' · ':d.rarity===1?rareText+' · ':'')+
  (d.stamina>=d.balance?traits[1]:traits[2]);
+function renderResult(time,egg,saves){
+ const panel=$('subtitle');
+ const cell=(title,value)=>{
+   const span=document.createElement('span'),label=document.createElement('small'),n=document.createElement('strong');
+   label.textContent=title;n.textContent=value;span.append(label,n);
+   return span;
+ };
+ const badge=(text,kind)=>{
+   const b=document.createElement('span');b.className=kind;b.textContent=text;return b;
+ };
+ const rider=displayName(herd.list[time.id]);
+ const mode=(api.assisted?copy.easy:copy.free)+(api.challenge?' · '+copy.challengeLabel:'');
+ const best=time.bestSeconds?time.bestSeconds.toFixed(2)+' s':'—';
+ const special=[
+   record?t('Streckenrekord','Course record','赛道纪录'):time.improved?t('Neue Bestzeit','New best','个人纪录'):'',
+   !time.eligible?(api.challenge&&score<4?t('Für die Wertung 4/5','Need 4/5 to rank','需命中 4/5'):t('Ohne Wertung','Unranked','不计成绩')):'',
+   trip.job===2?winLines[api.route]:'',trip.quiet?t('Schlafbrücke','Quiet bridge','安静过桥'):'',
+   trip.used?t('Abkürzung','Shortcut','捷径'):'',
+   api.challenge?score+'/5':'',api.challenge&&herd.reward?nextEgg+' · '+(herd.reward===2?legendaryText:rareText):''
+ ].filter(Boolean);
+ panel.dataset.track=time.track;panel.dataset.mode=time.mode;panel.dataset.mount=time.id;
+ panel.replaceChildren(
+   badge([rider,copy[time.track+'Name'],mode].join(' · '),'resultTrack'),
+   cell(t('Zeit','Time','用时'),time.seconds.toFixed(2)+' s'),
+   cell(t('Bestzeit','Best','最佳'),best),
+   cell(t('Schale','Shell','蛋壳'),egg+' %'),
+   cell(t('Sanft','Soft','缓冲'),String(saves)),
+   badge(displayName(lastBorn)+' · '+trait(lastBorn)+' · '+t('Vertrauen','Trust','信任')+' '+api.trust+' %','resultBaby'),
+   ...(special.length?[badge(special.join(' · '),'resultMedals')]:[])
+ );
+}
 function mountChoices(){
  const select=$('mountChoice');
  if(select.options.length!==herd.list.length||!select.dataset.ready){
@@ -445,10 +548,10 @@ function settings(){
  set('population',String(herd.list.length));
  $('mountChoice').disabled=api.mode===2||!api.hatches;
  $('difficulty').disabled=api.mode===2;
- set('difficultyInfo',api.assisted?t('Dein Dino folgt dem Weg. Du kannst jederzeit selbst lenken.','Your dino follows the trail. Take over whenever you like.','恐龙跟随小径，可随时接手。'):t('Du lenkst selbst. Nimm das Ei am Nest bei 12 m mit.','Steer yourself. Collect the egg at the 12 m nest.','自主转向，在 12 米处拾取蛋。'));
+ set('difficultyInfo',api.assisted?t('Der Dino folgt dem Weg. Wähle am Stick direkt deine Spur. Tippe in die Mitte, um zurückzukehren.','Your dino follows the trail. Pick a lane with the stick. Tap its center to return.','恐龙跟随小径，用摇杆选择路线，点中心回正。'):t('Du lenkst selbst. Nimm das Ei am Nest bei 12 m mit.','Steer yourself. Collect the egg at the 12 m nest.','自主转向，在 12 米处拾取蛋。'));
  const progress=api.hatches?t('Geschlüpft','Hatched','已孵化')+' '+api.hatches:t('Rette das Ei, um mit Saphir zu reiten.','Save the egg to ride with Sapphire.','保护蛋，解锁蓝宝石。');
  set('profile',t('Vertrauen','Trust','信任')+' '+api.trust+' % · '+t('Brückenangst','Bridge fear','桥梁恐惧')+' '+api.memory+'/3\n'+progress+(api.hatches?'\n'+t('Bindung','Bond','亲密度')+' · '+geneNames[1]+' '+api.sapphire+' %'+(api.hatches>1?' · '+geneNames[2]+' '+api.amber+' %':''):'') );
- set('controls',touch.matches?phone:help+' · '+desktop+' '+t('J oder F zum Springen und Fangen.','J or F to jump and catch.','按 J 或 F 跳跃或抓住。'));
+ set('controls',(touch.matches?phone+' '+t('Optional per Neigung selbst balancieren.','Optionally use tilt to balance manually.','可启用倾斜手动平衡。'):help+' · '+desktop+' '+t('J oder F zum Springen und Fangen.','J or F to jump and catch.','按 J 或 F 跳跃或抓住。'))+'\n'+gamepadHelp);
  set('modeLabel',api.assisted?copy.easy:copy.free);
 }
 function menu(){
@@ -469,7 +572,7 @@ function menu(){
  set('baby',t('Mit ','Ride with ','骑上')+displayName(lastBorn||activeEgg)+t(' reiten','',''));
  set('title',won?t('Geschlüpft!','Hatched!','孵化啦！'):lost?t('Das Ei zerbrach','The egg broke','蛋碎了'):paused?t('Verschnaufpause','Take a breath','休息片刻'):mission);
  const intro=api.challenge?trialIntro():t('Bring das Ei zum Leuchtturm.','Bring the egg to the lighthouse.','把蛋送到灯塔。')+'\n'+t('Extra','Bonus','额外任务')+' · '+sides[api.route];
- set('subtitle',won||lost?result:paused?(touch.matches?phone:desktop):intro);
+ if(!won)set('subtitle',lost?result:paused?(touch.matches?phone:desktop):intro);
  $('island').title=copy.islandText+' · '+displayName(herd.list[herd.mount]);
  if(won&&lastBorn)$('island').dataset.newborn='true';else delete $('island').dataset.newborn;
  set('go',won||lost?t('Neuer Ritt','New ride','重新骑行'):paused?t('Weiter','Resume','继续'):t('Losreiten','Ride','出发'));
@@ -486,7 +589,7 @@ const sliders=[
 ];
 let stored;
 try{stored=JSON.parse(localStorage.getItem(soundKey))}catch{}
-const mix={enabled:stored?.enabled!==false,media:stored?.media===true};
+const mix={enabled:stored?.enabled!==false,media:stored?.media===true,track:['route','restlicht','heart','auto'].includes(stored?.track)?stored.track:'auto'};
 const audioSession=navigator.audioSession;
 const mediaSupported=!!audioSession&&'type' in audioSession;
 let audioError=false,testing=false,mediaActive=false;
@@ -519,7 +622,7 @@ function applyMix(saveMix=true){
    field.setAttribute('aria-valuetext',mix[k]+' %');
    set('percent-'+k,mix[k]+' %');
  }
- ShoreSound.setLevels(values);
+ ShoreSound.setLevels({...values,enabled:mix.enabled,track:mix.track});
  if(!soundOn())silence();
  if(saveMix)try{localStorage.setItem(soundKey,JSON.stringify(mix))}catch{}
  drawSound();
@@ -530,6 +633,7 @@ function silence(){
  mediaMode(false);
 }
 function startSound(action){
+ if(action==='enable')ShoreSound.family?.(herd,herd.list[herd.mount],activeEgg);
  if(!soundOn())return;
  mediaMode(mix.media);
  testing=action==='preview';
@@ -565,6 +669,17 @@ for(const [k,title,fallback] of sliders){
  };
  label.append(name,input,percent);$('levels').append(label);
 }
+const trackRow=document.createElement('label'),trackSelector=document.createElement('select');
+trackRow.textContent=t('Musikauswahl','Soundtrack','背景音乐');
+trackSelector.id='musicTrack';trackRow.htmlFor=trackSelector.id;
+trackSelector.append(
+ new Option(t('Auto · Restlicht im Profi-Modus','Auto · Restlicht in Pro','自动 · 挑战模式播放余晖'),'auto'),
+ new Option(t('Strecke','Course music','赛道音乐'),'route'),
+ new Option(t('Herz der Herde','Heart of the Herd','群心'),'heart'),
+ new Option(t('Restlicht','Restlicht','余晖'),'restlicht'));
+trackSelector.value=mix.track;
+trackSelector.onchange=()=>{mix.track=trackSelector.value;applyMix()};
+trackRow.append(trackSelector);$('mixer').append(trackRow);
 show('mediaChoice',mediaSupported);
 $('mediaSound').checked=mix.media;
 $('mediaSound').onchange=()=>{
@@ -588,13 +703,15 @@ function play(retry=false){
  if(!currentProfile())return;
  if(api.mode===3||api.mode===4)restart(retry);
  if(!tilt)sensor.stop();
- release();api.mode=1;startSound('enable');menu();
+ const resume=api.mode===2;
+ release(resume);api.mode=1;startSound('enable');menu();
+ emit(resume?'resume':'start',{dino:herd.list[herd.mount],route:api.route});
  canvas.focus({preventScroll:true});
 }
 function pause(reason='manual'){
  if(api.mode!==1)return;
  document.body.dataset.pauseReason=reason;
- api.mode=2;release();sensor.stop();tilt=false;silence();drawSound();menu();
+ api.mode=2;release(true);sensor.stop();tilt=false;silence();drawSound();menu();emit('pause');
 }
 function restart(retry=false){
  release();sensor.stop();tilt=false;until=0;phase='';inFlight=false;
@@ -606,7 +723,7 @@ function restart(retry=false){
  }
  score=passed=gateLane=gateFlash=0;gateDistance=-1;
  $('gateScore').dataset.flash='';
- replyLeft=0;lastHit=-1;trip={};record=false;save();
+ replyLeft=0;lastHit=-1;trip={};record=false;validRide=!retry;save();emit('menu');
  api.roundId++;
  pressed('cam',false);mountLabel();silence();drawSound();menu();
  $('mount').disabled=false;set('hint','');
@@ -614,7 +731,7 @@ function restart(retry=false){
 function swap(){
  if(api.mode!==1||arriving)return;
  if(api.inspectBaby){api.leaveCloseup();return}
- if(canWatch){api.inspectBaby=true;api.side=false;api.pitch=api.yaw=0;pressed('cam',true);return}
+ if(canWatch){centerView();api.inspectBaby=true;pressed('cam',true);return}
  api.side=!api.side;pressed('cam',api.side);
 }
 function mountLabel(){
@@ -624,7 +741,7 @@ function mountLabel(){
 function toggleMount(){
  if(api.mode!==1||arriving||phase||inFlight||jumpHeld())return;
  api.leaveCloseup();
- api.mounted=!api.mounted;release();mountLabel();
+ api.mounted=!api.mounted;release(true);mountLabel();
 }
 mountLabel();
 $('fast').onclick=()=>{api.fast=!api.fast;pressed('fast',api.fast);set('fast',api.fast?t('Normaltempo','Normal speed','正常速度'):copy.fast)};
@@ -638,27 +755,28 @@ function updateHerd(){
  if(api.mode===0){activeEgg=herd.egg();api.eggGenes=activeEgg.genes;api.roundId++}
  save();settings();
 }
-function selectVisitor(id,source=herd){
+function selectVisitor(id,source=herd,displayData=null){
  const selected=source.list[id]||source.list[0];
- const family=[selected,...selected.parents.map(p=>source.list[p]),source.list[0],...source.list.slice(-7).reverse()];
+ const family=displayData||[selected,...selected.parents.map(p=>source.list[p]),source.list[0],...source.list.slice(-7).reverse()];
  api.islandData=JSON.stringify([...new Set(family)].slice(0,7));
  api.islandRevision++;
 }
 let islandChanged=false;
 function leaveIsland(){
- api.onIsland=false;delete document.body.dataset.island;
+ api.onIsland=false;api.islandSection='';api.islandView='[]';delete document.body.dataset.island;ShoreSound.island?.(false);
  if(!ready)return;
  if(api.mode===4&&islandChanged)restart();else menu();
 }
-function openIsland(start=''){
+function openIsland(start='',fromGesture=false){
  if(api.onIsland||api.mode===1||api.mode===2)return;
  sensor.stop();tilt=false;release();silence();
  selectVisitor(herd.list.length-1);
  islandChanged=false;api.onIsland=true;document.body.dataset.island='true';
+ if(fromGesture)ShoreSound.island?.(true);
  Nursery.open(herd,{select:selectVisitor,change(){islandChanged=true;updateHerd()},close:leaveIsland,
   ride(id){chooseMount(id);leaveIsland();play()}},start);
 }
-$('island').onclick=()=>openIsland(ready?'':'herde');
+$('island').onclick=()=>openIsland(ready?'':'herde',true);
 // The family book is useful even while the 3D engine is still starting.
 const firstBook=new URL(location.href).searchParams.get('buch');
 if(firstBook==='kivi'||firstBook==='herde')openIsland(firstBook);
@@ -668,7 +786,6 @@ $('challenge').onclick=()=>{
  api.challenge=!api.challenge;
  if(api.mode===4)restart();else if(api.mode===0)api.roundId++;
  save();menu();
- if(api.mode===3)set('subtitle',api.challenge?trialIntro():result);
 };
 $('settings').onclick=()=>{sensor.stop();tilt=false;menu();$('options').showModal();$('options').scrollTop=0};
 $('difficulty').onchange=()=>{api.assisted=$('difficulty').value==='easy';if(api.mode===0)api.roundId++;save();settings()};
@@ -677,7 +794,6 @@ for(const [i,name] of names.entries())$(name).onclick=()=>{
  api.route=i;save();
  if(api.mode===4)restart();else if(api.mode===0)api.roundId++;
  menu();
- if(api.mode===3)set('subtitle',api.challenge?trialIntro():t('Nächster Ritt','Next ride','下一程')+' · '+sides[i]);
 };
 $('period').onchange=()=>{api.period=Number($('period').value);if(api.mode===0)api.roundId++;save()};
 $('ghost').onchange=()=>{api.ghost=$('ghost').checked;save()};
@@ -693,47 +809,70 @@ touch.addEventListener('change',()=>{if(api.mode!==1&&ready)menu()});
 function drive(e){
  const r=pad.getBoundingClientRect();
  const a=(e.clientX-r.left-r.width/2)/(.32*r.width),b=(r.top+r.height/2-e.clientY)/(.32*r.height);
- const k=Math.max(1,Math.hypot(a,b));
- x=Math.abs(a)<.1?0:a/k;y=Math.abs(b)<.1?0:b/k;
- finger.style.transform='translate('+x*r.width*.29+'px,'+(-y*r.height*.29)+'px)';
+ // A diagonal can reach the outer lane without sacrificing speed or braking.
+ const axis=v=>Math.sign(v)*clamp((Math.abs(v)-.11)/.89,0,1);
+ x=axis(a);y=axis(b);
+ const k=Math.max(1,Math.hypot(x,y));
+ finger.style.transform='translate('+x*r.width*.29/k+'px,'+(-y*r.height*.29/k)+'px)';
 }
 // Suppress the browser's touch callout and compatibility mouse events only on
 // the stick. Keep the rest of the page, including range inputs, native.
 pad.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 pad.onpointerdown=e=>{
- if(api.mode!==1||padId!==null)return;
+ if(api.mode!==1||!api.mounted||arriving||padId!==null)return;
  e.preventDefault();
+ laneTap=null;
  padId=e.pointerId;pad.setPointerCapture(padId);drive(e);
 };
 pad.onpointermove=e=>{if(e.pointerId===padId)drive(e)};
 equalEnd(pad,e=>{
  if(e.pointerId!==padId)return;
+ // A tap may begin and end between two physics frames. Keep the chosen
+ // lane for one HUD tick, never continuing throttle or a cancelled drag.
+ if(e.type==='pointerup'&&api.laneInput){
+   laneTap=x;
+   clearTimeout(laneTimer);
+   laneTimer=setTimeout(()=>{laneTap=null},160);
+ }
  x=y=0;padId=null;finger.style.transform='';
 });
 function equalEnd(el,fn){el.onpointerup=el.onlostpointercapture=el.onpointercancel=fn}
 for(const id of ['rise','burst','jump']){
  const el=$(id);
- el.onpointerdown=e=>{if(id==='jump')tapJump();pointers.set(e.pointerId,id);el.setPointerCapture(e.pointerId)};
- equalEnd(el,e=>pointers.delete(e.pointerId));
+ el.onpointerdown=e=>{
+   if(api.mode!==1||!api.mounted||arriving||el.disabled)return;
+   if(id==='jump')tapJump();
+   pointers.set(e.pointerId,id);el.setPointerCapture(e.pointerId);
+   pressed(id,true);
+ };
+ equalEnd(el,e=>{
+   pointers.delete(e.pointerId);
+   pressed(id,id==='rise'?api.rise:id==='burst'?api.sprint:jumpHeld());
+ });
 }
 canvas.onpointerdown=e=>{
  if(api.mode!==1||arriving||manual)return;
- manual={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,drag:false,look:e.button===2};
+ manual={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,drag:false,
+   yaw:api.yaw,pitch:api.pitch,look:e.pointerType!=='mouse'||e.button===2,canTap:e.button!==2};
  canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove=e=>{
  if(manual?.id!==e.pointerId)return;
  const dx=e.clientX-manual.x,dy=e.clientY-manual.y;
- if(Math.hypot(dx,dy)>10)manual.drag=true;
- if(manual.look){api.yaw=clamp(dx*.009,-Math.PI,Math.PI);api.pitch=clamp(dy*.004,-.18,.5)}
+ if(!manual.drag&&Math.hypot(dx,dy)<8)return;
+ manual.drag=true;
+ if(manual.look){
+   if(api.inspectBaby)api.leaveCloseup();
+   look(manual.yaw+dx*.009,manual.pitch+dy*.004);
+ }
  else {aimX=clamp(dx/96);aimY=clamp(-dy/96)}
 };
 equalEnd(canvas,e=>{
  if(manual?.id!==e.pointerId)return;
- if(e.type==='pointerup'&&!manual.look&&!manual.drag&&e.timeStamp-manual.time<780&&!phase&&api.mode===1){
+ if(e.type==='pointerup'&&manual.canTap&&!manual.drag&&e.timeStamp-manual.time<780&&!phase&&api.mode===1){
    const b=canvas.getBoundingClientRect();tap((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height);
  }
- manual=null;aimX=aimY=api.pitch=api.yaw=0;
+ manual=null;aimX=aimY=0;
 });
 document.oncontextmenu=e=>e.preventDefault();
 addEventListener('keydown',e=>{
@@ -745,6 +884,7 @@ addEventListener('keydown',e=>{
  if(e.code==='Escape'){pause('keyboard');return}
  if(arriving){if(!e.repeat&&e.code==='Space'){e.preventDefault();$('fast').click()}return}
  if(!e.repeat&&e.code==='KeyC')swap();
+ if(!e.repeat&&e.code==='KeyR')centerView();
  if(!e.repeat&&e.code==='KeyE')toggleMount();
  if(!e.repeat&&e.code==='KeyB'&&!phase)tap();
  if(['KeyJ','KeyF','KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','ShiftLeft','ShiftRight'].includes(e.code)){
@@ -753,6 +893,51 @@ addEventListener('keydown',e=>{
  }
 },true);
 addEventListener('keyup',e=>held.delete(e.code),true);
+// Poll a standard gamepad only while connected. Edge actions are independent
+// of the render rate. Losing the pad releases its axes without dropping touch.
+let polling=false,lastPadFrame=0,previousButtons=[];
+function clearController(){
+ controller.x=controller.y=0;controller.rise=controller.sprint=controller.jump=false;
+}
+function readController(now){
+ let g;
+ try{g=Array.from(navigator.getGamepads()).find(p=>p?.connected&&p.mapping==='standard')}catch{}
+ if(!g){clearController();polling=false;previousButtons=[];return}
+ requestAnimationFrame(readController);
+ const dt=clamp((now-lastPadFrame)*.001,0,.05);
+ lastPadFrame=now;
+ const down=g.buttons.map(b=>b.pressed);
+ const hit=i=>down[i]&&!previousButtons[i];
+ if(!document.hidden&&!api.onIsland&&!$('options').open&&!newer.open&&!$('keepsakes')?.open){
+   if(hit(9)){
+     if(api.mode===1)pause('gamepad');else if(api.mode===2)play();
+   }else if(api.mode===1&&!arriving){
+     const axis=i=>{
+       const value=g.axes[i]||0;
+       return Math.sign(value)*clamp((Math.abs(value)-.15)/.85,0,1);
+     };
+     if(hit(3))toggleMount();
+     if(hit(11))centerView();
+     if(hit(5))swap();
+     if(hit(4)&&!phase)tap();
+     if(!manual&&(axis(2)||axis(3)))look(api.yaw+dt*axis(2)*2.8,api.pitch+dt*axis(3));
+     if(api.mounted){
+       controller.x=axis(0)||Number(!!down[15])-Number(!!down[14]);
+       controller.y=-axis(1)||Number(!!down[12])-Number(!!down[13]);
+       controller.sprint=!!down[1];controller.rise=!!down[2];controller.jump=!!down[0];
+       if(hit(0))tapJump();
+     }
+   }
+ }
+ previousButtons=down;
+}
+function watchController(){
+ if(!polling&&navigator.getGamepads&&window.requestAnimationFrame){
+   polling=true;requestAnimationFrame(readController);
+ }
+}
+addEventListener('gamepadconnected',watchController);
+watchController();
 function inactive(event){
  if(api.mode===1){pause(event.type);return}
  sensor.stop();tilt=false;silence();drawSound();

@@ -7,6 +7,7 @@ var caravan := Caravan.new()
 var gauntlet := Gauntlet.new()
 var sanctuary: Sanctuary
 var island_revision := -1
+var island_view := ""
 var island_open := false
 const Island = preload("res://world.gd")
 const Trike = preload("res://trike.gd")
@@ -271,6 +272,8 @@ func _visit_island(dt:float) -> bool:
 		if island_open:
 			island_open=false
 			sanctuary.visible=false
+			camera.projection=Camera3D.PROJECTION_PERSPECTIVE
+			camera.frustum_offset=Vector2.ZERO
 			light_tick=0
 			_view(0.0)
 		return false
@@ -294,6 +297,12 @@ func _visit_island(dt:float) -> bool:
 		island_revision=int(web.islandRevision)
 		var family:Array=JSON.parse_string(str(web.islandData))
 		sanctuary.configure(family)
+	if OS.has_feature("web") or "islandView" in web:
+		var encoded:=str(web.islandView)
+		if encoded!=island_view and not encoded.is_empty():
+			island_view=encoded
+			var rect=JSON.parse_string(encoded)
+			if rect is Array: sanctuary.frame(rect)
 	var size:=get_viewport().get_visible_rect().size
 	sanctuary.tick(dt,camera,size.x/maxf(1.0,size.y))
 	return true
@@ -487,10 +496,15 @@ func _physics_process(dt:float):
 		journey.affection=maxf(0,journey.affection-dt)
 		mount=move_toward(mount,1.0 if mounted else 0.0,dt*1.35)
 		if mounted and mount>=1.0:
+			journey.parcel_mass=3.8*outing._pickup if outing.route==0 and outing.job==1 else 0.0
 			if web!=null:
 				forward=float(web.lean)
 				ride.forward_lean=forward
-				journey.advance(dt,float(web.throttle),float(web.turn),float(web.weight),bool(web.rise),bool(web.sprint),bool(web.jump),bool(web.catching))
+				var turn:=clampf(float(web.turn),-1,1)
+				var weight:=clampf(float(web.weight),-1,1)
+				ride.lane_input=journey.assisted and (OS.has_feature("web") or "laneInput" in web) and bool(web.laneInput)
+				ride.auto_lean=(OS.has_feature("web") or "autoLean" in web) and bool(web.autoLean)
+				journey.advance(dt,float(web.throttle),turn,weight,bool(web.rise),bool(web.sprint),bool(web.jump),bool(web.catching))
 			else:
 				var turn:=float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
 				var throttle:=float(Input.is_physical_key_pressed(KEY_W))-float(Input.is_physical_key_pressed(KEY_S))
@@ -522,6 +536,8 @@ func _physics_process(dt:float):
 		if mode==1 and mounted: world.follow(ride,outing.shortcut,dt)
 		world._process(dt)
 		_place(dt)
+		if mode==1 and not mounted and outing.route==0 and outing.job==1:
+			outing._carry_parcel(dt,dino,ride,outing.spot(world,97.0,3.5),not reduce)
 		if (mode==1 and mounted) or (journey.arrived and hatch_time==0.0):
 			outing.update(dt,journey,dino,not reduce)
 			if journey.stage=="ride":
@@ -546,7 +562,7 @@ func _physics_process(dt:float):
 			var strain:=clampf((maxf(maxf(straps.x,straps.y),maxf(straps.z,straps.w))-1)*.8,0,1)
 			if not _sent and journey.stage in ["hatched","lost"]:
 				_sent=true
-				web.logRide(outing.record(ride.elapsed) if journey.stage=="hatched" else "",world.track_data(),not journey._damaged and journey._crossed,ride.elapsed)
+				web.logRide(outing.record(ride.elapsed) if journey.stage=="hatched" else "",world.track_data(),not journey._damaged and journey._crossed,ride.elapsed,outing.record_ok)
 			web.events(outing.job,outing.shortcut,outing.used,ride.streak,ride.spring,ride.rebound,outing.near,high,bond.quiet_crossing,world._stress,strain,egg.sneeze_at,ride.windup,ride.perfect,journey.care)
 			web.showRide(ride.travel,ride.speed,ride.warning,ride.saves,ride.landing,ride.saved,
 				ride.balance,ride.mud,mode in [3,4],ride.elapsed,ride.offset,ride.stand,mount,
@@ -740,7 +756,11 @@ func _view(dt:float):
 	rescue_camera=move_toward(rescue_camera,1.0 if stunt.phase!="" else 0.0,dt*2.3)
 	# Keep manual views and the accessibility preference in control.
 	var egg:=journey.egg
-	var cinema:=mounted and mode==1 and not side and not reduce and orbit.length()<.05 and stunt.phase=="" and absf(ride.steer)<.48 and ride.loaded
+	# During a rise frame the stirrups and seat beside the egg. The rider's
+	# hand-controlled orbit and reduced-motion setting always take priority.
+	var follow:=mounted and mode==1 and not side and not reduce and orbit.length()<.05 and stunt.phase==""
+	var standing:=smoothstep(.06,.91,ride.stand) if follow else 0.0
+	var cinema:=follow and standing<.1 and absf(ride.steer)<.48 and ride.loaded
 	var peek_cam:=smoothstep(167,173,ride.travel)*(1.0-smoothstep(185.0,192.0,ride.travel))
 	var nut_cam:=smoothstep(.0,.45,egg.coconut)*(1.0-smoothstep(1.63,2.50,egg.coconut))
 	var act:=journey.bond.act
@@ -753,6 +773,7 @@ func _view(dt:float):
 	var photo:float=heading+presentation+(.0 if reduce else .095*sin(age*.47))
 	var chase:float=heading+(1.29 if side else .105)+rescue_camera*stunt.side*.49
 	chase+=close_up*.18+bonk_cam*.59
+	chase=lerp_angle(chase,heading+.627,standing)
 	var target_yaw:float=lerp_angle(chase,photo,show_t)+orbit.x
 	var k:=1.0 if dt==0 or reduce else 1.0-exp(-dt*8.2)
 	yaw=lerp_angle(yaw,target_yaw,k)
@@ -766,12 +787,14 @@ func _view(dt:float):
 		fov=lerpf(fov,maxf(fov,angle),flank_camera)
 	var dist:=maxf(5.5,2.95/(tan(deg_to_rad(fov*.5))*span))
 	var radius:=lerpf(7.7 if tall else 7.0,dist,show_t)
+	var manual_arc:=smoothstep(.10,.99,absf(wrapf(orbit.x,-PI,PI))) if mode==1 else 0.0
 	if side: radius=maxf(radius,dist)
+	if manual_arc>0: radius=lerpf(radius,maxf(radius,dist),manual_arc)
 	radius=lerpf(radius,4.7 if tall else 4.4,close_up)
 	radius=lerpf(radius,6.45 if tall else 5.55,bonk_cam)
 	radius+=rescue_camera*(3.4 if tall else 1.8)
 	var ahead:=Vector3.FORWARD.rotated(Vector3.UP,heading)
-	var target:Vector3=dino.position+Vector3.UP*1.26+ahead*1.95*(1.0-show_t)*(0.0 if side else 1.0)
+	var target:Vector3=dino.position+Vector3.UP*(1.26+.17*standing)+ahead*1.95*(1.0-show_t)*(0.0 if side else 1.0)*(1.0-manual_arc)*(1.0-.52*standing)
 	if close_up>.001:
 		var basket:Vector3=dino._shell.global_position+Vector3.UP*.14
 		target=target.lerp(basket.lerp(dino.position+Vector3.UP*2.08,.32),close_up)

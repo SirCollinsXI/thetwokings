@@ -239,3 +239,73 @@ html{overscroll-behavior-x:none}
  body[data-scene=finish] h1{font-size:23px}
  body[data-scene=finish] #choices button{font-size:12px;min-height:40px}
 }
+
+/* A clear thumb zone on each side, leaving the view free for camera drags. */
+#controls{white-space:pre-line}
+#musicTrack{min-width:0}
+#centerView{position:absolute;top:calc(var(--top) + 60px);right:var(--edge);width:46px;min-height:46px;padding:0;border-radius:50%;color:var(--mint)}
+@media(orientation:portrait){#centerView{top:calc(var(--top) + 153px)}}
+#centerView:active{color:var(--deep)}
+#actions,#reins,#centerView{-webkit-touch-callout:none}
+#actions{pointer-events:none}
+#actions button{pointer-events:auto}
+#actions :is(#rise,#jump,#burst){
+ min-width:0;width:clamp(92px,27vw,122px);min-height:clamp(60px,10vh,76px);
+ border-radius:24px;padding:6px;gap:3px;flex-direction:column;font-size:13px;font-weight:800;
+ line-height:1.15;box-shadow:inset 0 1px 0 #ffffffe0,0 4px 10px #05152445;
+}
+#actions button::before{
+ content:"";width:28px;height:28px;background:currentColor;
+ -webkit-mask:var(--action) center/contain no-repeat;mask:var(--action) center/contain no-repeat;
+}
+#rise{--action:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 23h20M14 18V4M6 12l8-8 8 8'/%3E%3C/svg%3E")}
+#jump{--action:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 23Q12-7 24 16M25 9v8l-8-1M10 24v-5h7v5'/%3E%3C/svg%3E")}
+#jump[data-catch=true]{--action:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17V8m4 6V5m4 9V3m4 12V6m-12 11-4-3q-2 1 4 9q6 5 12 0l5-11q-2-2-5 3'/%3E%3C/svg%3E")}
+#burst{--action:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M17 1 4 16h9l-2 11 13-16h-9Z'/%3E%3C/svg%3E")}
+#actions #burst{background:#113849e8;color:var(--mint)}
+#actions #jump{background:#103244ed;color:white}
+#actions button:is([aria-pressed=true],[data-catch=true]){color:var(--deep)!important;background:var(--mint)!important;box-shadow:0 0 0 4px #99ffde50}
+#reins{left:max(20px,calc(env(safe-area-inset-left) + 10px));align-items:center}
+#stick{width:clamp(114px,34vw,146px);height:clamp(114px,34vw,146px);background:#0b2835b3;border-color:#c5ffebad}
+#stick::before{height:16px;background:#d3fff2;clip-path:polygon(0 50%,10% 0,10% 42%,90% 42%,90% 0,100% 50%,90% 100%,90% 58%,10% 58%,10% 100%)}
+#stick::after{background:#c9fff085}
+#actions{right:max(16px,calc(env(safe-area-inset-right) + 10px))}
+@media (orientation:landscape) and (max-height:520px){
+ #actions :is(#rise,#jump,#burst){min-height:clamp(49px,16vh,68px);width:110px;flex-direction:row;gap:6px;font-size:12px;border-radius:19px}
+ #actions button::before{width:23px;height:23px}
+ #stick{width:clamp(108px,32vh,142px);height:clamp(108px,32vh,142px)}
+ #centerView{top:var(--top);right:calc(var(--edge) + 168px)}
+ #hint{left:calc(50% - 24px);top:calc(var(--top) + 76px);max-width:48%}
+ body[data-challenge=true] #hint{top:calc(var(--top) + 94px)}
+}
+@media (orientation:landscape) and (max-height:520px) and (max-width:690px){
+ #hint{left:50%;max-width:42%}
+ #trail{width:clamp(142px,28vw,172px)}
+}
+@media (orientation:portrait) and (max-height:530px){
+ #actions :is(#rise,#jump,#burst){min-height:52px;padding:4px}
+ #actions button::before{width:22px;height:22px}
+}
+body[data-scene=finish] #subtitle{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 3px;max-width:420px;
+ border:1px solid #e5fff55c;background:#082833ed;border-radius:18px;padding:12px;
+ text-align:center;text-shadow:none;font-size:13px;font-variant-numeric:tabular-nums;
+}
+#subtitle .resultTrack,#subtitle .resultBaby,#subtitle .resultMedals{grid-column:1/-1}
+#subtitle .resultTrack{color:var(--mint);font-weight:800}
+#subtitle .resultMedals{color:var(--sun)}
+#subtitle small{font-size:11px;margin:0}
+#subtitle strong{font-size:clamp(13px,3.8vw,18px);white-space:nowrap;line-height:1.2}
+@media(orientation:landscape) and (max-height:520px){
+ body[data-scene=finish] #card{max-width:min(61vw,520px)}
+ body[data-scene=finish] #kicker{display:none}
+ body[data-scene=finish] #subtitle{font-size:12px;padding:7px;gap:3px;margin:4px 0 7px}
+ #subtitle strong{font-size:14px}
+ body[data-scene=finish] #paths button{padding:0 8px}
+}
+@media(orientation:landscape) and (max-height:380px){
+ body[data-scene=finish] h1{font-size:21px}
+ body[data-scene=finish] #subtitle{font-size:11px;gap:2px;padding:5px}
+ #subtitle small{font-size:10px}
+ #subtitle strong{font-size:13px}
+}

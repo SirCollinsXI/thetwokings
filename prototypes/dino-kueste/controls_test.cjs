@@ -45,7 +45,7 @@ async function exercise(browser){
     const trail=await page.locator('#trail').boundingBox();
     const nav=await page.locator('header nav').boundingBox();
     assert(trail&&nav&&trail.x+trail.width<=nav.x&&nav.x+nav.width<=width,'Header overflow at '+width);
-    for(const id of ['music','cam','pause']){
+    for(const id of ['music','cam','pause','jump','rise','burst','mount']){
       const {x,y}=await centre(id,0);
       assert.equal(await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('button')?.id,[x,y]),id);
     }
@@ -54,6 +54,7 @@ async function exercise(browser){
     await touch('touchStart',stick);
     await touch('touchMove',left);
     await check('run',-1);
+    assert(await page.evaluate(()=>Saddle3D.laneInput&&Saddle3D.weight<-.7));
     // A visible web view may briefly lose focus during an edge gesture.
     await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
     await check('run',-1);
@@ -64,13 +65,33 @@ async function exercise(browser){
     await check('run',1,true);
     await touch('touchCancel');
     await check('run');
+    assert.equal(await page.evaluate(()=>Saddle3D.laneInput),false);
     await touch('touchStart',stick);
     await touch('touchMove',left);
     await check('run',-1);
     await touch('touchEnd');
     await check('run');
+    const view={id:4,x:Math.round(width*.5),y:Math.round(height*.56)};
+    await touch('touchStart',view);
+    await touch('touchMove',{...view,x:view.x+53,y:view.y+29});
+    await page.waitForFunction(()=>Saddle3D.yaw>.35&&Saddle3D.pitch>.08);
+    await touch('touchEnd');
+    assert(await page.evaluate(()=>Saddle3D.yaw>.35&&Saddle3D.pitch>.08&&Saddle3D.patId===0));
+    await tap('centerView');
+    assert.deepEqual(await page.evaluate(()=>[Saddle3D.yaw,Saddle3D.pitch]),[0,0]);
   }
 
+  // Standard pad input must clear immediately when unplugged.
+  await page.evaluate(()=>{
+    const pad={connected:true,mapping:'standard',axes:[.94,-.65,0,0],
+      buttons:Array.from({length:16},(_,i)=>({pressed:i===1||i===2}))};
+    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]});
+    dispatchEvent(new Event('gamepadconnected'));
+  });
+  await page.waitForFunction(()=>Saddle3D.laneInput&&Saddle3D.turn>.8&&Saddle3D.throttle>.5&&Saddle3D.rise&&Saddle3D.sprint);
+  await page.evaluate(()=>{delete navigator.getGamepads});
+  await check('run');
+  assert.equal(await page.evaluate(()=>Saddle3D.sprint),false);
   await tap('pause');
   await paused('manual');
   await tap('go');
@@ -128,6 +149,27 @@ async function exercise(browser){
   await page.waitForFunction(()=>ShoreSound.state==='running');
   assert.equal(await page.inputValue('#level-master'),'100');
   assert.equal(await page.inputValue('#level-music'),level);
+  await page.selectOption('#musicTrack','heart');
+  await tap('close');
+  await tap('music');
+  await tap('go');
+  const finish=seconds=>page.evaluate(seconds=>{
+    Saddle3D.logRide('', '', false, seconds, true);
+    Saddle3D.showRide(200,0,20,3,0,0,0,0,true,seconds,0,0,1,94,true,'hatched','happy',90,75,0,'',0,'',0,0,false);
+  },seconds);
+  await finish(40);
+  assert.equal(await page.locator('#subtitle strong').first().textContent(),'40.00 s');
+  await tap('baby');
+  await finish(48);
+  await tap('go');
+  await finish(53);
+  await page.reload();
+  await page.waitForSelector('body[data-scene="start"]');
+  assert.equal(await page.inputValue('#musicTrack'),'heart');
+  assert.deepEqual(await page.evaluate(()=>[0,1].map(id=>CoastRecords.forDino(id))),[
+    [{id:0,track:'beach',mode:'assisted',seconds:40}],
+    [{id:1,track:'beach',mode:'assisted',seconds:48}]
+  ]);
   assert.deepEqual(errors,[]);
   console.log('PASS COAST touch steering, blur, multitouch, cancellation, pause, background, resize, volume and saved mute');
 }

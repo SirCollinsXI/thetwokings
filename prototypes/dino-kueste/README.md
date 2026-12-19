@@ -1,6 +1,26 @@
-# Wilde Blutlinien · Das letzte Ei · 0.11
+# Wilde Blutlinien · Das letzte Ei · 0.12
 
-[An der Smaragdküste losreiten](https://thetwokings.de/prototypes/dino-kueste/?lang=de) · [2D-Fassung im Entwicklungsbereich](https://thetwokings.de/entwicklung/?lang=de#dino-ritt)
+[An der Smaragdküste losreiten](https://thetwokings.de/prototypes/dino-kueste/?lang=de) · [Zuchtbuch öffnen](https://thetwokings.de/prototypes/dino-kueste/?lang=de&buch=herde)
+
+## 0.12 · Zuchtinsel, Steuerung und Audio 2.0
+
+- **Meine Insel**. Ziehe die Trennleiste, um zwischen großer 3D-Ansicht und mehr Platz für die Herde zu wechseln. Drehen und Zoomen funktionieren auf der Szene. Wähle Familie oder Einzeltier, suche eine Nummer oder einen Namen und markiere Favoriten. Die Liste lässt sich unter anderem nach Alter, Generation, Ausdauer und Balance filtern oder sortieren.
+- **Zucht**. Vergleiche zwei zuchtreife Tiere und die Prognose für den Nachwuchs. Die Empfehlung bezieht sich auf ein Ziel und die bekannten Vorfahren. Erst die bestätigte Wahl bestimmt die Paarung. Eine erfolgreiche Rettung bringt ein Jungtier. Ansehen, ein Fehlversuch oder Neuladen erzeugen kein weiteres Tier.
+- **Erfolge**. Im Profil des Reittiers stehen die persönlichen Bestzeiten pro Strecke, Lenkhilfe und Prüfung. In der 3D-Ansicht tragen Tiere mit Zeit eine Rosette. Profi-Zeiten brauchen vier von fünf Treffern. Kontrollpunkt-Neustarts zählen nicht. Alte Geisterzeiten ohne eindeutiges Reittier bleiben als Streckenrekorde erhalten.
+- **Handy**. Mit Lenkhilfe gibt die horizontale Stickposition die Spur vor. Zum Wechseln kurz auf die gewünschte Seite ziehen, zum Zentrieren die Mitte antippen. Im freien Modus lenkst du direkt. Der Reiter balanciert mit, die Neigung lässt sich bewusst einschalten. Freie Fläche ziehen dreht die Kamera, die Zieltaste zentriert sie. Antippen beruhigt das Jungtier. Rechts liegen Aufstehen, Sprung und Sprint. Die Aufstehansicht lässt manuelle Blickwinkel in Ruhe. Die Fracht sitzt mit zwei Riemen seitlich am Sattel.
+- **Controller und PC**. Standardbelegung mit linkem und rechtem Stick, A für Sprung, X für Aufstehen, B für Sprint und R3 zum Zentrieren. Am Rechner lenken A/D, W/S ändern das Tempo. Links ziehen verlagert das Gewicht. Rechts ziehen dreht die Kamera. R zentriert.
+- **Musik**. In den Toneinstellungen stehen Auto, Streckenmusik, Herz der Herde und Restlicht zur Wahl. Auto spielt im Profi-Modus das TTK-Instrumental Restlicht. Mondlicht verwendet eigene Streckenfassungen. Der Wechsel zwischen 84, 96, 108, 120, 132, 144 und 150 BPM liegt auf dem Schlag. Die App lädt fertig bearbeitete Musikschleifen bei Bedarf von dieser Website. Beim Start ohne Audio, bei verzögertem Download oder unterbrochener Verbindung bleibt das Spiel bedienbar.
+- **Stimmen**. Die Hörprobe zeigt, wer die Rufmelodie und wer die Klangfarbe weitergegeben hat. Die Tonhöhe kombiniert beide. Jungtiere und ausgewachsene Tiere nutzen eigene Aufnahmen. Das Geburtenprotokoll und der Startwert bestimmen die Stimme dauerhaft. Keine Mikrofonfreigabe und kein externer Dienst im Spiel.
+
+### Was vererbt wird
+
+Eltern, Grundwerte, Farbprofil und Stimme gehören zur Geburt. Wachstum, Vertrauen, Pflege und Spielerfahrung sind eine eigene Ebene. Eine gemessene Zeit gehört zum gerittenen Tier und zur gewählten Prüfung. Sie verändert weder dessen Grundwerte noch die seiner Kinder. Die hier verwendeten Spielzuchtwerte sind ein vereinfachtes Rechenmodell. Ein umfassendes Trainingstagebuch und artübergreifende Zuchtwertschätzungen sind nicht Bestandteil dieser Fassung.
+
+### Speicherung und Tests
+
+Die Herde bleibt im bisherigen lokalen Profil. Favoriten und persönliche Rekorde bekommen pro Herde eigene Schlüssel. Das Beispiel mit Kivi ist getrennt. Beim Wechsel von einer Vorschau-Domain zu TTK oder auf ein anderes Gerät werden Browserdaten nicht automatisch übertragen.
+
+Das Quellenpaket entsteht mit `python3 pack.py`. `controls12_test.gd` prüft Spurwahl, Drehung, Blickwinkel und Fracht. `audio12_test.cjs` prüft die Stimmen über 500 Startwerte und den Taktwechsel. `islandplus_test.cjs` deckt die Bedienelemente der Zuchtinsel in drei Sprachen ab. Die echte Bedienung auf einem iPhone bleibt ein eigener Praxistest.
 
 Am Vulkan liegt ein verlassenes Nest. Nimm das Ei bei Meter 12 mit und bring es auf Miras Rücken ins Dorf beim Leuchtturm. Die Strecke ist 200 Meter lang. Am Ziel schlüpft dein nächstes Reittier.
 
