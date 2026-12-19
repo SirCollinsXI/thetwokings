@@ -38,7 +38,7 @@ jobs:
           unzip -q godot.zip
           GODOT=./Godot_v4.7.2-stable_linux.x86_64 python3 prototypes/dino-kueste/core/check.py 2>&1 | tee test.log
           GODOT=./Godot_v4.7.2-stable_linux.x86_64 python3 prototypes/dino-kueste/core/roam_check.py 2>&1 | tee -a test.log
-          for suite in motion world effects chick stunt trike; do
+          for suite in motion world effects chick stunt trike excursion; do
             ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/dino-kueste --script "${suite}_test.gd" 2>&1 | tee -a test.log
           done
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/dino-kueste --script sight_test.gd 2>&1 | tee -a test.log
@@ -63,12 +63,13 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/prototypes/dino-kueste/ >/dev/null
+          node prototypes/dino-kueste/audio_test.cjs
           node prototypes/dino-kueste/browser.cjs
       - name: Spielpakete auf Pages abgleichen
-        if: github.repository == 'SirCollinsXI/thetwokings' && (github.event_name == 'push' || (github.head_ref == 'feature/zwei-herzen' && github.event.pull_request.head.repo.full_name == github.repository))
+        if: github.repository == 'SirCollinsXI/thetwokings' && (github.event_name == 'push' || (github.head_ref == 'feature/unzertrennlich' && github.event.pull_request.head.repo.full_name == github.repository))
         working-directory: prototypes/dino-kueste
         run: |
-          site="https://feature-zwei-herzen.wuesten-bogen-app.pages.dev/prototypes"
+          site="https://feature-unzertrennlich.wuesten-bogen-app.pages.dev/prototypes"
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then site="https://thetwokings.de/prototypes"; fi
           # Pages serves directory URLs for index.html. Use the actual play links.
           compare() {
@@ -82,8 +83,8 @@ jobs:
             local f
             compare "$site/dino-kueste/?lang=de" index.html || return 1
             compare "$site/dino-ritt/?balance=1&lang=de" ../dino-ritt/index.html || return 1
-            for f in shore.js sound.js boot.js shore.css coast.zip; do
-              compare "$site/dino-kueste/$f?v=8" "$f" || return 1
+            for f in shore.js sound.js photos.js boot.js shore.css coast.zip audio/*.mp3; do
+              compare "$site/dino-kueste/$f?v=9" "$f" || return 1
             done
             for f in game.js i18n.js balance.js balance.css sensor.js terrain.js trail.js lineage.js lineage.css sounds.js acrobat.js coast.js dino.js stage.js; do
               compare "$site/dino-ritt/$f?v=4" "../dino-ritt/$f" || return 1

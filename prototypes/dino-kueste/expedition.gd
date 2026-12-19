@@ -33,6 +33,8 @@ var _note := ""
 var _hold := 0.0
 var _brace := 0.0
 var _panic := 0.0
+var care:=0.0
+var _checked_at:=-20.0
 var _risk := 0.0
 var _recover := 0.0
 var _hit := {}
@@ -81,6 +83,10 @@ func reset(retry:bool):
 	_stunt_time=0
 	_hit_tail.clear()
 	ride.floor_probe=world.floor_at
+	ride.track_probe=world.track_at
+	ride.water_probe=world.water_at
+	ride.bridge_probe=world.bridge_motion
+	ride.route_probe=world.route_ideal
 	ride.obstacle_probe=world.foot_obstacle
 	ride.pursuit=false
 	egg.reset(ride.travel,retry and egg.coconut>=1.6)
@@ -94,6 +100,8 @@ func reset(retry:bool):
 	_hold = 0
 	_risk = 0
 	_panic = 0
+	care=0
+	_checked_at=-20
 	_brace = 0
 	_tired = false
 	_help_jump = false
@@ -256,6 +264,9 @@ func _consequence(dt:float,catching:bool):
 		_panic = .78
 		if not _help_jump and _recover<=0:
 			var hard := ride.impact
+			if hard>.48 and ride.loaded and ride.elapsed-_checked_at>7 and ride.travel<190 and not ride.impact_kind=="edge":
+				care=1.28
+				_checked_at=ride.elapsed
 			if ride.impact_kind=="edge": hard *= .53
 			var lateral:=ride.sway+.54*ride.balance+.28*ride.roll
 			var longitudinal:=clampf(ride.pitch_body*1.6+ride.forward_lean*.54,-1,1)
@@ -266,7 +277,7 @@ func _consequence(dt:float,catching:bool):
 			_damage(egg.dent(hard,lateral,longitudinal,area)*(.58 if assisted else 1.0))
 			trust=maxf(0,trust-3.0*hard)
 			if _hold<=0: _say("shore" if ride.impact_kind=="edge" else ("hurt" if ride.loaded else "crash"),1.1)
-	if not ride.airborne and ride.landing<=0: _help_jump=false
+	if not ride.airborne and ride.windup<=0 and ride.landing<=0: _help_jump=false
 	var threshold := (.80 if assisted else .67)+(.09 if genes==2 else 0.0)
 	_risk = clampf(_risk+dt*(1.0 if ride.slip>threshold else -2.0),0,.8)
 	var severe := ride.impact>=(.99 if assisted else .86) and ride.impact_kind!="edge"
@@ -337,6 +348,9 @@ func _cues():
 func advance(dt:float,throttle:float,turn:float,weight:float,rise:bool,sprint:bool,jump:bool,catching:bool):
 	if stage in ["lost","hatched","arrival"]: return
 	_hold = maxf(0,_hold-dt)
+	care=maxf(0,care-dt)
+	if care>0 and throttle<=0 and not sprint:
+		throttle=minf(throttle,-.97 if care>.37 else -.25)
 	_recover = maxf(0,_recover-dt)
 	_panic = maxf(0,_panic-dt)
 	_brace = maxf(0,_brace-dt)
@@ -376,7 +390,9 @@ func advance(dt:float,throttle:float,turn:float,weight:float,rise:bool,sprint:bo
 	if calm>0: ride.startle*=1.0-.52*calm
 	ride.agile=genes==2
 	var saves:=ride.saves
-	var help := assisted and not jump and not ride.airborne and absf(ride.offset)<1.9 and ride.speed>3.65 and (60.0-s)*cos(ride.heading)>0 and absf(60.0-s)<ride.speed*.36
+	var log_s:float=world.dangers[0].s
+	var help := assisted and not jump and not ride.airborne and absf(ride.offset)<1.9 and ride.speed>3.65 and (log_s-s)*cos(ride.heading)>0 and absf(log_s-s)<ride.speed*.43
+	ride.auto_jump=help
 	if help: _help_jump=true
 	ride.advance(dt,throttle,turn,weight,rise,sprint,(jump and not _catch_jump) or help,assisted)
 	if ride.refused:

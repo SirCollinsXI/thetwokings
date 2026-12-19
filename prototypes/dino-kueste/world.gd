@@ -21,6 +21,8 @@ var _n := PackedVector3Array()
 var _c := PackedColorArray()
 var _earth := StandardMaterial3D.new()
 var _sky := StandardMaterial3D.new()
+var _sea: MeshInstance3D
+var _skiff: MeshInstance3D
 var _foam: MeshInstance3D
 var _gulls: MeshInstance3D
 var _boat: MeshInstance3D
@@ -58,6 +60,7 @@ var _bay := PackedVector2Array()
 var _cable := PackedVector2Array()
 var _board_load := PackedVector2Array()
 var _board_flex := PackedFloat32Array()
+var _board_speed := PackedFloat32Array()
 var _fault := 25
 var _fault_side := 0
 var _failed := 0.0
@@ -668,7 +671,7 @@ func _ocean() -> void:
 			var b := Vector3(mid+channels[k+1],0,-s)
 			var delta_water := Vector3(center(s+6)-mid,0,-6)
 			_quad(a,b,b+delta_water,a+delta_water,tint.darkened(_r(-.019,.02)))
-	_batch("Lagoon",true)
+	_sea = _batch("Lagoon",true)
 	for i in 760:
 		var x := _r(13.6,58.0)
 		var s := _r(-30.0,240.0)
@@ -719,6 +722,7 @@ func _ocean() -> void:
 	skiff.position = Vector3(-24,0,1.8)
 	skiff.scale = Vector3.ONE*.77
 	add_child(skiff)
+	_skiff=skiff
 	for i in 4:
 		var o := Vector3(i*2.34,_r(-.65,.94),sin(i*1.8)*3.2)
 		for side: int in [-1,1]:
@@ -735,9 +739,11 @@ func _process(delta: float) -> void:
 	_shake(delta)
 	_pool_rain(delta)
 	if _egg.visible: _egg.rotation.y = .36*sin(_time*1.1)
-	_foam.position = Vector3(.34*sin(_time*.48),.013*sin(_time*.74),.27*sin(_time*1.12))
+	_sea.position.y=tide
+	_foam.position = Vector3(.34*sin(_time*.48),tide+.013*sin(_time*.74),.27*sin(_time*1.12))
+	_skiff.position.y=tide+.039*sin(_time*1.37)
 	_boat.rotation.z = .047*sin(_time*1.64)
-	_boat.position.y = .056*sin(_time*1.84)
+	_boat.position.y = tide+.056*sin(_time*1.84)
 	_gulls.position = Vector3(7+7.5*sin(_time*.29),9.2+sin(_time*.9),-25-_time*3.68)
 	if _time>74:
 		_time = 0
@@ -789,6 +795,7 @@ func _ready() -> void:
 	_hazard("branch",159.0,1.86,.34,2.28)
 	_coconut_palm()
 	_details()
+	_courses()
 
 
 # Three six-metre patches share a depth array. A hoof updates only the one
@@ -996,6 +1003,10 @@ func _hazard(kind:String,s:float,d:float,radius:float,height:float) -> void:
 			var band:=.063*height
 			_pillar(UP*.76,UP*.91,band+.004,band,SUN,8)
 			_pillar(UP*.91,UP*1.04,band,band-.002,CORAL,8)
+		"basalt":
+			_pillar(-UP*.27,UP*height,radius,.81*radius,Color("46384b"),6,true)
+			_pillar(UP*height*.42,UP*height*.51,.98*radius,.96*radius,CORAL,6)
+			_pillar(R*radius*.68-UP*.27,R*radius*.68+UP*.37*height,.58*radius,.33*radius,Color("5a4758"),5,true)
 		"rock":
 			_stone(Vector3.ZERO,radius,height,ROCK.darkened(.41),8)
 			_stone(R*.53+UP*.04,radius*.61,height*.83,Color("755750"),6)
@@ -1019,11 +1030,13 @@ func _hazard(kind:String,s:float,d:float,radius:float,height:float) -> void:
 				_bar(R*k*.64+UP*.24,R*k*.94+UP*.50-F*.23,.085,WOOD)
 			for j in 6:
 				_fern(Vector3(-1.06+j*.35,0,-.18),.24,false)
-	var title:="Canopy" if kind in ["branch","bush"] else "Obstacle"
+	var title:="Canopy" if kind in ["branch","bush","basalt"] else "Obstacle"
 	var item:=_batch("%s %s %d" % [title,kind,int(s)])
 	item.position = p
 	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	var e:={"x":x,"s":s,"radius":radius,"height":height,"kind":kind,"node":item,"home":p,"shake":0.0,"velocity":Vector3.ZERO,"spent":false,"parts":[]}
+	# Effective mass at the contact, in kg. Fixed stone is anchored.
+	e.mass={"tree":970.,"rock":920.,"basalt":6800.,"log":188.,"fence":46.,"bush":6.,"branch":28.}[kind]
 	dangers.append(e)
 	if kind in ["branch","bush","fence"]: _fragments(e)
 	if kind in ["branch","tree"]:
@@ -1116,14 +1129,25 @@ func strike(index:int,speed:=4.6,heading:=0.0) -> void:
 			e.fatigue=minf(.59,e.fatigue+.39*stress*stress)
 		return
 	e.shake=.72
-	if e.kind=="rock" and speed>3.0:
+	# Relative energy and momentum of a glancing strike. A heavy loose
+	# trunk slides on sand. A rooted basalt column cannot be displaced.
+	var mass:float=e.mass
+	var contact_mass:=.70*2350. # An oblique blow transfers part of the mount’s mass.
+	var ratio:=contact_mass/(contact_mass+mass)
+	var energy:=.5*mass*ratio*speed*speed
+	if e.kind=="basalt" or e.get("fallen",false):
+		e.shake=0
+	elif e.kind=="log" and energy>325.:
+		e.velocity=push*minf(speed,9)*ratio*.78
+		e.shake=0
+	elif e.kind=="rock" and energy>2650.:
 		# Impulse to a freely rolling boulder. Its centre sits one radius
 		# above the contact patch. Gravity adds speed down the gradient.
 		e.spent=true
-		e.velocity=(push*.72+R*.53)*minf(speed,9)
+		e.velocity=(push+R*.67)*minf(speed,9)*ratio*1.12
 		e.shake=0.0
 		_rock_rolling=true
-	elif e.kind=="bush" or (e.kind=="fence" and speed>2.65):
+	elif e.kind=="bush" or (e.kind=="fence" and energy>155.):
 		_scatter(e,speed,push)
 
 func _roll(e:Dictionary,dt:float) -> void:
@@ -1188,6 +1212,15 @@ func _shake(dt:float) -> void:
 		if not e.spent and (e.kind=="tree" or e.kind=="branch"):
 			_flex_wood(e,dt)
 			continue
+		if e.kind=="log" and e.velocity!=Vector3.ZERO:
+			var velocity:Vector3=e.velocity
+			var dx:float=clampf(e.x+velocity.x*dt,e.home.x-1.6,e.home.x+1.6)
+			var dz:float=clampf(e.s-velocity.z*dt,-e.home.z-2.8,-e.home.z+2.8)
+			e.node.position=Vector3(dx,surface(dz,dx),-dz)
+			e.x=dx
+			e.s=dz
+			e.velocity=velocity.move_toward(Vector3.ZERO,dt*7.8)
+			continue
 		if e.kind=="rock" and _rock_rolling:
 			_roll(e,dt)
 			continue
@@ -1212,12 +1245,12 @@ func _reset_obstacles() -> void:
 		e.shake=0.0
 		e.spent=false
 		e.velocity=Vector3.ZERO
+		e.x=e.home.x
+		e.s=-e.home.z
 		if e.kind=="tree" or e.kind=="branch":
 			e.fatigue=0.0
 			e.bend=Vector2.ZERO
 			e.rate=Vector2.ZERO
-			e.x=e.home.x
-			e.s=-e.home.z
 		for part in e.parts: part.node.visible=false
 
 # Contact force -> planks -> stringers -> bolted joints and cables -> piles.
@@ -1277,7 +1310,9 @@ func _solve_structure(dt:float) -> void:
 		elif absi(n-_fault)==1: f+=transferred*.5
 		var bay:=n>>2
 		var u:float=(float(n%4)+.5)*.25
+		var old:=_board_flex[n]
 		_board_flex[n]=lerpf(_board_flex[n],minf(.084,f.dot(Vector2.ONE)/210.0),1.0-exp(-dt*29))
+		_board_speed[n]=(old-_board_flex[n])/maxf(.001,dt)
 		_bay[bay]+=f*(4.0*u*(1-u)/315.0)
 		_reaction[bay]+=f*(1-u)
 		_reaction[bay+1]+=f*u
@@ -1412,6 +1447,7 @@ func _reset_bridge() -> void:
 	for field in [_pad,_pad_speed,_reaction,_cable,_bay,_board_load]:
 		field.fill(Vector2.ZERO)
 	_board_flex.fill(0.0)
+	_board_speed.fill(0.0)
 	_repair.visible=false
 	_splinters.visible=false
 	for section in _deck: section.transform=Transform3D.IDENTITY
@@ -1425,6 +1461,7 @@ func _span() -> void:
 	_bay.resize(BAYS)
 	_board_load.resize(BOARDS)
 	_board_flex.resize(BOARDS)
+	_board_speed.resize(BOARDS)
 	_board_surface()
 	for i in BAYS+1:
 		for d:int in [-1,1]:
@@ -1682,3 +1719,316 @@ func set_cargo(taken:bool) -> void:
 		if _ruts.count(0.0) != _ruts.size():
 			_ruts.fill(0.0)
 			for patch in 3: _mesh_mud(patch)
+
+# Movement probes. All use absolute x, as does floor_at. The contact patch
+# and the moving deck read the same spring and pier state.
+func bridge_motion(s:float,x:float) -> Vector2:
+	if _bridge_idle or s<122 or s>148: return Vector2.ZERO
+	var side:=x-center(s)
+	var u:=(s-122.0)*.5
+	var j:=mini(floori(u),BAYS-1)
+	var rate:=_pad_speed[j].lerp(_pad_speed[j+1],u-j)
+	var speed:float=-lerpf(rate.x,rate.y,clampf(.5+side/8.64,0,1))
+	var b:=clampf(4.0*u-.5,0,BOARDS-1)
+	var n:=mini(floori(b),BOARDS-2)
+	speed+=lerpf(_board_speed[n],_board_speed[n+1],b-n)*maxf(0,1.-absf(side)/5.5)
+	return Vector2(_load_at(s,side),speed)
+
+func water_at(s:float,x:float) -> float:
+	if s<=56 or s>=76 or x-center(s)<5.5: return 0.
+	return clampf((tide-surface(s,x))/.30,0.,1.)
+
+func track_at(s:float,x:float) -> Vector2:
+	if s<85. or s>=103. or _ruts.is_empty(): return Vector2.ZERO
+	var uv:=_mud_row(s,x)
+	if uv.x<0 or uv.x>=COLUMNS or uv.y<0 or uv.y>=ROWS: return Vector2.ZERO
+	var index:=floori(uv.y)*WIDTH+floori(uv.x)
+	var depth:=_sample(_ruts,index,uv.x-floorf(uv.x),uv.y-floorf(uv.y))
+	return Vector2(depth,clampf(puddle_depth(s,x)/maxf(depth,.03),0.,1.))
+
+# Signed millimetres encoded as bytes, no object decoding from local storage.
+# Only interior cells settle. Leave borders intact to keep the shore watertight.
+func track_data() -> String:
+	if _ruts.is_empty() or _ruts.count(0.)==_ruts.size(): return ""
+	var raw:=PackedByteArray()
+	raw.resize((ROWS-1)*(COLUMNS-1))
+	var n:=0
+	for r in range(1,ROWS):
+		for c in range(1,COLUMNS):
+			raw[n]=27+roundi(1000.*_ruts[r*WIDTH+c])
+			n+=1
+	return Marshalls.raw_to_base64(raw)
+
+func _weather_tracks(tracks:String) -> void:
+	var size:=(ROWS-1)*(COLUMNS-1)
+	if tracks.length()!=ceili(float(size)/3.)*4: return
+	for i in tracks.length():
+		var c:=tracks.unicode_at(i)
+		if (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==43 or c==47: continue
+		if c!=61 or i<tracks.length()-2: return
+	var bytes:=Marshalls.base64_to_raw(tracks)
+	if bytes.size()!=size: return
+	# Wind and foot traffic erode old impressions between rides.
+	var n:=0
+	for r in range(1,ROWS):
+		for c in range(1,COLUMNS):
+			var idx:=r*WIDTH+c
+			var level:float=(mini(bytes[n],197)-27)*.00068
+			n+=1
+			_ruts[idx]=0. if absf(level)<.0015 else level
+			if _ruts[idx]>.017:
+				_wells[idx]=true
+				for key:int in [idx,idx-1,idx-WIDTH,idx-WIDTH-1]: _cells[key]=true
+	for patch in 3: _mesh_mud(patch)
+
+# Three lines traverse the same island. Guide steering follows the markers;
+# the rider remains free to leave the line. The beach is the original course.
+var route:=0
+var tide:=0.0
+var fast_line:=false
+var tree_falling:=false
+var _phase:=0.
+var _course_meshes:Array=[[],[],[]]
+var _extras:Array=[[],[],[]]
+var _base_count:=0
+var _windfall:Dictionary
+var _timber_time:=-1.
+var _direction:=1.
+var _shortcut:MeshInstance3D
+var _moved:=false
+var _wake:MeshInstance3D
+var _wash:=0.
+
+func route_ideal(s:float) -> float:
+	if route==0: return 0.
+	var early:=smoothstep(12.,20.,s)*(1.-smoothstep(20.,31.,s))
+	early-=.78*smoothstep(31.,37.,s)*(1.-smoothstep(37.,44.,s))
+	var turn:=smoothstep(61.,72.,s)*(1.-smoothstep(79.,91.,s))
+	var bend:=smoothstep(91.,99.,s)*(1.-smoothstep(102.,114.,s))
+	var exit:=smoothstep(161.,170.,s)*(1.-smoothstep(170.,182.,s))
+	if route==1: return .9*early-1.23*turn+2.1*bend+1.5*exit
+	return -.86*early+1.66*turn-1.74*bend-1.38*exit
+
+func configure_route(id:int,course_seed:int,tracks:String="") -> void:
+	route=clampi(id,0,2)
+	_phase=float(posmod(course_seed,8191))*.847+route*1.7
+	tide=.13*sin(_phase)
+	_timber_time=-1.
+	_moved=false
+	fast_line=false
+	tree_falling=false
+	_shortcut.visible=false
+	_wash=0.
+	_wake.visible=false
+	# Keep the array object referenced by the stunt simulation.
+	dangers.resize(_base_count)
+	for i in 3:
+		for item in _course_meshes[i]: item.visible=i==route
+		for e in _extras[i]:
+			e.node.visible=i==route
+			for part in e.parts: part.node.visible=false
+			if i==route: dangers.append(e)
+	# Choose a bank and a station outside the marked riding line and pickups.
+	var n:=posmod(course_seed+2*route,4)
+	var station:float=[25.,36.,105.,166.][n]
+	_direction=1. if n==0 or (n>1 and route==1) else -1.
+	var anchor:=_ground_point(station,-5.84*_direction,.18)
+	_windfall.home=anchor
+	_windfall.radius=.21
+	_windfall.height=3.96
+	dangers.append(_windfall)
+	_reset_obstacles()
+	if not tracks.is_empty(): _weather_tracks(tracks)
+
+func follow(ride,shortcut_active:bool,dt:float) -> void:
+	# Active ride time only. Waiting on the title screen doesn't change a run.
+	tide=.125*sin(_phase+ride.elapsed*.51)+.035*rain
+	var s:float=ride.travel
+	_shortcut.visible=shortcut_active and s<85.
+	fast_line=shortcut_active and s>52. and s<82. and ride.offset< -1.98 and ride.offset> -4.85
+	ride.fast_line=fast_line
+	if shortcut_active and not _moved:
+		_moved=true
+		# The loose boulder tumbles down the shoulder, clearing the line.
+		for e in dangers:
+			if e.kind=="rock" and not e.spent:
+				e.spent=true
+				e.shake=0.
+				e.velocity=Vector3(-6.9,0,-.7)
+				_rock_rolling=true
+			if e.kind=="bush" and e.s<60 and not e.spent: _scatter(e,2.4,-R)
+	_topple(s,dt)
+	_bow(ride,dt)
+
+func _topple(s:float,dt:float) -> void:
+	if not _windfall.has("s"): return
+	if _timber_time<0 and s+14.>=_windfall.s: _timber_time=0.
+	if _timber_time<0 or _timber_time>=1.8: return
+	_timber_time+=dt
+	var t:=_timber_time
+	tree_falling=t<1.8
+	var swing:=clampf((t-.18)/1.07,0.,1.)
+	var angle:=swing*swing*1.57+.046*sin(minf(t,.25)*PI*4.)
+	# Small rebound, then settle the tip on the far edge of the bank.
+	var root:Vector3=_windfall.home
+	var tip:=root.x+3.89*_direction
+	var bed:=surface(-root.z,tip)
+	angle+=(root.y-bed-.19)/3.89*swing*swing
+	if t>1.25: angle-=.14*absf(sin((t-1.25)*PI/.275))*maxf(0,1.-(t-1.25)/.55)
+	_windfall.node.basis=Basis(F,angle*_direction)
+	var reach:=sin(angle)*3.89
+	_windfall.x=root.x+reach*.5*_direction
+	_windfall.radius=maxf(.21,.5*reach+.04)
+	_windfall.height=maxf(.4,.42+cos(angle)*3.89)
+
+func _jungle(s:int,bank:int) -> void:
+	var p:=_ground_point(s,bank*(6.35+.24*sin(s)))
+	var h:=_r(6.8,9.3)
+	var b:=p+UP*h*.68-R*bank*1.72
+	_bar(p-.34*UP,p+UP*2,.54,Color("633b33"))
+	_bar(p+UP*2,b,.36,Color("7e4437"))
+	# Fan roots, a dark layered crown and long, curling hanging vines.
+	for i in 4:
+		var arm:=p+_dir(i*1.45+.35)*1.36
+		arm.y=surface(-arm.z,arm.x)-.08
+		_tri(arm+F*.16,arm-F*.16,p+UP*1.8,Color("765235"))
+		_tri(arm,p+UP*1.8,p,Color("623b2b"))
+	for j in 3:
+		var end:=b+UP*_r(.74,1.42)-R*(bank*(.48+j*.97))+F*_r(-1.,1.)
+		_bar(b,end,.18,Color("634136"))
+		_stone(end-UP*.33,2.1-.22*j,h*.24,Color("136445").lightened(.061*j),6)
+		var prev:=end
+		var hue:=PINE.lerp(GREEN,_r(.2,.8))
+		var length:=minf(_r(1.7,3.8),end.y-ground(s,0)-4.5)
+		for k in range(1,6):
+			var q:=end-UP*k*length*.2+R*sin(1.25*k+j)*.11
+			_quad(prev-R*.026,prev+R*.026,q+R*.026,q-R*.026,hue)
+			_tri(q,prev.lerp(q,.56),q+R*(.19 if k%2 else -.19)-UP*.11,hue.lightened(.18))
+			if k==4 and j==2: _stone(q,.11,.25,Color("fd6d70"),4)
+			prev=q
+	for j in 2: _fern(p-R*bank*1.2+F*j,1.5,true)
+
+func _chimneys(s:int,bank:int) -> void:
+	var depth:=_r(5.8,7.65)
+	for j in 4:
+		var p:=_ground_point(s+j*.89,bank*(depth+_r(-.31,.31)))
+		var h:=_r(1.35,5.75)
+		if bank>0 and s>=48 and s<80: h*=.28
+		var tint:=Color("362d45").lerp(Color("764045"),_r(.0,.84))
+		var q:=p+UP*h
+		var r:=_r(.52,.89)
+		_pillar(p-UP*1.7,q,r,r*.79,tint,6,true)
+		var side:=R*(-bank)
+		var hot:=Color("f63c15").lerp(SUN,_r(.12,.58))
+		var from:=p+side*(r*.95)
+		for i in 4:
+			var u:float=(i+1)*.178
+			var to:=p+UP*u*h+side*r*(.91-.125*u)+F*.2*sin(i*1.91)
+			_quad(from-F*.061,from+F*.061,to+F*.047,to-F*.047,hot)
+			from=to
+		_pillar(q-.069*UP,q+.039*UP,r*.83,r*.71,Color("d86532"),6,true)
+		_stone(p+side*.69-UP*.22,.43,.68,tint.lightened(.07),5)
+
+func _markers(start:int,stop:int,accent:Color,quick:bool) -> void:
+	# Two small chevrons per section follow the changing tangent.
+	for k in range(start,stop,2 if quick else 5):
+		var s:=float(k)
+		if not quick and (k>=117 and k<=152 or k>=85 and k<=103): continue
+		var d:=route_ideal(s) if not quick else -3.25*smoothstep(44.,53.,s)
+		var next:=route_ideal(s+1.) if not quick else -3.25*smoothstep(44.,53.,s+1.)
+		var p:=_ground_point(s,d,.047)
+		var edge:=_ground_point(s+.34,lerpf(d,next,.34),.047)
+		for j in [-1,1]:
+			var arm:=p+R*float(j)*.42
+			_quad(arm,edge,edge-F*.115,arm-F*.115,accent)
+			if quick: _quad(arm-F*.2,edge-F*.2,edge-F*.28,arm-F*.28,IVORY)
+
+func _courses() -> void:
+	_base_count=dangers.size()
+	for i in range(1,3):
+		route=i
+		for start in [9,49,85,151]:
+			var finish:int=84 if start==49 else (106 if start==85 else (185 if start==151 else 49))
+			for s in range(start,finish,7):
+				for bank in [-1,1]:
+					if bank>0 and (s>=45 and s<=83 or s==30): continue
+					if i==1: _jungle(s,bank)
+					else: _chimneys(s,bank)
+			var batch:=_batch("Canopy route %d %d"%[i,start])
+			batch.visible=false
+			_course_meshes[i].append(batch)
+		_markers(15,182,Color("b1ef71") if i==1 else Color("fe9a61"),false)
+		var line:=_batch("Route %d"%i,true)
+		line.visible=false
+		_course_meshes[i].append(line)
+		if i==1:
+			_hazard("tree",70.,1.16,.22,4.)
+			_hazard("bush",80.,2.46,.78,.85)
+			_hazard("tree",100.,-1.42,.25,4.6)
+			_hazard("fence",171.,-1.34,.9,1.)
+		else:
+			_hazard("basalt",84.,-1.49,.62,1.16)
+			_hazard("basalt",102.,2.86,.81,2.07)
+			_hazard("basalt",171.,3.16,.74,1.66)
+			_hazard("fence",39.,-3.1,.84,1.)
+		while dangers.size()>_base_count:
+			var e:Dictionary=dangers.pop_back()
+			e.node.visible=false
+			_extras[i].append(e)
+	route=0
+	_markers(46,83,SUN,true)
+	_shortcut=_batch("Golden shortcut",true)
+	_shortcut.material_override=_gold
+	_shortcut.visible=false
+	# Standing deadwood falls from a hinged root. Contact follows the
+	# moving segment and never blocks the guided centre of the trail.
+	_bar(-UP*.27,UP*3.89,.20,Color("654037"))
+	for j in 4:
+		var joint:=UP*(1.55+j*.61)
+		_bar(joint,joint+F*(.61 if j%2 else -.55)+UP*.42,.072,WOOD)
+		_pillar(joint,joint+UP*.11,.214,.214,SUN if j%2 else CORAL,7)
+	var trunk:=_batch("Canopy windfall")
+	trunk.visible=false
+	_windfall={"node":trunk,"mass":276.,"kind":"log","fallen":true,"parts":[]}
+	_build_wake()
+
+func _build_wake() -> void:
+	# Two curling, tapering ribbons. The wake is stretched by speed and
+	# pitched around the keel; one draw call only while wading.
+	for bank in [-1,1]:
+		var ahead:=Vector3(0.,-.13,-1.7)
+		var lip:=ahead
+		var inner:=ahead
+		var back:=ahead
+		for j in range(1,21):
+			var u:=float(j)/20.
+			var ridge:=sin(u*PI)*(.49+.51*(1.-u))
+			var outer:=R*float(bank)
+			var p:=outer*(.37+u*1.92)+F*(1.58-4.45*u)
+			var a:=p+outer*.35-UP*.16
+			var b:=p+outer*.07+UP*(ridge*.53-.08)
+			var c:=p-outer*.06+UP*(ridge*.45-.08)
+			var d:=p-outer*.39-UP*.195
+			_quad(ahead,lip,b,a,Color("56d4c8").lightened(.16*sin(17.*u)))
+			_quad(lip,inner,c,b,Color("cdfff3").lightened(.15*cos(33.*u)))
+			_quad(inner,back,d,c,Color("30bbb8"))
+			if j%3==1:
+				_tri(b,b+F*.24,c+UP*.09+outer*.16,Color("e9fffc"))
+			ahead=a
+			lip=b
+			inner=c
+			back=d
+	_wake=_batch("Water rolling from breast")
+	_wake.visible=false
+
+func _bow(ride,dt:float) -> void:
+	var entry:=0.
+	if not ride.airborne and ride.travel>55 and ride.travel<77:
+		entry=clampf(water_at(ride.travel,ride.x)*ride.speed*.24,0.,1.30)
+	_wash=lerpf(_wash,entry,1.-exp(-dt*(9.5 if entry>_wash else 4.1)))
+	_wake.visible=_wash>.04
+	if not _wake.visible: return
+	if entry>0:
+		_wake.position=Vector3(ride.x,tide-.018,-ride.travel)
+		_wake.rotation.y=-ride.heading
+	_wake.scale=Vector3(.61+.45*_wash,_wash*(1.+.081*sin(_time*9.)),.75+.29*_wash)

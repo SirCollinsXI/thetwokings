@@ -1,0 +1,76 @@
+{
+  "title": "TTK · Smaragdküste · Unzertrennlich",
+  "model": {
+    "mira": "eleven_text_to_sound_v3",
+    "kid": "eleven_text_to_sound_v3",
+    "wood": "eleven_text_to_sound_v3",
+    "ride": "eleven_music_v2_5"
+  },
+  "files": [
+    {
+      "file": "mira1.mp3",
+      "generation_id": "QudTvZlADaBc4X5Ao6LL",
+      "flow_id": "KHOc0Y9LC2ZV7oqgIWDU"
+    },
+    {
+      "file": "mira2.mp3",
+      "generation_id": "a8x86h3ghMuUWc6jVHkH",
+      "flow_id": "KHOc0Y9LC2ZV7oqgIWDU"
+    },
+    {
+      "file": "mira3.mp3",
+      "generation_id": "31KxRJ2QZWEJkA5JFhyF",
+      "flow_id": "KHOc0Y9LC2ZV7oqgIWDU"
+    },
+    {
+      "file": "mira4.mp3",
+      "generation_id": "ybdTSK8Ifxigrvqu6q7B",
+      "flow_id": "KHOc0Y9LC2ZV7oqgIWDU"
+    },
+    {
+      "file": "kid1.mp3",
+      "generation_id": "sZMlf1c9RTSSDOszmJFk",
+      "flow_id": "05jAwQZAlkG9ZecovJtR"
+    },
+    {
+      "file": "kid2.mp3",
+      "generation_id": "BhzlxDTyKWdOa51Ewy4M",
+      "flow_id": "05jAwQZAlkG9ZecovJtR"
+    },
+    {
+      "file": "kid3.mp3",
+      "generation_id": "6V8XYI1PDreqYBmjD66K",
+      "flow_id": "05jAwQZAlkG9ZecovJtR"
+    },
+    {
+      "file": "kid4.mp3",
+      "generation_id": "vcBuWDTa6Q0xrSKtKaqN",
+      "flow_id": "05jAwQZAlkG9ZecovJtR"
+    },
+    {
+      "file": "wood1.mp3",
+      "generation_id": "gmcb4Z1umwVNqWRQMCXS",
+      "flow_id": "1JArUhnx7osPyYB9ulCt"
+    },
+    {
+      "file": "wood2.mp3",
+      "generation_id": "RVTqMna57UJNFHo5IiC9",
+      "flow_id": "1JArUhnx7osPyYB9ulCt"
+    },
+    {
+      "file": "wood3.mp3",
+      "generation_id": "Ok1uphkhqiCTkzGrWsKs",
+      "flow_id": "1JArUhnx7osPyYB9ulCt"
+    },
+    {
+      "file": "wood4.mp3",
+      "generation_id": "azX5WDww0hEDhW3QxPuV",
+      "flow_id": "1JArUhnx7osPyYB9ulCt"
+    },
+    {
+      "file": "ride.mp3",
+      "generation_id": "NrnizjHHFzUUCfihQ7yA",
+      "flow_id": "KHOc0Y9LC2ZV7oqgIWDU"
+    }
+  ]
+}

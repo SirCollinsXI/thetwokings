@@ -101,6 +101,7 @@ func _test() -> void:
 	d.mount=1
 	d.clear_motion()
 	_test_acting()
+	_test_touch()
 	d.set_hatchling(true)
 	idle(1)
 	check(not d._pilot.visible and not d._saddle.visible and not d._scar.visible,"juvenile without gear")
@@ -171,3 +172,61 @@ func _test_acting() -> void:
 	d.finale_reset()
 	idle(2)
 	check(d._shell.visible and d._pilot.position.y>1.75,"return to saddle")
+
+func _test_touch()->void:
+	d.clear_motion()
+	d.wetness=1.
+	idle(1)
+	var a:=d._horn_bead(0,.1)
+	var b:=d._horn_bead(0,.95)
+	check(a.y>b.y and a.z<b.z and d._bead_batch.visible,"rain tracks the horn towards the brow")
+	idle(10)
+	check(d._fall_time.y>0 and d._beads.get_instance_transform(1).origin.is_finite(),"rain leaves the horn")
+	d.wetness=0
+	idle(1)
+	check(not d._bead_batch.visible,"dry horns")
+	check(d._pads.instance_count==5 and d._pads.get_instance_color(1).a>.35,"four paw shadows and jaw")
+	var at:=d._body.position.y
+	d.windup=1.
+	idle(1)
+	check(d._body.position.y<at-.20 and d.foot_position(0).y==0,"wind-up keeps paws planted")
+	d.windup=0.
+	d.suspension=Vector4(.12,-.12,.06,-.06)
+	idle(1)
+	check(d._muscles[1].position.y>d._muscles[0].position.y+.09 and d.foot_position(0).y==0,"independent shoulders")
+	d.suspension=Vector4.ZERO
+	d.tap_gap=.28
+	for t:float in [.073,.353]:
+		d.tap_time=t
+		idle(1)
+		check(d.foot_position(1).y>.168 and d.foot_position(0).y==0,"echo with one forefoot")
+		d.tap_time+=.074
+		idle(1)
+		check(d.foot_position(1).y==0,"echo between beats")
+	d.tap_time=-1
+	d.care=1.
+	idle(31)
+	check(d._head.rotation.y< -1.32 and d._nostrils.scale.y>1.3,"looks back and sniffs")
+	d.care=0.
+	idle(80)
+	check(absf(d._head.rotation.y)<.22,"faces forward again")
+	d.clear_motion()
+	d._seat(STEP,Vector3.ZERO,1.,0.)
+	var novice:=d.lean_velocity.x
+	d.clear_motion()
+	d.expertise=1.
+	d._seat(STEP,Vector3.ZERO,1.,0.)
+	check(d.lean_velocity.x<.66*novice,"expert catches shock earlier")
+	d.clear_motion()
+	var nest:=Vector3(1.34,.025,-1.87)
+	for t:float in [7.95,8.52,15.25,15.52,16.46]:
+		idle(1)
+		d.finale(t,nest,nest,STEP)
+		if t<8.:
+			check(d.squish>.99 and d._spatter[7].get_shader_parameter("press")>.99,"contact compression")
+			check(absf(d._head.to_local(d.snout_world()).z+1.036)<.001,"snout tracks compressed tip")
+		elif t<9.: check(d.squish==0.,"nose rebounds")
+		elif t<15.4: check(d.foot_position(1).y>.35,"foot lifts before shadow")
+		elif t<16.: check(d.foot_position(1).distance_to(Vector3(.88,.235,-1.69))<.002,"stamp reaches nest surface")
+		else: check(d.foot_position(1).distance_to(Vector3(.44,0,-.75))<.002,"step back from nest")
+	d.finale_reset()

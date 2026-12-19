@@ -149,3 +149,25 @@ body[data-scene=arrival] header{justify-content:flex-end}
 #cam[data-baby=true]:not([aria-pressed=true]){color:var(--mint);border-color:#90fdd2}
 #choices button{max-width:100%}
 @media (max-width:380px){body[data-scene=finish] #choices button{font-size:14px;padding:0 12px}}
+
+#paths{display:inline-flex;gap:3px;align-items:center;margin:0 auto 15px;padding:3px;background:#082333d9;border:1px solid #d5fff03d;border-radius:20px;max-width:100%}
+#paths button{display:inline-flex;gap:5px;font-weight:650;font-size:14px;border:none;border-radius:16px;padding:0 12px;min-height:44px;background:transparent;box-shadow:none}
+#paths button[aria-pressed=true]{color:#102a38;background:var(--mint);box-shadow:0 2px 6px #0002}
+#paths svg{width:18px;height:18px}
+#paw{position:absolute;width:clamp(60px,19vmin,128px);transform:translate(-50%,-50%) rotate(18deg);pointer-events:none}
+#paw svg{width:100%;height:auto;fill:#d7ffecad;stroke:#9eead9a1;filter:drop-shadow(0 2px 4px #08373b70)}
+#options input[type=checkbox]{width:22px;height:22px;accent-color:var(--mint)}
+#options .optionsHead{position:sticky;top:0;background:#163e49;z-index:2;border-radius:10px;padding:0 7px}
+body[data-scene=finish] #subtitle{font-size:clamp(13px,1.8vh,16px);line-height:1.35;max-width:32em}
+body[data-scene=finish] h1{font-size:clamp(27px,min(9vw,6.6vh),60px)}
+@media(max-width:455px){#paths button{font-size:13px;padding:0 9px}#paths{gap:1px}#paths svg{width:15px;height:15px}
+ body.has-album #modeLabel{display:none}body.has-album #settings{width:44px;padding:0}}
+@media(max-width:355px){#paths button{padding:0 7px}#paths svg{display:none}body.has-album a{padding:0 7px;font-size:12px}body.has-album nav{gap:4px}body.has-album header{gap:2px}}
+@media(max-height:670px){main{bottom:var(--foot)}#paths{margin-bottom:10px}
+ #subtitle{margin:6px auto 10px;font-size:13px}}
+@media(orientation:landscape) and (max-height:520px){#paths button{font-size:13px;padding:0 10px}#paths svg{width:15px;height:15px}#paths{margin-bottom:8px}main{max-width:min(53vw,490px)}
+ #subtitle{font-size:12px;margin:6px auto 9px}body[data-scene=finish] #subtitle{font-size:12px}#choices button{padding:0 12px}}
+@media(orientation:landscape) and (max-height:375px){#paths button{padding:0 9px;min-height:40px}#paths svg{display:none}
+ main{max-width:56vw}h1{font-size:26px;margin:2px 0}#kicker{letter-spacing:.1em}#subtitle{line-height:1.22;margin:4px auto 6px}#paths{margin-bottom:6px}#choices button{padding:0 9px}}
+
+body[data-scene=start] #subtitle{white-space:pre-line}

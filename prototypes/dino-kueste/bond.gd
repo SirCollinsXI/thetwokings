@@ -28,12 +28,21 @@ var _seen:=false
 var _committed:=false
 var _id:=0
 var _trust:=.5
+var height_practice:=0
+var nap:=false
+var quiet_crossing:=false
+var _roused:=false
+var thunder_at:=86.0
+var shake_at:=103.0
 var _bad:=0.0
 
 func reset(gene:int,s:float):
 	_id=clampi(gene-1,0,1)
 	_trust=history[_id]*.01
 	_committed=false
+	nap=false
+	quiet_crossing=false
+	_roused=false
 	_high=s
 	_time=0
 	_bad=0
@@ -72,8 +81,8 @@ func observer(dt:float,want:bool,allowed:bool):
 	if looking:
 		var old:=watch_time
 		watch_time+=dt
-		if old<2.66 and watch_time>=2.66: stamp=2.3
-		if watch_time>=3.65:
+		if old<3.30 and watch_time>=3.30: stamp=2.3
+		if watch_time>=4.22:
 			_lock=true
 			looking=false
 	elif watch_mix<.01:
@@ -93,12 +102,15 @@ func advance(dt:float,j):
 	var e=j.egg
 	var s:float=r.travel
 	var amber:=_id==1
+	if nap and s<148 and (r.impact>.34 or r.slip>.44 or r.speed>5.85 or r.spring>0 or r.airborne):
+		_roused=true
+	if nap and s>=148 and not _roused: quiet_crossing=true
 	_time+=dt
 	_high=maxf(_high,s)
 	wind=(.62*sin(_time*.95)+.36*cos(_time*2.4))*(.21+.75*e.storm)
 	r.wind=wind
 	j.stunt.wind=wind
-	if _high>=86 and not _spooked:
+	if _high>=thunder_at and not _spooked:
 		_spooked=true
 		_threat=0
 	if _threat>=0: _threat+=dt
@@ -124,7 +136,7 @@ func advance(dt:float,j):
 	elif s>47 and s<50: intent="flies"
 	elif s>145 and s<148: intent="rub"
 	# A brief delayed response to Mira shaking her head.
-	if s>=103 and not _seen:
+	if s>=shake_at and not _seen:
 		_seen=true
 		e.shake=1
 		_last_head=_time
@@ -140,18 +152,20 @@ func advance(dt:float,j):
 		var after:float=e.tickle
 		var reach:=1.0 if not amber else .6
 		if looking or watch_mix>.45:
-			if watch_time<1.92:
-				_action("wave",_ease(watch_time,.38,1.92,.3),.25)
+			if watch_time<2.54:
+				_action("wave",_ease(watch_time,.32,2.54,.3),.25)
 			else:
-				_action("kiss",_ease(watch_time,1.92,3.60,.60))
+				_action("kiss",_ease(watch_time,2.54,4.19,.60))
 			lunge=-intensity*.78
+		elif j.care>.02:
+			_action("check",_ease(1.28-j.care,0,1.28),.4)
 		elif alarm and not e.soothed:
 			_action("hide",minf(1,_threat*6.2),-wind)
 			lunge=-.35
 		elif absf(push)>(.39 if amber else .58) or r.airborne or r.slip>.48:
 			_action("grip",maxf(.65,absf(push)),push)
 			wiggle=-push*.68
-		elif e.sneeze>.01 or (s>=175.0 and after<.75):
+		elif e.sneeze>.01 or (s>=e.sneeze_at-5.0 and after<.75):
 			wiggle=.6*e.sneeze
 		elif after>=.75 and after<2.32:
 			var hic:=_ease(fposmod(after-.75,.77),0,.46,.13)
@@ -168,16 +182,24 @@ func advance(dt:float,j):
 		elif e.coconut>1.6 and s>=110 and s<121:
 			_action("bite",_ease(s,110,121,1.5),.87)
 			wiggle=.79*intensity
-		elif e.coconut>1.6 and s>=121 and s<128:
-			_action("sit",_ease(s,121,128,1.2),.9)
+		elif s>=125 and s<130 and not nap:
+			_action("heights",_ease(s,125,130,1.0),clampf(height_practice*.33,0,1))
+		elif e.coconut>1.6 and s>=121 and s<125:
+			_action("sit",_ease(s,121,125,.8),.9)
 			wiggle=.91*intensity
-		elif s>=130 and s<146 and _quiet>3.9-2.0*_trust and j.health>78:
-			_action("sleep",_ease(s,130,146,2.1))
+		elif s>=130 and s<148 and not _roused and (nap or _quiet>3.9-2.0*_trust) and j.health>78:
+			nap=true
+			_action("sleep",smoothstep(130.0,132.0,s))
+		elif quiet_crossing and s>=148 and s<155:
+			butterfly=1.0
+			_action("wake",_ease(s,148,155,.75))
+		elif _roused and s<148:
+			_action("check",.94,.75)
 		elif s>=150 and s<164:
 			butterfly=_ease(s,150,164,1.7)
 			_action("look",butterfly*reach,-.92)
 			wiggle=-.96*intensity
-		elif s>166 and s<175:
+		elif s>166 and s<e.sneeze_at-5.0:
 			_action("roar",_ease(s,166,175,2.45),.33)
 		elif amber and (r.speed>5.3 or e.soothed):
 			_action("grip",.66,push)

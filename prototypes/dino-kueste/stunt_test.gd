@@ -107,6 +107,7 @@ func _moving(drift: bool, input: float, surface_name: String, trusted: bool = fa
 	var guard := false
 	var sink := 0.0
 	var lead := 0.0
+	var last_chance:=false
 	var impacts := stunt.impact_id
 	for i in 240:
 		var s := stunt.phase
@@ -120,6 +121,7 @@ func _moving(drift: bool, input: float, surface_name: String, trusted: bool = fa
 		dino.position.y = terrain(-dino.position.z,dino.position.x)
 		dino.pose(dt,5+i*dt*4,stunt.speed,0,0,0,0,Vector4.ZERO)
 		answer=stunt.step(dt,dino,input if s=="air" else 0,false)
+		last_chance=last_chance or (stunt.phase=="return" and stunt.near_miss>.01)
 		if answer!="": break
 		safe=safe and is_finite(stunt.intercept) and absf(stunt.intercept)<=1
 		if s=="grip" and stunt.phase=="grip":
@@ -161,7 +163,11 @@ func _moving(drift: bool, input: float, surface_name: String, trusted: bool = fa
 	seen.duration=stunt._recovery_time
 	seen.answer=answer
 	seen.assist=stunt.assisted
+	seen.last_chance=last_chance
+	seen.braced=stunt.braced
+	seen.severity=stunt.ground_impact
 	stunt.reset()
+	check(not stunt.braced and stunt.near_miss==0,"reset clears rescue cue and brace")
 	return seen
 
 func _test() -> void:
@@ -181,7 +187,11 @@ func _test() -> void:
 	check(sand.pos.distance_to(drift.pos)<.002 and sand.egg.distance_to(drift.egg)<.002,"ballistic frame invariance")
 	var steer:=_moving(false,-1,"sand")
 	check(steer.answer=="saved" and steer.pos.x<sand.pos.x-.045,"steer into catch")
+	check(steer.last_chance and not sand.last_chance,"airborne recovery pulse only during saved vault")
 	check(steer.hand.distance_to(sand.hand)>.08,"reach for moving egg")
+	var planted:=_moving(true,-1,"sand")
+	check(planted.braced and not drift.braced,"lost saddle, rider braces before rolling")
+	check(planted.severity<drift.severity and planted.duration<drift.duration,"planted glove reduces impact and recovery time")
 	var out_of_reach:=_moving(true,-1,"rock")
 	check(out_of_reach.answer=="thrown","intercept requires reachable saddle")
 	var trust:=_moving(false,0,"mud",true)

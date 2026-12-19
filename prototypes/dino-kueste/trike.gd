@@ -23,6 +23,29 @@ var tension := Vector4.ONE
 var footholds:Array[Vector2] = []
 var intent := ""
 var wind := 0.0
+var windup := 0.0
+var expertise := 0.0
+var suspension := Vector4.ZERO
+var spring := 0.0
+var care := 0.0
+var tap_time := -1.0
+var tap_gap := .35
+var squish := 0.0
+var _concern := 0.0
+var _breath_check := 0.0
+var _struts := Vector4.ZERO
+var _foot_reach := 0.0
+var _foot_lift := 0.0
+var _ceremonial := false
+var _pads := MultiMesh.new()
+var _beads := MultiMesh.new()
+var _bead_batch: MultiMeshInstance3D
+var _released := PackedVector3Array([Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO])
+var _fall_time := Vector4.ZERO
+var _bead_age := Vector4.ZERO
+const BEAD_PHASE := Vector4(.22,.96,-.44,-.92)
+const PAW_REACH := Vector3(.88,0,-1.69)
+var _rim_y:=0.
 var _nose_goal := 0.0
 var _eyes_goal := 0.0
 var _lungs := 0.0
@@ -149,6 +172,18 @@ var _last_weather := Vector2(-1,-1)
 
 func clear_motion() -> void:
 	finale_reset()
+	_concern=0
+	_breath_check=0
+	_struts=Vector4.ZERO
+	_bead_age=BEAD_PHASE
+	_fall_time=Vector4.ZERO
+	_bead_batch.visible=false
+	windup=0
+	expertise=0
+	suspension=Vector4.ZERO
+	spring=0
+	care=0
+	tap_time=-1
 	_lungs=0
 	_effort=0
 	_dry_clay=0
@@ -221,10 +256,16 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform float water;
 uniform float crust;
 uniform float clay;
+uniform float press;
 uniform vec3 exposure;
 varying vec2 tile;
 varying float height;
 void vertex() {
+	// Only the muzzle has a nonzero press. Displace just the tissue in
+	// front of the nostrils, with radial expansion around the point of touch.
+	float give=press*smoothstep(.83,1.064,-VERTEX.z);
+	VERTEX.z+=.028*give;
+	VERTEX.xy+=(VERTEX.xy+vec2(0.,.218))*.11*give;
 	vec3 n=abs(NORMAL);
 	tile=n.y>max(n.x,n.z) ? VERTEX.xz : (n.z>n.x ? VERTEX.xy : VERTEX.zy);
 	height=VERTEX.y;
@@ -267,10 +308,16 @@ void fragment() {
 	base+=vec3(.069,.056,.031)*rim*rim*rim;
 	base*=1.0+skin*(.12*crest*local.y-.07*local.x);
 	if (!OUTPUT_IS_SRGB) {loam=pow(loam,vec3(2.2));}
-	float drops=water*(.63+.37*pebble(floor(tile*37.0)));
-	ALBEDO=mix(base,loam,cover*.92)*(1.0-.17*drops);
-	ROUGHNESS=clamp(.81+.09*cover-.59*drops-.15*crest*skin,.19,.95);
-	SPECULAR=.26+.38*drops;
+	// A film breaks up first along raised scales. Sunlit beads stay cool
+	// against the warm, powdery edges of drying clay.
+	float wet=water*(.72+.28*seed);
+	float film=wet*(1.-.33*crust*cover);
+	float pin=skin*smoothstep(.82,.98,seed)*smoothstep(.76,.91,weave)*film;
+	vec3 sky=vec3(.22,.54,.67);
+	vec3 tint=mix(base,loam,cover*.95)*(1.-(.22+.12*cover)*wet);
+	ALBEDO=tint+sky*(.18*rim*rim*film+.56*pin);
+	ROUGHNESS=clamp(.81+.12*cover-.67*film-.15*crest*skin,.14,.95);
+	SPECULAR=.26+.47*film;
 }
 """
 
@@ -279,7 +326,8 @@ func _weather_materials() -> void:
 	shader.code = HIDE
 	# Local Y grows down a thigh/shin and upwards from a boot sole.
 	for band in [Vector3(.34,-.57,1),Vector3(.27,.46,1),Vector3(.56,.81,1),
-			Vector3(1.0,-.84,.85),Vector3(.255,-.12,0),Vector3(.53,.19,0),Vector3(.16,-.10,.60)]:
+			Vector3(1.0,-.84,.85),Vector3(.255,-.12,0),Vector3(.53,.19,0),Vector3(.16,-.10,.60),
+			Vector3(.18,-.16,.85)]:
 		var mat := ShaderMaterial.new()
 		mat.shader = shader
 		mat.set_shader_parameter("exposure",band)
@@ -289,7 +337,8 @@ func _weather_materials() -> void:
 		if id.begins_with("Thigh"): part.material_override = _spatter[1]
 		elif id.begins_with("Shin"): part.material_override = _spatter[2]
 		elif id.begins_with("Paw"): part.material_override = _spatter[3]
-		elif id in ["Sunburst","Eyelids","Chin","Horns"] or id.begins_with("Brow"):
+		elif id=="Sunburst": part.material_override = _spatter[7]
+		elif id in ["Eyelids","Chin","Horns"] or id.begins_with("Brow"):
 			part.material_override = _spatter[6]
 		else:
 			part.material_override = _spatter[0]
@@ -310,6 +359,122 @@ func _coat() -> void:
 		mat.set_shader_parameter("water",film.x)
 		mat.set_shader_parameter("clay",film.y)
 		mat.set_shader_parameter("crust",_last_crust)
+
+# Five small contact patches share one draw call. They are separate from
+# the broad torso shadow and remain visible when shadow maps are disabled.
+func _surface_details()->void:
+	var mesh:=PlaneMesh.new()
+	mesh.size=Vector2(2,2)
+	var shade:=ShaderMaterial.new()
+	shade.shader=Shader.new()
+	shade.shader.code="""
+		shader_type spatial;
+		render_mode unshaded, cull_disabled, depth_draw_never;
+		void fragment(){
+			vec2 p=2.*UV-1.;
+			float edge=max(0.,1.-dot(p,p));
+			ALBEDO=vec3(.025,.034,.057);
+			ALPHA=COLOR.a*edge*edge;
+		}"""
+	mesh.material=shade
+	_pads.transform_format=MultiMesh.TRANSFORM_3D
+	_pads.use_colors=true
+	_pads.mesh=mesh
+	_pads.instance_count=5
+	var shade_set:=MultiMeshInstance3D.new()
+	shade_set.multimesh=_pads
+	shade_set.name="SoftContact"
+	shade_set.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shade_set)
+	# All four beads reuse a faceted pearl with a white reflection.
+	_egg(Vector3.ZERO,.72,.90,.72,Color("65d9ee"),7)
+	_egg(Vector3(.23,.44,-.40),.26,.24,.25,Color("efffff"),5)
+	var source:=_piece(self,"Bead")
+	_beads.transform_format=MultiMesh.TRANSFORM_3D
+	_beads.mesh=source.mesh
+	source.free()
+	_beads.instance_count=4
+	_bead_batch=MultiMeshInstance3D.new()
+	_bead_batch.multimesh=_beads
+	_bead_batch.name="BrowRain"
+	_bead_batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var dew:=_material.duplicate() as StandardMaterial3D
+	dew.roughness=.08
+	dew.metallic_specular=.88
+	dew.emission_enabled=true
+	dew.emission=Color("205666")
+	_bead_batch.material_override=dew
+	add_child(_bead_batch)
+	_bead_age=BEAD_PHASE
+
+func _pad(i:int,p:Vector3,w:float,d:float,across:float,along:float,alpha:float)->void:
+	var edge:=Basis(Vector3(w,w*across,0),Vector3.UP,Vector3(0,d*along,d))
+	_pads.set_instance_transform(i,Transform3D(edge,p+Vector3.UP*.025))
+	_pads.set_instance_color(i,Color(1,1,1,alpha))
+
+func _contact_patches() -> void:
+	var along:=clampf((_last_feet.z+_last_feet.w-_last_feet.x-_last_feet.y)*.34,-.32,.32)
+	var across:=0.0
+	for i in 4:
+		var foot:=foot_position(i)
+		var floor_y:=_last_feet[i]-air
+		if i==1 and _foot_reach>0: floor_y=lerpf(_surface(foot.x,foot.z),_rim_y,_foot_reach)
+		var height:=smoothstep(.0,.48,foot.y-floor_y)
+		foot.y=floor_y
+		foot.z-=.045
+		if i%2==0:
+			across=clampf((_last_feet[i+1]-_last_feet[i])*1.13,-.30,.30)
+		_pad(i,foot,.35+.12*height,.43+.15*height,across,along,.53*(1.-height))
+	var chin:=to_local(_jaw.to_global(Vector3(0,-.17,-.41)))
+	var height:=_surface(chin.x,chin.z)
+	var contact:=1.-smoothstep(.05,1.14,chin.y-height+air)
+	chin.y=height
+	_pad(4,chin,.67-.21*contact,.78-.17*contact,clampf((_last_feet.y-_last_feet.x)*1.13,-.30,.30),along,.33*contact)
+
+# Interpolate the actual horn cross sections. Gravity draws rain from the
+# raised tips towards the brow, where a bead lets go and keeps falling even
+# as the animal turns its head. No per-frame mesh creation or particle nodes.
+func _horn_bead(i:int,t:float)->Vector3:
+	var side:float=-1. if i%2==0 else 1.
+	var u:=clampf(t,0.,1.)
+	var q:=lerpf(.995,.525,u*(.65+.35*u))
+	var y:=.247+(q-.63)*.253
+	if q>.926: y=.322+(q-.926)*.563
+	if q<.63: y=.163+(q-.32)*.271
+	var radius:=.014+(.042+(.926-q)*.145)
+	var arc:=.29+1.11*u
+	var p:=Vector3(side*(.30+cos(arc)*radius),y-sin(arc)*radius,-q)
+	return _body.transform*_head.transform*_horns.transform*p
+
+func _droplets(dt:float)->void:
+	if wetness<.13 or _hatchling:
+		if _bead_batch.visible:
+			_bead_batch.visible=false
+			_bead_age=BEAD_PHASE
+			_fall_time=Vector4.ZERO
+		return
+	_bead_batch.visible=true
+	var speed:=clampf(.78+.46*wetness+_head.rotation.x*.86+.94*shake,.46,2.1)
+	var water:=smoothstep(.13,.5,wetness)
+	for i in 4:
+		_bead_age[i]+=dt*speed*(.87+.081*i)
+		var t:=_bead_age[i]
+		var p:=Vector3.ZERO
+		var radius:=(.026+.004*(i%3))*water*smoothstep(-.06,.19,t)
+		if t<1.:
+			p=_horn_bead(i,t)
+		else:
+			if _fall_time[i]==0.:
+				_released[i]=_horn_bead(i,1.)
+			_fall_time[i]+=dt
+			var h:=_fall_time[i]
+			p=_released[i]+Vector3(wind*.26*h,-h*(.34+4.905*h),.27*h)
+			radius*=1.-smoothstep(.24,.39,h)
+			if h>=.39:
+				_fall_time[i]=0
+				_bead_age[i]=-.20-.11*i
+		var size:=Vector3(1.,1.+.26*smoothstep(.71,1.,t),1.)*maxf(radius,.00001)
+		_beads.set_instance_transform(i,Transform3D(Basis.from_scale(size),p))
 
 func _tri(a: Vector3, b: Vector3, c: Vector3, tint: Color) -> void:
 	var normal := (c-a).cross(b-a).normalized()
@@ -398,6 +563,7 @@ func _ready() -> void:
 	_legs_and_tail()
 	_rider()
 	_carry()
+	_surface_details()
 	_weather_materials()
 	set_markings(markings)
 	set_hatchling(_hatchling)
@@ -881,11 +1047,20 @@ func _step(i: int,phase: float,ground: float) -> void:
 	var foot := _legs[i*3+2]
 	var tuck := smoothstep(.0,.57,air)
 	var pos := _target[i] if _prepared[i] else _curve(i,p,_gait)
+	if i==1:
+		if _foot_reach>0:
+			pos=pos.lerp(PAW_REACH,_foot_reach)
+			ground=lerpf(_surface(pos.x,pos.z),_rim_y,_foot_reach)
+		pos.y+=_foot_lift
 	var yaw := clampf(angle_difference(rotation.y,_paw_yaw[i]),-.38,.38) if _prepared[i] else 0.0
 	_prepared[i]=false
 	foot.position = pos+Vector3.UP*(ground*(1-tuck)+_hop*(1+.11*side))
 	foot.rotation = Vector3(sin(TAU*flight)*.19*_gait*(1-2*backpedal)-.55*tuck,yaw-side*.074,0.0)
 	var hip := _body.transform*Vector3(.425*side,.0 if front else -.035,base_z)
+	# Each shoulder retracts independently as load compresses its strut.
+	# Keep the world-space ankle constraint even on opposing slopes.
+	var give:=_struts[i]
+	hip.y-=.53*give
 	var ankle := foot.transform*(Vector3.UP*.172)
 	var lower := ankle-hip
 	var hinge := Vector3.RIGHT.cross(lower).normalized()*(-1.0 if front else 1.0)
@@ -902,8 +1077,8 @@ func _step(i: int,phase: float,ground: float) -> void:
 	var drive := (pos.z-base_z)*_gait
 	var bulge := .83+.17*force+.14*maxf(0,-drive)
 	var offset := rig_angles.z if front else rig_angles.w
-	shoulder.position = Vector3(side*(.452+.014*force),.048+.073*force+.048*absf(drive),base_z+.115*drive)
-	shoulder.rotation.x = .27*drive+offset*.55
+	shoulder.position = Vector3(side*(.452+.014*force),.048+.073*force+.048*absf(drive)-.53*give,base_z+.115*drive)
+	shoulder.rotation.x = .27*drive+offset*.55+give*(1.15 if front else -1.15)
 	shoulder.scale = Vector3(bulge,1.0-.12*force,1.0+.12*force)
 
 	_legs[3*i].scale_object_local(Vector3(radius,1.0,radius))
@@ -1016,12 +1191,13 @@ func _seat(dt:float,target:Vector3,compression:float,rise:float) -> void:
 	# sharp hit. The knees take a separate damped impulse on hard impacts.
 	var push := clampf(compression-_last_compression,-.28,.28)
 	_last_compression=compression
-	lean_velocity += Vector3(1.37*push,0,-push*bank*.8)
-	_spring_v += push*(2.3-1.6*rise)
+	var calm:=clampf(expertise,0,1)*mount
+	lean_velocity += Vector3(1.37*push,0,-push*bank*.8)*(1.-.53*calm)
+	_spring_v += push*(2.3-1.6*rise)*(1.-.41*calm)
 	var left := minf(.1,dt)
 	while left>.00001:
 		var h := minf(left,.012)
-		var torque := ((target-lean_servo)*158.0-lean_velocity*19.0).limit_length(76.0)
+		var torque := ((target-lean_servo)*158.0-lean_velocity*(19.0+5.8*calm)).limit_length(76.0)
 		lean_velocity += torque*h
 		lean_servo += lean_velocity*h
 		_spring_v += (-138.0*_spring-14.9*_spring_v)*h
@@ -1098,6 +1274,14 @@ func pose(dt: float,travel: float,speed: float,balance: float,stand: float,compr
 	_time += dt
 	_last_feet=feet
 	_behavior(dt,speed)
+	_foot_reach=0
+	_foot_lift=0
+	if tap_time>=0 and air<.012 and not _ceremonial:
+		var tap:=maxf(_tap(tap_time),_tap(tap_time-tap_gap))
+		_foot_lift=.175*tap
+	_struts=suspension.clamp(-Vector4.ONE*.14,Vector4.ONE*.14)
+	var crouch:=clampf(windup,.0,1.)
+	var rebound:=sin(PI*smoothstep(.35,.8,spring))
 	_dry_clay=move_toward(_dry_clay,dirt*(1-smoothstep(.15,.83,wetness)),dt*(.24 if wetness<.38 else 1.15))
 	_coat()
 	var follow := 1.0-exp(-dt*12.0)
@@ -1111,6 +1295,8 @@ func pose(dt: float,travel: float,speed: float,balance: float,stand: float,compr
 	var breath := sin(_lungs)*(1+.59*_effort)
 	var bob := _hop-_gather+.017*breath + (.023+.024*sprint)*sin(2*beat)*_gait
 	var pitch := .175*(feet.x+feet.y-feet.z-feet.w)
+	bob+=.075*rebound-.225*crouch-.14*_struts.dot(Vector4.ONE)
+	pitch-=.117*crouch+.18*(_struts.x+_struts.y-_struts.z-_struts.w)
 	match gait_name:
 		"walk": bob+=.011*sin(beat)
 		"creep": bob-=.074
@@ -1126,6 +1312,7 @@ func pose(dt: float,travel: float,speed: float,balance: float,stand: float,compr
 	var yaw := .044*cos(beat)*_gait-.074*shiver
 	_body.rotation = Vector3(.029*sin(beat+.71)*_gait+pitch+thorax+.068*jerk,yaw,
 		-.051*sin(beat)*_gait-.045*_weight-.14*bank-.109*shiver-.052*strafe)
+	_body.rotation.z+=.24*(_struts.x+_struts.z-_struts.y-_struts.w)+.030*_foot_lift
 	_body.scale = Vector3(1+.025*breath+.022*compression,1+.018*breath-.021*compression,1)
 	_body.position.x+=.072*_activity.y*sin(_time*6.44)+.12*_nerves.x
 	_body.rotation.z-=.067*_activity.y*sin(_time*6.44)+.066*_nerves.x
@@ -1144,6 +1331,9 @@ func pose(dt: float,travel: float,speed: float,balance: float,stand: float,compr
 	_collar(breath)
 	_counterweight(dt,beat)
 	for i in 4: _step(i,phase,feet[i])
+	if not _ceremonial:
+		_contact_patches()
+		_droplets(dt)
 	_rider_visibility()
 	if _hatchling: return
 	_nest_motion(dt,beat,sprint,compression)
@@ -1161,7 +1351,9 @@ func pose(dt: float,travel: float,speed: float,balance: float,stand: float,compr
 	_body_glance = lerpf(_body_glance,maxf(attend*.65,_look_back),follow)
 	_cap_reach = lerpf(_cap_reach,smoothstep(.03,.46,helmet),1.0-exp(-dt*9.0))
 	var desired := Vector3((-.055-.18*_lift-.113*sprint-.384*forward_lean+.161*compression)*t-.32*swing_pose,
-		-1.17*(1-t)-.113*_turn,(-.573*_weight-.064*sin(beat-.4)*_gait)*t-.16*swing_pose)
+		-1.17*(1-t)-.113*_turn,(-.573*_weight-(.064-.043*expertise)*sin(beat-.4)*_gait)*t-.16*swing_pose)
+	desired.x-=.19*crouch*t
+	desired.y-=.68*_concern*t
 	desired.x -= (.131*_mood.w+.082*smoothstep(0,.4,air)+.19*helmet-.188*jerk)*t
 	desired.z += (.14*shiver-.31*jerk-.15*_look_back)*t
 	desired.y -= _body_glance*.94*t
@@ -1429,6 +1621,9 @@ func _expression(dt: float,beat: float,breath: float) -> void:
 func _swell(t:float,a:float,b:float,c:float,d:float)->float:
 	return smoothstep(a,b,t)*(1-smoothstep(c,d,t))
 
+func _tap(t:float)->float:
+	return _swell(t,.0,.072,.077,.13)
+
 func _suspend(release:float) -> void:
 	for i in 4:
 		var s:float=-1.0 if i%2==0 else 1.0
@@ -1456,7 +1651,10 @@ func _behavior(dt:float,speed:float)->void:
 	_activity=_activity.lerp(Vector4(watch,rub,float(intent=="flies"),sniff),k)
 	_nerves.x=lerpf(_nerves.x,danger,k)
 	_nerves.y=lerpf(_nerves.y,sniff,k)
-	var target:=clampf(focus+.86*watch+.39*danger+.41*attend,-1,1)
+	var alarm:=clampf(care,0.,1.) if cargo and not fallen else .0
+	_concern=lerpf(_concern,alarm,1.-exp(-dt*(9.1 if alarm>0 else 4.8)))
+	_breath_check=_breath_check+dt if alarm>0 else 0.
+	var target:=clampf(focus+.86*watch+.39*danger+.41*attend+alarm,-1,1)
 	var flick:=absf(target-_eyes_goal)
 	_eyes_goal=lerpf(_eyes_goal,target,1.0-exp(-dt*29.0))
 	_nose_goal=lerpf(_nose_goal,_eyes_goal,1.0-exp(-dt*11.0))
@@ -1485,6 +1683,16 @@ func _respond(breath:float)->void:
 	_head.rotation.z+=.103*brush-.048*scoff-.18*_nerves.x
 	_nostrils.scale.y+=.173*curiosity*sin(_time*11.9)+.09*pant
 	_jaw.rotation.x-=.081*pant+.19*_hop
+	if _concern>.001:
+		# Two short nasal checks over the right shoulder and a soft exhale.
+		var sniff:=_swell(_breath_check,.17,.27,.31,.41)+_swell(_breath_check,.39,.50,.53,.67)
+		_head.rotation.y=lerp_angle(_head.rotation.y,-1.62+.1*sniff,_concern)
+		_head.rotation.x=lerp_angle(_head.rotation.x,.26+.085*sniff,_concern)
+		_head.position.x=lerpf(_head.position.x,.36,_concern)
+		_head.position.z=lerpf(_head.position.z,-.887+.05*sniff,_concern)
+		_iris.position.y+=.043*_concern
+		_nostrils.scale.y+=.61*_concern*sniff
+		_jaw.rotation.x-=.069*_concern*(1.-sniff)
 	if intent=="rest" and mount>.98:
 		_head.rotation.x-=.19
 		_head.position.y-=.09
@@ -1496,9 +1704,14 @@ func _collar(breath:float) -> void:
 	_folds.scale=Vector3(1+.036*breath+.058*absf(_head.rotation.y),1+.024*breath,1-.10*absf(_head.rotation.y))
 
 func snout_world()->Vector3:
-	return _head.to_global(Vector3(0,-.218,-1.064))
+	return _head.to_global(Vector3(0,-.218,-1.064+.028*squish))
 
 func finale_reset()->void:
+	_ceremonial=false
+	squish=0
+	_foot_reach=0
+	_foot_lift=0
+	if _spatter.size()>7: _spatter[7].set_shader_parameter("press",0.)
 	if _shell!=null: _shell.visible=true
 
 func _surface(x:float,z:float)->float:
@@ -1571,6 +1784,7 @@ func _ceremony_limb(i:int,t:float,egg:Vector3,sit:float,reach:float,carry:float,
 # Called after pose(). No cloned rider, no second egg. Timing is in seconds
 # and all contacts use the placement of the real shell in world space.
 func finale(time:float,egg_world:Vector3,nest:Vector3,dt:float)->void:
+	_ceremonial=true
 	var t:=time
 	var foot:=to_local(nest)
 	var down:=smoothstep(.0,1.19,t)
@@ -1583,6 +1797,10 @@ func finale(time:float,egg_world:Vector3,nest:Vector3,dt:float)->void:
 	var smile:=smoothstep(10.49,11.38,t)
 	var shudder:=surprised*sin((t-9.0)*24.0)
 	var contact:=_swell(t,7.2,7.69,8.18,8.67)
+	var squeeze:=_swell(t,7.60,7.88,8.03,8.35)
+	if squish!=squeeze:
+		squish=squeeze
+		_spatter[7].set_shader_parameter("press",squish)
 	var breath:=sin(_lungs)
 	_body.position.y-=down*.446-.015*smile*breath
 	_body.rotation.x-=down*.081+.032*sneeze
@@ -1599,15 +1817,38 @@ func finale(time:float,egg_world:Vector3,nest:Vector3,dt:float)->void:
 	_head.rotation.z=lerp_angle(_head.rotation.z,.089*settle-.135*nudge+.127*shudder-.11*sneeze-.077*smile,orient)
 	_jaw.rotation.x-=.21*breathe+.28*sneeze+.094*smile
 	_nostrils.scale.y+=.44*breathe+.24*sniff
-	var blink:=maxf(surprised,maxf(sneeze,.48*smile))
+	_nostrils.scale.x=1.+.041*squish
+	var study:=smoothstep(11.60,12.44,t)
+	var blink:=maxf(surprised,maxf(sneeze,(.48-.42*study)*smile))
 	_eyes.scale.y=maxf(.038,_eyes.scale.y*(1-blink))
 	_lid.scale.y=maxf(_lid.scale.y,blink)
 	_lid.position.y-=.048*blink
 	_iris.position=Vector3(.017,-.027*settle-.015*contact,.012*breath)
+	# After the double sneeze, Mira notices the little one's shadow.
+	# Follow the child's gaze, make room for a clear view over the nose,
+	# then deliberately stamp on the shadow and lift the foot again.
+	var glance_down:=_swell(t,12.75,13.55,15.75,16.33)
+	if t>11.60:
+		var look_up:=smoothstep(15.79,16.47,t)
+		var stamp:=_swell(t,15.35,15.49,15.53,15.83)
+		_rim_y=foot.y+.21
+		_foot_reach=_swell(t,15.06,15.40,15.84,16.18)
+		_foot_lift=.31*_swell(t,15.01,15.23,15.27,15.45)+.23*_swell(t,15.83,15.96,16.03,16.25)
+		_body.position.y+=.112*study+.38*_foot_lift-.056*stamp
+		_body.rotation.z+=.24*_foot_lift-.049*stamp
+		_body.position.z-=.18*_foot_reach
+		_head.position+=Vector3(-.36,.17,.19)*study
+		_head.rotation.y=lerp_angle(_head.rotation.y,-.89-.11*glance_down,study)
+		_head.rotation.x=lerp_angle(_head.rotation.x,-.23-.225*glance_down-.067*stamp+.13*look_up+.035*breath,study)
+		_head.rotation.z+=.153*glance_down-.099*look_up
+		_iris.position+=Vector3(-.012,-.037,.005)*glance_down
+		_jaw.rotation.x-=.067*look_up
 	_collar(breath)
 	# Feet remain on their individual support planes as Mira kneels.
 	for i in 4:
 		_step(i,0,_last_feet[i])
+	_contact_patches()
+	_droplets(dt)
 	_suspend(smoothstep(1.41,1.80,t))
 	_shell.visible=false
 	var egg:=to_local(egg_world) if t>=1.9 else to_local(_shell.global_position)
@@ -1644,6 +1885,6 @@ func finale(time:float,egg_world:Vector3,nest:Vector3,dt:float)->void:
 	var lean:=-.15-.31*lift-.65*crouch+.33*smoothstep(4.4,5.15,t)
 	_pilot.position=step.lerp(_body.transform*Vector3(0,.76,0),sit)+Vector3(.21,.305,0)*sin(PI*sit)
 	_pilot.rotation=Vector3(lean*(1-sit),yaw*(1-sit),.12*sin(PI*sit)+.03*walk)
-	_helmet.rotation=Vector3(.28*lift-.12*carry+.19*crouch,.1*sin(t*3),-.126*nudge+.14*surprised)
+	_helmet.rotation=Vector3(.28*lift-.12*carry+.19*crouch-.22*glance_down,.1*sin(t*3),-.126*nudge+.14*surprised)
 	for i in 2:
 		_ceremony_limb(i,t,egg,sit,reach,carry,stride,smoothstep(4.03,4.38,t),dt)

@@ -1,6 +1,6 @@
 /* Only the shared Godot 4.7.2 runtime. No data or savegames from Das Wehr. */
 window.fetchDinoAsset = async (file, options) => {
-  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=8";
+  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=9";
   if(file!=='/das-wehr/index.wasm')return fetch(file,options);
   const r=await fetch('/das-wehr/engine-0-fb5b94f7619eb49f.bin',options);
   if(!r.ok)throw Error('WASM '+r.status);
@@ -69,13 +69,17 @@ const labels={
  energy:t('Ausdauer','Stamina','体力'),mood:t('Stimmung','Mood','心情')
 };
 const copy={
+ beachName:t('Strand','Beach','沙滩'),jungleName:t('Dschungel','Jungle','丛林'),volcanoName:t('Vulkan','Volcano','火山'),
+ periodLabel:t('Tageszeit','Time of day','时间'),sunset:t('Abendrot','Sunset','黄昏'),dawn:t('Morgendunst','Dawn','清晨'),day:t('Mittag','Noon','正午'),night:t('Mondlicht','Moonlight','月夜'),
+ ghostLabel:t('Besten Ritt einblenden','Show best ride','显示最佳骑行影像'),
+ photosLabel:t('Erinnerungsfotos auf diesem Gerät','Photos on this device','在本设备保存照片'),
  fast:t('Vorspulen ››','Fast forward ››','快进 ››'),
  adaptiveLabel:t('Leistung automatisch anpassen','Adapt to frame rate','自动调节性能'),
  paddingLabel:t('Korbpolster','Basket lining','篮子内衬'),
  reed:t('Schilf','Reeds','芦苇'),wool:t('Wolle','Wool','羊毛'),down:t('Daunen','Down','羽绒'),
  padInfo:t('Schilf ist leicht. Daunen sind dicker und verteilen Stöße auf mehr Fläche.','Reeds travel light. Thick down spreads impacts over a wider area.','芦苇轻便，厚实的羽绒则能分散冲击。'),
  moves:t('Zum Rückwärtsgehen die Bremse halten. Lehn dich dabei zur Seite für einen Seitenschritt. Tippe ins Bild oder drücke B, um das Baby zu beruhigen oder nach dem Absteigen dein Reittier zu streicheln. Wenn das Baby schaut, tippe auf die Kamera und warte kurz.','Hold the brake to back up. Lean while braking to sidestep. Tap the scene or press B to soothe the baby or pet your mount after dismounting. When the baby peeks out, tap the camera and wait a moment.','按住刹车后退，刹车时侧倾可横移。轻点画面或按 B 安抚宝宝，下鞍后可以抚摸坐骑。宝宝探头时，轻触相机，等一会儿。'),
- title:mission,kicker:track.toUpperCase()+'   /   3D  ·  08',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
+ title:mission,kicker:track.toUpperCase()+'   /   3D  ·  09',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
  burst:t('Sprint','Sprint','冲刺'),reset:t('Neustart','Restart','重来'),jump,rise,
  reload:t('Neu laden','Reload','重新加载'),tilt:t('Handy neigen','Tilt phone','倾斜手机'),
  retry:t('Ab Kontrollpunkt','From checkpoint','从存档点继续'),optsTitle:t('Dein Ritt','Your ride','骑行设置'),
@@ -97,9 +101,28 @@ let profile={};
 try{profile=JSON.parse(localStorage.getItem(profileKey))||{}}catch{}
 const int=(n,max=100,fallback=0)=>Number.isFinite(n)?clamp(Math.round(n),0,max):fallback;
 const hatches=int(profile.hatches,99);
+const runs={},marks=['','',''];
+for(let i=0;i<3;i++){
+ const soil=profile.marks?.[i];
+ if(typeof soil==='string'&&soil.length<8192)marks[i]=soil;
+ for(const type of ['a','f']){
+   const id=i+type, run=profile.runs?.[id];
+   if(run&&typeof run.path==='string'&&run.path.length<25000&&/^[a-zA-Z0-9+/]+=*$/.test(run.path)
+       &&run.time>0&&Number.isFinite(run.time))runs[id]={time:run.time,path:run.path};
+ }
+}
+const names=['beach','jungle','volcano'];
+const traces=()=>api.route+(api.assisted?'a':'f');
+const sides=[
+ t('Kiste rechts im Schlamm bergen','Recover the crate on the right','在泥地右侧找回木箱'),
+ t('Links das Jungtier mitnehmen','Lead the youngster on the left home','带左边的小恐龙回家'),
+ t('Vor dem Sturm zum Kap · 37 s','Beat the storm to the cape · 37 s','在风暴前抵达海角 · 37 秒')
+];
+const winLines=[t('Fracht gerettet','Delivery saved','货物已送达'),t('Familie vereint','Family reunited','一家团聚'),t('Sturm abgehängt','Outran the storm','躲过风暴')];
+let trip={},record=false,lastHit=-1,replyAt=0,replyLeft=0;
 function save(){
- const {trust,memory,hatches,genes,assisted,quality,adaptive,padding,sapphire,amber}=api;
- try{localStorage.setItem(profileKey,JSON.stringify({trust,memory,hatches,genes,assisted,quality,adaptive,padding,sapphire,amber}))}catch{}
+ const {trust,memory,hatches,genes,assisted,quality,adaptive,padding,sapphire,amber,route,period,ghost,photos,paws,beat,courage,weather,seen}=api;
+ try{localStorage.setItem(profileKey,JSON.stringify({trust,memory,hatches,genes,assisted,quality,adaptive,padding,sapphire,amber,route,period,ghost,photos,paws,beat,courage,weather,seen,runs,marks}))}catch{}
 }
 function remember(trust,memory){
  const n=int(trust,100,api.trust),m=int(memory,3,api.memory);
@@ -140,7 +163,46 @@ function getWeight(axis){
  if(!api.mounted||manual?.look)return 0;
  return manual?(axis==='x'?aimX:aimY):tilt?(axis==='x'?sensor.value:sensor.pitch):0;
 }
+function album(){
+ const showAlbum=ready&&!!window.Souvenir?.available&&api.mode!==1;
+ show('album',showAlbum);
+ document.body.classList.toggle('has-album',showAlbum);
+}
+window.addEventListener('albumchange',album);
+function tap(px=-1,py=-1){
+ api.tapX=px;api.tapY=py;api.patId++;
+ const m=+document.body.dataset.travel;
+ if(m<16||m>33||api.mode!==1||!api.mounted||document.body.dataset.cargo!=='true')return;
+ const now=performance.now(), gap=(now-lastHit)/1000;
+ if(music)ShoreSound.knock();
+ if(lastHit>=0&&gap>=.07&&gap<=4.2){
+   api.beat=clamp(gap,.16,.85);lastHit=-1;replyAt=now+340;replyLeft=2;save();
+ }else lastHit=now;
+}
 const api=window.Saddle3D={
+ route:int(profile.route,2),period:int(profile.period,3),weather:int(profile.weather,8099),
+ photos:profile.photos!==false,ghost:profile.ghost===true,courage:int(profile.courage,3),
+ paws:int(profile.paws,3),seen:int(profile.seen,3),beat:Number.isFinite(profile.beat)?clamp(profile.beat,0,.85):0,
+ get ghostData(){return runs[traces()]?.path||''},get tracks(){return marks[this.route]},
+ get highFiveKnown(){return !!(this.paws&(1<<(this.eggGenes-1)))},
+ get hasSeen(){return !!(this.seen&(1<<(this.eggGenes-1)))},
+ tapX:-1,tapY:-1,echo:0,
+ rememberPaw(px,py){
+   this.paws|=1<<(this.eggGenes-1);
+   $('paw').style.left=(100*px)+'%';$('paw').style.top=(100*py)+'%';
+   save();
+ },
+ foot(){if(music)ShoreSound.knock()},
+ souvenir(b64){if(this.photos)window.Souvenir?.store(b64)},
+ logRide(path,tracks,brave,seconds){
+   if(path&&path.length<25000){record=true;runs[traces()]={time:seconds,path}}
+   marks[this.route]=tracks;
+   this.courage=clamp(this.courage+(brave?1:0),0,3);
+   save()
+ },
+ events(job,shortcut,used,streak,spring,rebound,near,high,quiet,stress,strap,sneezeAt,windup,perfect,care){
+   trip={job,shortcut,used,streak,spring,rebound,near,high,quiet,stress,strap,sneezeAt,windup,perfect,care};
+ },
  sapphire:int(profile.sapphire,100,50),amber:int(profile.amber,100,50),
  inspectBaby:false,fast:false,leaveCloseup(){api.inspectBaby=false;pressed('cam',api.side)},
  mode:0,roundId:0,patId:0,side:false,mounted:true,yaw:0,pitch:0,
@@ -167,12 +229,20 @@ const api=window.Saddle3D={
  showRide(s,speed,warning,saves,landing,saved,balance,mud,done,seconds,offset,stand,mount,health,cargo,stage,emotion,energy,trust,memory,phase,dir,notice,slip,playHeading,airborne,
    coconut=-1,peek=0,tickle=-1,soothed=false,tapped=0,steps=0,soil='sand',gait='idle',storm=0,dirt=0,affection=0,recovery='',act='normal',intensity=0,stamp=0,sapphire=50,amber=50,home=0,thunder=0,watch=0){
   if(api.mode!==1)return;
-  if(music)ShoreSound.update(s,api.mounted?speed:0,mud,saves,stage==='hatched',landing,cargo,stage,phase,offset,notice,health,coconut,peek,tickle,tapped,steps,soil,storm,soothed,act,intensity,stamp,home,thunder);
+  document.body.dataset.lastTime=String(seconds);
+  if(replyLeft&&performance.now()>=replyAt){
+    replyAt=performance.now()+api.beat*1000;replyLeft--;
+    api.echo++;
+    if(music)ShoreSound.knock(true);
+  }
+  show('paw',trip.high>0&&!arriving);
+  if(trip.high>0)$('paw').style.opacity=String(Math.min(1,trip.high*1.65));
+  if(music)ShoreSound.update(s,api.mounted?speed:0,mud,saves,stage==='hatched',landing,cargo,stage,phase,offset,notice,health,coconut,peek,tickle,tapped,steps,soil,storm,soothed,act,intensity,stamp,home,thunder,{...trip,egg:api.eggGenes,energy,slip,route:api.route});
   const egg=int(health),stamina=int(energy);
-  inFlight=!!airborne;
+  inFlight=!!airborne||trip.windup>0;
   document.body.dataset.airborne=String(inFlight);
   remember(trust,memory);
-  Object.assign(document.body.dataset,{travel:s.toFixed(2),offset:offset.toFixed(2),balance:balance.toFixed(2),stand:stand.toFixed(2),mount:mount.toFixed(2),saves:String(saves),stage,cargo,health:egg,energy:stamina,trust:api.trust,memory:api.memory,phase,slip,heading:playHeading,emotion,notice,warning,coconut,peek,tickle,soothed,tapped,steps,soil,gait,storm,dirt,recovery,act,intensity,stamp,home,watch});
+  Object.assign(document.body.dataset,{...trip,route:api.route,period:api.period,travel:s.toFixed(2),offset:offset.toFixed(2),balance:balance.toFixed(2),stand:stand.toFixed(2),mount:mount.toFixed(2),saves:String(saves),stage,cargo,health:egg,energy:stamina,trust:api.trust,memory:api.memory,phase,slip,heading:playHeading,emotion,notice,warning,coconut,peek,tickle,soothed,tapped,steps,soil,gait,storm,dirt,recovery,act,intensity,stamp,home,watch});
   if(stage==='arrival'){
    if(!arriving){arriving=true;release();sensor.stop();tilt=false;api.side=false;api.leaveCloseup();menu()}
    return;
@@ -185,14 +255,18 @@ const api=window.Saddle3D={
   if(stamp>0)$('print').style.opacity=String(Math.min(1,stamp*.96));
 
   $('trail').dataset.living=peek>.35;
-  $('trail').dataset.pulse=notice==='knock'||notice==='sneeze';
+  $('trail').dataset.pulse=notice==='knock'||notice==='sneeze'||replyLeft>0;
   if(stage==='hatched'||stage==='lost'){
    const won=stage==='hatched';
    api.mode=won?3:4;arriving=false;
-   if(won){api.sapphire=int(sapphire);api.amber=int(amber);api.hatches=Math.min(99,api.hatches+1);save()}
+   if(won){api.seen|=1<<(api.eggGenes-1);api.sapphire=int(sapphire);api.amber=int(amber);api.hatches=Math.min(99,api.hatches+1);save()}
    result=(won?geneNames[api.eggGenes]+' · '+traits[api.eggGenes]+' · '+t('Heil angekommen','Intact on arrival','抵达时完好度')+' '+egg+' % · '+t('Vertrauen','Trust','信任')+' '+api.trust+' %':
      t('Eine sanfte Landung schützt das Ei.','Soft landings protect the egg.','轻柔落地可以保护蛋。'))+
       ' · '+seconds.toFixed(1)+' s · '+saves+' '+t('abgefedert','soft landings','次缓冲');
+   if(won){
+    const special=[trip.job===2?winLines[api.route]:'',trip.quiet?t('Schlafbrücke','Quiet bridge','安静过桥'):'',trip.used?t('Abkürzung','Shortcut','捷径'):'',record?t('Bestzeit','Best time','最佳时间'):''].filter(Boolean);
+    if(special.length)result+=' · '+special.join(' · ');
+   }
    tilt=false;sensor.stop();release();menu();return;
   }
   $('distance').value=s;set('metres',clamp(Math.floor(s),0,200)+' / 200 m');
@@ -209,17 +283,33 @@ for(let i=1;i<3;i++)set('dino'+i,geneNames[i]+' · '+traits[i]);
 function guide(s,speed,warning,landing,saved,saves,stunt,dir,code,affection){
  phase=stunt;
  const catchable=phase==='grip'||phase==='air';
- const releaseNow=landing>0||(warning<Math.max(.7,.27*speed)&&api.rise);
+ const releaseNow=(trip.rebound>0&&api.rise)||landing>0||(warning<Math.max(.7,.27*speed)&&api.rise);
  const arrow=dir<0?'← ':dir>0?'→ ':'';
  let text='',tone='';
  if(api.inspectBaby&&!catchable){
-   text='';
+   text=trip.high>0?'High five!':+document.body.dataset.watch<2.54?t('Tippe auf die Pfote!','Tap the paw!','轻点小爪子！'):'';
+   tone='good';
  }else if(catchable){
    text=arrow+(touch.matches?t('Fangen halten!','Hold Catch!','按住抓住！'):t('J halten!','Hold J!','按住 J！'));
    tone='good';
  }else if(phase==='ground'){text=tips.thrown;tone='alert'}
  else if(phase==='return'){text=tips.rescue;tone='good'}
  else if(!api.mounted)text=affection>0?t('Ein vertrautes Stupsen','A friendly nudge','亲昵地蹭蹭'):touch.matches?t('Zum Streicheln ins Bild tippen','Tap to pet your mount','轻点画面抚摸坐骑'):t('B streicheln · E aufsitzen','B pet · E mount','B 抚摸 · E 上坐骑');
+ else if(s>=17.6&&s<26&&api.mounted&&document.body.dataset.cargo==='true'){
+   text=replyLeft?t('Es antwortet!','It answered!','它回应了！'):t('Klopf zweimal zurück!','Tap back twice!','轻点两次回应！');tone='good'
+ }
+ else if(trip.care>.1){text=t('Alles gut, Kleines?','All good, little one?','宝宝没事吧？')}
+ else if(trip.spring>0){text=t('Schwung mitgenommen!','Spring boost!','借力成功！');tone='good'}
+ else if(trip.shortcut&&s>=43&&s<55){text=t('← Abkürzung geöffnet','← Shortcut open','← 捷径开启');tone='good'}
+ else if(trip.perfect>0){text=t('Perfekt!','Perfect!','完美！')+' × '+trip.streak;tone='good'}
+ else if(trip.rebound>0&&api.rise){text=t('Jetzt loslassen!','Release now!','现在松开！');tone='good'}
+ else if(trip.job===0&&((api.route===0&&s>82&&s<98)||(api.route===1&&s>55&&s<69))){
+   text=(api.route===0?'→ ':'← ')+sides[api.route];tone='gold'
+ }
+ else if(trip.job===1&&((s>97&&s<104)||(s>68&&s<75))){text=api.route===0?t('Kiste an Bord!','Crate secured!','木箱已取！'):t('Es folgt dir!','It follows you!','它跟着你！');tone='good'}
+ else if(trip.job===2&&((s>112&&s<118)||(s>154&&s<160))){text=winLines[api.route];tone='good'}
+ else if(api.route===2&&s>138&&s<154&&trip.job===0){text=t('Zum Kap','To the cape','目标海角')+' · '+Math.max(0,37.0-(+document.body.dataset.lastTime)).toFixed(1)+' s';tone='gold'}
+ else if(document.body.dataset.act==='sleep'&&s<148){text=t('Psst … sanft weiter','Shh … stay gentle','嘘……慢慢走')}
  else if(['bonk','sneeze','climb','peek','purr'].includes(code)){text=tips[code];tone=code==='bonk'?'gold':'good'}
  else if(saved>0){text='✓ '+t('Sanft gelandet','Soft landing','平稳落地')+' · '+saves;tone='good'}
  else if(releaseNow){text=t('Jetzt loslassen!','Release now!','现在松开！');tone='good'}
@@ -248,6 +338,11 @@ function guide(s,speed,warning,landing,saved,saves,stunt,dir,code,affection){
  set('desktop',api.mounted?help:t('E  ·  Aufsitzen','E  ·  Mount','E  ·  上坐骑'));
 }
 function settings(){
+ $('period').value=String(api.period);$('period').disabled=api.mode===2;
+ $('ghost').checked=api.ghost;$('photos').checked=api.photos;
+ const best=runs[traces()]?.time;
+ set('best',best?t('Deine Bestzeit','Your best','最佳时间')+' · '+best.toFixed(2)+' s':t('Dein erster voller Ritt legt die Zeit vor.','Complete a full ride to set your time.','完整骑行一次，记录最佳成绩。'));
+ for(const [i,name] of names.entries())pressed(name,api.route===i);
  $('adaptive').checked=api.adaptive;
  $('padding').value=String(api.padding);
  $('padding').disabled=api.mode===2;
@@ -269,12 +364,14 @@ function menu(){
  show('pause',isRun);show('cam',isRun&&!arriving);show('music',ready&&!isRun);show('settings',ready&&!isRun);
  show('choices',ready&&!isRun);show('tilt',!arriving&&!won&&!lost&&touch.matches);show('reset',paused);
  show('retry',lost);show('baby',won);
+ show('paw',false);album();
+ show('paths',ready&&!paused&&!isRun);
  if(isRun)return;
  settings();
  $('go').classList.toggle('sun',!lost&&!won);
  set('baby',t('Mit ','Ride with ','骑上')+geneNames[api.eggGenes]+t(' reiten','',''));
  set('title',won?t('Geschlüpft!','Hatched!','孵化啦！'):lost?t('Das Ei zerbrach','The egg broke','蛋碎了'):paused?t('Verschnaufpause','Take a breath','休息片刻'):mission);
- const intro=t('Im Ei klopft es. Hol es bei 12 m ab und bring es heil zum Leuchtturm.','Something taps inside. Collect the egg at 12 m and carry it to the lighthouse.','蛋里传来敲击声。在 12 米处拿到蛋，安全送到灯塔。');
+ const intro=t('Bring das Ei zum Leuchtturm.','Bring the egg to the lighthouse.','把蛋送到灯塔。')+'\n'+t('Extra','Bonus','额外任务')+' · '+sides[api.route];
  set('subtitle',won||lost?result:paused?(touch.matches?phone:desktop):intro);
  set('go',won||lost?t('Neuer Ritt','New ride','重新骑行'):paused?t('Weiter','Resume','继续'):t('Losreiten','Ride','出发'));
 }
@@ -284,7 +381,7 @@ function sound(v){
  pressed('music',music);
 }
 function play(retry=false){
- if(api.mode===1||!ready||$('options').open)return;
+ if(api.mode===1||!ready||$('options').open||$('keepsakes')?.open)return;
  if(api.mode===3||api.mode===4)restart(retry);
  if(!tilt)sensor.stop();
  if(music&&!tilt)sound(true);
@@ -299,7 +396,11 @@ function restart(retry=false){
  release();sensor.stop();tilt=false;until=0;phase='';inFlight=false;
  arriving=canWatch=false;api.fast=api.inspectBaby=false;pressed('fast',false);set('fast',copy.fast);
  api.mode=0;api.retry=retry;api.mounted=true;api.side=false;
- if(!retry)api.eggGenes=1+api.hatches%2;
+ if(!retry){
+   if(document.body.dataset.stage==='hatched'||document.body.dataset.stage==='lost'||document.body.dataset.scene==='pause')api.weather=(api.weather+1)%8100;
+   api.eggGenes=1+api.hatches%2;
+ }
+ replyLeft=0;lastHit=-1;trip={};record=false;save();
  api.roundId++;
  pressed('cam',false);mountLabel();ShoreSound.stop();menu();
  $('mount').disabled=false;set('hint','');
@@ -325,7 +426,17 @@ $('go').onclick=()=>play();$('pause').onclick=pause;$('reset').onclick=()=>resta
 $('retry').onclick=()=>{if(api.mode===4)play(true)};
 $('baby').onclick=()=>{if(api.mode===3){api.genes=api.eggGenes;save();play()}};
 $('settings').onclick=()=>{sensor.stop();tilt=false;menu();$('options').showModal()};
-$('difficulty').onchange=()=>{api.assisted=$('difficulty').value==='easy';save();settings()};
+$('difficulty').onchange=()=>{api.assisted=$('difficulty').value==='easy';if(api.mode===0)api.roundId++;save();settings()};
+for(const [i,name] of names.entries())$(name).onclick=()=>{
+ if(api.mode===1||api.mode===2||i===api.route)return;
+ api.route=i;save();
+ if(api.mode===0)api.roundId++;
+ menu();
+ if(api.mode===3||api.mode===4)set('subtitle',t('Nächster Ritt','Next ride','下一程')+' · '+sides[i]);
+};
+$('period').onchange=()=>{api.period=Number($('period').value);if(api.mode===0)api.roundId++;save()};
+$('ghost').onchange=()=>{api.ghost=$('ghost').checked;save()};
+$('photos').onchange=()=>{api.photos=$('photos').checked;save()};
 $('adaptive').onchange=()=>{api.adaptive=$('adaptive').checked;save()};
 $('padding').onchange=()=>{api.padding=Number($('padding').value);save()};
 $('quality').onchange=()=>{api.quality=Number($('quality').value);save()};
@@ -358,7 +469,7 @@ for(const id of ['rise','burst','jump']){
 }
 canvas.onpointerdown=e=>{
  if(api.mode!==1||arriving||manual)return;
- manual={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),drag:false,look:e.button===2};
+ manual={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,drag:false,look:e.button===2};
  canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove=e=>{
@@ -370,12 +481,14 @@ canvas.onpointermove=e=>{
 };
 equalEnd(canvas,e=>{
  if(manual?.id!==e.pointerId)return;
- if(e.type==='pointerup'&&!manual.look&&!manual.drag&&performance.now()-manual.time<550&&!phase&&api.mode===1)api.patId++;
+ if(e.type==='pointerup'&&!manual.look&&!manual.drag&&e.timeStamp-manual.time<780&&!phase&&api.mode===1){
+   const b=canvas.getBoundingClientRect();tap((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height);
+ }
  manual=null;aimX=aimY=api.pitch=api.yaw=0;
 });
 document.oncontextmenu=e=>e.preventDefault();
 addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||!ready||$('options').open)return;
+ if(e.metaKey||e.ctrlKey||e.altKey||!ready||$('options').open||$('keepsakes')?.open)return;
  if(api.mode!==1){
   if(!e.repeat&&e.code==='Enter'&&!e.target.closest('button,a'))play();
   return;
@@ -384,7 +497,7 @@ addEventListener('keydown',e=>{
  if(arriving){if(!e.repeat&&e.code==='Space'){e.preventDefault();$('fast').click()}return}
  if(!e.repeat&&e.code==='KeyC')swap();
  if(!e.repeat&&e.code==='KeyE')toggleMount();
- if(!e.repeat&&e.code==='KeyB'&&!phase)api.patId++;
+ if(!e.repeat&&e.code==='KeyB'&&!phase)tap();
  if(['KeyJ','KeyF','KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','ShiftLeft','ShiftRight'].includes(e.code)){
   if(!e.repeat&&(e.code==='KeyJ'||e.code==='KeyF')&&api.mounted)tapJump();
   e.preventDefault();held.add(e.code);

@@ -25,10 +25,22 @@ async function test(browser,phone){
     await wait('start');
     await page.waitForTimeout(600);
     await shot('start');
-    assert.match(await page.locator('#kicker').textContent(),/08/);
+    assert.match(await page.locator('#kicker').textContent(),/09/);
     assert.equal(await page.locator('#title').textContent(),'Das letzte Ei');
     assert.deepEqual(await page.evaluate(()=>[Saddle3D.assisted,Saddle3D.quality,Saddle3D.hatches]),[true,phone?0:1,0]);
+    if(phone){
+      await fire('jungle');
+      assert.equal(await page.evaluate(()=>Saddle3D.route),1);
+      await fire('volcano');
+      assert.equal(await page.evaluate(()=>Saddle3D.route),2);
+      await fire('beach');
+    }
     await fire('settings');
+    await page.selectOption('#period','3');
+    assert.equal(await page.evaluate(()=>Saddle3D.period),3);
+    await page.selectOption('#period','0');
+    await page.check('#ghost');
+    assert.equal(await page.evaluate(()=>Saddle3D.ghost),true);
     await page.selectOption('#difficulty','free');
     assert.equal(await page.evaluate(()=>Saddle3D.assisted),false);
     await page.selectOption('#difficulty','easy');
@@ -52,6 +64,16 @@ async function test(browser,phone){
       assert.equal(await page.getAttribute('body','data-cargo'),'true');
       assert.equal(await page.getAttribute('body','data-health'),'100');
       await shot('egg');
+      // Get off while the ground is level. The assist jump near 60 m
+      // temporarily disables dismount, including on slow software renderers.
+      await fire('mount');
+      await page.waitForFunction(()=>+document.body.dataset.mount===0);
+      await page.waitForTimeout(1100);
+      await shot('walk');
+      await page.touchscreen.tap(420,194);
+      await page.waitForFunction(()=>Saddle3D.patId===1);
+      await fire('mount');
+      await page.waitForFunction(()=>+document.body.dataset.mount===1);
       const stick=await page.locator('#stick').boundingBox();
       assert(stick&&stick.x>0);
       await page.touchscreen.tap(stick.x+stick.width*.8,stick.y+stick.height*.5);
@@ -63,14 +85,6 @@ async function test(browser,phone){
       assert.equal(await page.evaluate(()=>Saddle3D.side),true);
       await page.waitForTimeout(950);
       await shot('side');
-      await fire('mount');
-      await page.waitForFunction(()=>+document.body.dataset.mount===0);
-      await page.waitForTimeout(1100);
-      await shot('walk');
-      await page.touchscreen.tap(420,194);
-      await page.waitForFunction(()=>Saddle3D.patId===1);
-      await fire('mount');
-      await page.waitForFunction(()=>+document.body.dataset.mount===1);
       await fire('pause');
     }else{
       await page.keyboard.down('d');
@@ -122,7 +136,8 @@ async function test(browser,phone){
       await fire('pause');
       await wait('pause');
       assert.equal(await page.evaluate(()=>window.tiltRequests),1);
-      console.log('PASS COAST simulated tilt in Godot');
+      await page.waitForFunction(()=>ShoreSound.loaded.mira===4&&ShoreSound.loaded.wood===4&&ShoreSound.loaded.kid===4&&ShoreSound.loaded.ride);
+      console.log('PASS COAST simulated tilt in Godot + 13 sounds');
       // Continue this assisted ride on touch. The real WebGL client must
       // complete the hatch, store the unlock, and start with the offspring.
       if(!process.env.BASE_URL){
@@ -133,7 +148,9 @@ async function test(browser,phone){
         await shot('storm');
         await page.waitForFunction(()=>+document.body.dataset.travel>=93);
         await fire('cam');
-        await page.waitForFunction(()=>+document.body.dataset.watch>.95);
+        await page.waitForFunction(()=>+document.body.dataset.watch>.65);
+        await page.touchscreen.tap(246,449);
+        await page.waitForFunction(()=>Saddle3D.highFiveKnown);
         await shot('wave');
         await page.waitForFunction(()=>+document.body.dataset.stamp>0);
         await shot('boop');
@@ -160,12 +177,23 @@ async function test(browser,phone){
         await shot('noses');
         await page.waitForFunction(()=>+document.body.dataset.home>9.9);
         await shot('reply');
+        await page.waitForFunction(()=>+document.body.dataset.home>12.75);
+        await shot('shadow');
+        await page.waitForFunction(()=>+document.body.dataset.home>15.24);
+        await shot('stamp');
         await page.waitForSelector('body[data-scene="finish"]',{timeout:180000});
         assert(await page.evaluate(()=>Saddle3D.sapphire>50&&Saddle3D.amber===50));
         console.log('PASS COAST single hatch after carrying, nuzzle, two sneezes and independent bond');
         await page.waitForTimeout(5500);
         await shot('hatch');
         assert.equal(await page.evaluate(()=>Saddle3D.hatches),1);
+        assert(await page.evaluate(()=>Saddle3D.ghostData.length>100&&Saddle3D.hasSeen));
+        await page.waitForFunction(()=>Souvenir.available);
+        await fire('album');
+        await page.waitForFunction(()=>document.querySelector('#keepsakes .picture')?.naturalWidth>0);
+        await shot('album');
+        await page.locator('#keepsakes .exit').tap();
+        console.log('PASS COAST path record, shadow and photo album');
         await fire('baby');
         await wait('run');
         await page.waitForFunction(()=>document.body.dataset.stage==='nest');

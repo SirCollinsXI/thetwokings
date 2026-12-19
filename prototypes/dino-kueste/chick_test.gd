@@ -58,7 +58,7 @@ func _test():
 	check(spray and not chick._drops[0].visible,"sneeze droplets")
 	check(nose_high-nose_low>.055,"climbing")
 	check(chick._babies[0].visible and not chick._babies[1].visible,"blue")
-	for action in ["hiccup","bite","sit","copy","hide","sleep","grip","wave","kiss","roar","look"]:
+	for action in ["hiccup","bite","sit","copy","hide","sleep","grip","wave","kiss","roar","look","check","heights","wake"]:
 		chick.act=action
 		chick.tilt=.63
 		chick.intensity=1
@@ -66,6 +66,12 @@ func _test():
 		for k in 18:
 			chick.update(STEP,1,0,1,0,0,4)
 			check(chick.face_point.is_finite() and chick.body_world().is_finite(),"acting "+action)
+		if action=="wave":
+			var wave:=chick.paw_world()
+			check(chick.high_five() and chick.friends and not chick.high_five(),"single high five")
+			chick.update(.033,1,0,1,0,0,4)
+			check(wave.distance_to(chick.paw_world())>.09,"opens palm")
+		else: check(not chick.high_five(),"tap while "+action)
 		if action=="kiss": check(chick.face_point.distance_to(chick.lens)<.001,"nose prints lens")
 		if action=="hide": check(chick._pivot.rotation.x>-.68,"sheltering")
 		if action=="sleep": check(chick._babies[0].get_node("Lookout/Eyes").scale.y<.09,"asleep")
@@ -97,13 +103,28 @@ func _test():
 	var previous:=chick.body_world()
 	var spray_again:=false
 	var max_move:=0.0
-	for k in 780:
+	var marked:=PackedVector3Array()
+	var shelter:=Vector3.ZERO
+	var animated:=false
+	for k in 1100:
 		var t:=k*STEP
 		village.global_transform=basket.interpolate_with(shell,smoothstep(.35,3.8,t))
 		chick.update(STEP,1,0,1,0,0,4)
 		chick.finale(t,1,nest,parent,STEP)
 		check(chick._frame.visible and chick._frame.global_position.is_equal_approx(village.position),"moving cradle")
-		check(not chick._fruit.visible and not animal._shell.visible,"no loose prop")
+		check(chick._fruit.visible==(t>=10.09) and not animal._shell.visible,"only the carried coconut rolls from its hiding place")
+		var shadow:=chick.playmate.shade
+		if t>12.2 and t<16:
+			check(shadow.visible and shadow.mesh.get_surface_count()==1,"single shadow on straw")
+			var pts:PackedVector3Array=shadow.mesh.surface_get_arrays(0)[0]
+			check(pts.size()>110 and pts.size()<480,"small silhouette")
+			if k==737: marked=pts
+			if k==771:
+				for i in pts.size():
+					check(pts[i].is_finite() and pts[i].length()<=.77 and absf(pts[i].y)<.001,"shadow fits in nest")
+					if pts[i].distance_to(marked[i])>.135: animated=true
+			if k==820:shelter=chick.body_world()
+		if t>16.6:check(not shadow.visible,"shadow exits with light")
 		check(chick._babies[0].get_instance_id()==same_body and chick._babies[0].is_visible_in_tree() and not chick._babies[1].visible,"same individual")
 		check(chick._frame.get_node("Cup").is_visible_in_tree(),"empty shell remains")
 		if k>0: max_move=maxf(max_move,previous.distance_to(chick.body_world()))
@@ -112,13 +133,31 @@ func _test():
 		previous=chick.body_world()
 	check(max_move<.074,"continuous body motion")
 	check(spray_again and not chick._drops[2].visible,"sneeze in village")
-	check(chick.body_world().distance_to(nest+Vector3.UP*.276)<.10,"back in nest")
+	check(chick.body_world().distance_to(nest+Vector3.UP*.371)<.072,"settles on the straw")
+	check(animated,"shadow moves with paw")
+	var resting:=chick.body_world()
+	var resting_lid:float=chick._babies[0].get_node("Lookout/Eyes").scale.y
+	chick.proud=true
+	chick.chase=true
+	chick.update(STEP,1,0,1,0,0,4)
+	chick.finale(820*STEP,1,nest,parent,STEP)
+	check(chick.body_world().distance_to(shelter)>.4,"chases shadow on return")
+	chick.update(STEP,1,0,1,0,0,4)
+	chick.finale(16.99,1,nest,parent,STEP)
+	check(chick.body_world().y>resting.y+.19 and resting_lid<.15,"happy and sleepy outcomes")
 	check(chick._babies[0].get_node("Rump").visible,"legs unfolded")
 	chick.reset()
 	animal.cargo=true
 	pose()
-	check(animal._shell.visible and animal._shell.mesh==mesh,"reset")
+	check(animal._shell.visible and animal._shell.mesh==mesh and not chick.playmate.shade.visible and chick.playmate._casters.is_empty(),"reset")
+	check(not chick.proud and not chick.chase and not chick.friends,"reset interaction state")
 	chick.update(STEP,2,0,1,0,0,-1)
 	check(chick._babies[1].visible and not chick._babies[0].visible,"amber")
-	if failures==0: print("CHICK OK · both markings, 11 gestures, recovery, continuous handoff, first steps, nose tap, two sneezes, reset. Largest body step ",max_move)
+	chick.at_nest=village
+	chick.update(STEP,2,0,1,0,0,-1)
+	chick.finale(13.71,2,nest,parent,STEP)
+	check(chick.playmate.shade.visible and not chick._fruit.visible,"shelter behind shell if palm missed")
+	chick.reset()
+	check(chick.playmate._casters.is_empty() and not chick.playmate.shade.visible,"restarting during the shadow scene")
+	if failures==0: print("CHICK OK · both markings, 14 gestures, high five, rescue, nose tap, two sneezes, shadow and chase, coconut or shell, 2 endings. Largest body step ",max_move)
 	quit(1 if failures>0 else 0)
