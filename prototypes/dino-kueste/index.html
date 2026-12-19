@@ -7,7 +7,9 @@
 <meta name="theme-color" content="#103545">
 <title>Das letzte Ei · Smaragdküste</title>
 <link rel="icon" href="/crown.svg">
-<link rel="stylesheet" href="shore.css?v=91">
+<link rel="stylesheet" href="shore.css?v=11b">
+<link rel="stylesheet" href="nursery.css?v=11b">
+<link rel="stylesheet" href="pedigree.css?v=11b">
 </head>
 <body data-scene="loading">
 <canvas id="canvas" tabindex="-1" aria-label="Mira · 3D"></canvas>
@@ -21,7 +23,10 @@
  <svg viewBox="0 0 96 96"><path d="M20 70Q48 8 76 70C87 95 59 83 48 84C24 84 10 92 20 70Z"/><ellipse cx="48" cy="21" rx="11" ry="17"/><ellipse cx="17" cy="39" rx="10" ry="15" transform="rotate(-23 17 39)"/><ellipse cx="79" cy="39" rx="10" ry="15" transform="rotate(23 79 39)"/></svg>
 </div>
 <header>
- <a id="link" href="../dino-ritt/?balance=1"><span aria-hidden="true">‹</span> Dino-Ritt 2D</a>
+ <button id="island" hidden aria-haspopup="dialog">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 19Q9 13 22 19M5 22h14M11 16Q14 10 10 6M10 6Q5 3 2 9Q6 6 10 6Q4 7 6 13Q7 9 10 6Q16 5 19 10Q19 4 10 6Q14 1 17 2Q12 0 10 6Z"/></svg>
+  <span id="islandText"></span><b id="population"></b>
+ </button>
  <div id="trail" hidden>
   <div class="topline">
    <svg id="shell" viewBox="0 0 32 40" aria-hidden="true">
@@ -40,6 +45,7 @@
   </div>
   <progress id="distance" max="200" value="0"></progress>
   <div class="stats"><span id="region"></span><span id="mood"></span><span id="energy"></span></div>
+  <div id="gateScore" hidden></div>
  </div>
  <nav>
   <button id="album" hidden></button>
@@ -49,6 +55,7 @@
   <button id="pause" hidden><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button>
  </nav>
 </header>
+<div id="storageNote" role="status" hidden></div>
 <main id="card">
  <div id="kicker">SMARAGDKÜSTE &nbsp; / &nbsp; 3D</div>
  <h1 id="title">Das letzte Ei</h1>
@@ -57,6 +64,7 @@
   <button id="beach"><svg viewBox="0 0 24 24"><path d="M2 14q3-3 6 0t6 0 7 0M2 19q3-3 6 0t6 0 7 0M5 10a6 6 0 0 1 12 0"/></svg><span id="beachName"></span></button>
   <button id="jungle"><svg viewBox="0 0 24 24"><path d="M10 19C0 16 4 5 21 3q0 17-11 16ZM3 22 16 9"/></svg><span id="jungleName"></span></button>
   <button id="volcano"><svg viewBox="0 0 24 24"><path d="m2 20 7-12h6l7 12zM7 12l4 2 3-2 5 3M9 4 7 2m5 2V1m4 3 2-2"/></svg><span id="volcanoName"></span></button>
+  <button id="challenge" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h10v4c0 12-10 12-10 0ZM7 5H3Q3 12 8 12M17 5h4q0 7-5 7M12 16v5m-5 0h10"/></svg><span id="challengeLabel"></span></button>
  </div>
  <div id="choices" hidden>
   <button id="retry" class="sun" hidden></button>
@@ -73,6 +81,11 @@
  <div id="actions"><button id="burst" class="sm">Sprint</button><button id="jump"></button><button id="rise"></button></div>
  <div id="desktop"></div>
 </div>
+<dialog id="newerHerd" aria-labelledby="newerTitle" aria-describedby="newerText">
+ <h2 id="newerTitle"></h2>
+ <p id="newerText"></p>
+ <button type="button" class="sun" id="loadHerd"></button>
+</dialog>
 <dialog id="options" aria-labelledby="optsTitle">
  <form method="dialog">
   <div class="optionsHead"><h2 id="optsTitle"></h2><button id="close" type="submit" autofocus>×</button></div>
@@ -119,13 +132,19 @@
   <p id="controls"></p>
   <p id="objective"></p>
   <p id="moves"></p>
+ <a id="link" href="../dino-ritt/?balance=1"><span aria-hidden="true">‹</span> Dino-Ritt 2D</a>
   <button id="apply" class="sun" type="submit"></button>
  </form>
 </dialog>
 <script src="../dino-ritt/sensor.js?v=4"></script>
-<script src="sound.js?v=91"></script>
-<script src="photos.js?v=91"></script>
-<script src="shore.js?v=91"></script>
+<script src="sound.js?v=11b"></script>
+<script src="photos.js?v=11b"></script>
+<script src="herd.js?v=11b"></script>
+<script src="studbook.js?v=11b"></script>
+<script src="hatchling.js?v=11b"></script>
+<script src="pedigree.js?v=11b"></script>
+<script src="nursery.js?v=11b"></script>
+<script src="shore.js?v=11b"></script>
 <script src="/das-wehr/engine-1b0e53e05581b69f.js"></script>
-<script src="boot.js?v=91"></script>
+<script src="boot.js?v=11b"></script>
 </body></html>

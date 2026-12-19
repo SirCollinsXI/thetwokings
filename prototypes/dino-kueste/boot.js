@@ -42,6 +42,7 @@
   requestAnimationFrame(adapt);
   function fail(error){
     console.error(error);
+    game.bookOnly();
     document.querySelector('#card').hidden=false;
     document.querySelector('#choices').hidden=true;
     document.querySelector('#hud').hidden=true;

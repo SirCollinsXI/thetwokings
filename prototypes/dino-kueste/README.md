@@ -1,8 +1,44 @@
-# Wilde Blutlinien · Das letzte Ei · 0.9.1
+# Wilde Blutlinien · Das letzte Ei · 0.11
 
 [An der Smaragdküste losreiten](https://thetwokings.de/prototypes/dino-kueste/?lang=de) · [2D-Fassung im Entwicklungsbereich](https://thetwokings.de/entwicklung/?lang=de#dino-ritt)
 
 Am Vulkan liegt ein verlassenes Nest. Nimm das Ei bei Meter 12 mit und bring es auf Miras Rücken ins Dorf beim Leuchtturm. Die Strecke ist 200 Meter lang. Am Ziel schlüpft dein nächstes Reittier.
+
+## Zuchtbuch · Version 0.11
+
+[Meine Herde öffnen](https://thetwokings.de/prototypes/dino-kueste/?lang=de&buch=herde) · [Kivis Familie ansehen](https://thetwokings.de/prototypes/dino-kueste/?lang=de&buch=kivi)
+
+Unter **Meine Insel → Zuchtbuch** wählst du ein Tier. Tippe auf Eltern, Großeltern oder Nachkommen, um weitere Generationen zu erreichen. Die Zurück-Taste im Buch führt zum vorherigen Tier. Die Namen und Porträts folgen der Auswahl auf der 3D-Insel. Das eigenständige Beispiel zeigt Kivi, Seya, Liko, Saphir und Bernstein, selbst wenn du erst mit Mira beginnst. **Meine Herde** bringt dich zurück. Die Beispieldaten ändern weder deine Tiere noch dein vorgemerktes Paar. Bei fehlendem WebGL bleibt das Buch mit kleinen Porträts lesbar.
+
+### Wie die Werte entstehen
+
+- **Spielwert** ist die tatsächliche Ausdauer bzw. Balance dieses Tiers. **Zuchtwert** ist im Spiel der additive Beitrag eines Elterntiers zum Grundwert seines Nachwuchses gegenüber einem Vergleichstier mit 50 Punkten. Er beträgt (Spielwert − 50) / 2. Die beiden Beiträge plus 50 ergeben den Mittelwert der Eltern. Kivis 83 Ausdauer entsprechen +16,5. Es handelt sich um Spielregeln ohne statistische Zuchtwertschätzung oder erfundene Sicherheit.
+- Unter **Zucht** aktualisieren die beiden Auswahllisten die Vorschau. Die Berechnung berücksichtigt den Zufallsanteil von −7,2 bis knapp +10,8, den Seltenheitsbonus von 0, 3 oder 6, offene Profi-Belohnungen sowie Rundung und Begrenzung auf 35 bis 100. Die Bereiche umfassen alle möglichen Seltenheiten. Erst **Paar wählen** speichert die Auswahl. Das nächste Ei wird dabei nicht vorab verraten. Die vorhandenen Paarungssperren bleiben aktiv. Bei einer zulässigen Paarung mit gemeinsamen bekannten Vorfahren erscheinen deren Namen.
+- Aus der Geburtenfolge rekonstruiert das Spiel Farbquellen, Muster und die geerbte Variante. Die Erblinie zeigt die letzten fünf Glieder der Variantenweitergabe. Die vollständige Abstammung ist über die Eltern erreichbar. Für Wildfunde bleiben unbekannte Eltern leer. Alte Einträge, der seit 0.10 festgelegte Zufallsgenerator und das lokale Speicherformat bleiben erhalten.
+- `node studbook_test.cjs` prüft die Modellwerte, Verwandtschaft, Grenzfälle und das unveränderte offene Ei. `node book_test.cjs` prüft Touch, Rotation, drei Sprachen, das Beispiel, die Paarung und den erneuten Aufruf mit simulierten Spielereignissen. `browser.cjs` öffnet zusätzlich die 3D-Insel im WebGL-Spiel.
+
+Bei einem inzwischen geänderten Spielstand in einem anderen Tab fordert das Spiel vor dem Speichern zum Neuladen auf. Alte Wildfunde bekommen ihren festen Startwert bereits vor dem Start der 3D-Ansicht.
+
+## Meine Insel · Version 0.10
+
+Tippe oben links auf **Meine Insel**. Wische über die 3D-Ansicht, nutze die Pfeile oder wähle einen Namen in der Liste oben rechts. Die Insel ist eine Ansicht mit fester Kamera. Vorn steht dein ausgewählter Dino. Dahinter stehen bei einem gezüchteten Tier die Eltern. Über **Losreiten** kannst du sofort mit ihm starten. Den Link zum alten Dino-Ritt 2D findest du in den Einstellungen.
+
+- **Dino** zeigt Werte, Generation, Farbe und Wachstum. Jedes gerettete Ei zieht als eigenes Tier mit einer festen Nummer ein. Ein Jungtier beginnt bei 25 % und wird nach drei weiteren erfolgreichen Rettungen erwachsen. Du kannst es bereits vorher in Reitgröße spielen.
+- **Herde** lässt die freigeschalteten Tiere mitlaufen. Fürs Handy begleiten dich bis zu sechs Dinos gleichzeitig, größere Gruppen wechseln sich zwischen den Ritten ab. Mira läuft mit, wenn du ein anderes Tier reitest und die Herde aktiviert hast. Über **Immer mitnehmen** kannst du einen freien Platz fest vergeben. Für einen Ritt zu zweit schalte danach **Ganze Herde** aus. Ohne festes Tier reitest du dann allein. Die Begleiter bewegen sich auf eigenen Spuren und lösen keine Hindernisse aus.
+- **Zucht** wählt zwei erwachsene Eltern für genau die nächste erfolgreiche Rettung. Geschwister, Halbgeschwister und direkte Vorfahren sind ausgeschlossen. Die beiden Eltern tragen zu Farbe, Ausdauer und Balance bei. Die Werte variieren leicht. Höhere Ausdauer senkt den Verbrauch beim Sprint. Bessere Balance erhöht die Rutschgrenze und beschleunigt ab 75 Punkten die Erholung. Über die Elternnamen kannst du mehrere Generationen zurückgehen. Eine verlorene Runde verbraucht die Wahl nicht.
+- **Profi** schaltet auf jeder der drei Küstenstrecken eine eigene Prüfung mit fünf Stationen hinzu. Ein Treffer füllt zehn Ausdauerpunkte auf, ein Fehler kostet zwölf. Rette das Ei mit vier Treffern für ein mindestens seltenes nächstes Ei oder mit fünf Treffern für ein legendäres. Die Belohnung bleibt bis zur nächsten Rettung erhalten und lässt sich mit der Elternwahl kombinieren. Die Profi-Bestzeit erfordert mindestens vier Treffer und einen vollständigen Lauf. Normale Strecken und Profi-Prüfungen haben getrennte Bestzeiten.
+
+| Strecke | Prüfung | Tipp |
+| --- | --- | --- |
+| Strand | Küstenslalom | Lenke mit kurzen Impulsen in die angezeigte Richtung und lass den Stick zum Ausrichten los. |
+| Dschungel | Wurzelsprung | Spring bei normalem Tempo ungefähr zwei Meter vor der Wurzel. Federe die Landung ab. |
+| Vulkan | Glutpass | Richte dich frühzeitig am Tor aus. Sprinte gezielt auf den letzten acht Metern und erhole dich dazwischen. |
+
+### Speicher und Tests
+
+Die lokale Speicherung nutzt weiterhin `ttk.coast.lastEgg.v1`. Das Feld `herd` ergänzt einen Startwert, Geburtenfolge, Auswahl und offene Belohnung. Alte Profile werden aus der gespeicherten Zahl geretteter Eier rekonstruiert. Die ersten zwei sind Saphir und Bernstein. Frühere weitere Rettungen bekommen feste eigene Merkmale und bleiben Wildfunde, weil die alte Fassung keine individuelle Abstammung erfasst hat. Für die Zucht werden nur neu ausgewählte Eltern eingetragen. Keine Synchronisation zwischen Geräten, Browsern oder Vorschau und Hauptdomain.
+
+`herd_test.cjs` prüft alte Profile, viele Generationen, eigene Werte, Auswahl und Wiederherstellung. `island_test.cjs` prüft das Zusammenspiel von Browseroberfläche und Spielstand mit simulierten Ergebnissen. Die Godot-Tests `coat`, `caravan`, `sanctuary` und `gauntlet` prüfen Fellzeichnung, Bewegung, Kamerabild und alle drei Prüfungen mit und ohne Eingaben. `browser.cjs` startet zusätzlich das echte WebGL-Spiel.
 
 ## Ton und Touchsteuerung · Version 0.9.1
 
@@ -221,7 +257,7 @@ Der Szenentest verfolgt das aktive Jungtier in jedem Physikschritt, misst Ortswe
 
 ## Schale und Nachwuchs
 
-Drei sichtbare Rissstufen zeigen Schaden durch harte Landungen und Kollisionen. Bei einem Bruch lässt sich der letzte erreichte Abschnitt mit einem intakten Ei wiederholen. Die Wegpunkte liegen bei 16, 72, 112 und 154 Metern. An der Küste schlüpfen abwechselnd Saphir mit längerer Sprintausdauer und Bernstein mit schnellerer Gleichgewichtserholung. Beide behalten ihre Zeichnung und ihren Vorteil beim nächsten Ritt. Diese beiden festen Varianten sind die erste Stufe der Vererbung. Ein Stammbaum und Kreuzungen bleiben dem Zuchtprojekt vorbehalten.
+Drei sichtbare Rissstufen zeigen Schaden durch harte Landungen und Kollisionen. Bei einem Bruch lässt sich der letzte erreichte Abschnitt mit einem intakten Ei wiederholen. Die Wegpunkte liegen bei 16, 72, 112 und 154 Metern. Bis Version 0.9.1 schlüpften abwechselnd Saphir und Bernstein. Seit 0.10 wächst mit jeder erfolgreichen Rettung die eigene Herde.
 
 ## Technik und Grenzen
 

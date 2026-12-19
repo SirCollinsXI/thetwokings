@@ -18,6 +18,19 @@ var dino
 var stunt
 var assisted := true
 var genes := 0
+# A negative rating keeps the original native preset. On the web each
+# individual inherits two independent scores, including mixed descendants.
+var stamina_rating := -1.0
+var balance_rating := -1.0
+
+func endurance() -> float:
+	if stamina_rating<0: return 6.7 if genes==1 else 8.5
+	return 8.5-(clampf(stamina_rating,35,100)-50.0)*1.8/35.0
+
+func steadiness() -> float:
+	if balance_rating<0: return 1.0 if genes==2 else 0.0
+	return (clampf(balance_rating,35,100)-50.0)/35.0
+
 var egg_genes := 1
 var trust := 55.0
 var memory := 0
@@ -278,7 +291,7 @@ func _consequence(dt:float,catching:bool):
 			trust=maxf(0,trust-3.0*hard)
 			if _hold<=0: _say("shore" if ride.impact_kind=="edge" else ("hurt" if ride.loaded else "crash"),1.1)
 	if not ride.airborne and ride.windup<=0 and ride.landing<=0: _help_jump=false
-	var threshold := (.80 if assisted else .67)+(.09 if genes==2 else 0.0)
+	var threshold := (.80 if assisted else .67)+(.09*steadiness())
 	_risk = clampf(_risk+dt*(1.0 if ride.slip>threshold else -2.0),0,.8)
 	var severe := ride.impact>=(.99 if assisted else .86) and ride.impact_kind!="edge"
 	if stage!="ride" or ride.elapsed<7 or ride.airborne or _recover>0: return
@@ -383,12 +396,12 @@ func advance(dt:float,throttle:float,turn:float,weight:float,rise:bool,sprint:bo
 		sprint=false
 		throttle=minf(throttle,0)
 		if energy>32: _tired=false
-	energy=clampf(energy+dt*(-(6.7 if genes==1 else 8.5) if sprint and ride.speed>5 else 4.3),0,100)
+	energy=clampf(energy+dt*(-endurance() if sprint and ride.speed>5 else 4.3),0,100)
 	if energy<=0: _tired=true
 	# Learned calm when the rescued youngster becomes the next mount.
 	var calm:=0.0 if genes==0 else (bond.history[genes-1]-50.0)*.01
 	if calm>0: ride.startle*=1.0-.52*calm
-	ride.agile=genes==2
+	ride.agile=steadiness()>=.70
 	var saves:=ride.saves
 	var log_s:float=world.dangers[0].s
 	var help := assisted and not jump and not ride.airborne and absf(ride.offset)<1.9 and ride.speed>3.65 and (log_s-s)*cos(ride.heading)>0 and absf(log_s-s)<ride.speed*.43
