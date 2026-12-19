@@ -58,7 +58,7 @@ progress::-moz-progress-bar{background:var(--mint)}
 #hint[data-tone=alert]{background:#ffd1b6;color:#4f2c20}
 #desktop{bottom:var(--foot)}
 #actions,#reins{position:absolute;bottom:var(--foot);gap:8px;display:none}
-#reins{left:var(--edge);align-items:flex-start;flex-direction:column-reverse}
+#reins{left:max(32px,var(--edge));align-items:flex-start;flex-direction:column-reverse;-webkit-touch-callout:none}
 #actions{right:var(--edge);flex-direction:column;align-items:flex-end}
 #stick{width:116px;height:116px;border-radius:50%;background:#102b3cad;border:2px solid #fff8;box-shadow:inset 0 0 0 6px #ffffff16;position:relative}
 #stick::before,#stick::after{content:"";position:absolute;background:#fff8;top:50%;left:10%;width:80%;height:2px;transform:translateY(-50%)}
@@ -91,7 +91,7 @@ h3{margin-top:22px;color:var(--sun);font-size:17px}
 }
 @media(max-width:480px){
  nav{gap:6px}nav button{width:44px;min-height:44px}
- #trail{font-size:13px;padding:9px 11px;width:calc(100% - 104px)}
+ #trail{font-size:13px;padding:9px 10px;width:calc(100% - 154px)}
  #trail .stats{font-size:11px}
  #settings,a{padding:0 12px;font-size:13px;gap:6px}
  main button{padding:0 14px;font-size:14px;min-height:48px}
@@ -123,7 +123,7 @@ h3{margin-top:22px;color:var(--sun);font-size:17px}
 @media(max-width:810px) and (max-height:520px) and (orientation:landscape){
  #trail #region{display:none}
  #trail{width:clamp(135px,28%,178px);font-size:12px;padding:7px 9px}
- #hint{left:54%;max-width:30%;padding:7px}
+ #hint{left:49%;max-width:30%;padding:7px}
  main{max-width:58vw}
 }
 @media(max-height:362px) and (orientation:landscape){
@@ -171,3 +171,33 @@ body[data-scene=finish] h1{font-size:clamp(27px,min(9vw,6.6vh),60px)}
  main{max-width:56vw}h1{font-size:26px;margin:2px 0}#kicker{letter-spacing:.1em}#subtitle{line-height:1.22;margin:4px auto 6px}#paths{margin-bottom:6px}#choices button{padding:0 9px}}
 
 body[data-scene=start] #subtitle{white-space:pre-line}
+html{overscroll-behavior-x:none}
+#music[data-blocked=true]{color:var(--sun);border-color:var(--sun)}
+@media(max-width:395px){#trail #region{display:none}}
+@media(max-width:345px){
+ #trail{padding:7px;font-size:11px}
+ #trail>div{gap:3px}
+ #trail .stats{font-size:10px}
+ #shell{width:15px}
+}
+@media(max-height:520px) and (max-width:570px) and (orientation:landscape){
+ #hint{max-width:26%;left:47%}
+}
+#mixer{padding:12px 0 16px;border-bottom:1px solid #fff3}
+.mixHead{display:flex;align-items:center;justify-content:space-between}
+#toneTitle{margin:0}
+#soundPower,#testSound{font-size:14px;min-height:44px}
+#soundPower{min-width:84px}
+#testSound{gap:10px;width:100%;margin-top:7px;color:var(--mint);border:1px solid #99ffde6b;border-radius:14px}
+#testSound:active{color:var(--deep)}
+#testSound svg{width:19px}
+#options #levels label{display:grid;grid-template-columns:6.5em 1fr 3em;gap:8px;margin:0;min-height:44px}
+#levels span:last-child{text-align:right;font-size:13px;font-variant-numeric:tabular-nums;color:var(--mint)}
+#levels input{margin:0;width:100%;height:44px;min-width:0;cursor:pointer;accent-color:var(--mint)}
+#levels label:first-child input{accent-color:var(--sun)}
+#levels label:first-child span{color:var(--sun)}
+#levels label:first-child{border-bottom:1px solid #fff2}
+#mediaChoice small,#soundStatus{font-weight:500;line-height:1.35}
+#soundStatus:empty{display:none}
+#options #mediaChoice label{margin-top:8px;min-height:40px}
+@media(max-width:360px){#options #levels label{font-size:13px;gap:5px}}

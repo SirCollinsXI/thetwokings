@@ -25,7 +25,9 @@ async function test(browser,phone){
     await wait('start');
     await page.waitForTimeout(600);
     await shot('start');
-    assert.match(await page.locator('#kicker').textContent(),/09/);
+    assert.match(await page.locator('#kicker').textContent(),/09\.1/);
+    assert.equal(await page.evaluate(()=>ShoreSound.state),'idle');
+    assert.equal(await page.getAttribute('#music','aria-pressed'),'true');
     assert.equal(await page.locator('#title').textContent(),'Das letzte Ei');
     assert.deepEqual(await page.evaluate(()=>[Saddle3D.assisted,Saddle3D.quality,Saddle3D.hatches]),[true,phone?0:1,0]);
     if(phone){
@@ -36,6 +38,11 @@ async function test(browser,phone){
       await fire('beach');
     }
     await fire('settings');
+    assert.equal(await page.locator('#levels input[type=range]').count(),5);
+    await page.fill('#level-music','61');
+    assert.equal(await page.textContent('#percent-music'),'61 %');
+    assert.equal(await page.evaluate(()=>ShoreSound.state),'idle');
+    if(phone)await shot('mixer');
     await page.selectOption('#period','3');
     assert.equal(await page.evaluate(()=>Saddle3D.period),3);
     await page.selectOption('#period','0');
@@ -58,6 +65,8 @@ async function test(browser,phone){
     }
     await fire('go');
     await wait('run');
+    await page.waitForFunction(()=>ShoreSound.state==='running');
+    assert(await page.isVisible('#music'));
     await page.waitForFunction(()=>+document.body.dataset.travel>1.8);
     if(phone){
       await page.waitForFunction(()=>document.body.dataset.stage==='ride');
@@ -111,11 +120,18 @@ async function test(browser,phone){
       await page.keyboard.press('Escape');
     }
     await wait('pause');
+    await fire('settings');
+    assert.equal(await page.inputValue('#level-music'),'61');
+    await fire('testSound');
+    assert.equal(await page.evaluate(()=>Saddle3D.mode),2);
+    await fire('close');
     await fire('reset');
     await wait('start');
     if(phone){
       await page.setViewportSize(first);
       assert.equal(await page.evaluate(()=>window.tiltRequests),0);
+      await fire('music');
+      assert.equal(await page.getAttribute('#music','aria-pressed'),'false');
       await fire('music');
       assert.equal(await page.getAttribute('#music','aria-pressed'),'true');
       await fire('tilt');

@@ -64,12 +64,13 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:8080/prototypes/dino-kueste/ >/dev/null
           node prototypes/dino-kueste/audio_test.cjs
+          node prototypes/dino-kueste/controls_test.cjs
           node prototypes/dino-kueste/browser.cjs
       - name: Spielpakete auf Pages abgleichen
-        if: github.repository == 'SirCollinsXI/thetwokings' && (github.event_name == 'push' || (github.head_ref == 'feature/unzertrennlich' && github.event.pull_request.head.repo.full_name == github.repository))
+        if: github.repository == 'SirCollinsXI/thetwokings' && (github.event_name == 'push' || (github.head_ref == 'feature/kuestenton' && github.event.pull_request.head.repo.full_name == github.repository))
         working-directory: prototypes/dino-kueste
         run: |
-          site="https://feature-unzertrennlich.wuesten-bogen-app.pages.dev/prototypes"
+          site="https://feature-kuestenton.wuesten-bogen-app.pages.dev/prototypes"
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then site="https://thetwokings.de/prototypes"; fi
           # Pages serves directory URLs for index.html. Use the actual play links.
           compare() {
@@ -83,7 +84,10 @@ jobs:
             local f
             compare "$site/dino-kueste/?lang=de" index.html || return 1
             compare "$site/dino-ritt/?balance=1&lang=de" ../dino-ritt/index.html || return 1
-            for f in shore.js sound.js photos.js boot.js shore.css coast.zip audio/*.mp3; do
+            for f in shore.js sound.js photos.js boot.js shore.css; do
+              compare "$site/dino-kueste/$f?v=91" "$f" || return 1
+            done
+            for f in coast.zip audio/*.mp3; do
               compare "$site/dino-kueste/$f?v=9" "$f" || return 1
             done
             for f in game.js i18n.js balance.js balance.css sensor.js terrain.js trail.js lineage.js lineage.css sounds.js acrobat.js coast.js dino.js stage.js; do

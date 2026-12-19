@@ -23,6 +23,7 @@ async function exercise(browser,offline){
     const labels=new WeakMap(), original=window.fetch;
     window.records=[];
     window.active=0;
+    window.contexts=window.resumes=0;
     window.fetch=async(...args)=>{
       const result=await original(...args), read=result.arrayBuffer.bind(result);
       result.arrayBuffer=async()=>{
@@ -33,7 +34,22 @@ async function exercise(browser,offline){
       return result;
     };
     window.AudioContext=class extends window.AudioContext{
-      constructor(){super();window.testContext=this}
+      constructor(){
+        super();
+        window.contexts++;
+        window.testContext=this;
+        // Inspect actual samples at the speakers, after every game fader.
+        this.meter=this.createAnalyser();
+        this.meter.fftSize=4096;
+        this.meter.connect(this.destination);
+      }
+      get state(){return window.interrupted?'interrupted':super.state}
+      resume(){window.resumes++;window.interrupted=false;return super.resume()}
+      createGain(){
+        const node=super.createGain(), connect=node.connect.bind(node);
+        node.connect=(dest,...args)=>connect(dest===this.destination?this.meter:dest,...args);
+        return node;
+      }
       async decodeAudioData(bytes){
         const decoded=await super.decodeAudioData(bytes);
         labels.set(decoded,labels.get(bytes));
@@ -59,12 +75,34 @@ async function exercise(browser,offline){
       return records.slice(prev).map(r=>r.id);
     };
     frame(0);ShoreSound.knock();
-    document.querySelector('#start').onclick=()=>ShoreSound.enable();
+    window.states=[];
+    window.addEventListener('shoresoundstate',()=>states.push(ShoreSound.state));
+    document.querySelector('#start').onclick=()=>ShoreSound.prime();
+    window.peak=async(seconds=.24)=>{
+      const {meter}=testContext, samples=new Float32Array(meter.fftSize);
+      const end=testContext.currentTime+seconds, timeout=performance.now()+3000;
+      let peak=0;
+      while(testContext.currentTime<end){
+        if(performance.now()>timeout)throw Error('audio clock stopped');
+        await new Promise(resolve=>setTimeout(resolve,16));
+        meter.getFloatTimeDomainData(samples);
+        for(const v of samples)peak=Math.max(peak,Math.abs(v));
+      }
+      return peak;
+    };
   });
+  assert.equal(await page.evaluate(()=>{
+    ShoreSound.setLevels({master:.84,music:.78,voices:.95,effects:.8,ambient:.69});
+    ShoreSound.unlock();
+    return ShoreSound.state;
+  }),'idle');
   assert.equal(await page.evaluate(()=>window.testContext),undefined);
   assert.deepEqual(requested,[]);
   await page.tap('#start');
   await page.waitForFunction(()=>window.testContext?.state==='running');
+  assert.equal(await page.evaluate(()=>records.length),0,'prime plays nothing');
+  // Simulate resuming from the asynchronous device orientation prompt.
+  await page.evaluate(()=>ShoreSound.enable());
   if(!offline)await page.waitForFunction(()=>ShoreSound.loaded.ride&&ShoreSound.loaded.wood===4&&
       ShoreSound.loaded.mira===4&&ShoreSound.loaded.kid===4);
   const report=await page.evaluate(()=>{
@@ -110,9 +148,85 @@ async function exercise(browser,offline){
     assert.equal(report.loaded.ride,false);
   }
   await page.waitForFunction(()=>active===0);
+  // Preview while paused. A game frame or knock must not reactivate the ride.
+  await page.evaluate(()=>{
+    document.querySelector('#start').onclick=()=>ShoreSound.preview();
+    records.length=0;
+  });
+  await page.tap('#start');
+  await page.waitForFunction(()=>ShoreSound.state==='running');
+  const test=await page.evaluate(async()=>{
+    const n=records.length;
+    frame(0);ShoreSound.knock();
+    return {n,events:records.slice(),peak:await peak(.47)};
+  });
+  assert(test.peak>.001,'audible sound test');
+  assert.equal(test.n,test.events.length,'test does not enable gameplay');
+  assert(test.events.every(r=>!r.loop),'no preview loops');
+  assert(test.events.some(r=>offline?r.id===340:String(r.id).startsWith('kid')));
+  await page.waitForFunction(()=>active===0);
+
+  // Isolate each fader on the same four-part sample. Let the previous
+  // signal leave the analyser before starting the next measurement.
+  const quiet={music:0,voices:0,effects:0,ambient:0};
+  for(const name of ['master','all',...Object.keys(quiet)]){
+    const levels=name==='master'?{master:0}:{master:1,...quiet};
+    if(name in quiet)levels[name]=1;
+    const peak=await page.evaluate(async({name,levels})=>{
+      ShoreSound.stop();
+      await window.peak(.16);
+      ShoreSound.setLevels(levels);
+      ShoreSound.preview();
+      return window.peak(name==='voices'? .91:.22);
+    },{name,levels});
+    if(['master','all'].includes(name))assert.equal(peak,0,'mute '+name);
+    else assert(peak>.001,'isolated '+name+' sample');
+  }
+  await page.evaluate(async()=>{
+    ShoreSound.stop();
+    await testContext.suspend();
+    document.querySelector('#start').onclick=()=>ShoreSound.unlock();
+  });
+  await page.tap('#start');
+  assert.equal(await page.evaluate(()=>ShoreSound.state),'suspended','muted gesture stays silent');
+  await page.waitForFunction(()=>states.includes('suspended'));
+  await page.evaluate(()=>{
+    ShoreSound.setLevels({master:1,music:1,voices:1,effects:1,ambient:1});
+    document.querySelector('#start').onclick=()=>ShoreSound.enable();
+  });
+  await page.tap('#start');
+  await page.waitForFunction(()=>ShoreSound.state==='running');
+  await page.waitForFunction(()=>states.at(-1)==='running');
+  await page.evaluate(async()=>{
+    frame(7);
+    await testContext.suspend();
+    document.querySelector('#start').onclick=()=>ShoreSound.unlock();
+  });
+  await page.tap('#start');
+  await page.waitForFunction(()=>ShoreSound.state==='running');
+  const resumes=await page.evaluate(()=>{window.interrupted=true;return window.resumes});
+  assert.equal(await page.evaluate(()=>ShoreSound.state),'interrupted');
+  await page.tap('#start');
+  await page.tap('#start');
+  assert.equal(await page.evaluate(()=>window.resumes),resumes+1,'resume once after interruption');
+  assert.equal(await page.evaluate(()=>window.contexts),1,'reuse existing AudioContext');
+  assert(await page.evaluate(()=>peak())>.001,'audible after resume');
+  assert.equal(await page.evaluate(async()=>{
+    ShoreSound.setLevels({master:0});
+    frame(109);
+    await peak(.17);
+    return peak();
+  }),0,'mute running score and effects');
+  assert.equal(await page.evaluate(async()=>{
+    ShoreSound.stop();ShoreSound.enable();frame(0);ShoreSound.knock();
+    return peak();
+  }),0,'muted across stop and enable');
+  await page.evaluate(()=>ShoreSound.stop());
+  await page.waitForFunction(()=>active===0);
+  assert.equal(requested.length,13,'reuse audio bank');
   assert.deepEqual(errors,[]);
   await page.close();
-  console.log('PASS COAST audio',offline?'procedural fallback':'13 local MP3s',report.events.length,'scheduled voices');
+  console.log('PASS COAST audio',offline?'procedural fallback':'13 local MP3s',report.events.length,'scheduled voices, PCM, mixer, preview, resume');
 }
 (async()=>{
   const launch=process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{};
