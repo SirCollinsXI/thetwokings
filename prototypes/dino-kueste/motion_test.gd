@@ -127,16 +127,110 @@ func endurance() -> void:
 	for tick in 3600:
 		m.forward_lean=sin(tick*.057)
 		m.extra_load=3.0
+		m.wind=sin(tick*.18)
+		m.baby_movement=Vector2(sin(tick*.11),cos(tick*.21))
 		m.cargo_offset=cos(tick*.079)
 		m.startle=1.0 if tick%700<17 else 0
 		if tick%185==2: m.tail_hit(cos(tick*.034))
 		m.advance(STEP,sin(tick*.1),sin(tick*.023),cos(tick*.035),tick%18<11,true,tick%75==0,false)
+		stable=stable and m.tension.is_finite() and m.tension[m.tension.min_axis_index()]>=0 and absf(m.saddle_slide)<=1
 		stable=stable and m.rig_angles.is_finite() and m.pressure.is_finite() and absf(m.pitch_body)<.79 and absf(m.tail_force)<=.95
 		min_gap=minf(min_gap,m.y-Model.Island.surface(m.travel,m.x))
 	check(stable,"joint limits under repeated thrust, stirrup, tail and cargo impulses")
 	check(min_gap>=-.001,"bank contact does not tunnel")
 
+func brake(v:float,cargo:bool,on_ice:=false) -> Vector2:
+	var m:=Model.new()
+	m.reset_at(158.0 if on_ice else 2.0)
+	if on_ice: m.x-=3
+	m.speed=v
+	m.loaded=cargo
+	var low:=0.0
+	for tick in 360:
+		m.advance(STEP,-1,0,0,false,false,false,false)
+		low=minf(low,m.pitch_body)
+		if m.speed<.001: break
+	check(m.speed==0,"full stop")
+	return Vector2(m.distance,low)
+
+func momentum() -> void:
+	var unloaded:=brake(6,false)
+	var cargo:=brake(6,true)
+	var slow:=brake(3,true)
+	var ice:=brake(6,true,true)
+	check(cargo.x>unloaded.x and cargo.x>3.5*slow.x and ice.x>cargo.x*3,"braking distance reflects mass, kinetic energy and available friction")
+	var m:=Model.new()
+	for i in 46: m.advance(STEP,1,0,0,false,false,false,false)
+	check(cargo.y<-.08 and m.pitch_body>.10 and m._squat>.06,"front dive under braking and rear squat on acceleration")
+
+func planning() -> void:
+	var m:=Model.new()
+	m.reset_at(40)
+	m.floor_probe=func(_s:float,_x:float)->float: return 1.0
+	m.stride_speed=4.5
+	var nominal:=m.x-.44
+	var stone:=func(_s:float,across:float)->float: return .16 if absf(across-nominal)<.12 else 0.0
+	m.obstacle_probe=stone
+	m._choose_step(0,.71,1)
+	m._choose_step(1,.71,1)
+	m._choose_step(0,.99,1)
+	m._choose_step(1,.99,1)
+	var planted:=m.footholds[0]
+	check(absf(planted.x)>.12 and absf(planted.x)<=.20 and m.footholds[1]==Vector2.ZERO,"one front foot steps around the rock")
+	m.obstacle_probe=Callable()
+	m._choose_step(0,.2,1)
+	check(m.footholds[0]==planted,"planned contact stays fixed")
+	m._choose_step(0,.54,1)
+	m._choose_step(0,.82,1)
+	check(m.footholds[0]==Vector2.ZERO,"toe released for next clear step")
+
+func rigging() -> void:
+	var m:=Model.new()
+	m.loaded=true
+	m.baby_movement=Vector2(1,.25)
+	for tick in 50: m.advance(STEP,-1,0,0,false,false,false,false)
+	check(m.tension.y>m.tension.x and m.tension.y>m.tension.w and m.tension.z<m.tension.w,"front right strap takes the largest load")
+	check(absf(m.tension.dot(Vector4.ONE)-4.0)<.01,"four straps carry the same total at rest")
+	check(m.normal_load.y>m.normal_load.x and m.balance>0,"baby mass reaches the ground and rider")
+	m.baby_movement=Vector2(-1,0)
+	m.advance(STEP,-1,0,0,false,false,false,false)
+	check(m.tension.y>m.tension.x,"the basket resists reversal")
+	for tick in 42: m.advance(STEP,-1,0,0,false,false,false,false)
+	check(m.tension.y<m.tension.x and m.balance<0,"the corner straps recover")
+	m.reset_at(14)
+	m.speed=5
+	var min_tension:=4.0
+	var max_tension:=4.0
+	for tick in 75:
+		m.advance(STEP,0,0,0,false,false,tick==1,false)
+		var total:=m.tension.dot(Vector4.ONE)
+		if m.airborne: min_tension=minf(min_tension,total)
+		elif tick>1: max_tension=maxf(max_tension,total)
+	check(min_tension<1.0 and max_tension>4.5,"straps relax in flight and take up load on landing")
+	m.reset_at(3)
+	for tick in 120: m.advance(STEP,1,.95 if tick>89 else 0.0,0,false,false,false,true)
+	var shift:=m.saddle_slide
+	for tick in 270: m.advance(STEP,1,0,0,false,false,false,true)
+	check(shift<-.3 and absf(m.saddle_slide)<.28,"girth catches a sliding saddle")
+	m.reset_at(3)
+	check(m.tension==Vector4.ONE and m.saddle_slide==0 and m.baby_movement==Vector2.ZERO,"checkpoint clears strap and girth reactions")
+	var travel:=PackedFloat32Array()
+	for gust in [-1,0,1]:
+		m.reset_at(3)
+		m.wind=gust
+		for tick in 160: m.advance(STEP,1,0,0,false,false,false,false)
+		travel.append(m.x)
+	check(travel[0]+.18<travel[1] and travel[2]>.18+travel[1],"wind pushes both ways")
+	m.reset_at(3)
+	m.wind=1
+	var parked:=m.x
+	for tick in 45: m.advance(STEP,-1,0,0,false,false,false,false)
+	check(m.x==parked,"lateral wind does not drag a planted animal")
+
 func _init() -> void:
+	momentum()
+	planning()
+	rigging()
 	surface_loads()
 	attitude()
 	modes()

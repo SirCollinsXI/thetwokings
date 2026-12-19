@@ -99,8 +99,75 @@ func _test() -> void:
 	idle(156)
 	check(d._pet==0 and d._rest==0,"shy response")
 	d.mount=1
+	d.clear_motion()
+	_test_acting()
 	d.set_hatchling(true)
 	idle(1)
 	check(not d._pilot.visible and not d._saddle.visible and not d._scar.visible,"juvenile without gear")
 	print("TRIKE · %d checks, %d failures"%[checks,failures])
 	quit(1 if failures>0 else 0)
+
+func _test_acting() -> void:
+	d.cargo=true
+	d.focus=1
+	idle(1)
+	check(d._eyes_goal>d._nose_goal and d._nose_goal>d._attention,"gaze leads neck")
+	d.focus=0
+	d.footholds=[Vector2(.11,-.08),Vector2.ZERO,Vector2.ZERO,Vector2.ZERO]
+	idle(1)
+	check(absf(d.foot_position(0).x+.33)<.002,"selected foothold drives foreleg")
+	d.saddle_slide=1
+	d.tension=Vector4(1.0,1.3,1.4,.6)
+	idle(2)
+	check(d._straps.size()==4 and d._saddle.rotation.z<-.1,"saddle shift and four straps")
+	check(d._straps[3].scale.x>d._straps[1].scale.x,"loaded straps contract")
+	d.dirt=1
+	d.wetness=0
+	idle(180)
+	check(d._dry_clay>.61,"surface crust")
+	d.wetness=1
+	idle(60)
+	check(d._dry_clay==0,"crust dissolves")
+	d.intent="joy"
+	idle(22)
+	check(d._hop>.10 and d.foot_position(2).y>.085,"delighted hop")
+	d.clear_motion()
+	d.focus=0
+	d.dirt=0
+	d.wetness=0
+	var nest:=Vector3(1.34,.025,-1.87)
+	var lifted:=Vector3.ZERO
+	var gap:=0.0
+	var finite:=true
+	var visible:=false
+	var max_step:=0.0
+	var last:=Vector3.ZERO
+	var nose:=Vector3.ZERO
+	var inhale:=0.0
+	var sneeze:=0.0
+	for k in 720:
+		var t:=k*STEP
+		d.pose(STEP,200,0,0,0,0,0,Vector4.ZERO)
+		var egg:=lifted+Vector3.UP*.27*smoothstep(1.9,2.31,t)
+		egg=egg.lerp(Vector3(1.11,1.22,.47),smoothstep(2.28,2.80,t))
+		egg=egg.lerp(Vector3(1.35,1.08,-1.34),smoothstep(2.78,3.65,t))
+		egg=egg.lerp(nest+Vector3(0,.39,.68),smoothstep(3.62,4.0,t))
+		d.finale(t,egg,nest,STEP)
+		if t<=1.9: lifted=d._shell.global_position
+		var hands:=d._arms[2].global_position.lerp(d._arms[5].global_position,.5)
+		if t>=1.9 and t<4.0: gap=maxf(gap,hands.distance_to(egg+Vector3.DOWN*.108))
+		if k>0: max_step=maxf(max_step,last.distance_to(hands))
+		last=hands
+		finite=finite and d.snout_world().is_finite() and hands.is_finite()
+		visible=visible or d._shell.visible
+		if k==468: nose=d.snout_world()
+		if k==598: inhale=d.snout_world().y
+		if k==609: sneeze=d.snout_world().y
+	check(finite and max_step<.13,"continuous handoff")
+	check(not visible,"no second shell")
+	check(gap<.012,"shell cradled by both palms throughout transfer")
+	check(nose.distance_to(Vector3(.64,.56,-1.93))<.15,"nose-to-nose meeting point")
+	check(inhale-sneeze>.27,"counter-sneeze")
+	d.finale_reset()
+	idle(2)
+	check(d._shell.visible and d._pilot.position.y>1.75,"return to saddle")

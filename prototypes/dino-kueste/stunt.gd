@@ -12,6 +12,35 @@ const GRIP_TIME := .97
 const RADIUS := [.16,.215,.068,.071,.068,.071,.095,.113,.095,.113]
 const GRAVITY := Vector3(0,-9.81,0)
 const DRAG := .998
+const Island := preload("res://world.gd")
+# Per-surface kinetic friction, restitution, maximum yielding depth (m)
+# and seconds to stand after an uncontrolled impact. Tuned for the trail.
+const SURFACES := {
+	"sand":   Vector4(.89,.035,.092,1.14),
+	"grass":  Vector4(.53,.155,.018,1.05),
+	"mud":    Vector4(.34,.018,.056,1.38),
+	"water":  Vector4(1.4,.010,.00,1.40),
+	"ice":    Vector4(.075,.17,.00,1.52),
+	"rock":   Vector4(.76,.19,.00,1.26),
+	"gravel": Vector4(.46,.13,.028,1.22),
+	"bridge": Vector4(.58,.24,.00,1.19)
+}
+# A world-X gust affects loose cargo more than the heavier rider.
+var wind := 0.0
+var intercept := 0.0
+var protect := 0.0
+var impact_id := 0
+var impact_point := Vector3.ZERO
+var guard_point := Vector3.ZERO
+var hazards: Array[Dictionary] = []
+var _push := Vector3.ZERO
+var _hit := Vector3.ZERO
+var _pad := Vector4.ZERO
+var _sink := 0.0
+var _outward := 0.0
+var _brace := 0.0
+var _threat := Vector3.ZERO
+var _approach_v := Vector3.ZERO
 var phase := ""
 var side := 1.0
 var caught := false
@@ -153,6 +182,14 @@ func reset() -> void:
 		_source.set("fallen_hand",-1)
 	phase = ""
 	steer_hint = 0.0
+	intercept = 0.0
+	protect = 0.0
+	guard_point = Vector3.ZERO
+	_pad = SURFACES.sand
+	_sink = 0
+	_outward = 0
+	_brace = 0
+	_approach_v = Vector3.ZERO
 	recovering = 0.0
 	recovery = ""
 	ground_impact = 0.0
@@ -181,11 +218,14 @@ func step(dt: float, dino: Node3D, weight: float, catching: bool) -> String:
 	_acc += minf(.1,dt)
 	while _acc >= STEP and _result.is_empty():
 		_acc -= STEP
-		_simulate(dino,maxf(0.0,-side*clampf(weight,-1,1)),catching)
+		_outward = clampf(weight*side,0,1)
+		_simulate(dino,clampf(-side*weight,0,1),catching)
 	if not _result.is_empty():
 		visible = false
 		if _rein_connected: _source.set("fallen_hand",-1)
 		phase = ""
+		intercept = 0
+		protect = 0
 		return _result
 	_render()
 	return ""
@@ -209,25 +249,40 @@ func _root(limb: int) -> Vector3:
 	var s := -1.0 if limb%2 == 0 else 1.0
 	return _p[HIP]+_basis*(Vector3(s*.163,.353,0) if limb<2 else Vector3(.133*s,.012,0))
 
+func _material(point: Vector3) -> String:
+	var name_at := medium
+	if terrain_type.is_valid():
+		var w := to_global(point)
+		var s := -w.z
+		name_at = String(terrain_type.call(s,w.x))
+		# The ground shader places grass along the two sandy shoulders.
+		var edge := absf(w.x-Island.center(s))
+		if name_at=="sand" and s>=3 and s<=196 and (s<119 or s>151) and edge>=3.57 and edge<=5.7 and w.y>.17:
+			return "grass"
+	match name_at:
+		"clay": return "mud"
+		"ford": return "water"
+		"wood": return "bridge"
+		"stone": return "rock"
+	return name_at if name_at in SURFACES else "sand"
+
 func _contact(i: int) -> void:
-	var floor_y: float = _terrain[i]+RADIUS[i]
+	var floor_y: float = _terrain[i]+RADIUS[i]-minf(_sink,.015 if i>=2 else .10)
 	if i==NECK:
 		floor_y += .19*maxf(0.0,-_basis.y.y)
 	if _p[i].y >= floor_y: return
 	var v := _p[i]-_old[i]
 	_p[i].y = floor_y
-	# Clay grips a planted hand but yields under a sliding boot.
-	var slide := .77
-	var bounce := .22
-	match recovery:
-		"slip":
-			slide = .94 if i>=6 else .53
-			bounce = .04
-		"wade":
-			slide = .49
-			bounce = .025
-		"roll": slide = .70
-	_old[i] = _p[i]-Vector3(v.x*slide,maxf(0.0,-bounce*v.y),v.z*slide)
+	# Diminish tangential travel by friction times the normal impulse.
+	# In clay a planted glove can anchor the torso while a shoe slips.
+	var mu := _pad.x
+	if medium=="mud": mu *= .4 if i>=6 else 2.35
+	if i==3 or i==5: mu *= 1.0+.45*_brace
+	var tangent := sqrt(v.x*v.x+v.z*v.z)
+	var loss := (1+_pad.y)*maxf(-v.y,9.81*STEP*STEP)*mu
+	var slide := maxf(0.0,1.0-loss/maxf(tangent,.00001))
+	if medium=="water": slide *= .63
+	_old[i] = _p[i]-Vector3(v.x*slide,maxf(0.0,-_pad.y*v.y),v.z*slide)
 
 func _constrain() -> void:
 	# Position-based constraints, with lighter hands and feet. The free ends
@@ -283,6 +338,9 @@ func _launch() -> void:
 	phase = "air"
 	_fixed_frame = true
 	_air_speed = speed
+	# Keep the point from which the rider was knocked loose in world
+	# coordinates. The dinosaur can step in between this and the egg.
+	_threat = global_position-global_basis.z*.46
 	_time = 0.0
 	effort = 0.0
 	caught = false
@@ -296,6 +354,7 @@ func _launch() -> void:
 
 func _recover() -> void:
 	phase = "return"
+	protect = 0.0
 	_time = 0.0
 	_start = _p.duplicate()
 	_start_egg = _egg
@@ -328,6 +387,7 @@ func _return_limbs(u: float) -> void:
 
 func _return_to_saddle(dino: Node3D) -> void:
 	_mounted_pose(dino)
+	intercept = move_toward(intercept,0.0,4.0*STEP)
 	var u := smoothstep(0,.69,_time)
 	var arc := sin(u*PI)
 	var coast := _return_velocity*_time*pow(1.0-clampf(_time/.69,0,1),2.0)
@@ -354,15 +414,28 @@ func _return_to_saddle(dino: Node3D) -> void:
 	if _time >= .69: _result = "saved"
 
 func _falling_egg() -> void:
-	_egg_v += GRAVITY*STEP
+	var draft := global_basis.inverse()*Vector3.RIGHT*clampf(wind,-1,1)
+	_egg_v += (GRAVITY+draft*2.7)*STEP
 	_egg += STEP*_egg_v
 	_egg_spin += STEP*_egg_v.x*1.7
 	var floor_y := _floor_height(_egg)+.34
+	if _egg.y>floor_y+.38: return
+	var land := _material(_egg)
+	var response: Vector4 = SURFACES[land]
+	floor_y -= response.z*.76
+	if land=="water":
+		# In the ford the floating egg finds its waterline without a
+		# rigid rebound. Water depth varies across the bank.
+		var depth := clampf(.071-global_position.y-floor_y+.34,0,.62)
+		var submerged := clampf((floor_y+depth-_egg.y)/.32,0,1)
+		_egg_v.y += submerged*STEP*24
+		_egg_v *= exp(-STEP*7.9*submerged)
 	if _egg.y<floor_y:
 		_egg.y = floor_y
-		_egg_v.y = absf(_egg_v.y)*.27
-		_egg_v.x *= .82
-		_egg_v.z *= .82
+		var slide := exp(-response.x*(absf(_egg_v.y)*.19+STEP*3.4))
+		_egg_v.y = absf(_egg_v.y)*response.y
+		_egg_v.x *= slide
+		_egg_v.z *= slide
 
 # Damped muscle controllers accelerate the free points toward feasible
 # targets. Limb lengths and terrain contacts still win in the solver.
@@ -396,16 +469,66 @@ func _hang(dino: Node3D, reach: float) -> void:
 		var flail := _p[HIP]+Vector3(side*(.33+.13*kick),-.58,.37*kick)
 		_muscle(foot,flail.lerp(stirrup,_spring if i==_anchor() else 0.0),96.0,6.0)
 
-func _pursuit(dino: Node3D, intercept: float) -> Vector3:
-	# Positive values turn Mira to her own right, even after a yaw change.
-	var point := dino.to_local(to_global(_p[HIP]))
-	var lead := dino.to_local(to_global(_p[HIP]+_body_velocity*intercept))
-	steer_hint = clampf(lead.x/maxf(1.0,absf(lead.z)),-1,1)
-	return point
+func _pursuit(dino: Node3D) -> Vector3:
+	# Solve the descending intersection with saddle height. Clamp the
+	# horizon before estimating the future position of both moving bodies.
+	var local := dino.to_local(to_global(_p[HIP]))
+	var seat := dino.get("_pilot") as MeshInstance3D
+	var v := _body_velocity.limit_length(11.0)
+	var altitude := local.y-seat.position.y
+	var discriminant := v.y*v.y+19.62*altitude
+	var lead_time := clampf((v.y+sqrt(maxf(0,discriminant)))/9.81,.085,.58)
+	var landing := dino.to_local(to_global(_p[HIP]+v*lead_time))
+	landing.z += speed*lead_time
+	var ahead := maxf(.74,absf(landing.z))
+	steer_hint = clampf(landing.x/ahead,-1,1)
+	# Favour the predicted landing point as familiarity grows. A caller
+	# steers only the mount; the rider's flight remains independent.
+	var want := (.37+.63*_trust)*steer_hint
+	intercept = lerpf(intercept,want,1.0-exp(-13*STEP))
+	if altitude<-.4 and v.y<0 and _cargo: _guard(dino)
+	return local
+
+func _danger_near(shell: Vector3) -> Vector3:
+	# Solve the closest approach to moving boulders. Broken branches and
+	# fences drop out as soon as the world marks their fragments spent.
+	var best := _threat
+	var distance := 4.7
+	for obj:Dictionary in hazards:
+		if obj.kind in ["bush","branch"]: continue
+		var point := Vector3(obj.x,shell.y,-obj.s)
+		if obj.spent:
+			if obj.kind!="rock" or not is_instance_valid(obj.node): continue
+			point = obj.node.to_global(Vector3.UP*.64)
+			var velocity:Vector3 = obj.velocity
+			point += velocity*clampf((shell-point).dot(velocity)/maxf(.001,velocity.length_squared()),0,.48)
+			point.y=shell.y
+		var gap:float = point.distance_to(shell)-obj.radius
+		if gap<distance:
+			distance = gap
+			best = point
+	return best
+
+func _guard(dino: Node3D) -> void:
+	if not _cargo: return
+	# Once interception is lost, lead the loose egg as well. Leave a
+	# shoulder's width between it and Mira so she never aims at the egg.
+	var shell := to_global(_egg+Vector3(_egg_v.x,0,_egg_v.z).limit_length(5.5)*.24)
+	var line := _danger_near(shell)-shell
+	line.y=0
+	guard_point = shell+line.normalized()*minf(.98,line.length()*.58)
+	var gap := dino.to_local(guard_point)
+	var bearing := atan2(gap.x,-gap.z)
+	var correction := clampf(bearing*.93,-1.0,1.0)
+	correction *= smoothstep(.10,.43,Vector2(gap.x,gap.z).length())
+	protect = move_toward(protect,.65+.35*_trust,STEP*4.2)
+	intercept = lerpf(intercept,correction*protect,1.0-exp(-9*STEP))
+	steer_hint = correction
 
 func _fly(inward: float, reach: float) -> void:
 	var aim := -side*inward
-	var bank := Vector3(aim*7.7,0,-.8*inward)*STEP*STEP
+	var draft := global_basis.inverse()*Vector3.RIGHT*clampf(wind,-1,1)
+	var bank := (Vector3(aim*7.7,0,-.8*inward)+draft*1.48)*STEP*STEP
 	_p[HIP] += bank
 	_p[NECK] += bank
 	_yaw += side*(.94-1.6*inward)*STEP
@@ -426,23 +549,31 @@ func _touch_down() -> void:
 	phase = "ground"
 	_time = 0.0
 	_face = _yaw
-	ground_impact = clampf(-_body_velocity.y/6.4,0,1)
-	if terrain_type.is_valid():
-		var p := to_global(_p[HIP])
-		medium = String(terrain_type.call(-p.z,p.x))
-		if medium=="clay": medium="mud"
+	medium = _material(_p[HIP])
+	_pad = SURFACES[medium]
 	match medium:
-		"mud","clay","ice": recovery = "slip"
-		"water","ford": recovery = "wade"
+		"mud","ice": recovery = "slip"
+		"water": recovery = "wade"
 		"sand","grass": recovery = "roll"
 		_: recovery = "kneel"
-	_land = _p[HIP]
-	_land.y = _floor_height(_land)
-	# Keep some horizontal momentum. On sand the leading shoulder rolls
-	# forward, in mud the downhill boot first skids away.
-	var slide := .15 if recovery=="wade" else (.65 if medium=="ice" else .42)
-	_land += Vector3(side*slide,0,-minf(.50,_air_speed*.14))
-	_recovery_time = 1.30 if recovery in ["wade","slip"] else 1.10
+	_hit = _p[HIP]
+	_hit.y = _floor_height(_hit)
+	impact_id += 1
+	impact_point = to_global(_hit)
+	# Use the approach before the contact solver removes normal velocity.
+	var fall := maxf(-_approach_v.y,-_body_velocity.y)
+	ground_impact = clampf(fall/6.4,0,1)*(1.0-.17*_brace)
+	var run := Vector3(_approach_v.x,0,_approach_v.z).limit_length(6.6)
+	var direction := run.normalized()
+	if direction.is_zero_approx(): direction=Vector3.RIGHT*side
+	var slide := minf(1.46,run.length_squared()/(2.0*9.81*_pad.x))
+	if medium=="water": slide=minf(slide,.20)
+	var slope := Vector3(_floor_height(_hit-Vector3.RIGHT*.24)-_floor_height(_hit+Vector3.RIGHT*.24),
+		0,_floor_height(_hit-Vector3.BACK*.24)-_floor_height(_hit+Vector3.BACK*.24))
+	var downhill := slope.limit_length(.22)*(.46 if medium!="ice" else 2.8)
+	_push = direction*(slide*(1-.39*_brace)+.08)+downhill
+	_land = _hit+_push
+	_recovery_time = _pad.w*(1.0-.13*_brace)
 
 func _rise(dino: Node3D) -> void:
 	recovering = minf(1.0,_time/_recovery_time)
@@ -451,17 +582,22 @@ func _rise(dino: Node3D) -> void:
 	var yaw_target := atan2(-to_mount.x,-to_mount.z)
 	var align := smoothstep(.2,.87,t)
 	_yaw = lerp_angle(_face,yaw_target,align)
-	_pursuit(dino,0)
+	_guard(dino)
 	var up := smoothstep(.30,.87,t)
 	var roll := 0.0
 	var cough := 0.0
 	var skid := 0.0
 	if recovery=="roll":
 		# A tucked lateral shoulder roll transfers weight onto both feet.
-		roll = -side*TAU*(1.0-smoothstep(.0,.56,t))
+		var finish := .53 if medium=="grass" else .62
+		roll = -side*TAU*(1.0-smoothstep(.0,finish,t))
+		if medium=="grass": up=smoothstep(.24,.74,t)
 	elif recovery=="slip":
 		skid = sin(smoothstep(.24,.62,t)*PI)
 		up = .48*smoothstep(.08,.30,t)-.43*smoothstep(.30,.44,t)+.95*smoothstep(.45,.94,t)
+		if medium=="ice":
+			skid = sin(smoothstep(.08,.76,t)*PI)
+			up = smoothstep(.44,.90,t)
 	elif recovery=="wade":
 		cough = sin(t*31)*smoothstep(.42,.54,t)*(1-smoothstep(.81,1.0,t))
 		up = smoothstep(.27,.80,t)
@@ -470,8 +606,16 @@ func _rise(dino: Node3D) -> void:
 	var approach := Basis(Vector3.UP,_yaw)
 	var forward := -approach.z
 	var lean := approach*Vector3(sin(roll),cos(roll),0)
-	var anchor := _land+Vector3(side*.11*skid,0,0)
-	var pelvis := anchor+Vector3.UP*(_floor_height(anchor)-anchor.y+.21+.68*up+.125*absf(sin(roll))+.033*cough)
+	# Integrate the decelerating skid; planting a glove trims the slide.
+	var halt := .82 if medium=="ice" else .64 if medium=="mud" else .48
+	var coast := clampf(t/halt,0,1)
+	var anchor := _hit+_push*(coast*(2-coast))+Vector3(side*.11*skid,0,0)
+	_sink = _pad.z*ground_impact*(1.0-smoothstep(.30,.72,t))
+	var rebound := 0.0
+	if medium=="bridge": rebound=.126*sin(23*t)*exp(-4.2*t)
+	if medium=="gravel": rebound=.04*sin(44*t)*exp(-5.4*t)
+	if medium=="water": rebound=-.105*(1.0-up)
+	var pelvis := anchor+Vector3.UP*(_floor_height(anchor)-anchor.y+.21+.68*up+.125*absf(sin(roll))+.033*cough-_sink+rebound)
 	var chest := pelvis+lean*SPINE+forward*(.15*(1-up)+.071*cough)
 	var power := smoothstep(0,.15,t)
 	_muscle(HIP,pelvis,265*power,21*power)
@@ -485,8 +629,18 @@ func _rise(dino: Node3D) -> void:
 		palm.y = _floor_height(palm)+.074
 		var hand := pelvis+approach.x*s*.26+forward*(.08+.11*cough)
 		var brace := 1-smoothstep(.28,.62,t)
+		if medium=="ice":
+			hand += approach.x*s*.23*skid
+			foot += forward*s*.43*skid
+		if medium=="bridge":
+			palm += forward*s*.23*(1.0-up)
+		if medium=="rock" or medium=="gravel":
+			knee -= Vector3.UP*.13*(1.0-up) if s==side else Vector3.ZERO
 		if recovery=="roll": brace *= smoothstep(.24,.46,t)
-		if recovery=="wade": hand+=approach.x*s*.19*absf(cough)
+		if recovery=="wade":
+			hand+=approach.x*s*(.19*absf(cough)+.16*(1.0-up))
+			foot.y+=.19*maxf(0.0,s*sin(15*t))*sin(t*PI)
+		brace = clampf(brace+.25*_brace*(1-up),0,1)
 		_muscle(3+2*i,hand.lerp(palm,brace),190*power,10*power)
 		_muscle(6+2*i,knee,235*power,14*power)
 		_muscle(7+2*i,foot,360*power,16*power)
@@ -494,6 +648,8 @@ func _rise(dino: Node3D) -> void:
 func _simulate(dino: Node3D, inward: float, catching: bool) -> void:
 	_time += STEP
 	var reach := maxf(inward,1.0 if catching else 0.0)
+	if phase in ["air","ground"]:
+		_brace = lerpf(_brace,reach,1.0-exp(-12*STEP))
 	if phase=="return":
 		_return_to_saddle(dino)
 		return
@@ -508,10 +664,11 @@ func _simulate(dino: Node3D, inward: float, catching: bool) -> void:
 	elif phase=="air":
 		_air_time += STEP
 		effort = clampf(effort+STEP*(reach-.10),0,1)
-		var gap := _pursuit(dino,.29)
+		var gap := _pursuit(dino)
 		var near := Vector2(gap.x,gap.z).length() < 2.85
 		var can_reach := _p[HIP].y>1.17+_floor_height(_p[HIP])
-		if near and can_reach and _trust>=.8 and _time>.32 and effort<.1:
+		var reachable := Vector2(gap.x,gap.z).length() < 1.06+1.01*_trust
+		if reachable and can_reach and _trust>=.8 and _time>.32 and effort<.1 and _outward<.42:
 			assisted = true
 			_recover()
 			return
@@ -533,6 +690,7 @@ func _simulate(dino: Node3D, inward: float, catching: bool) -> void:
 	elif phase=="ground": _rise(dino)
 	if _cargo and phase in ["air","ground"]: _falling_egg()
 	_constrain()
+	if phase=="air": _approach_v=_body_velocity
 	_body_velocity = (_p[HIP]-before)/STEP
 	if phase=="air" and (_p[HIP].y < .35+_floor_height(_p[HIP]) or _p[NECK].y < .36+_floor_height(_p[NECK])):
 		_touch_down()
@@ -563,7 +721,7 @@ func _render() -> void:
 	var cloth := _pilot as Node3D
 	for i in 3:
 		cloth = cloth.get_node("Scarf%d"%i) as Node3D
-		cloth.rotation = Vector3(.35*sin(14*_time-i*.6),.32*side,.1*cos(_time*11-i))
+		cloth.rotation = Vector3(.35*sin(14*_time-i*.6),.32*side+.26*wind,.1*cos(_time*11-i))
 	for i in 2:
 		var off := i*3
 		var elbow := 2+i*2

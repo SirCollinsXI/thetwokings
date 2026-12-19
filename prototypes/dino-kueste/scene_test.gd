@@ -31,8 +31,31 @@ func _test():
 	var storm:=false
 	var steps:=0
 	var j:=game.journey
-	for tick in 3600:
+	var baby=game.chick._babies[0]
+	var before:=Vector3.ZERO
+	var step_max:=0.0
+	var paths:={}
+	var nuzzle:=100.0
+	var distinct:=0
+	var snoot:=false
+	var close_started:=false
+	var count:=0
+	for tick in 4800:
 		game._physics_process(STEP)
+		if game.ride.travel>=94 and not close_started:
+			game.inspect=true
+			close_started=true
+		paths[j.bond.act]=true
+		if j.bond.stamp>0: snoot=true
+		if game.ride.travel>194 and baby.is_visible_in_tree():
+			var here:Vector3=game.chick.body_world()
+			if before!=Vector3.ZERO:
+				step_max=maxf(step_max,here.distance_to(before))
+			before=here
+		if j.arrived:
+			count+=1
+			if game.dino._shell.is_visible_in_tree() or not baby.is_visible_in_tree() or game.chick._babies[1].is_visible_in_tree(): distinct+=1
+			if game.hatch_time>7.72 and game.hatch_time<8.05: nuzzle=minf(nuzzle,game.chick.face_point.distance_to(game.dino.snout_world()))
 		if tick%24==0:
 			check(game.camera.global_transform.is_finite() and game.dino.global_transform.is_finite(),"pose")
 			for i in 4: check(game.dino.foot_position(i).is_finite(),"foot")
@@ -52,7 +75,11 @@ func _test():
 			pat=true
 		if j.egg.storm>.8 and j.egg.dirt>.4: storm=true
 		steps=game.stepped
-		if game.mode!=1: break
+		if j.stage in ["hatched","lost"]: break
+	print("One baby · ",count," frames · largest step ",step_max," m · nose gap ",nuzzle," m · duplicates/missing ",distinct," · actions ",paths.keys())
+	check(step_max<.2 and distinct==0 and count>=695 and nuzzle<.085,"one continuous baby, no teleport, nose contact")
+	check(snoot and paths.has("wave") and paths.has("kiss") and paths.has("hide") and paths.has("hiccup"),"gaze, thunder and hiccups")
+	check(j.bond.history.x>50 and j.bond.history.y==50,"separate temperament memory")
 	print("Trail ",game.ride.travel," / ",game.ride.elapsed," s / egg ",j.health," / trust ",j.trust)
 	check(j.stage=="hatched" and game.mode==3 and game.ride.travel>=200 and max_dist<20,"finish")
 	check(picked and leap and mud and deck,"nest, fallen log, mud, deck")
@@ -62,7 +89,10 @@ func _test():
 	check(storm and steps>120,"storm and footfalls")
 	check(j.health==100 and j.trust>55,"gentle introduction")
 	for tick in 135: game._physics_process(STEP)
-	check(game.hatchling!=null and game.hatchling.visible and not game.hatchling._pilot.visible and game.hatchling.markings==1 and not game.shell.visible,"hatch")
+	check(baby.is_visible_in_tree() and not game.dino._shell.is_visible_in_tree() and game.chick.body_world().distance_to(game.nursery.position)<.6,"hatch")
+	var saved_bond:=j.bond.history
+	j.complete()
+	check(j.bond.history==saved_bond,"once only")
 	j.genes=j.egg_genes
 	j.egg_genes=2
 	game.restart()
@@ -145,6 +175,39 @@ func _test():
 			break
 	check(game.ride.distance-takeoff>.4,"mount continues during a fall")
 	check(started and caught and game.ride.loaded and not game.dino.fallen,"flight and recovery")
+	# The old reduced-motion pan lost the baby at ~0.4 s on tall displays.
+	# Check the actual projection from entry, through pause and fast forward.
+	root.content_scale_size=Vector2i(390,844)
+	root.size=root.content_scale_size
+	game.reduce=true
+	game.restart()
+	game.mode=1
+	j.assisted=true
+	j.egg_genes=2
+	j.stage="ride"
+	j.ride.reset_at(195.0)
+	j.ride.loaded=true
+	j.egg.reset(195.0,true)
+	j.bond.reset(2,195.0)
+	game.world.set_cargo(true)
+	var outside:=0
+	var paused:=false
+	for tick in 960:
+		game._physics_process(STEP)
+		if not j.arrived: continue
+		var point:=game.chick.body_world()
+		if not game.camera.is_position_in_frustum(point): outside+=1
+		if not paused and game.hatch_time>1.3:
+			var before_pause:=game.hatch_time
+			game.mode=2
+			for i in 12: game._physics_process(STEP)
+			check(game.hatch_time==before_pause and point==game.chick.body_world(),"no movement in paused handoff")
+			paused=true
+			game.mode=1
+			game.speed_up=true
+		if j.stage=="hatched": break
+	check(outside==0 and paused and j.stage=="hatched" and game.chick._babies[1].is_visible_in_tree(),"portrait reduced motion, fast forward and amber")
+	print("Portrait camera · ",outside," frames out of view")
 	print("Scene assertions failed: ",fails)
 	if fails==0: print("COAST OK · 200 m / ",traces," poses / egg, offspring, steering, flight, repairs, retry")
 	quit(1 if fails>0 else 0)

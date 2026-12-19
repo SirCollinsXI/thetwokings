@@ -14,6 +14,8 @@ render_mode unshaded, cull_disabled;
 uniform float tick;
 uniform float detail;
 uniform float squall;
+uniform float breeze;
+uniform float flash;
 uniform vec3 bow;
 uniform vec2 facing;
 uniform float sludge;
@@ -25,7 +27,7 @@ varying vec3 wake;
 // weighted foot launches a ring that travels with the tidal current.
 void vertex() {
 	vec2 p = (MODEL_MATRIX * vec4(VERTEX,1.0)).xz;
-	float swell = .023*sin(dot(p,vec2(.52,.67))+1.68*tick)
+	float swell = (.023+.024*abs(breeze))*sin(dot(p,vec2(.52,.67))+1.68*tick)
 	            + .012*cos(dot(p,vec2(.73,-.84))-1.22*tick);
 	wake=vec3(0.0);
 	if(p.y < -47.0 && p.y > -85.0 && p.x > -.5 && p.x < 16.0) {
@@ -69,7 +71,7 @@ void fragment() {
 	float right_bank = p.x-3.8*sin(s*.045)-.48*sin(s*.087);
 	float inlet = smoothstep(48.0,58.0,s)*(1.0-smoothstep(74.0,82.0,s));
 	float bank = mix(13.45,6.65,inlet);
-	float a = sin(dot(p,vec2(1.42,.51)) + tick*1.35);
+	float a = sin(dot(p,vec2(1.42,.51)) + tick*1.35 + breeze*.52);
 	float b = sin(dot(p,vec2(-.65,2.24)) + tick*1.92 + a*.67);
 	float c = sin(dot(p,vec2(.44,5.08))-tick*1.73+b);
 	float wave = .42*a+.37*b+.21*c+.27*wake.x;
@@ -85,8 +87,15 @@ void fragment() {
 	vec3 n = normalize(vec3(a*.18+b*.1,1.0,b*.14+c*.17));
 	float glint = max(0.0,dot(reflect(-eye,n), normalize(vec3(.58,.68,-.46))));
 	float fresnel = 1.0-clamp(eye.y,0.0,1.0);
-	water += vec3(.035,.035,.038)*wave;
+	water += vec3(.035,.035,.038)*wave+vec3(.09,.12,.17)*flash;
 	water = mix(water,vec3(.78,.93,.95),fresnel*fresnel*.23);
+	// Linked shifting caustics on the submerged shelf and around the falls.
+	float light_zone=max(near_ford,1.0-smoothstep(12.0,23.0,abs(right_bank)));
+	if (light_zone>.01 && -VERTEX.z<47.0) {
+		float ridge=abs(sin(a+.76*c+p.x*2.7)+sin(p.y*3.1+.73*b+tick));
+		float shine=(1.0-smoothstep(.012,.139,ridge))*light_zone;
+		water+=vec3(.135,.138,.093)*shine*(1.0-.67*squall);
+	}
 	if (detail>.5) {
 		// Moving bands of refracted light over shallow sand.
 		float line = abs(cos(p.x*3.1+tick*.82+b*.75)+sin(p.y*4.8+a+tick*.53));
@@ -118,6 +127,8 @@ uniform bool grasses;
 uniform bool canopy;
 uniform float foreground;
 uniform float squall;
+uniform float breeze;
+uniform float flash;
 uniform sampler2D trampled : repeat_disable, filter_linear;
 uniform sampler2D palms : repeat_disable, filter_linear_mipmap;
 uniform sampler2D grain_map : repeat_enable, filter_linear_mipmap;
@@ -128,13 +139,14 @@ void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
 	world_uv = p.xz;
 	float bendable = grasses ? UV.y : (canopy ? smoothstep(.016,.11,COLOR.g-max(COLOR.r,COLOR.b)) : 0.0);
+	if (canopy && UV.y>.001) {bendable=UV.y;}
 	if (bendable>.001) {
 		vec2 v = p.xz-rider.xz;
 		float along = clamp(dot(v,facing), -1.35,1.55);
 		vec2 delta = v-facing*along;
 		float d = length(delta);
 		float touch = (1.0-smoothstep(.36,1.71,d))*(1.0-smoothstep(1.35,3.54,abs(p.y-rider.y)));
-		float wind = .073*sin(tick*2.35+p.z*.96+p.x*.72);
+		float wind = breeze*(.28+.07*sin(p.z*.58+tick*2.7)) + .073*sin(tick*2.35+p.z*.96+p.x*.72);
 		wind += .046*sin(p.z*1.32+tick*3.55+p.y*.55);
 		vec2 deflect = (delta/max(d,.01)+facing*.22)*touch*.55;
 		if (grasses) {
@@ -145,7 +157,7 @@ void vertex() {
 			COLOR.rgb*=1.0-.12*pressed;
 			wind*=1.0-pressed;
 		}
-		float gust=-squall*(.21+.07*sin(p.z*.71-tick*4.6));
+		float gust=breeze*squall*(.15+.07*sin(p.z*.71-tick*4.6));
 		VERTEX.xz += bendable*(deflect+vec2(wind+gust,wind*.47+gust*.35)*sway);
 		VERTEX.y -= bendable*touch*.23;
 	}
@@ -184,7 +196,13 @@ void fragment() {
 			tint=mix(tint,vec3(.86,.95,1.0),bed.z*.54*track*distant);
 			gloss=.72*track;
 		}
-		tint*=1.0-.085*squall*track;
+		tint*=1.0-.135*squall*track;
+		gloss+=.21*squall*track*(.4+.6*bed.y);
+		if(s>=85.0 && s<103.0 && side<1.8) {
+			float film=smoothstep(.15,.83,bed.y)*track*squall;
+			tint*=1.0-.21*film;
+			gloss=max(gloss,.89*film);
+		}
 		if (detail<.5) {
 			vec2 drift=vec2(.14*sin(2.4*tick+p.x),.097*cos(2.7*tick+p.y));
 			vec2 uv=(vec2(p.x,-p.y)+drift+vec2(12.,0.))/vec2(24.,210.);
@@ -195,7 +213,14 @@ void fragment() {
 			tint=mix(tint,vec3(.73,.86,.93),gloss*view_fade*.45);
 		}
 	}
+	// Cool ambient fill at ground level, sunlit amber along leaf rims.
+	float edge=1.0-clamp(abs(dot(NORMAL,VIEW)),0.0,1.0);
+	if(canopy || grasses) {
+		tint+=vec3(.138,.097,.016)*edge*edge*(1.0-.76*squall);
+	}
+	tint*=mix(vec3(1.038,1.012,.98),vec3(.91,.995,1.095),squall);
 	ALBEDO=tint;
+	EMISSION=vec3(.035,.062,.105)*tint.b+.13*vec3(.62,.85,1.0)*flash;
 	ROUGHNESS=1.0-.64*gloss;
 }
 """
@@ -208,6 +233,8 @@ render_mode cull_disabled, unshaded, depth_draw_never, blend_add;
 uniform float tick;
 uniform float detail;
 uniform float squall;
+uniform float breeze;
+uniform float flash;
 void vertex() {
 	VERTEX.x += .37*UV.y*sin(tick*.59 + VERTEX.z*.089);
 }
@@ -232,10 +259,13 @@ render_mode cull_disabled, unshaded, blend_mix, depth_draw_never;
 uniform float tick;
 uniform float detail;
 uniform float squall;
+uniform float breeze;
+uniform float flash;
 void vertex() {
 	float t=fract(UV.x+tick*(1.61+.28*COLOR.r));
 	VERTEX.y+=8.7*(1.0-t)-.67;
-	VERTEX.x-=(2.0+1.38*squall)*t;
+	VERTEX.x+=(3.35*breeze-.42)*t;
+	if (UV.y<.5) { VERTEX.x-=.081*breeze; }
 	VERTEX.z+=.77*t;
 }
 void fragment() {
@@ -250,16 +280,105 @@ render_mode unshaded, cull_disabled;
 uniform float tick;
 uniform float detail;
 uniform float squall;
+uniform float breeze;
+uniform float flash;
 void vertex() {
 	VERTEX.y+=.49*sin(tick*.37+VERTEX.x*.14+VERTEX.z*.13);
 	VERTEX.z+=.71*sin(tick*.28+VERTEX.x*.15);
+	VERTEX.x+=1.38*breeze;
 }
 void fragment() {
-	ALBEDO=COLOR.rgb*mix(vec3(1.),vec3(.61,.73,.85),squall);
+	ALBEDO=COLOR.rgb*mix(vec3(1.),vec3(.61,.73,.85),squall)+vec3(.16,.19,.24)*flash;
 	if (!OUTPUT_IS_SRGB) {ALBEDO=pow(ALBEDO,vec3(2.2));}
 }
 """
 
+# One extra shader for merged waterfall geometry, both volcanic materials
+# and the butterfly. No scene-colour readback, even during heat shimmer.
+const VISTA := """
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform float tick;
+uniform float detail;
+uniform float squall;
+uniform float flash;
+uniform float breeze;
+uniform int effect;
+varying vec3 loc;
+void vertex() {
+	loc=VERTEX;
+	if(effect==1 || effect==2) {
+		float weight=smoothstep(4.0,17.4,VERTEX.y);
+		float plume=sin(4.0*VERTEX.y-4.1*tick+VERTEX.x*.53);
+		VERTEX.x+=weight*(.062*plume+.041*sin(2.18*VERTEX.y-5.3*tick));
+		VERTEX.z+=weight*.067*cos(3.12*VERTEX.y-4.95*tick);
+	} else if(effect==3) {
+		float flight=UV.y;
+		VERTEX.x+=flight*(.32*breeze+.038*sin(6.7*tick+15.0*flight+UV.x));
+		VERTEX.z+=.055*flight*cos(UV.x*3.8+flight*23.0+4.0*tick);
+	} else if(effect==4) {
+		VERTEX.y+=.047*sin(tick*5.5+UV.x*5.5+UV.y*4.6);
+	} else if(effect==5) {
+		float flap=.59+.84*sin(tick*29.0);
+		VERTEX.y+=sin(flap)*abs(loc.x);
+		VERTEX.x*=cos(flap);
+	}
+}
+void fragment() {
+	vec3 tint=COLOR.rgb;
+	if(effect==1 || effect==2) {
+		float seam=sin(1.65*loc.y+2.01*tick+sin(loc.x*2.8+loc.z*3.04));
+		float hot=.5+.5*seam;
+		float glow=.5+.5*sin(loc.y*4.8+tick*3.8+cos(loc.z*4.2+loc.x));
+		if(effect==1) {
+			// Falling molten bands and dark surface crust in the same grooves.
+			tint=mix(tint,vec3(1.0,.95,.43),hot*glow*.84);
+			tint*=.81+.27*hot;
+			tint+=vec3(.21,.10,.018);
+		} else {
+			vec2 delta=loc.xz-vec2(-23.0,-68.0);
+			float line=abs(sin(4.0*atan(delta.y,delta.x)+.31*seam+.2*loc.y));
+			float fissure=(1.0-smoothstep(.016,.054,line))*smoothstep(7.0,13.2,loc.y);
+			tint+=vec3(.31,.084,.013)*smoothstep(8.0,17.0,loc.y)*(.74+.26*glow);
+			tint=mix(tint,vec3(1.0,.39,.07),fissure*(.67+.29*glow));
+		}
+	} else if(effect==3) {
+		float phase=UV.x*1.73+UV.y*8.15-tick*5.3;
+		float beam=sin(23.0*UV.x+.72*sin(phase)+sin(UV.y*6.2));
+		float surf=smoothstep(.75,.99,beam)*(.61+.39*cos(phase*1.85));
+		float splash=smoothstep(.81,.99,UV.y+.057*sin(phase));
+		float chute=1.0-smoothstep(.0,.11,UV.y);
+		tint=mix(tint,vec3(.93,1.0,.985),clamp(surf+splash+chute,0.0,.97));
+	} else if(effect==4) {
+		tint=mix(tint,vec3(1.0),.55+.41*cos(UV.x*7.0-6.2*tick+UV.y));
+	} else if(effect==6) {
+		tint=mix(vec3(.48,.60,.82),tint,flash);
+	}
+	if(effect==0 || effect==3 || effect==4) {
+		tint*=vec3(1.0)-squall*vec3(.24,.18,.12);
+		tint+=vec3(.09,.15,.22)*flash;
+	}
+	ALBEDO=tint;
+	if(!OUTPUT_IS_SRGB) {ALBEDO=pow(ALBEDO,vec3(2.2));}
+}
+"""
+
+var wind := 0.0
+var thunder := 0.0
+var butterfly := Vector3.ZERO
+var puff := 0.0
+var puff_at := Vector3.ZERO
+var puff_toward := Vector3.ZERO
+var _prev_puff := .0
+var _puff_tick := .0
+var _fronds: MeshInstance3D
+var _insect: MeshInstance3D
+var _bolt: MeshInstance3D
+var _vista: Array[ShaderMaterial] = []
+var _mist_time := .0
+var _pools := PackedVector3Array()
+var _last_dirt := .0
+var _dry_tick := .0
 var storm := 0.0
 var shake := 0.0
 var dirt := 0.0
@@ -311,6 +430,13 @@ func _material(code: String) -> ShaderMaterial:
 func setup(world: Node3D,quality: int) -> void:
 	_rand.seed=5739
 	_water = _material(WATER)
+	var base:=_material(VISTA)
+	_vista.append(base)
+	for i in range(1,7):
+		var mat:=base.duplicate() as ShaderMaterial
+		mat.set_shader_parameter("effect",i)
+		_vista.append(mat)
+		_materials.append(mat)
 	_ground = _material(GROVE)
 	_surface_maps(world.palm_crowns)
 	_canopy = _ground.duplicate() as ShaderMaterial
@@ -326,13 +452,24 @@ func setup(world: Node3D,quality: int) -> void:
 			if title == "Lagoon":
 				_inlet(child)
 				child.material_override = _water
+			elif title=="Lava":
+				child.material_override=_vista[1]
+			elif title=="Caldera":
+				child.material_override=_vista[2]
 			elif title.begins_with("Canopy ") or title.begins_with("Obstacle tree "):
 				child.material_override = _canopy
 			elif title.begins_with("Coast ") or title.begins_with("Wet road "):
 				child.material_override = _ground
 	_build_glades()
+	_crowns(world.palm_crowns)
 	_build_squall()
 	_build_pool()
+	_build_insect()
+	_build_lightning()
+	# Each fall faces the bend from which it first becomes visible.
+	_falls(Vector3(-10.2,0,-141.),Vector3(.56,0,.83),8.65,3.8)
+	_falls(Vector3(15.7,0,-78.),Vector3(-.72,0,.69),7.4,3.55)
+	_falls(Vector3(-35.6,0,9.3),Vector3(.84,0,-.54),6.6,2.4)
 	reset()
 	set_quality(quality)
 
@@ -574,6 +711,7 @@ func _build_glades() -> void:
 				v.append_array(PackedVector3Array([heel,mid-edge,mid+edge,mid+edge,mid-edge,tip]))
 				uv.append_array(PackedVector2Array([Vector2.ZERO,Vector2(0,.41),Vector2(1,.41),Vector2(1,.41),Vector2(0,.41),Vector2.ONE]))
 				col.append_array(PackedColorArray([tint.darkened(.40),tint,tint,tint,tint,tint.lightened(.19)]))
+		_garden(v,uv,col,layer)
 		_tufts.append(_patch(v,uv,col,_grasses))
 		v.clear(); uv.clear(); col.clear()
 		for s in [23,38,53,71,99,113,154,168,181]:
@@ -588,7 +726,7 @@ func _build_glades() -> void:
 		_rays.append(_patch(v,uv,col,_beams))
 
 # Bounded CPU particle pool with three draws regardless of impact count.
-enum Kind { SPRAY, SAND, LEAF, BREATH, SWEAT, ASH, CINDER, RIPPLE }
+enum Kind { SPRAY, SAND, LEAF, BREATH, SWEAT, ASH, CINDER, RIPPLE, MUD }
 class Grain:
 	var pos := Vector3.ZERO
 	var vel := Vector3.ZERO
@@ -625,22 +763,33 @@ func _build_pool() -> void:
 	for i in MAX_BITS: _pool.append(Grain.new())
 	var fragment := PrismMesh.new()
 	fragment.size = Vector3(1,1.3,1)
-	var puff := SphereMesh.new()
-	puff.radius = .5
-	puff.height = 1.0
-	puff.radial_segments = 6
-	puff.rings = 2
+	var cloud_bit := SphereMesh.new()
+	cloud_bit.radius = .5
+	cloud_bit.height = 1.0
+	cloud_bit.radial_segments = 6
+	cloud_bit.rings = 2
 	var wave := TorusMesh.new()
 	wave.inner_radius = .94
 	wave.outer_radius = 1.0
 	wave.rings = 21
 	wave.ring_segments = 3
 	_sparks = _instances(fragment,false)
-	_fog = _instances(puff,true)
+	_fog = _instances(cloud_bit,true)
 	_rings = _instances(wave,true)
 
 func reset() -> void:
 	_active = 0
+	_prev_puff=.0
+	_puff_tick=.0
+	puff=.0
+	wind=.0
+	thunder=.0
+	butterfly=Vector3.ZERO
+	_mist_time=.0
+	_last_dirt=.0
+	_dry_tick=.0
+	if _insect!=null: _insect.visible=false
+	if _bolt!=null: _bolt.visible=false
 	_drops.resize(6)
 	_drops.fill(Vector4.ZERO)
 	_next_drop = 0
@@ -708,7 +857,7 @@ func contact(at:Vector3,mud:float,speed:float,weight:float=1.) -> void:
 	if mud>.12:
 		for j in 4+_grade*2:
 			var v := _spread(1.9*power)+jet+Vector3.UP*_rand.randf_range(.75,2.3+power)
-			_emit(Kind.SPRAY,at+_spread(.13),v,Color("713a2a").lightened(_rand.randf_range(.0,.21)),_rand.randf_range(.069,.17),.61)
+			_emit(Kind.MUD,at+_spread(.13),v,Color("713a2a").lightened(_rand.randf_range(.0,.21)),_rand.randf_range(.069,.17),.61)
 		return
 	if s>122 and s<148: return
 	var ground:=Land.material_at(s,at.x)
@@ -807,13 +956,21 @@ func _animate(dt:float) -> void:
 				pose = Basis(Vector3.UP,t).scaled(Vector3(.78,1.21,.75)*d)
 				bright += 1
 			Kind.ASH, Kind.LEAF:
-				bit.vel.x += dt*1.9*sin(t)
+				bit.vel.x += dt*(1.9*sin(t)+wind*2.55)
 				bit.vel.y += dt*(2.15*cos(t)-1.48 if bit.span<1 else .27*cos(t))
 				pose = Basis(Vector3.UP,t*.61).rotated(Vector3.RIGHT,t*.76)*Basis.from_scale(Vector3(.55,.21,1.19)*d)
 				bright += 1
+			Kind.MUD:
+				bit.vel.y-=9.81*dt
+				c.a*=1.0-smoothstep(.32,.98,k)
+				pose=Basis(Vector3.UP,t).scaled(Vector3(.73,.88,.68)*d)
+				batch=_fog
+				idx=vapor
+				vapor+=1
 			Kind.SAND, Kind.BREATH:
 				d = bit.radius*(.45+.86*k)
 				pose = pose.scaled(Vector3(1.0,.73,1.12)*d)
+				bit.vel.x+=1.8*dt*wind
 				bit.vel *= exp(-dt*1.25)
 				c.a *= (1-k)*(1-k)
 				batch = _fog
@@ -844,9 +1001,12 @@ func update(dt:float,s:float,x:float,speed:float,mud:float,energy:float,volcano:
 	var rider := Vector3(x,Land.surface(s,x)+lift,-s)
 	var direction := Vector3(sin(heading),0,-cos(heading))
 	_tide(step,rider,direction,speed)
+	_encounters(step,rider,direction,speed)
 	for mat in _materials:
 		mat.set_shader_parameter("tick",_clock)
 		mat.set_shader_parameter("squall",_squall)
+		mat.set_shader_parameter("breeze",wind if not reduced else .0)
+		mat.set_shader_parameter("flash",clampf(thunder,0,1) if not reduced else .0)
 	for mat in [_grasses,_canopy]:
 		mat.set_shader_parameter("rider",rider)
 		mat.set_shader_parameter("facing",Vector2(direction.x,direction.z))
@@ -855,3 +1015,289 @@ func update(dt:float,s:float,x:float,speed:float,mud:float,energy:float,volcano:
 		var effort := clampf(energy-.17*mud,0,1)
 		_weather(step,rider,direction,speed,effort,clampf(volcano,0.0,1.0))
 	_animate(step)
+
+# Triangles are static. Only wing, water, flower and leaf tips move in the
+# vertex shader. One shared mesh per material per headland permits culling.
+class Ribbon:
+	var v:=PackedVector3Array()
+	var uv:=PackedVector2Array()
+	var col:=PackedColorArray()
+
+	func leaf(a:Vector3,b:Vector3,c:Vector3,low:Color,high:Color,root:=.0,tip:=1.0) -> void:
+		v.append_array(PackedVector3Array([a,b,c]))
+		col.append_array(PackedColorArray([low,high,high]))
+		uv.append_array(PackedVector2Array([Vector2(.5,root),Vector2(.0,tip),Vector2(1.,tip)]))
+
+	func quad(a:Vector3,b:Vector3,c:Vector3,d:Vector3,tint:Color,gradient:Color,
+			x0:=.0,x1:=1.0,y0:=.0,y1:=1.0) -> void:
+		v.append_array(PackedVector3Array([a,b,c,a,c,d]))
+		col.append_array(PackedColorArray([tint,tint,gradient,tint,gradient,gradient]))
+		uv.append_array(PackedVector2Array([
+			Vector2(x0,y0),Vector2(x1,y0),Vector2(x1,y1),
+			Vector2(x0,y0),Vector2(x1,y1),Vector2(x0,y1)]))
+
+func _piece(r:Ribbon,style:int,title:String) -> MeshInstance3D:
+	var piece:=_patch(r.v,r.uv,r.col,_vista[style])
+	piece.name=title
+	return piece
+
+func _garden(v:PackedVector3Array,uv:PackedVector2Array,col:PackedColorArray,layer:int) -> void:
+	# Saffron heliconias, hibiscus and broad philodendron. The distance
+	# between flower clumps follows the bends instead of lining the road.
+	var bed:=Ribbon.new()
+	var scarlet:=Color("ec3d4c")
+	var gold:=Color("ffbb32")
+	var ivory:=Color("fff1d2")
+	var leaf_green:=Color("14815b")
+	var gen:=RandomNumberGenerator.new()
+	gen.seed=63928+layer*11
+	for j in 55:
+		var s:=2.7+j*3.64+gen.randf_range(-1.,1.)+layer*.78
+		if s>119. and s<152.: continue
+		var side:=1 if (j+layer)%2==1 else -1
+		var x:=Land.center(s)+side*gen.randf_range(3.69,5.63)
+		var y:=Land.surface(s,x)
+		if y<.25: continue
+		var o:=Vector3(x,y-.063,-s)
+		var size:=gen.randf_range(.66,1.28)
+		var fern:=j%4==0
+		for k in 5:
+			var dir:=Vector3.RIGHT.rotated(Vector3.UP,k*2.39+s)
+			var width:=dir.cross(Vector3.UP)
+			var bend:=o+size*(dir*.31+Vector3.UP*(.40+.21*cos(k*4.3)))
+			var tip:=bend+size*(dir*.46+Vector3.UP*(.18*cos(k*6.86)-.09))
+			var tint:=leaf_green.lerp(Color("95ce45"),gen.randf_range(.0,.68))
+			var heel:=o+dir*.03
+			if fern:
+				# Serrated fern fronds with paired spurs along a curved stem.
+				bed.leaf(tip,heel+.031*width,heel-.031*width,tint,tint.darkened(.22),.8,.0)
+				for index in 4:
+					var f:=index*.17+.21
+					var joint:=heel.lerp(tip,f)
+					var left:=(.38-.2*f)*width*size
+					var next:=joint+dir*.175*size
+					bed.leaf(joint,next,next+left,tint,tint.lightened(.13),f,f+.16)
+					bed.leaf(joint,next,next-left,tint.darkened(.12),tint,f,f+.16)
+			else:
+				var edge:=width*size*.14
+				var crease:=bend+Vector3.UP*.062
+				bed.leaf(heel,crease,bend+edge,tint.darkened(.4),tint,.0,.35)
+				bed.leaf(heel,crease,bend-edge,tint.darkened(.38),tint.lightened(.14),.0,.35)
+				bed.leaf(tip,crease,bend+edge,tint.lightened(.14),tint,.79,.35)
+				bed.leaf(tip,crease,bend-edge,tint.lightened(.21),tint.lightened(.14),.79,.35)
+		if fern: continue
+		var flower:=o+Vector3(.14*side,.94,.06)*size
+		var stem:=Vector3.RIGHT*.023
+		bed.quad(o-stem,o+stem,flower+stem,flower-stem,leaf_green,Color("d4d74d"),0,1,0,.60)
+		if j%3==0:
+			# Bird-of-paradise bracts, staggered as they open.
+			for n in 5:
+				var joint:=flower-Vector3.UP*(.13*n)*size
+				var reach:=Vector3(.29 if n%2 else -.29,.14,.08*cos(n*4.5))*size
+				var tint:=gold.lerp(scarlet,n*.22)
+				bed.leaf(joint+reach,joint-Vector3.UP*.062,joint+Vector3.UP*.102,ivory,tint,.86,.54)
+				bed.leaf(joint+reach*.78+Vector3.UP*.105,joint,joint+reach*.72,gold,tint,.86,.54)
+		else:
+			var red:=Color("ff6692") if j%5==1 else (scarlet if j%2 else ivory)
+			var normal:=Vector3(-.45*side,.43,.83).normalized()
+			var tangent:=normal.cross(Vector3.UP).normalized()
+			var radial:=normal.cross(tangent)
+			for k in 5:
+				var a:=k*TAU/5.0+s
+				var dir:=tangent*cos(a)+radial*sin(a)
+				var arc:=dir.cross(normal)
+				var soft:=flower+(dir*.17+normal*.037)*size
+				var wing:=arc*.112*size
+				var crown:=flower+(dir*.225+normal*.092)*size
+				bed.leaf(flower,soft-wing,soft+wing,Color("d72d52"),red,.60,.8)
+				bed.leaf(crown,soft-wing,soft+wing,red.lightened(.45),red,.91,.8)
+			bed.leaf(flower+normal*.13,flower+tangent*.086,flower-tangent*.086,ivory,gold,.82,.6)
+	v.append_array(bed.v)
+	col.append_array(bed.col)
+	uv.append_array(bed.uv)
+
+# Low-poly basalt cliffs surround ribbons falling from a grassy divide.
+# The parabolic drop is parameterised by age. Equal ticks then accelerate
+# the white striations toward the lagoon under the same gravity as spray.
+func _falls(origin:Vector3,normal:Vector3,height:float,width:float) -> void:
+	var flank:=Ribbon.new()
+	var stream:=Ribbon.new()
+	var foam:=Ribbon.new()
+	var n:=normal.normalized()
+	var across:=Vector3.UP.cross(n)
+	var ledge:=origin+Vector3.UP*height
+	var crown:=Color("99ce4e")
+	var dark:=Color("385575")
+	for j in range(-4,5):
+		var center:=origin+across*(j*width*.305)-n*width*(.72-.049*absf(j))
+		var h:=height*(1.0-.084*absf(j)+.23*sin(j*4.54))
+		if abs(j)<=1: h=height-.11
+		if abs(j)==2: h=height*1.13
+		var radius:=width*(.52-.021*absf(j))
+		var tint:=dark.lerp(Color("907c91"),.34+.23*cos(j*2.43))
+		for k in 6:
+			var a:=TAU*k/6+.19
+			var b:=TAU*(k+1)/6+.19
+			var p:=n*cos(a)+across*sin(a)
+			var q:=n*cos(b)+across*sin(b)
+			var rim:=center+Vector3.UP*h
+			var lip_a:=rim+p*radius
+			var lip_b:=rim+q*radius
+			var lower_a:=center+p*radius*1.23-Vector3.UP
+			var lower_b:=center+q*radius*1.23-Vector3.UP
+			var face:=tint.lightened(.012+.076*cos(a+.63))
+			var belt_a:=lower_a.lerp(lip_a,.49)+p*.11
+			var belt_b:=lower_b.lerp(lip_b,.49)+q*.11
+			flank.quad(lower_a,lower_b,belt_b,belt_a,dark.darkened(.31),face.darkened(.13))
+			flank.quad(belt_a,belt_b,lip_b,lip_a,face.darkened(.21),face)
+			var moss:=crown.lerp(Color("15705e"),.53+.31*cos(j+k*3.8))
+			flank.leaf(rim+Vector3.UP*.45,lip_a,lip_b,crown,moss)
+			flank.leaf(lip_a.lerp(lip_b,.47)+p*.078-Vector3.UP*(.76+.41*cos(j+k)),lip_a,lip_b,
+					moss.darkened(.12),moss)
+		for k in 6:
+			var stem:=center+Vector3.UP*(h+.17)
+			var reach:=Vector3.RIGHT.rotated(Vector3.UP,k*1.047+.73*j)
+			var offset:=reach.cross(Vector3.UP)*.20
+			var tip:=stem+reach*.52+Vector3.UP*(.45+.30*sin(k*2.12))
+			flank.leaf(tip,stem+offset,stem-offset,crown,Color("288862"))
+	# Three slightly staggered streams touch down at the same foam-ring.
+	var impact:=origin+n*1.66
+	_pools.append(impact)
+	for i in 12:
+		var u:float=i/12.0-.5
+		var w:float=(i+1)/12.0-.5
+		var tone:=Color("30bdd0").lerp(Color("b2ffef"),.34+.26*sin(i*2.44))
+		var launch:=width*(.49+.04*cos(i*.53))
+		for k in 9:
+			var f:float=k/9.0
+			var g:float=(k+1)/9.0
+			var top:=ledge+n*(f*(1.66+launch)-launch)+Vector3.UP*(.045-(height+.045)*f*f)
+			var base:=ledge+n*(g*(1.66+launch)-launch)+Vector3.UP*(.045-(height+.045)*g*g)
+			var pad:=across*(.94+.23*f*f)*width
+			var foot:=across*(.94+.23*g*g)*width
+			stream.quad(top+u*pad,top+w*pad,base+w*foot,base+u*foot,tone,tone.lightened(.05),u*2,w*2,f,g)
+		var lower:=impact+across*(1.18*width*u)
+		var top:=lower+Vector3.UP*(.49+.18*sin(5.1*i))
+		var wide:=across*(.145*width)
+		foam.leaf(top,lower-wide-n*.33,lower+wide+n*.29,Color("e1fbff"),Color("53d7ea"))
+		foam.leaf(top+n*.09,lower+wide-n*.25,lower-wide+n*.75,Color.WHITE,Color("5ae7e4"))
+	for i in 18:
+		var a:=TAU*i/18.
+		var b:=TAU*(i+1)/18.
+		var p:=across*cos(a)*width*.91+n*sin(a)*1.78
+		var q:=across*cos(b)*width*.91+n*sin(b)*1.78
+		var core:=impact+Vector3.UP*.087
+		foam.quad(core+.51*p,core+.51*q,core+q,core+p,Color("b1fff9"),Color("36bbc3"),a,b)
+	_piece(flank,0,"BasaltDivide")
+	_piece(stream,3,"FallingWater")
+	_piece(foam,4,"Breaker")
+
+func _build_insect() -> void:
+	# Both wing hinges meet along local Z. Raised spot markings stay on
+	# their respective forewing as the vertex shader opens it.
+	var body:=Ribbon.new()
+	for side in [-1,1]:
+		var root:=Vector3(.004*side,.0,.016)
+		var low:=Vector3(.025*side,.0,-.041)
+		var tip:=Vector3(.158*side,.0,.063)
+		var arch:=Vector3(.129*side,.0,.094)
+		var foot:=Vector3(.088*side,.0,-.076)
+		var dark:=Color("142443")
+		body.leaf(root,tip,arch,dark,dark)
+		body.leaf(low,root,tip,dark,dark)
+		body.leaf(low,foot,tip,dark,dark)
+		body.leaf(root,foot,low,dark,dark)
+		var lift:=Vector3.UP*.002
+		var bright:=Color("58fff4")
+		body.leaf(root+lift,tip*.88+lift,arch*.82+lift,Color("085bb9"),bright)
+		body.leaf(root+lift,foot*.85+lift,tip*.80+lift,Color("ed6961"),Color("ffcb2b"))
+		body.leaf(low+lift,foot*.79+lift,root+lift,Color("2484b9"),bright)
+		body.leaf(low+lift,root+lift,Vector3(.029*side,.004,.094),dark,dark)
+		body.leaf(arch*.84+lift*2,arch*.74+lift*2,tip*.74+lift*2,Color.WHITE,Color("fff5d5"))
+	body.leaf(Vector3.FORWARD*.083,Vector3(.012,.006,.062),Vector3(-.012,.006,.062),Color("0d1246"),Color("132634"))
+	_insect=_piece(body,5,"Glasswing")
+	_insect.visible=false
+
+func _build_lightning() -> void:
+	var fork:=Ribbon.new()
+	var col:=Color("d4f7ff")
+	var white:=Color("fffbe4")
+	for branch in 2:
+		var prev:=Vector3.ZERO if branch==0 else Vector3(.3,-4.4,0)
+		for j in (10 if branch==0 else 6):
+			var dest:=prev+Vector3(1.43*sin(j*3.77)-branch*.82,-1.47+.63*cos(4.2*j),.34)
+			var wide:=Vector3.RIGHT*(.086-.005*j)*(.47 if branch else 1.)
+			fork.quad(prev-wide,prev+wide,dest+wide,dest-wide,col,white)
+			prev=dest
+	_bolt=_piece(fork,6,"CloudBolt")
+	_bolt.visible=false
+
+func _encounters(dt:float,rider:Vector3,forward:Vector3,speed:float) -> void:
+	_bolt.visible=not reduced and thunder>.12
+	if _bolt.visible: _bolt.position=Vector3(7.5,17.4,-130.2)
+	_insect.visible=butterfly!=Vector3.ZERO
+	if _insect.visible:
+		_insect.position=butterfly
+		_insect.rotation=Vector3(-.56+sin(_clock*4.)*.18,heading+.45*sin(_clock*3.8),.41*sin(_clock*4.9))
+	if reduced: return
+	_mist_time-=dt
+	if _mist_time<=0.0:
+		_mist_time=.21/(1+_grade)
+		for pool in _pools:
+			if pool.distance_squared_to(rider)>42.0*42.0: continue
+			var p:=pool+Vector3.UP*.21+_spread(1.36)
+			_emit(Kind.BREATH,p,Vector3(.35+wind,.95,.1),Color(.89,.99,1.,.52),1.43,1.14)
+			_emit(Kind.SPRAY,p,_spread(1.8)+Vector3.UP*3.4,Color("e3fdff"),.23,.59)
+	# Dry flakes and fine mud leave in two distinct particle sizes.
+	_dry_tick-=dt
+	if _dry_tick<=0. and dirt>.11 and (shake>.11 or speed>2.8) and rider.y>.15:
+		_dry_tick=.38/(1+_grade*.42+shake)
+		var hip:=rider+Vector3.UP*(.58+shake)+_spread(.48)
+		var drift:=-forward*(.15*speed)+_spread(.64+shake)+Vector3.UP*.35
+		var flake:=Color("926245").lightened(.20*(1.0-dirt))
+		_emit(Kind.MUD,hip,drift,flake,.056+.059*dirt,.55)
+		if _last_dirt>dirt:
+			_emit(Kind.SAND,hip,drift*.72,Color(.71,.55,.41,.19),.17,.54)
+	_last_dirt=dirt
+	# The sneeze follows the moving nose and travels toward the baby.
+	_puff_tick-=dt
+	if puff>.04 and (_prev_puff<=.04 or _puff_tick<=0.):
+		_puff_tick=.083
+		var d:=puff_toward-puff_at
+		if d.length_squared()<.001: d=forward*.73
+		var v:=d.normalized()*clampf(d.length()*5.,1.95,6.8)
+		for i in 4+_grade*2:
+			var velocity:=v+_spread(.75)+Vector3.UP*_rand.randf_range(-.24,.57)
+			var start:=puff_at+_spread(.082)
+			if i%2==0:
+				_emit(Kind.BREATH,start,velocity,Color(.89,.98,1.,.24+.19*puff),.31+.32*puff,.48)
+			else:
+				_emit(Kind.SWEAT,start,velocity+Vector3.UP*.85,Color("bcefff"),.045+.041*puff,.36)
+	_prev_puff=puff
+
+# Crown tips get their own flexibility weights. Flat, wide pinnae subdivide
+# the silhouette along each curved spine. The coconut palm has its own rig.
+func _crowns(tops:PackedVector3Array) -> void:
+	var frond:=Ribbon.new()
+	for i in tops.size():
+		var top:=tops[i]
+		var distance:=-top.z
+		if distance<0 or distance>186 or absf(distance-31.)<.1: continue
+		var h:=clampf(top.y-Land.ground(distance,top.x),.9,8.)
+		if h<3.0: continue
+		for branch in 5:
+			var dir:=Vector3.RIGHT.rotated(Vector3.UP,branch*TAU/5.0+top.z)
+			var width:=dir.cross(Vector3.UP)
+			var tip:=top+h*(dir*(.47+.042*sin(branch+top.x))-Vector3.UP*.12)
+			var hump:=top+h*(dir*.26+Vector3.UP*.32)
+			var tone:=Color("278858").lerp(Color("b1cd33"),.45+.28*sin(branch*1.72+i))
+			var prev:=top
+			for j in 5:
+				var f:float=(j+1)*.2
+				var next:=top.lerp(hump,f).lerp(hump.lerp(tip,f),f)
+				var end:=next+dir*h*.048-Vector3.UP*h*.034
+				var wing:=width*h*(.027+.044*sin(f*PI))
+				frond.leaf(prev,next,end-wing,tone.darkened(.13),tone,.021+f*.42,f*.92)
+				frond.leaf(prev,next,end+wing,tone,tone.lightened(.11),.021+f*.42,f*.92)
+				prev=next
+	if not frond.v.is_empty(): _fronds=_patch(frond.v,frond.uv,frond.col,_canopy)

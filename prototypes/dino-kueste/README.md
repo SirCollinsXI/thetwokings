@@ -1,4 +1,4 @@
-# Wilde Blutlinien · Das letzte Ei
+# Wilde Blutlinien · Das letzte Ei · 0.8
 
 [An der Smaragdküste losreiten](https://thetwokings.de/prototypes/dino-kueste/?lang=de) · [2D-Fassung im Entwicklungsbereich](https://thetwokings.de/entwicklung/?lang=de#dino-ritt)
 
@@ -20,13 +20,73 @@ Im Einstieg hält Mira die gewählte Spur, federt gewöhnliche Bodenwellen ab un
 | Kamera | Kamerasymbol | C oder mit rechter Maustaste ziehen |
 | Pause | Pausensymbol | Escape |
 
-Die Neigung und der Ton sind freiwillig. Vor einer neuen Kalibrierung das Gerät kurz in der bequemen Spielposition halten. Im Browser bleiben Freischaltungen, Auswahl, Vertrauen, Brückenerinnerung und Einstellungen lokal gespeichert. Das Profil heißt `ttk.coast.lastEgg.v1`. Ohne verfügbaren Browserspeicher gilt der Fortschritt nur bis zum Neuladen. Keine Übernahme oder Änderung von 2D-Spielständen.
+Die Neigung und der Ton sind freiwillig. Vor einer neuen Kalibrierung das Gerät kurz in der bequemen Spielposition halten. Im Browser bleiben Freischaltungen, Auswahl, Vertrauen, die Bindung zu jedem Jungtier, Brückenerinnerung und Einstellungen lokal gespeichert. Das Profil heißt `ttk.coast.lastEgg.v1`. Ohne verfügbaren Browserspeicher gilt der Fortschritt nur bis zum Neuladen. Keine Übernahme oder Änderung von 2D-Spielständen.
 
 ## Das Ei lebt bereits
 
-Die fünf Klopfzeichen kommen bei 18, 52, 101, 149 und 161 Metern. Mira schaut zum Korb und nimmt etwas Tempo heraus. Ab Meter 164 hebt sich die Schale. Das Baby holt Luft und niest bei Meter 180. Mira erschrickt, das Junge klettert und der Korb schaukelt. Wer nach dem Auftauchen kurz ins Bild tippt, beruhigt es und gewinnt einmalig vier Vertrauenspunkte. Die Hilfe verzeiht das erste Erschrecken. Im freien Ritt kann ein Sprint hier zum Abwurf führen. Dann lohnt sich das Festhalten.
+Die fünf Klopfzeichen kommen bei 18, 52, 101, 149 und 161 Metern. Mira schaut zum Korb und nimmt etwas Tempo heraus. Ab Meter 69 öffnet sich die Schale ein Stück. Bei 164 Metern schaut der Nachwuchs vollständig heraus. Das Baby holt Luft und niest bei Meter 180. Mira erschrickt, das Junge klettert und der Korb schaukelt. Wer nach dem Auftauchen kurz ins Bild tippt, beruhigt es und gewinnt einmalig vier Vertrauenspunkte. Die Hilfe verzeiht das erste Erschrecken. Im freien Ritt kann ein Sprint hier zum Abwurf führen. Dann lohnt sich das Festhalten.
 
-## 30 Änderungen an der Smaragdküste
+## Zwei Herzen · Version 0.8
+
+**Kamera ausprobieren.** Wenn das Baby aus dem Korb schaut, zum Beispiel bei Meter 95, kurz auf das Kamerasymbol tippen oder C drücken. Der Ritt läuft für einige Sekunden langsamer. Das Baby winkt, schnuppert an der Linse und hinterlässt einen feuchten Abdruck. Nochmal tippen beendet die Nahaufnahme vorzeitig. Bei der Ankunft kannst du mit „Vorspulen“ oder der Leertaste das Tempo verdreifachen.
+
+### Küste und Gestaltung
+
+1. Miras Kopf, Nacken, Gliedmaßen und Schultern gehen weicher ineinander über.
+2. Schuppen, Falten und Glanz variieren je nach Hautpartie.
+3. Feuchte Augenränder und kleine Lichtreflexe geben dem Blick Tiefe.
+4. Muskeln bewegen sich mit Last, Streckung und Atmung.
+5. Warmes Gegenlicht, farbiges Umgebungslicht und eine wärmere Ankunftsstimmung ergänzen die Beleuchtung. Mobil bleibt das zweite Licht für das Finale reserviert.
+6. Farne, Blüten, Palmwedel und Gräser reagieren auf Böen.
+7. Drei Wasserfälle, Schaum und wandernde Lichtmuster beleben das Wasser.
+8. Nasser Schlamm trocknet an und hinterlässt Krusten. Bei Bewegung spritzen Partikel ab.
+9. Glühende Lavakanäle, Funken und flimmernde Geometrie markieren den Vulkan.
+10. Die Kamera folgt verzögert, rückt an den Korb heran und zeigt im Dorf die Übergabe aus wechselnden Winkeln. Bei reduzierter Bewegung bleibt die Perspektive ruhiger.
+
+### Kräfte und Boden
+
+11. Trägheit, Beladung und Haftung bestimmen den Bremsweg.
+12. In tiefen, tatsächlich hinterlassenen Lehmspuren sammelt sich Regenwasser, das wieder abläuft.
+13. Beim Bremsen taucht die Brust ein. Beim Antritt verlagert sich die Last auf die Hinterbeine.
+14. Vier Füße tasten vor dem Aufsetzen das Gelände ab und weichen Kieseln aus.
+15. Seitliche Last versetzt den Sattel. Bei Entlastung gleitet er zurück.
+16. Vier Riemen tragen den Korb und können einzeln nachgeben.
+17. Dieselbe Böe drückt gegen Tier und Reiter und bewegt Blätter, Regen und Stoff.
+18. Acht Oberflächen beeinflussen Einsinken, Gleiten, Abrollen und Aufstehen.
+19. Ein junger Stamm gibt nach. Äste biegen sich und können unter wiederholter Belastung brechen.
+20. Die Bewegungen des Babys ändern die Kräfte am Korb. Ein Schmetterling zieht es vor dem Kap zur Seite.
+
+### Mira
+
+21. Brustkorb, Bauch und Nüstern reagieren auf Anstrengung.
+22. Die Augen eilen der Kopfbewegung voraus.
+23. Bei Gefahr spannt Mira den Hals an, weicht aus und schaut zur Ursache.
+24. Nach einem Sprint atmet sie schwerer und senkt den Kopf.
+25. Das Klopfen und das Niesen lenken ihren Blick zum Korb.
+26. Sie reagiert beim Streicheln mit einem Stupser, dessen Stärke vom Vertrauen abhängt.
+27. Beim Abwurf schätzt Mira die Flugbahn ab und versucht, den Sattel unter den Reiter zu bringen. Zum Greifen weiterhin „Fangen“ halten.
+28. Schnuppern, Reiben und Fliegenverscheuchen wechseln mit Ruhephasen.
+29. Bei einem Sturz richtet sich Mira schützend zwischen Gefahr und Ei aus, soweit Tempo und Wendekreis es erlauben.
+30. Ein kurzer Freudenhüpfer belohnt gelungene Rettungen.
+
+### Das Baby
+
+31. Nach dem Niesen wippt der Korb bei jedem Schluckauf mit.
+32. Wer die Kokosnuss mitgenommen hat, sieht nach dem Regen den ersten Beißversuch und den unfreiwilligen Sitzplatz.
+33. Das Baby ahmt Miras Kopfschütteln mit Verzögerung nach.
+34. Bei Donner duckt es sich unter die Schale. Beruhigen und gewachsenes Vertrauen helfen.
+35. Bei einer sanften Fahrt kann es auf der Brücke einschlafen.
+36. In engen Kurven klammert es sich an den Rand.
+37. Saphir lehnt sich neugieriger heraus. Bernstein greift früher zu und braucht bei Donner eher Trost.
+38. Beide merken sich über das lokale Profil getrennt, wie behutsam sie ankamen. Der Wert beeinflusst ihr Erschrecken bei späteren Ritten. Es gibt keine Übertragung auf andere Geräte.
+39. Auf den großen Anlauf zum ersten Brüllen folgt ein kleines Quieken.
+40. Mira kniet sich hin und der Reiter löst die Riemen. Er trägt das offene Ei ins Nest. Dasselbe Baby klettert heraus, purzelt, läuft zu Mira und berührt ihre Nase. Erst nach den beiden Niesern wird das neue Reittier freigeschaltet.
+
+### Prüfung der Übergabe
+
+Der Szenentest verfolgt das aktive Jungtier in jedem Physikschritt, misst Ortswechsel und Nasenabstand und prüft auf fehlende oder doppelte Figuren. Die Kamera löst beim Blickkontakt eine vorübergehende Zeitlupe aus. Der Browsertest prüft diese Nahaufnahme, die Übergabe vor der Freischaltung, den Ritt mit dem Nachwuchs und das erneute Laden. Die Bewegungen und Kräfte sind vereinfachte, prozedurale Spielmodelle. Die Zielwerte von 30 Bildern pro Sekunde auf dem Handy und 60 auf dem Desktop müssen auf echten Geräten gemessen werden.
+
+## Rückblick · 30 Änderungen aus Version 0.7
 
 ### Grafik und Umgebung
 

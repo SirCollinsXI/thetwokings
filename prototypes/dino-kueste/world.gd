@@ -65,10 +65,25 @@ var _bridge_idle := true
 var _rock_rolling := false
 var _debris: Array[Dictionary] = []
 var _branch: Dictionary = {}
+var _gravel: Dictionary = {}
+var _trunk: Dictionary = {}
+var rain := 0.0
+var wind := 0.0
+
+# Rain is held in the same footprint depressions that support the feet.
+# Only disturbed areas participate in the slow water pass.
+var _pool := MeshInstance3D.new()
+var _liquid := ImmediateMesh.new()
+var _water := PackedFloat32Array()
+var _bed := PackedVector3Array()
+var _wells: Dictionary = {}
+var _cells: Dictionary = {}
+var _tick := 0.0
 
 var _mud: Array[MeshInstance3D] = []
 var _ruts := PackedFloat32Array()
 const COLUMNS := 27
+const WIDTH := COLUMNS+1
 const ROWS := 90
 const STEP_X := 5.85/COLUMNS
 const STEP_S := 18.0/ROWS
@@ -486,6 +501,21 @@ func _ground_point(s:float,side:float,raise:=.018) -> Vector3:
 	var x:=center(s)+side
 	return Vector3(x,surface(s,x)+raise,-s)
 
+# Loose stones are indexed by metre. Include the width of the toe in
+# the query so a prospective step can clear a stone even at its edge.
+func foot_obstacle(s:float,x:float) -> float:
+	if s<36.5 or s>51.5: return 0
+	var peak:=0.0
+	var bucket:int=floori(s)
+	for i in range(bucket-1,bucket+2):
+		if not _gravel.has(i): continue
+		for stone:Vector4 in _gravel[i]:
+			var r:=stone.z+.145
+			var distance2:=(x-stone.x)*(x-stone.x)+(s-stone.y)*(s-stone.y)
+			if distance2<r*r:
+				peak=maxf(peak,stone.w*(1.0-distance2/(r*r)))
+	return peak
+
 func _details() -> void:
 	# The main path is deliberately free of tall obstacles. Fine ridges
 	# on dry sand, angular gravel, tree roots and frost are visual relief.
@@ -494,7 +524,13 @@ func _details() -> void:
 		var d:=_r(-4.2,4.2)
 		var width:=_r(.033,.128)
 		var tone:=Color("644840").lerp(Color("cec39d"),_r(.13,.96))
-		_stone(_ground_point(s,d,.009),width,width*.52,tone,4)
+		if j%12==1: width+=.137
+		var p:=_ground_point(s,d,.009)
+		var height:=width*(.69 if width>.13 else .52)
+		var key:=floori(s)
+		if not _gravel.has(key): _gravel[key]=[]
+		_gravel[key].append(Vector4(p.x,s,width,height+.009))
+		_stone(p,width,height,tone,4)
 	for j in 14:
 		var s:=_r(70,83)
 		var d:=_r(-4.6,1.3)
@@ -697,6 +733,7 @@ func _process(delta: float) -> void:
 	_eruption()
 	_flex(delta)
 	_shake(delta)
+	_pool_rain(delta)
 	if _egg.visible: _egg.rotation.y = .36*sin(_time*1.1)
 	_foam.position = Vector3(.34*sin(_time*.48),.013*sin(_time*.74),.27*sin(_time*1.12))
 	_boat.rotation.z = .047*sin(_time*1.64)
@@ -744,7 +781,7 @@ func _ready() -> void:
 	_batch("Rescue cradle")
 	_egg_mesh()
 	_hazard("log",60.0,0.0,1.30,.52)
-	_hazard("tree",39.0,-4.95,.52,6.6)
+	_hazard("tree",39.0,-4.95,.225,4.0)
 	_hazard("rock",76.0,-3.4,1.1,1.42)
 	_hazard("fence",108.0,3.8,1.25,1.05)
 	_hazard("tree",159.0,6.7,.56,6.6)
@@ -772,9 +809,20 @@ func floor_at(s:float,x:float) -> float:
 	if a.x<0 or a.x>=COLUMNS or a.y<0 or a.y>=ROWS: return y
 	var col := floori(a.x)
 	var row := floori(a.y)
-	var prev := lerpf(_depth(col,row),_depth(col+1,row),a.x-col)
-	var next := lerpf(_depth(col,row+1),_depth(col+1,row+1),a.x-col)
-	return y-lerpf(prev,next,a.y-row)
+	return y-_sample(_ruts,row*WIDTH+col,a.x-col,a.y-row)
+
+# Barycentric lookup follows the two triangles in _mesh_mud.
+func _sample(field:PackedFloat32Array,p:int,u:float,v:float) -> float:
+	var edge:=field[p+1] if u>v else field[p+WIDTH]
+	return field[p]*(1.0-maxf(u,v))+field[p+WIDTH+1]*minf(u,v)+edge*absf(u-v)
+
+func puddle_depth(s:float,x:float) -> float:
+	if s<85.0 or s>=103.0 or _water.is_empty(): return 0.0
+	var a:=_mud_row(s,x)
+	if a.x<0 or a.x>=COLUMNS or a.y<0 or a.y>=ROWS: return 0.0
+	var c:=floori(a.x)
+	var r:=floori(a.y)
+	return _sample(_water,r*WIDTH+c,a.x-c,a.y-r)
 
 func dig(s:float,x:float,strength:float) -> void:
 	if s<85 or s>103 or strength<=0 or _mud.is_empty(): return
@@ -782,15 +830,72 @@ func dig(s:float,x:float,strength:float) -> void:
 	if a.x<0 or a.x>COLUMNS: return
 	var r := roundi(a.y)
 	var c := roundi(a.x)
-	var radius := 1.1+minf(1.0,strength)*1.13
-	for row in range(maxi(1,r-2),mini(ROWS,r+3)):
-		for col in range(maxi(1,c-2),mini(COLUMNS,c+3)):
-			var d2 := Vector2(col,row).distance_squared_to(a)
-			var footprint := maxf(0.0,1.0-d2/(radius*radius))
-			var idx := row*(COLUMNS+1)+col
-			_ruts[idx] = minf(.17,_ruts[idx]+footprint*(.055+.083*minf(1,strength)))
+	var force:=minf(1.0,strength)
+	var radius:=1.12+force*.84
+	# A wider heel, compressed toe and raised collar of displaced clay.
+	for row in range(maxi(1,r-3),mini(ROWS,r+4)):
+		for col in range(maxi(1,c-3),mini(COLUMNS,c+4)):
+			var dx:=(col-a.x)/radius
+			var dy:=(row-a.y)/radius
+			var d:=sqrt(dx*dx*(1.04-.17*dy)+dy*dy*.84)
+			if d>1.63: continue
+			var idx:=row*WIDTH+col
+			var pad:=maxf(0,1.0-d*d)*(.055+.083*force)
+			var rim:=maxf(0,1.0-absf(d-1.22)/.41)*(.003+.014*force)
+			_ruts[idx]=clampf(_ruts[idx]+pad-rim,-.027,.17)
+			_water[idx]=minf(_water[idx]*(1.0-6.0*pad),maxf(0,_ruts[idx]-.017))
+			if _ruts[idx]>.017:
+				_wells[idx]=true
+				for key:int in [idx,idx-1,idx-WIDTH,idx-WIDTH-1]:
+					_cells[key]=true
 	for patch in 3:
-		if r+2>=30*patch and r-2<=30+30*patch: _mesh_mud(patch)
+		if r+3>=30*patch and r-3<=30+30*patch: _mesh_mud(patch)
+
+func _pool_rain(dt:float) -> void:
+	if _wells.is_empty() or (rain<=0 and not _pool.visible): return
+	_tick+=dt
+	if _tick<.125: return
+	var step:=minf(_tick,.25)
+	_tick=0
+	var fall:=(clampf(rain,0,1)*.101-.009)*step
+	var count:=0
+	var level:=_water.duplicate()
+	# Neighbouring wells share water according to their waterline, with a
+	# cap below the surrounding soil. Overflow drains instead of floating.
+	for i:int in _wells:
+		var head:=_bed[i].y-_ruts[i]+_water[i]
+		var exchange:=0.0
+		for j:int in [i-1,i+1,i-WIDTH,i+WIDTH]:
+			if _ruts[j]<=.017: continue
+			var flow:=(_bed[j].y-_ruts[j]+_water[j]-head)*.15
+			exchange+=clampf(flow,-_water[i]*.23,_water[j]*.23)
+		level[i]=clampf(_water[i]+fall+exchange,0,maxf(0,_ruts[i]-.017))
+		if rain<=0 and level[i]<.004: level[i]=0.0
+		if level[i]>.004: count+=1
+	_water=level
+	_pool.visible=count>0
+	_liquid.clear_surfaces()
+	if count==0: return
+	# Continue draining out of view, but stop mesh uploads once the entire
+	# clay strip lies behind the camera or is far down the trail.
+	var eye:=get_viewport().get_camera_3d()
+	if eye!=null:
+		if absf(eye.global_position.z+94.0)>33.0: return
+		if eye.is_position_behind(Vector3(center(94),2,-94)) and absf(eye.global_position.z+94.0)>15.0: return
+	# The dry edge sits below the mud. The clay clips the water at the
+	# footprint contour, even where two hoofprints run into each other.
+	_liquid.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_liquid.surface_set_normal(UP)
+	for p:int in _cells:
+		var q:=p+WIDTH
+		if maxf(maxf(level[p],level[q]),maxf(level[p+1],level[q+1]))<=.004: continue
+		for i:int in [p,q+1,p+1,p,q,q+1]:
+			var pt:=_bed[i]
+			var glint:=.5+.5*sin(pt.x*8+pt.z*5+_time*(2+wind))
+			var hue:=Color("604847").lerp(Color("65a3b6"),minf(1,level[i]*15))
+			_liquid.surface_set_color(hue.lerp(Color("daeee8"),.11*glint+.35*pow(glint,10)))
+			_liquid.surface_add_vertex(pt+UP*(level[i]-_ruts[i]-(.031 if level[i]<.004 else 0.0)))
+	_liquid.surface_end()
 
 func _mesh_mud(patch:int) -> void:
 	var vertices := PackedVector3Array()
@@ -807,13 +912,15 @@ func _mesh_mud(patch:int) -> void:
 			var slope := _depth(mini(COLUMNS,j+1),row)-_depth(maxi(0,j-1),row)
 			var rise := _depth(j,maxi(0,row-1))-_depth(j,mini(ROWS,row+1))
 			var v := Vector3(x+j*STEP_X,h-depth,-s)
+			_bed[row*WIDTH+j]=Vector3(v.x,h,v.z)
 			vertices.append(v)
 			normals.append(Vector3(slope,.38,rise).normalized())
 			var grain := .04*sin(v.x*1.35+s*2.7)+.073*cos(v.x*5.2+s*.72)
 			var seam := sin(v.x*2.1+s*.87)+cos(v.x*1.55-s*3.1)
 			var tint := Color("754137").lerp(Color("ac6350"),.5+.25*seam)
 			if seam>1.45: tint = Color("ab8571")
-			colors.append(tint.darkened(grain+minf(.63,depth*5.4)))
+			if depth<0: tint=tint.lerp(Color("d08a54"),minf(.48,-depth*18))
+			colors.append(tint.darkened(grain+clampf(depth*5.4,0,.63)))
 			if i==30 or j==COLUMNS: continue
 			var p := i*(COLUMNS+1)+j
 			var q := p+COLUMNS+1
@@ -830,7 +937,18 @@ func _mesh_mud(patch:int) -> void:
 	_mud[patch].mesh = mesh
 
 func _mire() -> void:
-	_ruts.resize((ROWS+1)*(COLUMNS+1))
+	_ruts.resize((ROWS+1)*WIDTH)
+	_water.resize(_ruts.size())
+	_bed.resize(_ruts.size())
+	_pool.name="Rain in footprints"
+	_pool.mesh=_liquid
+	_pool.visible=false
+	_pool.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var gloss:=_earth.duplicate() as StandardMaterial3D
+	gloss.roughness=.17
+	gloss.metallic=.06
+	_pool.material_override=gloss
+	add_child(_pool)
 	_ruts.fill(0.0)
 	for i in 3:
 		var item := MeshInstance3D.new()
@@ -874,9 +992,10 @@ func _hazard(kind:String,s:float,d:float,radius:float,height:float) -> void:
 				_stone(leaf,.44,.47,GREEN.darkened(.07*j),6)
 				_tri(leaf+UP*.08,leaf-F*.38,leaf-R*.31-UP*.47,PINE.lightened(.1))
 		"tree":
-			_tree(Vector3.ZERO,6.6)
-			_pillar(UP*.76,UP*.91,.42,.414,SUN,8)
-			_pillar(UP*.91,UP*1.04,.416,.415,CORAL,8)
+			_tree(Vector3.ZERO,height)
+			var band:=.063*height
+			_pillar(UP*.76,UP*.91,band+.004,band,SUN,8)
+			_pillar(UP*.91,UP*1.04,band,band-.002,CORAL,8)
 		"rock":
 			_stone(Vector3.ZERO,radius,height,ROCK.darkened(.41),8)
 			_stone(R*.53+UP*.04,radius*.61,height*.83,Color("755750"),6)
@@ -907,7 +1026,16 @@ func _hazard(kind:String,s:float,d:float,radius:float,height:float) -> void:
 	var e:={"x":x,"s":s,"radius":radius,"height":height,"kind":kind,"node":item,"home":p,"shake":0.0,"velocity":Vector3.ZERO,"spent":false,"parts":[]}
 	dangers.append(e)
 	if kind in ["branch","bush","fence"]: _fragments(e)
-	if kind=="branch": _branch=e
+	if kind in ["branch","tree"]:
+		e.bend=Vector2.ZERO
+		e.rate=Vector2.ZERO
+		e.sapling=kind=="tree" and radius<.3
+		e.fatigue=0.0
+		if kind=="branch":
+			_branch=e
+			e.joint=_trunk.home+UP*3.7-p
+		elif not e.sapling:
+			_trunk=e
 
 func branch_at(s:float,x:float) -> Vector3:
 	if _branch.is_empty() or _branch.spent: return Vector3.ZERO
@@ -941,7 +1069,7 @@ func _scatter(e:Dictionary,speed:float,direction:Vector3) -> void:
 		var item:MeshInstance3D=piece.node
 		item.visible=true
 		item.rotation=Vector3.ZERO
-		item.position=e.home+piece.point
+		item.position=e.node.to_global(piece.point)
 		piece.velocity=direction*speed*(.31+.073*j)+Vector3(cos(j*2.4)*1.75,1.3+.43*(j%4),.84*sin(j*2.4))
 		piece.spin=Vector3(-1.3+1.6*j,4.0*cos(j*2.4),9.0*sin(1+j))
 		_debris.append(piece)
@@ -951,6 +1079,9 @@ func _fall(dt:float) -> void:
 		var piece:Dictionary=_debris[i]
 		var item:MeshInstance3D=piece.node
 		var v:Vector3=piece.velocity+Vector3.DOWN*9.81*dt
+		if piece.radius<.02:
+			v.x+=dt*(wind*4.5-v.x)*2.1
+			v.z+=dt*sin(_time*7+piece.spin.z)*1.5
 		item.position+=v*dt
 		item.rotation+=piece.spin*dt
 		var h:float=floor_at(-item.position.z,item.position.x)+piece.radius
@@ -968,6 +1099,22 @@ func strike(index:int,speed:=4.6,heading:=0.0) -> void:
 	var e:=dangers[index]
 	if e.spent: return
 	var push:=Vector3(sin(heading),0,-cos(heading))
+	if e.kind=="tree":
+		# Impact direction matters. The young, narrow trunk yields; the
+		# older wood by the cape absorbs the hit with little displacement.
+		var compliance:=1.57 if e.sapling else .21
+		e.rate+=Vector2(push.x,push.z)*minf(speed,9)*compliance
+		return
+	if e.kind=="branch":
+		# A hard impact or repeated loading at the joint snaps the bough.
+		var leverage:=absf(push.z)+.48*absf(push.x)
+		var stress:=speed*leverage/3.90
+		if stress+e.fatigue>1.0:
+			_scatter(e,speed,push)
+		else:
+			e.rate+=Vector2(.16+.48*push.x,push.z)*speed*.41
+			e.fatigue=minf(.59,e.fatigue+.39*stress*stress)
+		return
 	e.shake=.72
 	if e.kind=="rock" and speed>3.0:
 		# Impulse to a freely rolling boulder. Its centre sits one radius
@@ -976,7 +1123,7 @@ func strike(index:int,speed:=4.6,heading:=0.0) -> void:
 		e.velocity=(push*.72+R*.53)*minf(speed,9)
 		e.shake=0.0
 		_rock_rolling=true
-	elif e.kind=="bush" or (e.kind=="fence" and speed>2.65) or (e.kind=="branch" and speed>3.9):
+	elif e.kind=="bush" or (e.kind=="fence" and speed>2.65):
 		_scatter(e,speed,push)
 
 func _roll(e:Dictionary,dt:float) -> void:
@@ -1001,9 +1148,46 @@ func _roll(e:Dictionary,dt:float) -> void:
 	# Rock geometry is centred around its original 0.64 m centre of mass.
 	rock.position=centre-rock.basis*UP*.64
 
+# Two angular spring axes. The bough is attached to the moving trunk,
+# so its grasp target and collision sample follow its visible tip.
+func _flex_wood(e:Dictionary,dt:float) -> void:
+	var branch:bool=e.kind=="branch"
+	var flexible:bool=e.sapling
+	var k:=76.0 if flexible else (106.0 if branch else 190.0)
+	var gain:=.076 if flexible else (.032 if branch else .014)
+	var neutral:=Vector2(1.0,.22)*wind*gain
+	var damp:=6.0 if flexible else 8.0
+	var rate:Vector2=e.rate
+	var bend:Vector2=e.bend
+	var left:=minf(dt,.15)
+	while left>.00001:
+		var step:=minf(left,1.0/60)
+		rate+=((neutral-bend)*k-rate*damp)*step
+		bend=(bend+rate*step).limit_length(1.08 if flexible else .27)
+		left-=step
+	if (bend-neutral).length_squared()<.00000001 and rate.length_squared()<.000001:
+		bend=neutral
+		rate=Vector2.ZERO
+	e.rate=rate
+	e.bend=bend
+	var node:Node3D=e.node
+	if branch:
+		var wrist:Basis=_trunk.node.basis*Basis(UP,bend.y)*Basis(F,bend.x)
+		node.transform=Transform3D(wrist,_trunk.node.to_global(UP*3.7)-wrist*e.joint)
+		e.x=node.position.x
+		e.s=-node.position.z
+	else:
+		node.basis=Basis(R,bend.y)*Basis(F,bend.x)
+		var hit:=node.to_global(UP*.76)
+		e.x=hit.x
+		e.s=-hit.z
+
 func _shake(dt:float) -> void:
 	_fall(dt)
 	for e in dangers:
+		if not e.spent and (e.kind=="tree" or e.kind=="branch"):
+			_flex_wood(e,dt)
+			continue
 		if e.kind=="rock" and _rock_rolling:
 			_roll(e,dt)
 			continue
@@ -1013,9 +1197,7 @@ func _shake(dt:float) -> void:
 		var u:float=e.shake/.72
 		var wobble:=u*sin((1.0-u)*PI*3.0)
 		match e.kind:
-			"tree": node.rotation.z=.13*wobble
 			"rock": node.position=e.home+UP*.085*absf(wobble)
-			"branch": node.rotation.x=.063*wobble
 			"fence": node.rotation.x=-.24*wobble
 			"log":
 				node.position=e.home+(F*.46+UP*.15)*absf(wobble)
@@ -1030,6 +1212,12 @@ func _reset_obstacles() -> void:
 		e.shake=0.0
 		e.spent=false
 		e.velocity=Vector3.ZERO
+		if e.kind=="tree" or e.kind=="branch":
+			e.fatigue=0.0
+			e.bend=Vector2.ZERO
+			e.rate=Vector2.ZERO
+			e.x=e.home.x
+			e.s=-e.home.z
 		for part in e.parts: part.node.visible=false
 
 # Contact force -> planks -> stringers -> bolted joints and cables -> piles.
@@ -1291,17 +1479,35 @@ func _volcano() -> void:
 		_tri(SUMMIT+UP*.22,p,q,Color("ff7422"))
 		_quad(p,q,q-UP*.51,p-UP*.51,Color("f94e18"))
 	for j in [0,2,4,7,10,14,18,22]:
+		# Continuous tapering channels along the cone's actual ridges. Both
+		# edges are carried forward so turns at belt seams don't leave gaps.
+		var p:Vector3=rings[4][j]+UP*.18
+		var cross:=_dir(.16+j*TAU/24).cross(UP)
+		var radius:=.61
+		var lift:=UP*.067
 		for i in range(4,0,-1):
-			var a:Vector3 = rings[i][j]
-			var b:Vector3 = rings[i-1][j]
-			var d:Vector3 = (a-SUMMIT)*Vector3(1,0,1)
-			d = d.normalized()
-			var w := d.cross(UP)
-			var r := .33+.07*i
-			a += d*.31
-			b += d*.32
-			_quad(a-w*r,b-w*r*.54,b+w*r*.67,a+w*r,Color("ff4318"))
-			_quad(a+d*.07-w*r*.4,b+d*.07-w*.06,b+d*.07+w*.09,a+d*.07+w*r*.41,Color("ffb735"))
+			var a:Vector3=rings[i][j]
+			var b:Vector3=rings[i-1][j]
+			for part in range(1,6):
+				var u:=part*.2
+				var t:float=4.0-i+u
+				var angle:float=j*TAU/24+.04*(4.0-t)
+				var radial:=_dir(angle)
+				var tangent:=radial.cross(UP)
+				var q:=a.lerp(b,u)+radial*.34+tangent*(.20*sin(t*4.6+j)+.08*cos(t*9.1))
+				var w:=.48-.057*t+.084*cos(7.5*t+j)
+				var hot:=radial*.06+UP*.039
+				_quad(p-cross*radius,q-tangent*w,q+tangent*w,p+cross*radius,Color("fd4212"))
+				_quad(p+lift-cross*radius*.41,q+hot-tangent*w*.41,q+hot+tangent*w*.41,p+lift+cross*radius*.41,Color("ffbb34"))
+				if (part+j+i)%5==0:
+					var d:=1.0 if (i+j)%2==0 else -1.0
+					var split:=p+cross*radius*d*.88
+					var spur:=q+tangent*d*w*2.35
+					_tri(split,split-cross*d*.24,spur,Color("ff8b1e"))
+				cross=tangent
+				radius=w
+				p=q
+				lift=hot
 	var lava := _batch("Lava",true)
 	lava.material_override = _gold
 	for i in 5:
@@ -1319,11 +1525,11 @@ func _eruption() -> void:
 	for i in _plumes.size():
 		var f := fposmod(_time*.112+i*.2,1.0)
 		var scale_factor := .87+f*1.18
-		_plumes[i].position = SUMMIT+UP*(f*14.0)+R*(cos(_time*.5+i)+f*f*10)-F*f*1.92
+		_plumes[i].position = SUMMIT+UP*(f*14.0)+R*(cos(_time*.5+i)+f*f*(10+wind*3.4))-F*f*1.92
 		_plumes[i].scale = Vector3.ONE*scale_factor*(1.0-smoothstep(.71,1.0,f))+.0005*Vector3.ONE
 	for i in _sparks.size():
 		var f := fposmod(_time*(.32+.027*i)+i*.184,1.0)
-		_sparks[i].position = SUMMIT+UP*((19+i)*f*(1.0-f)-1)+_dir(i*1.79)*f*6.4
+		_sparks[i].position = SUMMIT+UP*((19+i)*f*(1.0-f)-1)+_dir(i*1.79)*f*6.4+R*wind*f*f*2.7
 		_sparks[i].rotation.z = 3.0*f
 
 # Back across the bay, a basalt arch frames the sailing skiff.
@@ -1467,6 +1673,12 @@ func set_cargo(taken:bool) -> void:
 		_reset_obstacles()
 		cradle.position=_path(201.8,.7)
 		_reset_bridge()
+		_tick=0
+		_pool.visible=false
+		_liquid.clear_surfaces()
+		_water.fill(0.0)
+		_wells.clear()
+		_cells.clear()
 		if _ruts.count(0.0) != _ruts.size():
 			_ruts.fill(0.0)
 			for patch in 3: _mesh_mud(patch)

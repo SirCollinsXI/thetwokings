@@ -6,6 +6,7 @@ const url=base.endsWith('/dino-kueste')?base+'/':base+'/prototypes/dino-kueste/'
 async function test(browser,phone){
   const first=phone?{width:390,height:844}:{width:1180,height:760};
   const page=await browser.newPage({viewport:first,isMobile:phone,hasTouch:phone,deviceScaleFactor:1});
+  page.setDefaultTimeout(75000);
   const errors=[];
   page.on('console',e=>{const s=e.text();if(/SCRIPT ERROR|^ERROR:|RuntimeError|Parse Error|WebGL context lost/i.test(s))errors.push(s.slice(0,350));if(e.type()==='error'||s.includes('SMARAGD'))console.log(s.slice(0,350))});
   page.on('pageerror',e=>errors.push(e.message));
@@ -24,6 +25,7 @@ async function test(browser,phone){
     await wait('start');
     await page.waitForTimeout(600);
     await shot('start');
+    assert.match(await page.locator('#kicker').textContent(),/08/);
     assert.equal(await page.locator('#title').textContent(),'Das letzte Ei');
     assert.deepEqual(await page.evaluate(()=>[Saddle3D.assisted,Saddle3D.quality,Saddle3D.hatches]),[true,phone?0:1,0]);
     await fire('settings');
@@ -100,6 +102,8 @@ async function test(browser,phone){
     if(phone){
       await page.setViewportSize(first);
       assert.equal(await page.evaluate(()=>window.tiltRequests),0);
+      await fire('music');
+      assert.equal(await page.getAttribute('#music','aria-pressed'),'true');
       await fire('tilt');
       // Send neutral and rightward gravity through the real opt-in sensor.
       // No keys or touch while the rider shifts weight on the new run.
@@ -123,21 +127,42 @@ async function test(browser,phone){
       // complete the hatch, store the unlock, and start with the offspring.
       if(!process.env.BASE_URL){
         await fire('go');
-        await page.waitForFunction(()=>+document.body.dataset.coconut>=.66,null,{timeout:90000});
+        await page.waitForFunction(()=>+document.body.dataset.coconut>=.66,null,{timeout:150000});
         await shot('coconut');
-        await page.waitForFunction(()=>+document.body.dataset.travel>=86,null,{timeout:160000});
+        await page.waitForFunction(()=>+document.body.dataset.travel>=86,null,{timeout:260000});
         await shot('storm');
-        await page.waitForFunction(()=>+document.body.dataset.travel>=127,null,{timeout:140000});
+        await page.waitForFunction(()=>+document.body.dataset.travel>=93);
+        await fire('cam');
+        await page.waitForFunction(()=>+document.body.dataset.watch>.95);
+        await shot('wave');
+        await page.waitForFunction(()=>+document.body.dataset.stamp>0);
+        await shot('boop');
+        await page.waitForFunction(()=>!Saddle3D.inspectBaby);
+        console.log('PASS COAST wave, camera contact, automatic return');
+        await page.waitForFunction(()=>+document.body.dataset.travel>=127,null,{timeout:230000});
         await shot('bridge');
-        await page.waitForFunction(()=>+document.body.dataset.peek>.75,null,{timeout:120000});
+        await page.waitForFunction(()=>+document.body.dataset.peek>.86,null,{timeout:180000});
         await shot('chick');
-        await page.waitForFunction(()=>+document.body.dataset.tickle>=0,null,{timeout:50000});
+        await page.waitForFunction(()=>+document.body.dataset.tickle>=0,null,{timeout:90000});
         await shot('sneeze');
         assert.equal(await page.getAttribute('body','data-tapped'),'5');
         await page.touchscreen.tap(203,360);
         await page.waitForFunction(()=>document.body.dataset.soothed==='true');
         console.log('PASS COAST five knocks, coconut, storm, live egg, sneeze and reassuring touch');
-        await page.waitForSelector('body[data-scene="finish"]',{timeout:140000});
+        await page.waitForSelector('body[data-scene="arrival"]',{timeout:180000});
+        assert.equal(await page.evaluate(()=>Saddle3D.hatches),0);
+        assert.equal(await page.isVisible('#hud'),false);
+        await page.waitForFunction(()=>+document.body.dataset.home>2.65);
+        await shot('handoff');
+        await page.waitForFunction(()=>+document.body.dataset.home>4.4);
+        await shot('steps');
+        await page.waitForFunction(()=>+document.body.dataset.home>7.5);
+        await shot('noses');
+        await page.waitForFunction(()=>+document.body.dataset.home>9.9);
+        await shot('reply');
+        await page.waitForSelector('body[data-scene="finish"]',{timeout:180000});
+        assert(await page.evaluate(()=>Saddle3D.sapphire>50&&Saddle3D.amber===50));
+        console.log('PASS COAST single hatch after carrying, nuzzle, two sneezes and independent bond');
         await page.waitForTimeout(5500);
         await shot('hatch');
         assert.equal(await page.evaluate(()=>Saddle3D.hatches),1);
@@ -146,9 +171,11 @@ async function test(browser,phone){
         await page.waitForFunction(()=>document.body.dataset.stage==='nest');
         assert.deepEqual(await page.evaluate(()=>[Saddle3D.genes,Saddle3D.eggGenes]),[1,2]);
         await shot('offspring');
+        const bond=await page.evaluate(()=>Saddle3D.sapphire);
         await page.reload();
         await wait('start');
         assert.deepEqual(await page.evaluate(()=>[Saddle3D.genes,Saddle3D.hatches]),[1,1]);
+        assert.equal(await page.evaluate(()=>Saddle3D.sapphire),bond);
         console.log('PASS COAST WebGL hatch, new mount and persistence');
       }
     }

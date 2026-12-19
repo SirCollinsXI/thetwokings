@@ -51,9 +51,12 @@ func _test():
 		game.mounted=true
 		game.show_card=1
 		game.hatch_time=0
+		game.journey.arrived=true
 		game._hatch(2.0)
 		game._view(0)
 		_check_sight(game,game.nursery.position+Vector3.UP*.43)
 		_check_sight(game,game.dino.position+Vector3.UP*1.52)
+		game.journey.arrived=false
+		game.chick.reset()
 	if failures==0: print("SIGHT OK · 3609 centreline rays and 6 village rays")
 	quit(1 if failures>0 else 0)
