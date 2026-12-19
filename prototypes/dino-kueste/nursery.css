@@ -64,6 +64,7 @@ body.nursery-open :is(header,#card,#hud,#glass,#paw,#print,#fast){visibility:hid
 #nursery .n-swatch[data-mark="3"]::before{width:14px;height:14px;transform:rotate(45deg);border-radius:1px;box-shadow:none;background:var(--sun);border:3px solid var(--accent)}
 #nurseryName{font-weight:850;font-size:clamp(22px,6.6vw,30px);overflow-wrap:anywhere}
 #nursery .n-type{margin-left:auto;color:var(--tide);font-size:13px;font-weight:650;text-align:right}
+#nursery .n-sex{display:block;color:var(--mint);font-weight:750}
 #nursery .n-type[data-rarity="1"]{color:var(--mint)}
 #nursery .n-type[data-rarity="2"]{color:var(--sun)}
 #nursery .n-tabs{
@@ -116,9 +117,11 @@ body.nursery-open :is(header,#card,#hud,#glass,#paw,#print,#fast){visibility:hid
 #nursery .n-card{justify-content:flex-start;border-radius:14px;text-align:left;padding:7px 8px;overflow-wrap:anywhere}
 #nursery .n-card b{display:block;font-size:14px;line-height:1.35}
 #nursery .n-card span span{display:block;font-size:11px;font-weight:600;opacity:.87}
-#nursery .n-plan{font-weight:750;color:var(--sun);margin-bottom:10px}
+#nursery .n-plan{font-weight:750;color:var(--sun);margin-bottom:10px;overflow-wrap:anywhere}
+#nursery .n-legacy,#nursery .n-empty{font-size:13px;line-height:1.4;font-weight:550;margin-top:6px;color:var(--sun)}
+#nursery .n-count{color:var(--mint);font-weight:750}
 #nursery .n-parents{grid-template-columns:repeat(2,minmax(0,1fr))}
-#nursery .n-parents label{font-size:12px;color:#d6e8ed}
+#nursery .n-parents label{font-size:12px;color:#d6e8ed;min-width:0}
 #nursery .n-parents select{display:block;width:100%;max-width:100%;margin-top:4px}
 @media (orientation:landscape){
  #nursery[open]{flex-direction:row}

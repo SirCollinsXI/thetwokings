@@ -119,6 +119,87 @@ async function exercise(browser){
   await page.setViewportSize({width:353,height:585});
   await page.reload();
   assert.equal(await page.getAttribute('#music','aria-pressed'),'false');
+  // Real sensor math, including screen rotation, drift filtering and loss.
+  // Only the permission prompt and the final failure deadline are stubbed.
+  await page.evaluate(()=>{
+    Object.defineProperty(window,'DeviceOrientationEvent',{configurable:true,value:class extends Event{
+      static requestPermission(){return Promise.resolve(window.denyTilt?'denied':'granted')}
+    }});
+    window.turnScreen=angle=>{
+      Object.defineProperty(screen.orientation,'angle',{value:angle,configurable:true});
+      screen.orientation.dispatchEvent(new Event('change'));
+    };
+    window.turnScreen(0);
+    const watch=RideSensor.prototype.watch;
+    RideSensor.prototype.watch=function(ms){watch.call(this,window.stopSensor?60:ms)};
+  });
+  const orient=(beta,gamma)=>page.evaluate(([beta,gamma])=>{
+    dispatchEvent(Object.assign(new Event('deviceorientation'),{beta,gamma}));
+  },[beta,gamma]);
+  const noTilt=async()=>{
+    assert.equal(await page.isVisible('#tiltRing'),false);
+    assert.equal(await page.getAttribute('#tiltRing','data-roll'),null);
+  };
+  const bounds=async()=>{
+    const arc=await page.locator('#tiltRing').boundingBox(),button=await page.locator('#mount').boundingBox();
+    const {width,height}=page.viewportSize();
+    assert(arc.x>=0&&arc.x+arc.width<=width&&arc.y+arc.height<=height);
+    assert(arc.y>=button.y+button.height,'Tilt and mount control overlap');
+    assert.equal(await page.locator('#tiltRing').evaluate(e=>getComputedStyle(e).pointerEvents),'none');
+  };
+  await noTilt();
+  await tap('tilt');
+  await page.waitForFunction(()=>document.querySelector('#subtitle').textContent.includes('ruhig'));
+  await noTilt();
+  await orient(0,0);
+  await check('run');
+  await bounds();
+  await orient(1,-1);
+  assert.equal(await page.getAttribute('#tiltRing','data-roll'),'0');
+  assert.equal(await page.evaluate(()=>Saddle3D.autoLean),false);
+  await orient(-12,10);
+  await page.waitForFunction(()=>{
+    const {roll,pitch}=document.querySelector('#tiltRing').dataset;
+    return +roll>49&&+roll<55&&+pitch>60&&Saddle3D.weight>.49&&Saddle3D.lean>.6;
+  });
+  const thumb=await centre('stick',1),press=await centre('rise',2);
+  await touch('touchStart',thumb);
+  await touch('touchMove',{...thumb,x:1});
+  await touch('touchStart',{...thumb,x:1},press);
+  await check('run',-1,true);
+  assert(await page.evaluate(()=>Saddle3D.weight>.49&&Saddle3D.lean>.6));
+  await page.screenshot({path:'coast-tilt-portrait.jpg',type:'jpeg',quality:90});
+  await touch('touchCancel');
+  await check('run');
+  await tap('mount');
+  await noTilt();
+  await tap('mount');
+  await bounds();
+  await page.setViewportSize({width:568,height:320});
+  await page.evaluate(()=>turnScreen(90));
+  await noTilt();
+  await orient(0,0);
+  await page.waitForSelector('#tiltRing');
+  await orient(-18,-10);
+  await page.waitForFunction(()=>{
+    const {roll,pitch}=document.querySelector('#tiltRing').dataset;
+    return +roll<=-98&&+pitch< -45&&Saddle3D.weight<-.97&&Saddle3D.lean<-.45;
+  });
+  await bounds();
+  await page.screenshot({path:'coast-tilt-landscape.jpg',type:'jpeg',quality:90});
+  await page.evaluate(()=>window.stopSensor=true);
+  await orient(-18,-10);
+  await page.waitForFunction(()=>Saddle3D.autoLean);
+  await noTilt();
+  assert.equal(await page.evaluate(()=>Saddle3D.weight),0);
+  await tap('pause');
+  await page.evaluate(()=>window.denyTilt=true);
+  await tap('tilt');
+  await page.waitForFunction(()=>document.querySelector('#subtitle').textContent.includes('nicht verfügbar'));
+  await noTilt();
+  await page.setViewportSize({width:353,height:585});
+  await page.reload();
+  console.log('PASS COAST tilt arcs, neutral, gesture independence, rotation, signal loss and denial');
   await tap('go');
   assert.equal(await page.evaluate(()=>ShoreSound.state),'idle','saved mute does not load audio');
   await tap('music');

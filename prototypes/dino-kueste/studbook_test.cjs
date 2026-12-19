@@ -19,6 +19,9 @@ function hatch(h,pair=[],reward=0){
   assert.deepEqual(b.origin(0),{accent:null,mark:null,genes:null});
   const seya=hatch(h,[1,2]);
   assert.equal(seya.name,'Seya');
+  assert.equal(seya.sex,'f');
+  assert.equal(h.list[5].sex,'m');
+  assert.equal(b.forecast(0,2).valid,false);
   assert.deepEqual(b.origin(6),{accent:1,mark:null,genes:2});
   assert.deepEqual(b.entry(1).children,[6]);
   assert.deepEqual(b.entry(2).children,[6]);
@@ -35,7 +38,7 @@ function hatch(h,pair=[],reward=0){
   assert.deepEqual(b.forecast(5,6),prediction);
   assert.equal(b.forecast(6,1).valid,false);
   const kivi=hatch(h,[6,5],2);
-  assert.deepEqual(kivi,{id:10,name:'Kivi',genes:2,color:'#534a6d',accent:'#ffd170',
+  assert.deepEqual(kivi,{id:10,name:'Kivi',sex:'f',genes:2,color:'#534a6d',accent:'#ffd170',
     stamina:83,balance:58,parents:[6,5],growth:.25,mark:1,rarity:0,generation:3});
   h.mount=10;h.pin=0;h.pair=[0,5];
   const saved=JSON.stringify(h),egg=h.egg();
@@ -73,8 +76,8 @@ function hatch(h,pair=[],reward=0){
 
 // Distant shared ancestry is shown even where the v1 rules permit a match.
 {
-  const h=seeded(),b=new Book(h);
-  hatch(h,[0,2]);hatch(h,[0,3]);
+  const h=seeded(59),b=new Book(h);
+  hatch(h,[0,1]);hatch(h,[0,3]);
   for(let n=0;n<3;n++)hatch(h);
   assert.deepEqual(b.forecast(6,7),{valid:false,shared:[0]});
   hatch(h,[6,4]);hatch(h,[7,5]);
@@ -86,6 +89,18 @@ function hatch(h,pair=[],reward=0){
   hatch(h,[11,12]);
   assert.deepEqual(new Book(reload(h)).entry(0).children,[6,7]);
   assert.equal(h.list[16].generation,4);
+}
+
+// Old same-sex pairs still have a traceable child but no new forecast.
+{
+  const h=new Herd({herd:{v:1,seed:1234,log:[0,0,0,0,0,[0,2,0]],pair:[0,2]}});
+  for(const book of [new Book(h),new Book(reload(h))]){
+    assert.deepEqual(book.entry(0).children,[6]);
+    assert.deepEqual(book.entry(2).children,[6]);
+    assert.deepEqual(book.forecast(0,2),{valid:false,shared:[]});
+    assert.deepEqual(book.forecast(2,0),{valid:false,shared:[]});
+    assert(book.origin(6));
+  }
 }
 
 // Predictions are independent of the next egg's seed. Check the spread

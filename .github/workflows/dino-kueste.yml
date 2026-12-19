@@ -97,7 +97,7 @@ jobs:
             compare "$site/dino-kueste/?lang=de" index.html || return 1
             compare "$site/dino-ritt/?balance=1&lang=de" ../dino-ritt/index.html || return 1
             for f in shore.js sound.js photos.js boot.js shore.css nursery.js nursery.css herd.js studbook.js hatchling.js pedigree.js pedigree.css islandplus.js islandplus.css coast.zip; do
-              compare "$site/dino-kueste/$f?v=12" "$f" || return 1
+              compare "$site/dino-kueste/$f?v=12.1" "$f" || return 1
             done
             for f in audio/*.mp3; do
               compare "$site/dino-kueste/$f?v=12" "$f" || return 1

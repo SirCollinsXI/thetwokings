@@ -25,7 +25,7 @@ async function test(browser,phone){
     await wait('start');
     await page.waitForTimeout(600);
     await shot('start');
-    assert.match(await page.locator('#kicker').textContent(),/3D\s*·\s*12/);
+    assert.match(await page.locator('#kicker').textContent(),/3D\s*·\s*12\.1/);
     assert.equal(await page.evaluate(()=>ShoreSound.state),'idle');
     assert.equal(await page.getAttribute('#music','aria-pressed'),'true');
     assert.equal(await page.locator('#title').textContent(),'Das letzte Ei');
@@ -168,9 +168,12 @@ async function test(browser,phone){
       });
       await wait('run');
       await page.waitForFunction(()=>+document.body.dataset.balance>.39);
+      await page.waitForFunction(()=>+document.querySelector('#tiltRing').dataset.roll>50);
+      await page.screenshot({path:'coast-tilt-webgl.jpg',type:'jpeg',quality:90});
       await page.evaluate(()=>clearInterval(window.tiltSender));
       await fire('pause');
       await wait('pause');
+      assert.equal(await page.getAttribute('#tiltRing','data-roll'),null);
       assert.equal(await page.evaluate(()=>window.tiltRequests),1);
       await page.waitForFunction(()=>ShoreSound.loaded.mira===4&&ShoreSound.loaded.wood===4&&ShoreSound.loaded.kid===4&&ShoreSound.loaded.ride);
       console.log('PASS COAST simulated tilt in Godot + 13 sounds');

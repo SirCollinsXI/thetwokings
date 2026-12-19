@@ -8,6 +8,13 @@ const FIRE:=2
 const MIN_SPEED:=6.1
 const CLEARANCE:=.20
 const COUNT:=5
+const PREVIEW:=16.0
+const JUMP_LEAD:=.66 # input + takeoff + rise, in seconds
+const SPRINT_LEAD:=10.0
+const APPROACH:=0
+const HIT:=1
+const MISSED:=2
+const PARTIAL:=3
 # (Metres along trail, absolute lateral offset in metres). Stay away from
 # auto-jump, the bridge repair site, the mud's deepest point and the sneeze.
 const TRACKS:=[
@@ -30,6 +37,8 @@ var passed:=0
 var distance:=-1
 var lane:=0
 var flash:=0.0
+var cue:=""
+var target:=0.0 # post-deadzone stick position, advice only
 var _scores:Array[bool]=[]
 var _markers:Array[MeshInstance3D]=[]
 var _previous:=0.0
@@ -59,6 +68,8 @@ func configure(enabled:bool,which:int,j,retry:bool) -> void:
 	distance=-1
 	lane=0
 	flash=0
+	cue=""
+	target=0.
 	if not active: return
 	if _markers.is_empty(): _setup()
 	if not _geometry[route]: _geometry[route]=_build()
@@ -69,7 +80,7 @@ func configure(enabled:bool,which:int,j,retry:bool) -> void:
 		m.position=Vector3(x,j.world.floor_at(g.x,x),-g.x)
 		m.scale=Vector3.ONE
 		m.mesh=_geometry[route]
-		m.material_override=_materials[0]
+		m.material_override=_materials[APPROACH]
 		m.visible=false
 	_remember(j.ride)
 	_signal_next(j)
@@ -85,17 +96,47 @@ func _remember(r) -> void:
 	_speed=r.speed
 
 func _signal_next(j) -> void:
+	# While the previous result is visible, retain its reason. The position
+	# and distance already belong to the next gate, as in the v1 HUD.
+	if flash==0.: cue=""
 	if passed>=COUNT:
 		lane=0
+		target=0.
 		distance=-1
 		return
 	var g:=_station(passed)
-	distance=maxi(0,roundi(g.x-j.ride.travel))
-	var line:float=j.ride.offset
+	var r=j.ride
+	var ahead:float=g.x-r.travel
+	distance=maxi(0,roundi(ahead))
+	var line:float=r.offset
+	var guide:float=j.world.route_ideal(g.x)
+	target=clampf((g.y-guide)/2.7,-1.,1.)
 	if j.assisted:
-		line+=j.world.route_ideal(g.x)-j.world.route_ideal(j.ride.travel)
+		line+=guide-j.world.route_ideal(r.travel)
 	var gap:=g.y-line
-	lane=int(signf(gap)) if absf(gap)>_width-.30 else 0
+	lane=int(signf(gap)) if absf(gap)>_width else 0
+	if flash!=0. or ahead>PREVIEW or ahead<0. or not r.loaded: return
+	cue="aim" if lane!=0 else "ready"
+	if route==ROOTS:
+		# A fixed three metres is too early at a walk and too late at
+		# sprint speed. Leave the actual leap entirely to the rider.
+		var lead:float=maxf(0.,r.speed*cos(r.heading))*JUMP_LEAD
+		if ahead<=lead:
+			if not r.airborne and r.windup<=0.: cue="jump"
+		elif lane==0: cue="approach"
+	elif route==FIRE and r.speed<MIN_SPEED:
+		if ahead<=SPRINT_LEAD: cue="speed"
+		elif lane==0: cue="approach"
+
+func _result(j,g:Vector2,u:float) -> String:
+	var r=j.ride
+	if r.pursuit or j.stunt.phase!="": return "fall"
+	var lateral:=lerpf(_side,r.offset,u)-g.y
+	# Include the exact edges despite single-precision mesh coordinates.
+	if absf(lateral)>_width+.00001: return "left" if lateral<0 else "right"
+	if route==ROOTS and lerpf(_height,r.jump_height,u)<CLEARANCE: return "jump"
+	if route==FIRE and lerpf(_speed,r.speed,u)<MIN_SPEED: return "speed"
+	return "hit"
 
 func tick(dt:float,j) -> void:
 	if not active: return
@@ -103,18 +144,15 @@ func tick(dt:float,j) -> void:
 	flash=move_toward(flash,0.,dt)
 	if passed<COUNT and r.loaded and r.travel>_previous:
 		var g:=_station(passed)
-		if _previous<g.x and r.travel>=g.x:
+		if _previous<=g.x and r.travel>=g.x:
 			# Test at the line rather than a whole frame afterwards. A
 			# just-landed leap and a steering correction give stable results.
 			var u:float=(g.x-_previous)/(r.travel-_previous)
-			var inside:=absf(lerpf(_side,r.offset,u)-g.y)<=_width
-			var success:bool=inside and not r.pursuit and j.stunt.phase==""
-			if route==ROOTS:
-				success=success and lerpf(_height,r.jump_height,u)>=CLEARANCE
-				if inside and not success and not r.pursuit: r.speed*=.76
-			if route==FIRE:
-				success=success and lerpf(_speed,r.speed,u)>=MIN_SPEED
-			_markers[passed].material_override=_materials[1 if success else 2]
+			cue=_result(j,g,u)
+			var success:=cue=="hit"
+			if cue=="jump": r.speed*=.76
+			var result:=HIT if success else (PARTIAL if cue in ["speed","jump"] else MISSED)
+			_markers[passed].material_override=_materials[result]
 			_scores.append(success)
 			passed+=1
 			if success: hits+=1
@@ -131,14 +169,18 @@ func _show(metres:float) -> void:
 		m.visible=(i>=passed and ahead>=-1. and ahead<39.) or (i==passed-1 and absf(flash)>.46)
 		if i<passed and m.visible:
 			var t:=clampf((1.-absf(flash))/.54,0.,1.)
-			m.scale=Vector3(1.+.42*t,maxf(.01,1.-t*t),1.)
+			# Keep both edges at the exact scored width. Expanding a failed
+			# gate made a ride outside the post look like a valid crossing.
+			m.scale=Vector3(1.,maxf(.01,1.-t*t),1.)
 
 # Only nearby meshes are drawn. A common vertex-coloured mesh
 # packs both totems, their pennants, the route glyph and the hurdle.
 func _setup() -> void:
-	for color:Color in [Color.WHITE,Color("65ffd2"),Color("ff5c3c")]:
+	for color:Color in [Color.WHITE,Color("42ffae"),Color("ff5c45"),Color("ffb735")]:
 		var mat:=StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo=true
+		# Result colours must replace the pennant and pole colours. Gold
+		# vertex colours would multiply green flashes into muddy yellow.
+		mat.vertex_color_use_as_albedo=_materials.is_empty()
 		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 		mat.albedo_color=color
@@ -169,7 +211,8 @@ func _pole(st:SurfaceTool,base:Vector3,low:float,high:float,radius:float,tone:Co
 func _build() -> ArrayMesh:
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var cloth:Color=[Color("14868c"),Color("337239"),Color("a73524")][route]
+	# Red is reserved for an actual miss, including on the volcano.
+	var cloth:Color=[Color("14868c"),Color("337239"),Color("7043c7")][route]
 	for side in [-1,1]:
 		var out:Vector3=R*side
 		var foot:=out*(_width+.09)

@@ -19,6 +19,7 @@
 #nursery .n-identity{min-height:44px;gap:8px;margin-bottom:6px}
 #nurseryName{min-width:0}
 #nurseryName.i-pair-title{flex:1;text-align:center;font-size:clamp(17px,5.5vw,24px)}
+#nurseryName.i-pair-title{font-size:clamp(16px,5.8cqi,23px);text-wrap:balance}
 #nursery .i-star,#nursery .i-circle{
  flex:none;min-height:44px;width:44px;padding:0;border-radius:50%;
  border:1px solid #bce7e344;background:#0b2835d9;color:#fcf9eb;box-shadow:none
@@ -70,7 +71,8 @@ body[data-scene=loading] #nursery .b-portrait{bottom:60px}
 #nursery .i-suggest .n-tip{font-size:13px}
 #nursery .n-content{overflow-x:hidden;flex:0 1 auto;-webkit-overflow-scrolling:touch}
 #nursery .n-heading{flex-shrink:0}
-#nursery .n-parent select,#nursery .n-parents select{min-width:0}
+#nursery .n-parents select{min-width:0}
+#nursery .n-roster .n-card>span{min-width:0}
 #nursery .n-value,#nursery .n-value b{flex-wrap:wrap}
 #nursery .n-tabs button{overflow-wrap:anywhere}
 @media (orientation:landscape){
@@ -104,6 +106,7 @@ body[data-scene=loading] #nursery .b-portrait{bottom:60px}
  #nursery .b-small svg{width:24px;height:24px}
 }
 @container (max-width:280px){
+ #nursery .n-parents{grid-template-columns:1fr}
  #nursery .n-roster{grid-template-columns:minmax(0,1fr)}
  #nursery .n-swatch{display:none}
  #nursery .n-tabs button{font-size:11px}

@@ -1,6 +1,6 @@
 /* Only the shared Godot 4.7.2 runtime. No data or savegames from Das Wehr. */
 window.fetchDinoAsset = async (file, options) => {
-  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=12";
+  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=12.1";
   if(file!=='/das-wehr/index.wasm')return fetch(file,options);
   const r=await fetch('/das-wehr/engine-0-fb5b94f7619eb49f.bin',options);
   if(!r.ok)throw Error('WASM '+r.status);
@@ -82,7 +82,7 @@ const copy={
  reed:t('Schilf','Reeds','芦苇'),wool:t('Wolle','Wool','羊毛'),down:t('Daunen','Down','羽绒'),
  padInfo:t('Schilf ist leicht. Daunen sind dicker und verteilen Stöße auf mehr Fläche.','Reeds travel light. Thick down spreads impacts over a wider area.','芦苇轻便，厚实的羽绒则能分散冲击。'),
  moves:t('Zum Rückwärtsgehen die Bremse halten. Lehn dich dabei zur Seite für einen Seitenschritt. Tippe ins Bild oder drücke B, um das Baby zu beruhigen oder nach dem Absteigen dein Reittier zu streicheln. Wenn das Baby schaut, tippe auf die Kamera und warte kurz.','Hold the brake to back up. Lean while braking to sidestep. Tap the scene or press B to soothe the baby or pet your mount after dismounting. When the baby peeks out, tap the camera and wait a moment.','按住刹车后退，刹车时侧倾可横移。轻点画面或按 B 安抚宝宝，下鞍后可以抚摸坐骑。宝宝探头时，轻触相机，等一会儿。'),
- title:mission,kicker:track.toUpperCase()+'   /   3D  ·  12',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
+ title:mission,kicker:track.toUpperCase()+'   /   3D  ·  12.1',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
  burst:t('Sprint','Sprint','冲刺'),reset:t('Neustart','Restart','重来'),jump,rise,
  reload:t('Neu laden','Reload','重新加载'),tilt:t('Handy neigen','Tilt phone','倾斜手机'),
  retry:t('Ab Kontrollpunkt','From checkpoint','从存档点继续'),optsTitle:t('Dein Ritt','Your ride','骑行设置'),
@@ -136,9 +136,9 @@ const hatches=herd.list.length-1;
 // Fix the seed of migrated wild founders before the first book view, even
 // when a device cannot start WebGL. Preserve unrelated legacy fields.
 if(hatches&&profile.herd==null)persist({...profile,herd:herd.snapshot()});
-let score=0,passed=0,gateDistance=-1,gateLane=0,gateFlash=0;
+let score=0,passed=0,gateDistance=-1,gateLane=0,gateFlash=0,gateCue='',gateTarget=null;
 const challengeNames=[t('Küstenslalom','Coast slalom','海岸回旋'),t('Wurzelsprung','Root jump','飞跃树根'),t('Glutpass','Ember pass','烈焰隘口')];
-const challengeGoals=[t('Durch die goldenen Tore lenken','Steer through the gold gates','穿过金色拱门'),t('Über die Wurzeln springen','Jump the roots','跳过树根'),t('Durch die Tore sprinten','Sprint through the gates','冲刺穿门')];
+const challengeGoals=[t('Durch die goldenen Tore lenken','Steer through the gold gates','穿过金色拱门'),t('Im Tor über die Wurzel springen','Jump over the root inside each gate','在门内跳过树根'),t('Mit mindestens 6,1 m/s durchs Tor','Pass the gate at 6.1 m/s or faster','以至少 6.1 米/秒穿门')];
 const rareText=t('Selten','Rare','稀有'), legendaryText=t('Legendär','Legendary','传说');
 const nextEgg=t('Nächstes Ei','Next egg','下一枚蛋');
 const trialIntro=()=>challengeNames[api.route]+' · '+challengeGoals[api.route]+'\n'+nextEgg+' · 4/5 '+rareText+' · 5/5 '+legendaryText;
@@ -239,15 +239,51 @@ function look(yaw,pitch){
 }
 let message='',until=0;
 const held=new Set(), pointers=new Map();
+const tiltRing=$('tiltRing'), steady=t('Handy kurz ruhig halten.','Hold your phone steady.','请保持手机静止片刻。');
+let tiltFrame=null;
+// Use the very same dead zone and smoothed values as the rider. The upper
+// arc measures roll. The shorter right-hand arc measures fore/aft lean.
+function tiltArc(id,marker,angle,vertical){
+ const rad=angle*Math.PI/180, x=52*Math.cos(rad),y=52*Math.sin(rad);
+ const end=vertical?[x,y]:[y,-x];
+ $(id).setAttribute('d',angle?(vertical?'M52 0':'M0 -52')+'A52 52 0 0 '+(angle>0?1:0)+' '+end.map(n=>n.toFixed(2)).join(' '):'');
+ $(marker).setAttribute('transform','rotate('+angle+')');
+}
+function drawTilt(){
+ const roll=Math.round(100*sensor.value),pitch=Math.round(100*sensor.pitch);
+ if(tiltRing.dataset.roll!==String(roll)||tiltRing.dataset.pitch!==String(pitch)){
+   tiltRing.dataset.roll=roll;tiltRing.dataset.pitch=pitch;
+   tiltArc('tiltRoll','tiltPhone',roll*.54,false);
+   tiltArc('tiltPitch','tiltPoint',-pitch*.23,true);
+   const side=roll<0?t('links','left','左'):t('rechts','right','右');
+   const along=pitch<0?t('zurück','back','后'):t('vor','forward','前');
+   const directions=[roll&&side+' '+Math.abs(roll)+' %',pitch&&along+' '+Math.abs(pitch)+' %'].filter(Boolean);
+   tiltRing.setAttribute('aria-label',t('Neigung','Tilt','倾斜')+' · '+(directions.join(', ')||t('mittig','centered','居中')));
+ }
+ tiltFrame=requestAnimationFrame(drawTilt);
+}
+function syncTilt(){
+ const on=tilt&&sensor.active&&sensor.ready&&api.mode===1&&api.mounted&&!arriving;
+ tiltRing.hidden=!on;
+ if(on){
+   if(tiltFrame===null)drawTilt();
+ }else if(tiltFrame!==null){
+   cancelAnimationFrame(tiltFrame);tiltFrame=null;
+   delete tiltRing.dataset.roll;delete tiltRing.dataset.pitch;
+   tiltRing.removeAttribute('aria-label');
+ }
+}
 const sensor=new RideSensor(signal=>{
- if(signal==='ready'){tilt=true;play();return}
+ if(signal==='ready'){tilt=true;play();syncTilt();return}
+ tilt=false;syncTilt();
  if(signal==='asking'||signal==='calibrate'){
-   set('subtitle',signal==='asking'?t('Bitte den Sensor freigeben.','Allow motion access.','请允许方向传感器。'):t('Handy bequem und kurz ruhig halten.','Hold your phone steady for a moment.','请保持手机静止片刻。'));
+   // Screen rotation recalibrates during the ride. Leave the stick usable.
+   if(api.mode===1)return;
+   set('subtitle',signal==='asking'?t('Bitte den Sensor freigeben.','Allow motion access.','请允许方向传感器。'):steady);
    set('go',t('Ohne Neigung','Skip tilt','不用倾斜'));show('tilt',false);
    return;
  }
  if(['missing','denied','lost'].includes(signal)){
-  tilt=false;
   if(api.mode===1)note(notice,3700);
   else {menu();set('subtitle',notice)}
  }
@@ -296,13 +332,15 @@ const api=window.Saddle3D={
  get mountData(){return JSON.stringify(herd.list[herd.mount])},
  get eggData(){return JSON.stringify(activeEgg)},
  get caravanData(){return JSON.stringify(herd.companions(this.weather))},
- gates(hits,count,distance,lane,flash){
+ gates(hits,count,distance,lane,flash,cue='',target=null){
    if(!this.challenge||this.mode!==1)return;
    score=hits;passed=count;gateDistance=distance;gateLane=lane;gateFlash=flash;
+   gateCue=cue;gateTarget=Number.isFinite(target)?clamp(target):null;
    const hud=$('gateScore');
    hud.dataset.hits=hits;
    hud.dataset.passed=count;
-   hud.dataset.flash=flash>0?'hit':flash<0?'miss':'';
+   hud.dataset.cue=cue;
+   hud.dataset.flash=flash>0?'hit':flash<0?(missedAction()?'action':'miss'):'';
    set('gateScore',challengeNames[this.route]+' · '+score+'/5');
  },
  route:int(profile.route,2),period:int(profile.period,3),weather:int(profile.weather,8099),
@@ -457,32 +495,70 @@ function renderResult(time,egg,saves){
    cell(t('Bestzeit','Best','最佳'),best),
    cell(t('Schale','Shell','蛋壳'),egg+' %'),
    cell(t('Sanft','Soft','缓冲'),String(saves)),
-   badge(displayName(lastBorn)+' · '+trait(lastBorn)+' · '+t('Vertrauen','Trust','信任')+' '+api.trust+' %','resultBaby'),
+   badge((lastBorn.sex==='f'?'♀ ':'♂ ')+displayName(lastBorn)+' · '+trait(lastBorn)+' · '+t('Vertrauen','Trust','信任')+' '+api.trust+' %','resultBaby'),
    ...(special.length?[badge(special.join(' · '),'resultMedals')]:[])
  );
 }
 function mountChoices(){
  const select=$('mountChoice');
  if(select.options.length!==herd.list.length||!select.dataset.ready){
-   select.replaceChildren(...herd.list.map(d=>new Option(displayName(d)+' · '+trait(d),String(d.id))));
+   select.replaceChildren(...herd.list.map(d=>new Option((d.sex==='f'?'♀ ':'♂ ')+displayName(d)+' · '+trait(d),String(d.id))));
    select.dataset.ready='true';
  }
  select.value=String(herd.mount);
 }
+// The trial owns the crossing and the result. The HUD only explains the
+// decision and mirrors the suggested touch position, never steering for us.
+const gateErrors={
+ left:t('Links vorbei','Missed on the left','偏左错过'),
+ right:t('Rechts vorbei','Missed on the right','偏右错过'),
+ speed:t('Spur ✓ · Zu langsam','Line ✓ · Too slow','路线 ✓ · 速度不足'),
+ jump:t('Spur ✓ · Sprung zu niedrig','Line ✓ · Jump too low','路线 ✓ · 跳得太低'),
+ fall:t('Nicht im Sattel','Out of the saddle','未在鞍上')
+};
+function missedAction(){return gateCue==='jump'||gateCue==='speed'}
 function trialCue(){
  if(!api.challenge||document.body.dataset.cargo!=='true')return '';
- if(gateFlash>0)return t('Treffer','Hit','命中')+' · '+score+'/5';
- if(gateFlash<0)return t('Verpasst','Missed','错过')+' · '+score+'/5';
- if(gateDistance<0||gateDistance>14||passed>=5)return '';
+ if(gateFlash>0)return '✓ '+t('Treffer','Hit','命中')+' · '+score+'/5';
+ if(gateFlash<0)return gateErrors[gateCue]||t('Verpasst','Missed','错过');
+ if(gateDistance<0||gateDistance>16||passed>=5)return '';
  const way=gateLane<0?'← ':gateLane>0?'→ ':'';
- if(api.route===1&&gateDistance<=3)return t('Jetzt springen!','Jump now!','现在起跳！');
- const action=api.route===1?jump:api.route===2&&gateDistance<=8?copy.burst:t('Tor','Gate','拱门');
- return way+action+' · '+gateDistance+' m';
+ const metres=' · '+gateDistance+' m';
+ if(gateCue==='jump')return way+t('Jetzt springen!','Jump now!','现在起跳！');
+ if(gateCue==='speed')return way+t('Sprint halten!','Hold sprint!','按住冲刺！');
+ if(gateCue==='ready'){
+   return [t('Auf Kurs','On target','已对准'),t('Im Sprung','Jumping','跳跃中'),t('Tempo halten','Hold speed','保持速度')][api.route]+metres;
+ }
+ if(gateCue==='aim'){
+   if(api.assisted&&gateTarget!==null&&Math.abs(gateTarget)<.18)return t('Zur Mitte','Center lane','回到中间')+metres;
+   return way+t('Spur wechseln','Change lane','变道')+metres;
+ }
+ // Cached older scenes can still send the original five-argument signal.
+ if(!gateCue&&api.route===1&&gateDistance<=3)return t('Jetzt springen!','Jump now!','现在起跳！');
+ const action=api.route===1?jump:api.route===2&&gateDistance<=10?copy.burst:t('Tor','Gate','拱门');
+ return way+action+metres;
 }
-
+function drawTrial(on){
+ const active=on&&gateFlash===0&&gateDistance>=0&&gateDistance<=16&&passed<5;
+ const marker=$('gateTarget');
+ marker.hidden=!(active&&api.assisted&&gateTarget!==null);
+ if(!marker.hidden){
+   // Invert drive() including its deadzone, using the outer stick width.
+   const fraction=.32*Math.sign(gateTarget)*(.11+.89*Math.abs(gateTarget));
+   marker.style.left='calc('+((.5+fraction)*100)+'% + '+(4*fraction)+'px)';
+   marker.dataset.aligned=gateLane===0?'yes':'no';
+ }
+ for(const [id,cue] of [['jump','jump'],['burst','speed']]){
+   const b=$(id);
+   if(active&&gateCue===cue)b.dataset.prompt='true';
+   else delete b.dataset.prompt;
+ }
+}
 function guide(s,speed,warning,landing,saved,saves,stunt,dir,code,affection){
  phase=stunt;
  const catchable=phase==='grip'||phase==='air';
+ const gateText=trialCue();
+ drawTrial(!!gateText&&!phase&&api.mounted&&!api.inspectBaby);
  const releaseNow=(trip.rebound>0&&api.rise)||landing>0||(warning<Math.max(.7,.27*speed)&&api.rise);
  const arrow=dir<0?'← ':dir>0?'→ ':'';
  let text='',tone='';
@@ -495,7 +571,10 @@ function guide(s,speed,warning,landing,saved,saves,stunt,dir,code,affection){
  }else if(phase==='ground'){text=tips.thrown;tone='alert'}
  else if(phase==='return'){text=tips.rescue;tone='good'}
  else if(!api.mounted)text=affection>0?t('Ein vertrautes Stupsen','A friendly nudge','亲昵地蹭蹭'):touch.matches?t('Zum Streicheln ins Bild tippen','Tap to pet your mount','轻点画面抚摸坐骑'):t('B streicheln · E aufsitzen','B pet · E mount','B 抚摸 · E 上坐骑');
- else if(trialCue()){text=trialCue();tone=gateFlash<0?'alert':gateFlash>0?'good':'gold'}
+ else if(gateText){
+   text=gateText;
+   tone=gateFlash<0?(missedAction()?'gold':'alert'):gateFlash>0?'good':gateCue==='ready'?'':'gold';
+ }
  else if(s>=17.6&&s<26&&api.mounted&&document.body.dataset.cargo==='true'){
    text=replyLeft?t('Es antwortet!','It answered!','它回应了！'):t('Klopf zweimal zurück!','Tap back twice!','轻点两次回应！');tone='good'
  }
@@ -530,6 +609,7 @@ function guide(s,speed,warning,landing,saved,saves,stunt,dir,code,affection){
  else if(performance.now()<until)text=message;
  else if(s<11)text=touch.matches?t('Links lenken · Zum Nest bei 12 m','Steer on the left · Nest at 12 m','左侧转向 · 巢在 12 米处'):t('A/D lenken · Zum Nest bei 12 m','A/D to steer · Nest at 12 m','A/D 转向 · 巢在 12 米处');
  else if(s>153&&s<165)text=t('Der Leuchtturm ist in Sicht!','Lighthouse ahead!','看到灯塔了！');
+ if(sensor.active&&!sensor.ready&&!catchable){text=steady;tone='gold'}
  set('hint',text);$('hint').dataset.tone=tone;
  set('rise',api.rise?(releaseNow?t('Loslassen','Release','松开'):t('Halten','Hold','按住')):rise);
  set('jump',catchable?grab:jump);$('jump').dataset.catch=catchable;
@@ -555,13 +635,14 @@ function settings(){
  set('population',String(herd.list.length));
  $('mountChoice').disabled=api.mode===2||!api.hatches;
  $('difficulty').disabled=api.mode===2;
- set('difficultyInfo',api.assisted?t('Der Dino folgt dem Weg. Wähle am Stick direkt deine Spur. Tippe in die Mitte, um zurückzukehren.','Your dino follows the trail. Pick a lane with the stick. Tap its center to return.','恐龙跟随小径，用摇杆选择路线，点中心回正。'):t('Du lenkst selbst. Nimm das Ei am Nest bei 12 m mit.','Steer yourself. Collect the egg at the 12 m nest.','自主转向，在 12 米处拾取蛋。'));
+ set('difficultyInfo',api.assisted?t('Der Dino folgt dem Weg. Wähle am Stick direkt deine Spur. Tippe in die Mitte, um zurückzukehren. Bei Profi markiert die Raute am Stick die empfohlene Spur.','Your dino follows the trail. Pick a lane with the stick. Tap its center to return. In Pro the diamond marks the suggested lane.','恐龙跟随小径，用摇杆选择路线，点中心回正。挑战模式中菱形标出建议的路线。'):t('Du lenkst selbst. Nimm das Ei am Nest bei 12 m mit.','Steer yourself. Collect the egg at the 12 m nest.','自主转向，在 12 米处拾取蛋。'));
  const progress=api.hatches?t('Geschlüpft','Hatched','已孵化')+' '+api.hatches:t('Rette das Ei, um mit Saphir zu reiten.','Save the egg to ride with Sapphire.','保护蛋，解锁蓝宝石。');
  set('profile',t('Vertrauen','Trust','信任')+' '+api.trust+' % · '+t('Brückenangst','Bridge fear','桥梁恐惧')+' '+api.memory+'/3\n'+progress+(api.hatches?'\n'+t('Bindung','Bond','亲密度')+' · '+geneNames[1]+' '+api.sapphire+' %'+(api.hatches>1?' · '+geneNames[2]+' '+api.amber+' %':''):'') );
- set('controls',(touch.matches?phone+' '+t('Optional per Neigung selbst balancieren.','Optionally use tilt to balance manually.','可启用倾斜手动平衡。'):help+' · '+desktop+' '+t('J oder F zum Springen und Fangen.','J or F to jump and catch.','按 J 或 F 跳跃或抓住。'))+'\n'+gamepadHelp);
+ set('controls',(touch.matches?phone+' '+t('Mit „Handy neigen“ balancierst du selbst. Am Stick zeigt das Handysymbol die seitliche Neigung, der weiße Punkt das Lehnen nach vorn oder hinten.','Choose “Tilt phone” to balance manually. On the stick, the phone shows sideways tilt and the white dot shows forward or backward lean.','选择“倾斜手机”手动保持平衡。摇杆上方的手机图标显示左右倾斜，右侧白点显示前后倾斜。'):help+' · '+desktop+' '+t('J oder F zum Springen und Fangen.','J or F to jump and catch.','按 J 或 F 跳跃或抓住。'))+'\n'+gamepadHelp);
  set('modeLabel',api.assisted?copy.easy:copy.free);
 }
 function menu(){
+ syncTilt();
  const isRun=api.mode===1,paused=api.mode===2,won=api.mode===3,lost=api.mode===4;
  document.body.dataset.scene=isRun?(arriving?'arrival':'run'):won?'finish':lost?'lost':paused?'pause':'start';
  show('print',false);show('fast',isRun&&arriving);show('hud',isRun&&!arriving);show('card',!isRun);show('trail',isRun&&!arriving);show('island',ready&&!isRun&&!paused);
@@ -729,7 +810,8 @@ function restart(retry=false){
    activeEgg=herd.egg();api.eggGenes=activeEgg.genes;
  }
  score=passed=gateLane=gateFlash=0;gateDistance=-1;
- $('gateScore').dataset.flash='';
+ gateCue='';gateTarget=null;drawTrial(false);
+ Object.assign($('gateScore').dataset,{flash:'',cue:'',hits:'0',passed:'0'});
  replyLeft=0;lastHit=-1;trip={};record=false;validRide=!retry;save();emit('menu');
  api.roundId++;
  pressed('cam',false);mountLabel();silence();drawSound();menu();
@@ -742,6 +824,7 @@ function swap(){
  api.side=!api.side;pressed('cam',api.side);
 }
 function mountLabel(){
+ syncTilt();
  set('mount',api.mounted?t('Absteigen','Dismount','下坐骑'):t('Aufsitzen','Mount','上坐骑'));
  show('stick',api.mounted);show('actions',api.mounted);
 }

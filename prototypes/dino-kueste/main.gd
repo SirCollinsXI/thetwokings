@@ -556,7 +556,7 @@ func _physics_process(dt:float):
 		hud_time=.09
 		if web!=null:
 			if gauntlet.active:
-				web.gates(gauntlet.hits,gauntlet.passed,gauntlet.distance,gauntlet.lane,gauntlet.flash)
+				web.gates(gauntlet.hits,gauntlet.passed,gauntlet.distance,gauntlet.lane,gauntlet.flash,gauntlet.cue,gauntlet.target)
 			var egg:=journey.egg
 			var straps:=ride.tension
 			var strain:=clampf((maxf(maxf(straps.x,straps.y),maxf(straps.z,straps.w))-1)*.8,0,1)
@@ -761,6 +761,10 @@ func _view(dt:float):
 	var follow:=mounted and mode==1 and not side and not reduce and orbit.length()<.05 and stunt.phase==""
 	var standing:=smoothstep(.06,.91,ride.stand) if follow else 0.0
 	var cinema:=follow and standing<.1 and absf(ride.steer)<.48 and ride.loaded
+	# Keep the approach clear of automatic cutaways. Manual orbit, side
+	# view and the rider's stand-up view remain under the player's control.
+	if gauntlet.active and gauntlet.distance>=0 and gauntlet.distance<=Gauntlet.PREVIEW:
+		cinema=false
 	var peek_cam:=smoothstep(167,173,ride.travel)*(1.0-smoothstep(185.0,192.0,ride.travel))
 	var nut_cam:=smoothstep(.0,.45,egg.coconut)*(1.0-smoothstep(1.63,2.50,egg.coconut))
 	var act:=journey.bond.act
