@@ -9,6 +9,7 @@
  const rarity=[t('Häufig','Common','普通'),t('Selten','Rare','稀有'),t('Legendär','Legendary','传说')];
  const marks=[t('Punkte','Dots','斑点'),t('Flecken','Spots','斑块'),t('Streifen','Stripes','条纹'),t('Goldrauten','Gold diamonds','金菱形')];
  const icons={
+  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   back:'M15 5l-7 7 7 7',
   next:'M9 5l7 7-7 7',
   arrow:'M4 12h16m-7-7 7 7-7 7',
@@ -47,13 +48,16 @@
    return b;
  }
  function pressed(element,value){element.setAttribute('aria-pressed',String(value))}
- function open(herd,events){
+ function open(herd,events,initial=''){
    if(document.getElementById('nursery')||!herd.list.length)return;
    const byId=new Map(herd.list.map(d=>[d.id,d]));
    const adults=herd.list.filter(d=>d.growth>=1);
    const name=id=>label(byId.get(id));
-   let index=herd.list.length-1,tab='Profile',closed=false,draft=null;
-   const current=()=>herd.list[index];
+   let index=herd.list.length-1,tab=initial?'Book':'Profile',closed=false,draft=null;
+   let source=herd,ownIndex=index,example;
+   const history=[];
+   const current=()=>source.list[index];
+   const book=new CoastBook(herd);
    const dialog=el('dialog');
    dialog.id='nursery';
    dialog.setAttribute('aria-label',t('Meine Insel','My island','我的岛屿'));
@@ -63,21 +67,34 @@
    const picker=el('label','n-picker'),count=el('span'),quick=el('select');
    quick.id='nurserySelect';
    quick.setAttribute('aria-label',t('Dino auswählen','Choose a dino','选择恐龙'));
-   herd.list.forEach(d=>quick.add(new Option(label(d),String(d.id))));
+   function populate(){
+     quick.replaceChildren();
+     source.list.forEach(d=>quick.add(new Option(label(d)+' · '+generation(d),String(d.id))));
+     prev.hidden=next.hidden=source.list.length<2;
+   }
    quick.onchange=()=>select(Number(quick.value));
    picker.append(count,icon('down'),quick);
    bar.append(close,picker);
    const prev=arrow('Prev','back',t('Voriger Dino','Previous dino','上一只'),()=>move(-1));
    const next=arrow('Next','next',t('Nächster Dino','Next dino','下一只'),()=>move(1));
-   prev.hidden=next.hidden=herd.list.length<2;
+   populate();
+   const portrait=el('div','b-portrait');
+   portrait.setAttribute('aria-hidden','true');
+   view.append(portrait);
    view.append(bar,prev,next);
    const pages=[
     ['Profile',t('Dino','Dino','恐龙'),'paw'],
     ['Herd',t('Herde','Herd','群体'),'herd'],
-    ['Breed',t('Zucht','Breeding','繁育'),'egg']
+    ['Breed',t('Zucht','Breeding','繁育'),'egg'],
+    ['Book',t('Zuchtbuch','Studbook','血统簿'),'book']
    ];
    for(const [id,title,symbol] of pages){
-     tabs.append(button(id,title,()=>{if(tab!==id){tab=id;render()}},'',symbol));
+     tabs.append(button(id,title,()=>{
+       if(tab===id)return;
+       tab=id;
+       if(source!==herd)switchBook(false);
+       else {history.length=0;render()}
+     },'',symbol));
    }
    const identity=el('div','n-identity');
    identity.setAttribute('aria-live','polite');
@@ -93,16 +110,46 @@
      if(rideId===null)events.close();
      else events.ride(rideId);
    }
-   function select(id){
-     const idx=herd.list.findIndex(d=>d.id===id);
-     if(idx<0)return;
-     index=idx;draft=null;
+   function switchBook(demo){
+     if(demo){
+       ownIndex=index;
+       example??=Pedigree.example();
+       source=example;
+     }else source=herd;
+     populate();
+     select(demo?10:ownIndex);
+   }
+   function select(id,keepHistory=false){
+     if(!source.list[id]||source.list[id].id!==id)return;
+     if(!keepHistory)history.length=0;
+     index=id;draft=null;
      quick.value=String(id);
-     count.textContent=t('Meine Insel','My island','我的岛屿')+'  ·  '+(index+1)+' / '+herd.list.length;
-     events.select(id);
+     count.textContent=(source===herd?t('Meine Insel','My island','我的岛屿'):t('Beispiel','Example','示例'))+
+       '  ·  '+(index+1)+' / '+source.list.length;
+     events.select(id,source);
+     portrait.replaceChildren(hatchling(current()));
      render();
    }
-   function move(delta){select(herd.list[(index+delta+herd.list.length)%herd.list.length].id)}
+   function move(delta){select((index+delta+source.list.length)%source.list.length)}
+   function visit(id){
+     if(id===index)return;
+     history.push(index);
+     if(history.length>128)history.shift();
+     select(id,true);
+   }
+   function readBook(d){
+     const demo=source!==herd;
+     Pedigree.show({d,source,book:demo?new CoastBook(source):book,demo,content,
+       label,generation,marks,rarity,t,el,visit,switchBook,
+       previous:history.length?source.list[history[history.length-1]]:null,
+       back:()=>select(history.pop(),true),
+       plan:()=>{
+         const partner=adults.find(a=>herd.compatible(d.id,a.id));
+         if(!partner||source!==herd)return;
+         draft=[d.id,partner.id];tab='Breed';render();
+       }
+     });
+   }
    function update(focus){
      events.change();
      render();
@@ -226,11 +273,16 @@
        herd.pair=ids;update('Wild');
      },'n-primary');
      const help=el('div','n-tip');
+     const forecast=el('section','b-forecast');
+     forecast.id='bookForecast';
+     forecast.setAttribute('aria-live','polite');
      function validate(){
        const a=Number(first.value),b=Number(second.value);
        const match=!!second.value&&herd.compatible(a,b);
        const saved=match&&valid&&herd.pair.includes(a)&&herd.pair.includes(b);
        draft=match?[a,b]:null;
+       forecast.hidden=!match;
+       if(match)Pedigree.forecast({forecast,book,a,b,t,el,name,rarity});
        wild.disabled=!valid;pair.disabled=!match||saved;
        pair.textContent=saved?t('Gewählt','Selected','已选'):t('Paar wählen','Choose pair','选择配对');
        help.textContent=match?t(
@@ -256,7 +308,7 @@
      if(choice)second.value=String(choice[1]);
      validate();
      first.onchange=options;second.onchange=validate;
-     actions.append(wild,pair);content.append(rows,actions,help);
+     actions.append(wild,pair);content.append(rows,actions,forecast,help);
    }
    function swatch(d){
      const chip=el('div','n-swatch');
@@ -269,6 +321,8 @@
    }
    function render(){
      const d=current();
+     dialog.dataset.tab=tab;
+     dialog.dataset.demo=String(source!==herd);
      for(const b of tabs.children)pressed(b,b.id==='nursery'+tab);
      const title=el('h2','',label(d));title.id='nurseryName';
      const info=el('span','n-type',generation(d)+' · '+rarity[d.rarity]);
@@ -277,6 +331,7 @@
      content.replaceChildren();
      if(tab==='Profile')profile(d);
      else if(tab==='Herd')companions(d);
+     else if(tab==='Book')readBook(d);
      else breeding(d);
      content.scrollTop=0;
    }
@@ -303,7 +358,8 @@
    document.body.append(dialog);
    document.body.classList.add('nursery-open');
    dialog.showModal();
-   select(current().id);
+   if(initial==='kivi')switchBook(true);
+   else select(current().id);
  }
  window.Nursery={open};
 })();

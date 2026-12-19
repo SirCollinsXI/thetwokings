@@ -1,6 +1,6 @@
 /* Only the shared Godot 4.7.2 runtime. No data or savegames from Das Wehr. */
 window.fetchDinoAsset = async (file, options) => {
-  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=10";
+  if(typeof file==="string"&&/(^|\/)coast\.zip$/.test(file))file+="?v=11";
   if(file!=='/das-wehr/index.wasm')return fetch(file,options);
   const r=await fetch('/das-wehr/engine-0-fb5b94f7619eb49f.bin',options);
   if(!r.ok)throw Error('WASM '+r.status);
@@ -81,7 +81,7 @@ const copy={
  reed:t('Schilf','Reeds','芦苇'),wool:t('Wolle','Wool','羊毛'),down:t('Daunen','Down','羽绒'),
  padInfo:t('Schilf ist leicht. Daunen sind dicker und verteilen Stöße auf mehr Fläche.','Reeds travel light. Thick down spreads impacts over a wider area.','芦苇轻便，厚实的羽绒则能分散冲击。'),
  moves:t('Zum Rückwärtsgehen die Bremse halten. Lehn dich dabei zur Seite für einen Seitenschritt. Tippe ins Bild oder drücke B, um das Baby zu beruhigen oder nach dem Absteigen dein Reittier zu streicheln. Wenn das Baby schaut, tippe auf die Kamera und warte kurz.','Hold the brake to back up. Lean while braking to sidestep. Tap the scene or press B to soothe the baby or pet your mount after dismounting. When the baby peeks out, tap the camera and wait a moment.','按住刹车后退，刹车时侧倾可横移。轻点画面或按 B 安抚宝宝，下鞍后可以抚摸坐骑。宝宝探头时，轻触相机，等一会儿。'),
- title:mission,kicker:track.toUpperCase()+'   /   3D  ·  10',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
+ title:mission,kicker:track.toUpperCase()+'   /   3D  ·  11',subtitle:t('Die Küste entsteht …','Loading the coast …','海岸加载中…'),
  burst:t('Sprint','Sprint','冲刺'),reset:t('Neustart','Restart','重来'),jump,rise,
  reload:t('Neu laden','Reload','重新加载'),tilt:t('Handy neigen','Tilt phone','倾斜手机'),
  retry:t('Ab Kontrollpunkt','From checkpoint','从存档点继续'),optsTitle:t('Dein Ritt','Your ride','骑行设置'),
@@ -252,11 +252,19 @@ const api=window.Saddle3D={
  assisted:profile.assisted!==false,quality:int(profile.quality,2,touch.matches?0:1),
  trust:int(profile.trust,100,55),memory:int(profile.memory,3),
  hatches,genes:herd.list[herd.mount].genes,eggGenes:activeEgg.genes,retry:false,
+ bookOnly(){
+   if(ready)return;
+   set('islandText',t('Zuchtbuch','Studbook','血统簿'));
+   set('population',String(herd.list.length));
+   show('island',true);
+   document.body.dataset.bookOnly='true';
+ },
  booted(){
    // Commit the migration seed before the first visit so reloading the island
    // cannot change the animals generated from a legacy rescue count.
    if(profile.herd?.v!==1&&hatches)save();
-   ready=true;menu()
+   ready=true;delete document.body.dataset.bookOnly;
+   set('islandText',copy.islandText);menu()
  },
  showRide(s,speed,warning,saves,landing,saved,balance,mud,done,seconds,offset,stand,mount,health,cargo,stage,emotion,energy,trust,memory,phase,dir,notice,slip,playHeading,airborne,
    coconut=-1,peek=0,tickle=-1,soothed=false,tapped=0,steps=0,soil='sand',gait='idle',storm=0,dirt=0,affection=0,recovery='',act='normal',intensity=0,stamp=0,sapphire=50,amber=50,home=0,thunder=0,watch=0){
@@ -605,25 +613,30 @@ function updateHerd(){
  if(api.mode===0){activeEgg=herd.egg();api.eggGenes=activeEgg.genes;api.roundId++}
  save();settings();
 }
-function selectVisitor(id){
- const selected=herd.list[id]||herd.list[0];
- const family=[selected,...selected.parents.map(p=>herd.list[p]),herd.list[0],...herd.list.slice(-7).reverse()];
+function selectVisitor(id,source=herd){
+ const selected=source.list[id]||source.list[0];
+ const family=[selected,...selected.parents.map(p=>source.list[p]),source.list[0],...source.list.slice(-7).reverse()];
  api.islandData=JSON.stringify([...new Set(family)].slice(0,7));
  api.islandRevision++;
 }
 let islandChanged=false;
 function leaveIsland(){
  api.onIsland=false;delete document.body.dataset.island;
+ if(!ready)return;
  if(api.mode===4&&islandChanged)restart();else menu();
 }
-$('island').onclick=()=>{
- if(!ready||api.onIsland||api.mode===1||api.mode===2)return;
+function openIsland(start=''){
+ if(api.onIsland||api.mode===1||api.mode===2)return;
  sensor.stop();tilt=false;release();silence();
  selectVisitor(herd.list.length-1);
  islandChanged=false;api.onIsland=true;document.body.dataset.island='true';
  Nursery.open(herd,{select:selectVisitor,change(){islandChanged=true;updateHerd()},close:leaveIsland,
-  ride(id){chooseMount(id);leaveIsland();play()}});
-};
+  ride(id){chooseMount(id);leaveIsland();play()}},start);
+}
+$('island').onclick=()=>openIsland(ready?'':'herde');
+// The family book is useful even while the 3D engine is still starting.
+const firstBook=new URL(location.href).searchParams.get('buch');
+if(firstBook==='kivi'||firstBook==='herde')openIsland(firstBook);
 $('baby').onclick=()=>{if(api.mode===3&&lastBorn){chooseMount(lastBorn.id);play()}};
 $('challenge').onclick=()=>{
  if(api.mode===1||api.mode===2)return;

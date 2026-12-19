@@ -1,8 +1,21 @@
-# Wilde Blutlinien · Das letzte Ei · 0.10
+# Wilde Blutlinien · Das letzte Ei · 0.11
 
 [An der Smaragdküste losreiten](https://thetwokings.de/prototypes/dino-kueste/?lang=de) · [2D-Fassung im Entwicklungsbereich](https://thetwokings.de/entwicklung/?lang=de#dino-ritt)
 
 Am Vulkan liegt ein verlassenes Nest. Nimm das Ei bei Meter 12 mit und bring es auf Miras Rücken ins Dorf beim Leuchtturm. Die Strecke ist 200 Meter lang. Am Ziel schlüpft dein nächstes Reittier.
+
+## Zuchtbuch · Version 0.11
+
+[Meine Herde öffnen](https://thetwokings.de/prototypes/dino-kueste/?lang=de&buch=herde) · [Kivis Familie ansehen](https://thetwokings.de/prototypes/dino-kueste/?lang=de&buch=kivi)
+
+Unter **Meine Insel → Zuchtbuch** wählst du ein Tier. Tippe auf Eltern, Großeltern oder Nachkommen, um weitere Generationen zu erreichen. Die Zurück-Taste im Buch führt zum vorherigen Tier. Die Namen und Porträts folgen der Auswahl auf der 3D-Insel. Das eigenständige Beispiel zeigt Kivi, Seya, Liko, Saphir und Bernstein, selbst wenn du erst mit Mira beginnst. **Meine Herde** bringt dich zurück. Die Beispieldaten ändern weder deine Tiere noch dein vorgemerktes Paar. Bei fehlendem WebGL bleibt das Buch mit kleinen Porträts lesbar.
+
+### Wie die Werte entstehen
+
+- **Spielwert** ist die tatsächliche Ausdauer bzw. Balance dieses Tiers. **Zuchtwert** ist im Spiel der additive Beitrag eines Elterntiers zum Grundwert seines Nachwuchses gegenüber einem Vergleichstier mit 50 Punkten. Er beträgt (Spielwert − 50) / 2. Die beiden Beiträge plus 50 ergeben den Mittelwert der Eltern. Kivis 83 Ausdauer entsprechen +16,5. Es handelt sich um Spielregeln ohne statistische Zuchtwertschätzung oder erfundene Sicherheit.
+- Unter **Zucht** aktualisieren die beiden Auswahllisten die Vorschau. Die Berechnung berücksichtigt den Zufallsanteil von −7,2 bis knapp +10,8, den Seltenheitsbonus von 0, 3 oder 6, offene Profi-Belohnungen sowie Rundung und Begrenzung auf 35 bis 100. Die Bereiche umfassen alle möglichen Seltenheiten. Erst **Paar wählen** speichert die Auswahl. Das nächste Ei wird dabei nicht vorab verraten. Die vorhandenen Paarungssperren bleiben aktiv. Bei einer zulässigen Paarung mit gemeinsamen bekannten Vorfahren erscheinen deren Namen.
+- Aus der Geburtenfolge rekonstruiert das Spiel Farbquellen, Muster und die geerbte Variante. Die Erblinie zeigt die letzten fünf Glieder der Variantenweitergabe. Die vollständige Abstammung ist über die Eltern erreichbar. Für Wildfunde bleiben unbekannte Eltern leer. Alte Einträge, der seit 0.10 festgelegte Zufallsgenerator und das lokale Speicherformat bleiben erhalten.
+- `node studbook_test.cjs` prüft die Modellwerte, Verwandtschaft, Grenzfälle und das unveränderte offene Ei. `node book_test.cjs` prüft Touch, Rotation, drei Sprachen, das Beispiel, die Paarung und den erneuten Aufruf mit simulierten Spielereignissen. `browser.cjs` öffnet zusätzlich die 3D-Insel im WebGL-Spiel.
 
 ## Meine Insel · Version 0.10
 

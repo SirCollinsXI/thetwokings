@@ -25,7 +25,7 @@ async function test(browser,phone){
     await wait('start');
     await page.waitForTimeout(600);
     await shot('start');
-    assert.match(await page.locator('#kicker').textContent(),/3D\s*·\s*10/);
+    assert.match(await page.locator('#kicker').textContent(),/3D\s*·\s*11/);
     assert.equal(await page.evaluate(()=>ShoreSound.state),'idle');
     assert.equal(await page.getAttribute('#music','aria-pressed'),'true');
     assert.equal(await page.locator('#title').textContent(),'Das letzte Ei');
@@ -36,6 +36,19 @@ async function test(browser,phone){
       assert.equal(await page.textContent('#nurseryName'),'Mira');
       await page.waitForTimeout(1600);
       await shot('island');
+      await fire('nurseryBook');
+      await fire('bookDemo');
+      assert.equal(await page.textContent('#nurseryName'),'Kivi');
+      await page.waitForFunction(()=>JSON.parse(Saddle3D.islandData)[0]?.generation===3);
+      await page.waitForTimeout(600);
+      await shot('pedigree');
+      await fire('bookNode6');
+      assert.equal(await page.textContent('#nurseryName'),'Seya');
+      await fire('bookBack');
+      await fire('bookOwn');
+      assert.equal(await page.textContent('#nurseryName'),'Mira');
+      assert.equal(await page.evaluate(()=>Saddle3D.hatches),0);
+      console.log('PASS COAST WebGL family book · Kivi, Seya and return to Mira');
       await fire('nurseryClose');
       assert.equal(await page.evaluate(()=>Saddle3D.onIsland),false);
       await fire('jungle');

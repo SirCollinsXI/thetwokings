@@ -55,27 +55,34 @@
      this.normalize();
    }
    _record(){return this.pair.length||this.reward?[this.pair[0]??null,this.pair[1]??null,this.reward]:0}
-   _create(id,growth){
-     const parents=this.pair.slice();
-     if(!parents.length&&id<3&&!this.reward){
+   _create(id,growth,pair=this.pair,reward=this.reward,trace=null){
+     const parents=pair.slice();
+     if(!parents.length&&id<3&&!reward){
        const [name,genes,color,accent,stamina,balance]=originals[id];
        return {id,name,genes,color,accent,stamina,balance,parents,growth:id?growth:1,mark:0,rarity:0,generation:1};
      }
      const rand=randomFor(this.seed,id),pick=items=>items[Math.floor(rand()*items.length)];
      const [a,b]=parents.map(p=>this.list[p]);
+     // Replay a hatch for the studbook with exactly the original v1 draws.
+     // Zero marks and genes use a fallback, so these have no direct donor.
+     const inherit=key=>{
+       const donor=pick([a,b]);
+       if(trace&&donor[key])trace[key]=donor.id;
+       return donor[key];
+     };
      const generation=a?Math.max(a.generation,b.generation)+1:1;
      const luck=rand()+.025*((a?.rarity||0)+(b?.rarity||0));
-     const rarity=Math.max(this.reward,luck>.982?2:luck>.855?1:0);
+     const rarity=Math.max(reward,luck>.982?2:luck>.855?1:0);
      const palette=pick([wild,gems,stars][rarity]);
-     const mark=a&&rand()<.7?pick([a.mark,b.mark])||1:1+Math.floor(rand()*3);
-     const genes=a?pick([a.genes,b.genes])||pick([1,2]):1+(id+1)%2;
+     const mark=a&&rand()<.7?inherit('mark')||1:1+Math.floor(rand()*3);
+     const genes=a?inherit('genes')||pick([1,2]):1+(id+1)%2;
      const trait=(k,favored)=>clamp(Math.round(a?
        (a[k]+b[k])/2+(rand()-.4)*18+rarity*3:
        (favored?69:44)+rand()*20+rarity*4),35,100);
      const stamina=trait('stamina',genes===1), balance=trait('balance',genes===2);
      // Coat takes both base colors. A rare accent remains visible after a cross.
      const color=a?tint(tint(a.color,b.color,.28+.44*rand()),palette[0],rarity?.5:.15):tint(palette[0],pick(wild)[0],rand()*.23);
-     const accent=a?tint(pick([a.accent,b.accent]),palette[1],rarity?.88:.26):palette[1];
+     const accent=a?tint(inherit('accent'),palette[1],rarity?.88:.26):palette[1];
      const slot=((id-3)*73+(this.seed%400)+400)%400;
      const name=id<3?originals[id][0]:starts[slot%20]+ends[Math.floor(slot/20)]+(id>=403?' '+Math.floor((id-3)/400+1):'');
      return {id,name,genes,color,accent,stamina,balance,parents,growth,mark,rarity,generation};
