@@ -5,10 +5,16 @@ on:
     paths:
       - 'prototypes/gezeitenbruch-mobile/**'
       - '.github/workflows/gezeitenbruch-mobile.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'prototypes/gezeitenbruch-mobile/**'
+      - '.github/workflows/gezeitenbruch-mobile.yml'
 permissions:
   contents: read
 jobs:
   browser:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
@@ -23,7 +29,9 @@ jobs:
         with:
           node-version: '22'
       - name: Simulation
-        run: node prototypes/gezeitenbruch-mobile/test.cjs
+        run: |
+          node prototypes/gezeitenbruch-mobile/test.cjs
+          node prototypes/gezeitenbruch-mobile/live.cjs --self-test
       - name: Playwright
         run: npm install --prefix "$RUNNER_TEMP/gb" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
       - name: Browser installieren
@@ -32,3 +40,20 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/gb/node_modules
         run: node prototypes/gezeitenbruch-mobile/browser.cjs "${{ matrix.engine }}"
+
+  verify-live:
+    if: github.event_name == 'push' && github.repository == 'SirCollinsXI/thetwokings'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    concurrency:
+      group: gezeitenbruch-live
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Gezeitenbruch auf thetwokings.de verifizieren
+        run: node prototypes/gezeitenbruch-mobile/live.cjs
