@@ -175,6 +175,22 @@ for(const high of [false,true]){
   const run=source=>vm.runInContext(source,ctx);
   const [left,right,jump]=controls;
   assert.equal(run('bothTides()'),false);
+  // Keyboard aliases are independent; releasing one must not release another,
+  // and a second jump alias must not queue a fresh jump while held.
+  const key=(type,code)=>ctx.window.send(type,0,{code});
+  key('keydown','ArrowRight');key('keydown','KeyD');
+  key('keyup','ArrowRight');assert.ok(right.active());
+  right.send('pointerdown',60);
+  key('keyup','KeyD');assert.ok(right.active());
+  right.send('pointerup',60);assert.ok(!right.active());
+  key('keydown','Space');assert.ok(run('queued'));
+  run('queued=false');
+  key('keydown','KeyW');assert.ok(!run('queued'));
+  key('keyup','Space');assert.ok(jump.active());
+  key('keyup','KeyW');assert.ok(!jump.active());
+  key('keydown','ArrowLeft');key('keydown','KeyA');
+  ctx.window.send('blur');assert.ok(!left.active());
+  assert.equal(run('held.size'),0);
   right.send('pointerdown',4);jump.send('pointerdown',5);
   run('frame(100);frame(140)');
   assert.ok(run('world.p.vx>0 && world.p.vy<0'));

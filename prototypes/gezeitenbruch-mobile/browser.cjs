@@ -152,6 +152,14 @@ async function run(){
         return ok&&!left.classList.contains('down')&&!jump.classList.contains('down');
       }));
       await tap('#restart');
+      // Real browser keyboard events, including two aliases for one action.
+      await page.keyboard.down('ArrowRight');
+      await page.keyboard.down('d');
+      await page.keyboard.up('ArrowRight');
+      assert.ok(await page.locator('[data-key="right"]').evaluate(b=>b.classList.contains('down')));
+      await page.keyboard.up('d');
+      assert.ok(await page.locator('[data-key="right"]').evaluate(b=>!b.classList.contains('down')));
+      await tap('#restart');
       const result=await page.evaluate(cross);
       assert.deepEqual(result,{paired:true,won:true,all:true,delivered:true,result:'Paket zugestellt!'});
       assert.match(await page.locator('#logbook').textContent(),high?/Ebbe.*Goldschal/:/Flut.*Goldschal/);
