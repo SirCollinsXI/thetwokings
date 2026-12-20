@@ -29,7 +29,8 @@ const storageState = {cookies: [], origins: [{origin, localStorage:
 
 async function fromDisk(route) {
   const url = new URL(route.request().url());
-  const file = url.pathname.match(/^\/wilson-lernlabor\/([\w.-]+\.(?:html|css|js|svg|webp))$/);
+  const pathName = url.pathname.replace(/\/(nachtschicht|werkzeugschliessen)$/, '/$1.html');
+  const file = pathName.match(/^\/wilson-lernlabor\/((?:ttk-schliessen\/)?[\w.-]+\.(?:html|css|js|svg|webp))$/);
   if (url.origin !== origin || !file) return route.abort();
   const path = join(files, file[1]);
   if (!existsSync(path)) return route.fulfill({status: 404, body: ''});
@@ -75,7 +76,7 @@ async function exercise(browser, lang, width, colorScheme, blocked = false) {
   try {
     const url = new URL(entry + (remote ? '' : '.html'), origin);
     url.searchParams.set('lang', lang);
-    url.searchParams.set('from', 'homepage');
+    url.searchParams.set('from', blocked ? 'homepage-preview' : 'homepage');
     const response = await page.goto(url.href, {timeout: 35000});
     assert.equal(response.status(), 200);
     await state('intro');
@@ -88,7 +89,7 @@ async function exercise(browser, lang, width, colorScheme, blocked = false) {
     assert.equal((await page.locator('html').getAttribute('lang')).split('-')[0], lang);
     const back = new URL(await el('back').getAttribute('href'), page.url());
     assert.equal(back.origin, origin);
-    assert.equal(back.pathname, '/');
+    assert.equal(back.pathname, blocked ? '/homepage-preview.html' : '/');
     assert.equal(back.hash, '#welten');
     assert.equal(back.searchParams.get('lang'), lang);
     await checkStorage();
@@ -124,6 +125,27 @@ async function exercise(browser, lang, width, colorScheme, blocked = false) {
     assert.match(probe.pathname, /^\/wilson-lernlabor\/werkzeugschliessen(?:\.html)?$/);
     assert.equal(probe.searchParams.get('lang'), lang);
     assert.equal(probe.searchParams.get('mode'), 'probe');
+    assert.equal(probe.searchParams.get('from'), blocked ? 'nachtschicht-preview' : 'nachtschicht');
+    await wait(360);
+    if (touch) await el('probe').tap();
+    else await el('probe').press('Enter');
+    await page.locator('#filmProbe[aria-pressed="true"]').waitFor();
+    await el('paperProbe').click();
+    await page.locator('#paperProbe[aria-pressed="true"]').waitFor();
+    const altLang = lang === 'de' ? 'zh' : 'de';
+    await page.locator('[data-lang="' + altLang + '"]').click();
+    const returnUrl = new URL(await el('back').getAttribute('href'), page.url());
+    assert.equal(returnUrl.origin, origin);
+    assert.equal(returnUrl.pathname, entry);
+    assert.equal(returnUrl.searchParams.get('lang'), altLang);
+    assert.equal(returnUrl.hash, '#fall-2');
+    if (touch) await el('back').tap();
+    else await el('back').press('Enter');
+    await state('solved');
+    assert.equal((await page.locator('html').getAttribute('lang')).split('-')[0], altLang);
+    await page.locator('[data-lang="' + lang + '"]').click();
+    assert.equal(new URL(await el('back').getAttribute('href'), page.url()).href, back.href);
+    await checkStorage();
     // Read the rendered plot independently of the game's scoring model.
     const traces = async () => page.locator('#traces polyline').evaluateAll(lines =>
       lines.map(line => Array.from(line.points, point => [point.x, point.y])));
@@ -167,6 +189,7 @@ async function exercise(browser, lang, width, colorScheme, blocked = false) {
     await action('finish', 'solved');
     await el('probe').waitFor();
     await action('again', 'intro');
+    assert.equal(new URL(page.url()).hash, '');
     await action('follow', 'path');
     await checkStorage();
     if (blocked) {

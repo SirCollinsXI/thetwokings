@@ -652,5 +652,5 @@
       canvas.remove();
     }};
   }
-  root.TTKMachine=Object.freeze({release:'m01-060',mount});
+  root.TTKMachine=Object.freeze({release:'m01-061',mount});
 })(window);

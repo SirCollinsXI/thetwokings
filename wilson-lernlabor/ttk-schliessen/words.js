@@ -1,5 +1,5 @@
 // Labels for the simulator. The same key is used in each mission and in free mode.
-window.TTKWordsRelease = 'm01-060';
+window.TTKWordsRelease = 'm01-061';
 window.TTKWords = {
   watch:["Ansehen", "Watch", "演示"],
   example:["Vorführung · ohne Wertung", "Demonstration · no score", "演示 · 不计分"],
@@ -41,6 +41,7 @@ window.TTKWords = {
   missBody:["Erster Eingriff bei {0} %. Die Aufgabe verlangt {1} %. Die 5 Prozentpunkte gelten nur für diese Übung.", "First engagement at {0}%. Set {1}% for this task. The 5-point offset applies only to this exercise.", "首次接合在 {0}%。本题要求设为 {1}%。提前 5 个百分点仅为本练习的要求。"],
   miss:["Zielmarke verfehlt", "Marker off target", "起点位置不符"],
   title:['Werkzeug schließen','Mould closing','合模'],
+  nightBack:['Nachtschicht','Night shift','夜班'],
   back:['Lernlabor','Lab','学习实验室'],
   sim:['Lernsimulation','Training simulator','教学模拟'],
   cell:['Schließeinheit','Clamping unit','合模单元'],
