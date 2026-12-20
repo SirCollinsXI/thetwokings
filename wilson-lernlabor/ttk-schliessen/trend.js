@@ -28,5 +28,5 @@
       rows:Object.freeze(rows), maxTime, maxPeak
     });
   }
-  return Object.freeze({release:'m01-060',series});
+  return Object.freeze({release:'m01-061',series});
 });

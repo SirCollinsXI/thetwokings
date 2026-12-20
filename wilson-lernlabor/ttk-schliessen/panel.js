@@ -17,13 +17,17 @@
     });
     document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('back').click(); });
   }
+  // Only the two known guest entries have a different return path. Never accept a URL.
+  const source = qs.get('from');
+  const night = qs.get('mode')==='probe' && qs.get('embed')!=='1' &&
+    (source==='nachtschicht' || source==='nachtschicht-preview');
   const languages = ['de','en','zh'];
   let lang = languages.includes(qs.get('lang')) ? qs.get('lang') : 'de';
   $('returnLab').href='./?lang='+lang+'#lab/cycle/close';
   if (qs.get('embed')==='1' && window.parent!==window) {
     $('returnLab').onclick=e=>{ e.preventDefault(); $('back').click(); };
   }
-  const release = 'm01-060';
+  const release = 'm01-061';
   const dependencies = [M, Lab, Trend, window.TTKScope, window.TTKMachine, window.TTKSection];
   const css = getComputedStyle(document.documentElement).getPropertyValue('--m01-release').trim();
   if (document.body.dataset.release!==release || css!==release ||
@@ -66,6 +70,11 @@
     document.title = 'TTK M01 · '+text('title');
     $('back').href = (location.protocol==='file:'?'https://thetwokings.de/wilson-lernlabor/':'./')+'?lang='+lang+'#lab/cycle/close';
     for (const n of all('[data-i]')) n.textContent = text(n.dataset.i);
+    if (night) {
+      const preview = source==='nachtschicht-preview' ? '&from=homepage-preview' : '';
+      $('back').href = 'nachtschicht?lang='+lang+preview+'#fall-2';
+      $('back').querySelector('span').textContent = text('nightBack');
+    }
     for (const b of all('[data-lang]')) b.setAttribute('aria-pressed',String(b.dataset.lang===lang));
     for (const [id,label] of [['position','seek'],['rate','rate'],['homeCamera','camera']]) {
       $(id).setAttribute('aria-label',text(label));

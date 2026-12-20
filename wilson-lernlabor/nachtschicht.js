@@ -278,7 +278,8 @@
     const back = url.searchParams.get('from') === 'homepage-preview' ? '/homepage-preview.html' : '/';
     $('back').href = back + '?lang=' + lang + '#welten';
     $('lab').href = './?lang=' + lang;
-    $('probe').href = 'werkzeugschliessen?lang=' + lang + '&mode=probe';
+    $('probe').href = 'werkzeugschliessen?lang=' + lang + '&mode=probe&from=' +
+      (url.searchParams.get('from') === 'homepage-preview' ? 'nachtschicht-preview' : 'nachtschicht');
     $('legal').href = '/impressum.html?lang=' + lang;
     $('privacy').href = '/datenschutz.html?lang=' + lang;
     $('pin').ariaLabel = tr(text.follow);
@@ -301,6 +302,10 @@
   function go(next, focus = true) {
     clearTimeout(tourTimer);
     pause();
+    if (next === 'intro' && url.hash === '#fall-2') {
+      url.hash = '';
+      history.replaceState(history.state, '', url);
+    }
     step = next;
     hint = '';
     elapsed = 0;
@@ -341,6 +346,12 @@
     const next = {follow:'path', cycle:'cycle', skip:'ring', case:'case', stop:'solved', again:'intro'}[id];
     if (next) go(next);
   }
+  // A browser Back after a full reload should also land on the solved case.
+  $('probe').addEventListener('click', event => {
+    if (step !== 'solved' || performance.now() < lockedUntil || event.defaultPrevented) return;
+    url.hash = 'fall-2';
+    history.replaceState(history.state, '', url);
+  });
   $('actions').addEventListener('click', event => {
     if (performance.now() < lockedUntil) event.preventDefault();
     else act(event.target.id);
@@ -374,6 +385,6 @@
   document.body.dataset.view = scene?.mode === 'webgl' ? 'webgl' : 'fallback';
   scene?.setCutaway(true);
   scene?.setHighlight('outline');
-  go('intro', false);
+  go(url.hash === '#fall-2' ? 'solved' : 'intro', false);
   lockedUntil = 0;
 })();
