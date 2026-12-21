@@ -7,6 +7,21 @@
   const last = items => items[items.length - 1];
   const M = window.TTKModel, Lab = window.TTKLab, Trend = window.TTKTrend;
   const qs = new URLSearchParams(location.search);
+  // Read the same preference as the homepage, without changing browser data.
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme() {
+    let choice;
+    try { choice = localStorage.getItem('ttk-home-theme'); } catch { /* Private or local context. */ }
+    document.documentElement.dataset.theme = choice === 'light' || choice === 'dark'
+      ? choice : systemTheme.matches ? 'dark' : 'light';
+  }
+  applyTheme();
+  if (systemTheme.addEventListener) systemTheme.addEventListener('change', applyTheme);
+  else if (systemTheme.addListener) systemTheme.addListener(applyTheme);
+  window.addEventListener('storage', event => {
+    if (event.key === 'ttk-home-theme' || event.key === null) applyTheme();
+  });
+  window.addEventListener('pageshow', applyTheme);
   if (qs.get('embed')==='1' && window.parent!==window) {
     $('back').addEventListener('click',event=>{
       const frame=window.frameElement;
@@ -27,7 +42,7 @@
   if (qs.get('embed')==='1' && window.parent!==window) {
     $('returnLab').onclick=e=>{ e.preventDefault(); $('back').click(); };
   }
-  const release = 'm01-061';
+  const release = 'm01-062';
   const dependencies = [M, Lab, Trend, window.TTKScope, window.TTKMachine, window.TTKSection];
   const css = getComputedStyle(document.documentElement).getPropertyValue('--m01-release').trim();
   if (document.body.dataset.release!==release || css!==release ||

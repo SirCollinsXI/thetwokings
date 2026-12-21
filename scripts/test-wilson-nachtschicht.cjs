@@ -24,8 +24,9 @@ const old = {
     }
   })
 };
-const storageState = {cookies: [], origins: [{origin, localStorage:
-  Object.entries(old).map(([name,value]) => ({name,value}))}]};
+const storageState = preference => ({cookies: [], origins: [{origin, localStorage:
+  Object.entries(preference ? {...old, 'ttk-home-theme': preference} : old)
+    .map(([name,value]) => ({name,value}))}]});
 
 async function fromDisk(route) {
   const url = new URL(route.request().url());
@@ -39,10 +40,13 @@ async function fromDisk(route) {
 
 async function exercise(browser, lang, width, colorScheme, blocked = false) {
   const touch = width === 390;
+  // Explicit site preference must beat a contradictory OS appearance.
+  const preference = blocked ? null : colorScheme;
+  const system = blocked ? colorScheme : colorScheme === 'light' ? 'dark' : 'light';
   const label = [engine, lang, width, colorScheme, blocked ? 'blocked scene.js' : 'regular'].join(' ');
   const ctx = await browser.newContext({
-    storageState, viewport: {width, height: touch ? 844 : 800}, hasTouch: touch, isMobile: touch,
-    colorScheme, serviceWorkers: 'block', reducedMotion: 'reduce'
+    storageState: storageState(preference), viewport: {width, height: touch ? 844 : 800},
+    hasTouch: touch, isMobile: touch, colorScheme: system, serviceWorkers: 'block', reducedMotion: 'reduce'
   });
   const page = await ctx.newPage();
   const errors = [];
@@ -59,6 +63,17 @@ async function exercise(browser, lang, width, colorScheme, blocked = false) {
     const raw = await page.evaluate(keys =>
       Object.fromEntries(keys.map(k => [k,localStorage.getItem(k)])), Object.keys(old));
     assert.deepEqual(raw, old, label + ' altered prior progress');
+    assert.equal(await page.evaluate(() => localStorage.getItem('ttk-home-theme')), preference);
+  };
+  const checkTheme = async m01 => {
+    const root = page.locator('html');
+    // Nachtschicht has a media-query palette without a color-scheme token in system mode.
+    // Assert the actual palette in every mode, and the token when explicitly set.
+    if (m01 || preference) assert.equal(await root.evaluate(node => getComputedStyle(node).colorScheme),
+      colorScheme, label + ' ignored site appearance');
+    assert.equal(await root.evaluate(node => getComputedStyle(node).getPropertyValue('--bg').trim()),
+      m01 ? colorScheme === 'dark' ? '#081a21' : '#edf1ee' :
+        colorScheme === 'dark' ? '#08191d' : '#f4f4eb');
   };
   const state = async name => {
     await page.locator('body[data-step="' + name + '"]').waitFor({state: 'attached'});
@@ -93,6 +108,7 @@ async function exercise(browser, lang, width, colorScheme, blocked = false) {
     assert.equal(back.hash, '#welten');
     assert.equal(back.searchParams.get('lang'), lang);
     await checkStorage();
+    await checkTheme(false);
     assert.ok(await el('follow').evaluate(b => {
       const r = b.getBoundingClientRect();
       return r.top >= 0 && r.bottom <= innerHeight + 1 && r.height >= 42 &&
@@ -130,6 +146,30 @@ async function exercise(browser, lang, width, colorScheme, blocked = false) {
     if (touch) await el('probe').tap();
     else await el('probe').press('Enter');
     await page.locator('#filmProbe[aria-pressed="true"]').waitFor();
+    await checkTheme(true);
+    if (touch && lang === 'de') {
+      // Changing the system or another same-origin tab must update appearance
+      // without changing the open exercise or the selected obstacle.
+      const other = colorScheme === 'light' ? 'dark' : 'light';
+      await page.emulateMedia({colorScheme: blocked ? other : colorScheme});
+      await page.waitForFunction(mode => document.documentElement.dataset.theme === mode,
+        blocked ? other : colorScheme);
+      await page.emulateMedia({colorScheme: system});
+      await page.waitForFunction(mode => document.documentElement.dataset.theme === mode, colorScheme);
+      if (!blocked) {
+        const peer = await ctx.newPage();
+        try {
+          if (!remote) await peer.route('**/*', fromDisk);
+          await peer.goto(url.href);
+          await peer.evaluate(value => localStorage.setItem('ttk-home-theme',value), other);
+          await page.waitForFunction(mode => document.documentElement.dataset.theme === mode, other);
+          await peer.evaluate(value => localStorage.setItem('ttk-home-theme',value), preference);
+          await page.waitForFunction(mode => document.documentElement.dataset.theme === mode, colorScheme);
+        } finally { await peer.close(); }
+      }
+      await checkTheme(true);
+      assert.equal(await el('filmProbe').getAttribute('aria-pressed'), 'true');
+    }
     await el('paperProbe').click();
     await page.locator('#paperProbe[aria-pressed="true"]').waitFor();
     const altLang = lang === 'de' ? 'zh' : 'de';
@@ -142,6 +182,7 @@ async function exercise(browser, lang, width, colorScheme, blocked = false) {
     if (touch) await el('back').tap();
     else await el('back').press('Enter');
     await state('solved');
+    await checkTheme(false);
     assert.equal((await page.locator('html').getAttribute('lang')).split('-')[0], altLang);
     await page.locator('[data-lang="' + lang + '"]').click();
     assert.equal(new URL(await el('back').getAttribute('href'), page.url()).href, back.href);

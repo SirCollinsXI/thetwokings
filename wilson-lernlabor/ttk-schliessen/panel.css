@@ -208,17 +208,15 @@ dt{color:var(--fg);font-weight:bold;margin-bottom:.25rem}
   .state{max-width:96px}
   .batch span{font-size:.76rem}
 }
-@media(prefers-color-scheme:dark){
-  :root{color-scheme:dark;--bg:#081a21;--fg:#edf8f7;--muted:#b3c9cf;--accent:#72ecd1;--rule:#28454d;--paper:#102931;--tint:#153e3d}
-  .switch{background:#193840}
-  #panel{border-color:#28454d}
-  .primary{background:#63e2c3;color:#0b262c}
-  .primary:hover{background:#86f4da}
-  .notice[data-tone=bad],.batch .bad{background:#4b3027;color:#ffd2ab}
-  input[type=range]{--thumb:#48c9a9;--track:#385159}
-  #progress .done,.lamp{background:#56dfbf}
-  .dark{outline:1px solid #24414b}
-}
+:root[data-theme=dark]{color-scheme:dark;--bg:#081a21;--fg:#edf8f7;--muted:#b3c9cf;--accent:#72ecd1;--rule:#28454d;--paper:#102931;--tint:#153e3d}
+:where(:root[data-theme=dark]) .switch{background:#193840}
+:where(:root[data-theme=dark]) #panel{border-color:#28454d}
+:where(:root[data-theme=dark]) .primary{background:#63e2c3;color:#0b262c}
+:where(:root[data-theme=dark]) .primary:hover{background:#86f4da}
+:where(:root[data-theme=dark]) .notice[data-tone=bad],:where(:root[data-theme=dark]) .batch .bad{background:#4b3027;color:#ffd2ab}
+:where(:root[data-theme=dark]) input[type=range]{--thumb:#48c9a9;--track:#385159}
+:where(:root[data-theme=dark]) #progress .done,:where(:root[data-theme=dark]) .lamp{background:#56dfbf}
+:where(:root[data-theme=dark]) .dark{outline:1px solid #24414b}
 /* M01 protection panel. The same four inputs are used at every width. */
 .controlled{grid-template-areas:"control panel" "station panel" "graph panel";grid-template-rows:auto auto 1fr}
 #control{grid-area:control;padding:.9rem 1.15rem .25rem;background:linear-gradient(160deg,#11323e,#0b212a 65%);scroll-margin-top:8px}
@@ -310,7 +308,7 @@ dt{color:var(--fg);font-weight:bold;margin-bottom:.25rem}
 #filmDetail svg { flex:none; width:36%; max-width:152px; overflow:hidden; }
 
 /* M01 0.6 · show the two readings that explain closure before adding controls. */
-:root{--m01-release:m01-061}
+:root{--m01-release:m01-062}
 .showcase .metrics{grid-template-columns:repeat(2,minmax(0,1fr));text-align:center}
 .showcase .metrics>div:nth-child(2),.showcase .metrics>div:nth-child(3),
 .showcase .transport>:not(#play){display:none}
