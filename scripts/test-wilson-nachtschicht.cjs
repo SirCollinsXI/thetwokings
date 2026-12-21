@@ -66,10 +66,14 @@ async function exercise(browser, lang, width, colorScheme, blocked = false) {
     assert.equal(await page.evaluate(() => localStorage.getItem('ttk-home-theme')), preference);
   };
   const checkTheme = async m01 => {
-    assert.equal(await page.locator('html').evaluate(node => getComputedStyle(node).colorScheme),
+    const root = page.locator('html');
+    // Nachtschicht has a media-query palette without a color-scheme token in system mode.
+    // Assert the actual palette in every mode, and the token when explicitly set.
+    if (m01 || preference) assert.equal(await root.evaluate(node => getComputedStyle(node).colorScheme),
       colorScheme, label + ' ignored site appearance');
-    if (m01) assert.equal(await page.locator('body').evaluate(node => getComputedStyle(node).backgroundColor),
-      colorScheme === 'dark' ? 'rgb(8, 26, 33)' : 'rgb(237, 241, 238)');
+    assert.equal(await root.evaluate(node => getComputedStyle(node).getPropertyValue('--bg').trim()),
+      m01 ? colorScheme === 'dark' ? '#081a21' : '#edf1ee' :
+        colorScheme === 'dark' ? '#08191d' : '#f4f4eb');
   };
   const state = async name => {
     await page.locator('body[data-step="' + name + '"]').waitFor({state: 'attached'});
