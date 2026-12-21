@@ -109,6 +109,7 @@ async function run(){
       await page.emulateMedia({reducedMotion:'no-preference'});
       await page.addInitScript(clock);
       await page.goto(url);
+      assert.equal(await page.locator('#perf').isVisible(),false);
       const tap=async selector=>{
         const box=await page.locator(selector).boundingBox();
         assert.ok(box);
@@ -208,6 +209,19 @@ async function run(){
       console.log(engine,width+'x'+height,high?'Flut → Ebbe':'Ebbe → Flut','PASS');
       await page.close();
     }
+    const perf=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+    await perf.addInitScript(clock);
+    await perf.goto(url+'?perf=1');
+    assert.equal(await perf.locator('#perf').isVisible(),true);
+    assert.ok(await perf.evaluate(()=>{
+      perfReset(true);
+      for(let i=0;i<=60;i++)perfSample(i*17,true);
+      const value=document.getElementById('perf').textContent;
+      perfSample(2000,false);perfSample(9000,true);perfSample(9050,true);
+      return value==='59 FPS · max 17.0 ms · >33 ms 0'&&perfElapsed===50&&perfSlow===1;
+    }));
+    assert.equal(await perf.locator('#perf').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+    await perf.close();
     if(engine==='chromium'&&process.env.GITHUB_HEAD_REF==='prototype/gezeitenbruch-mobile'&&
        process.env.GITHUB_REPOSITORY?.toLowerCase()==='sircollinsxi/thetwokings')await preview(browser);
   }finally{await browser.close()}
