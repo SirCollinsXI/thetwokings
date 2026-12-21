@@ -65,3 +65,8 @@ Je Gerät Modell, Betriebssystem und Browserversion festhalten. Beide Wege in Ho
 6. Beobachten, ob die Person freiwillig erneut startet, gegen den Schatten antritt oder den anderen Weg ausprobiert. Im Rennen prüfen, ob der helle Kurier hilft und die Zwischenzeiten verständlich sind.
 
 Weitere Level und eine Store-Fassung bleiben bis zu diesen Tests offen.
+
+
+## Optionale Bildraten-Diagnose
+
+Die URL mit `?perf=1` öffnen. Während einer laufenden Runde zeigt die Ecke oben rechts die mittlere Animation-Frame-Rate, den längsten Frame-Abstand und die Anzahl der Abstände über 33,33 ms im jeweils letzten mindestens einsekündigen Messfenster. Ohne Parameter bleibt die Anzeige verborgen und die Stichprobenlogik deaktiviert. Pausen, Neustarts und Hintergrundzeit werden nicht in das nächste Fenster übernommen; der letzte Wert bleibt bei Pause/Ziel sichtbar, bis ein neuer Lauf startet. Werte sind Browser-Frame-Abstände (inklusive Scheduling), keine GPU-Zeit oder Eingabelatenz. Es werden keine Daten übertragen oder dauerhaft gespeichert. Die Node- und Browser-Prüfungen verwenden synthetische Zeitwerte zur Funktionsprüfung; sie belegen keine echte FPS auf einem Handy. Für Geräteabnahme je Route und Orientierung die Anzeige während der Fahrt protokollieren.
