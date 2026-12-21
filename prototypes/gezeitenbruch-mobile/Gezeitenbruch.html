@@ -25,6 +25,8 @@ nav output{margin-left:auto;color:var(--sea);white-space:nowrap}
 .icon{font:700 23px/1 system-ui;padding:0}
 #game{flex:1;position:relative;min-height:0;box-shadow:0 0 0 3px var(--ink);overflow:hidden;background:#84ccd3}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+#perf{position:absolute;top:4px;right:4px;z-index:1;background:#091d2de8;color:var(--sea);padding:4px 6px;font:700 11px/1.2 monospace;pointer-events:none;white-space:nowrap}
+#perf[hidden]{display:none}
 #message{display:flex;justify-content:space-between;align-items:center;gap:5px;font-size:clamp(13px,3.75vw,18px)}
 #hint{color:var(--sea)}
 #track{position:relative;height:5px;background:#071e2b}
@@ -74,6 +76,7 @@ article .row{justify-content:center;flex-wrap:wrap}
  </nav>
  <div id="game">
   <canvas aria-label="Paket nach rechts zum Leuchtturm bringen. Pfeiltasten oder A und D bewegen, Leertaste springt."></canvas>
+  <output id="perf" hidden aria-label="Bildraten-Diagnose"></output>
   <div id="panel" hidden><article aria-live="polite">
    <h2 id="result"></h2><p><span id="score"></span><span id="logbook"></span></p>
    <div class="row"><button id="resume" class="mint"></button><button id="other" class="gold"></button>
@@ -565,6 +568,25 @@ function draw(s){
 const held=new Set(), pointers=new Map(), controls=[...document.querySelectorAll('[data-key]')];
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:'jump',KeyW:'jump'};
 let queued=false, last=0, debt=0;
+// Opt-in only: raw animation-frame intervals, not simulation ticks or render CPU time.
+const perfEnabled=/(?:^|[?&])perf=1(?:&|$)/.test(window.location?.search||'');
+let perfLast=null,perfElapsed=0,perfFrames=0,perfMax=0,perfSlow=0;
+function perfReset(clear=false){
+  perfLast=null;perfElapsed=0;perfFrames=0;perfMax=0;perfSlow=0;
+  if(clear)show('perf','FPS – · max – ms · >33 ms –');
+}
+function perfSample(now,active){
+  if(!active){perfReset();return}
+  if(perfLast===null){perfLast=now;return}
+  const dt=now-perfLast;perfLast=now;
+  if(!Number.isFinite(dt)||dt<=0){perfReset();return}
+  perfElapsed+=dt;perfFrames++;perfMax=Math.max(perfMax,dt);
+  if(dt>1000/30)perfSlow++;
+  if(perfElapsed>=1000){
+    show('perf',Math.round(1000*perfFrames/perfElapsed)+' FPS · max '+perfMax.toFixed(1)+' ms · >33 ms '+perfSlow);
+    perfElapsed=0;perfFrames=0;perfMax=0;perfSlow=0;
+  }
+}
 function pressed(name){
   for(const code of held)if(keys[code]===name)return true;
   for(const action of pointers.values())if(action===name)return true;
@@ -657,6 +679,7 @@ function deliver(s){
 }
 function start(high,race=false){
   celebration=0;
+  if(perfEnabled)perfReset(true);
   release();world=harbour(high,race?deliveries[Number(high)]:null);debt=0;last=0;camera=0;
   $('low').setAttribute('aria-pressed',String(!high));
   $('high').setAttribute('aria-pressed',String(high));
@@ -666,7 +689,7 @@ function pause(){
   if(world.phase==='won')return;
   if(world.phase==='paused')world.phase=world.savedPhase;
   else{world.savedPhase=world.phase;world.phase='paused'}
-  last=0;debt=0;panel();hud();
+  last=0;debt=0;if(perfEnabled)perfReset();panel();hud();
 }
 for(const b of controls){
   b.addEventListener('pointerdown',e=>{
@@ -718,6 +741,7 @@ function view(){
   draw(world);hud();
 }
 function frame(now){
+  if(perfEnabled)perfSample(now,world.phase==='run'&&!document.hidden);
   if(world.phase!=='paused'&&world.phase!=='won'){
     debt+=last?Math.min(.08,(now-last)/1000):0;
     const axis=Number(pressed('right'))-Number(pressed('left'));
@@ -733,6 +757,7 @@ function frame(now){
   }
   last=now;requestAnimationFrame(frame);
 }
+$('perf').hidden=!perfEnabled;
 resize();start(false);
 new ResizeObserver(()=>{resize();view()}).observe($('game'));
 requestAnimationFrame(frame);
