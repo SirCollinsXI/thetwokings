@@ -168,13 +168,21 @@ for(const high of [false,true]){
   const nodes={}, canvas=node(), controls=['left','right','jump'].map(node);
   const byId=id=>nodes[id]??=node();
   const ctx=vm.createContext({
-    window:node(),document:{...node(),getElementById:byId,querySelector:()=>canvas,querySelectorAll:()=>controls},
+    window:{...node(),location:{search:'?perf=1'}},document:{...node(),getElementById:byId,querySelector:()=>canvas,querySelectorAll:()=>controls},
     matchMedia:()=>({matches:false}),ResizeObserver:class {observe(){}},requestAnimationFrame(){}
   });
   for(const src of scripts)vm.runInContext(src,ctx);
   const run=source=>vm.runInContext(source,ctx);
   const [left,right,jump]=controls;
   assert.equal(run('bothTides()'),false);
+  assert.equal(byId('perf').hidden,false);
+  run('perfReset(true);for(let i=0;i<=60;i++)perfSample(i*17,true)');
+  assert.match(byId('perf').textContent,/^59 FPS · max 17\.0 ms · >33 ms 0$/);
+  run('perfSample(2000,false);perfSample(9000,true);perfSample(9050,true)');
+  assert.equal(run('perfElapsed'),50);assert.equal(run('perfSlow'),1);
+  run('perfReset(true);perfSample(0,true);perfSample(1000,true)');
+  assert.match(byId('perf').textContent,/^1 FPS · max 1000\.0 ms · >33 ms 1$/);
+  run('perfReset(true)');
   // Keyboard aliases are independent; releasing one must not release another,
   // and a second jump alias must not queue a fresh jump while held.
   const key=(type,code)=>ctx.window.send(type,0,{code});
