@@ -189,5 +189,5 @@
     return { points, start, end, loss, block, peak, drag };
   }
 
-  return Object.freeze({ release:'m01-061', run, reference, at, protection });
+  return Object.freeze({ release:'m01-062', run, reference, at, protection });
 });

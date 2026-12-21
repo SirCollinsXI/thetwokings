@@ -1,5 +1,5 @@
 // Labels for the simulator. The same key is used in each mission and in free mode.
-window.TTKWordsRelease = 'm01-061';
+window.TTKWordsRelease = 'm01-062';
 window.TTKWords = {
   watch:["Ansehen", "Watch", "演示"],
   example:["Vorführung · ohne Wertung", "Demonstration · no score", "演示 · 不计分"],
