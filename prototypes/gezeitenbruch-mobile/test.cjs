@@ -144,7 +144,9 @@ for(const high of [false,true]){
   assert.equal(s.dips,1);
   const race=harbour(true,s);
   race.line.steps=s.line.steps+8;
-  for(let i=0;i<80;i++)tick(s,0,false);
+  for(let i=0;i<80&&s.fall;i++)tick(s,0,false);
+  assert.equal(s.fall,0);
+  assert.equal(s.path[4].dx,0);
   assert.equal(shadow(race).y,0,'Hide the shadow during a fall');
   assert.equal(s.p.on,b);
   assert.equal(s.p.parcel,true);
@@ -175,6 +177,22 @@ for(const high of [false,true]){
   const run=source=>vm.runInContext(source,ctx);
   const [left,right,jump]=controls;
   assert.equal(run('bothTides()'),false);
+  // Follow the HUD from a stationary start on either ferry, including wave extremes.
+  for(const [index,dock] of [[1,1],[4,4]])for(let wave=0;wave<24;wave++){
+    const s=run('harbour(true)'),b=s.path[index];
+    s.t=wave*STEP*27;s.phase='run';s.p.parcel=true;
+    Object.assign(s.p,{on:b,x:centre(b),y:b.y});
+    ctx.trip=s;
+    assert.equal(run('hint(trip)'),index===4?'↑ Marke holen':'Loslassen · mitfahren');
+    while(b.travel<5.2)tick(s,0,false);
+    assert.equal(run('hint(trip)'),'Zum Bug →');
+    while(s.p.x<b.x+b.w-12)tick(s,1,false);
+    assert.equal(run('hint(trip)'),'Jetzt springen ↗');
+    s.p.vx=0;
+    tick(s,1,true);
+    for(let i=0;i<120&&!s.p.on;i++)tick(s,1,false);
+    assert.equal(s.p.on,s.land[dock]);
+  }
   assert.equal(byId('perf').hidden,false);
   run('perfReset(true);for(let i=0;i<=60;i++)perfSample(i*17,true)');
   assert.match(byId('perf').textContent,/^59 FPS · max 17\.0 ms · >33 ms 0$/);
@@ -266,4 +284,4 @@ for(const high of [false,true]){
   byId('other').onclick();assert.ok(run('bothTides()&&!world.high'));
   assert.ok(run('world.marks.every(m=>!m.got)'));
 }
-console.log('PASS: 26 crossings, both shadow races, splits, bounded memory, stamps, jump timing, load, respawn, thumb slide, finish, double delivery');
+console.log('PASS: 26 crossings, 48 guided ferry jumps, both shadow races, splits, bounded memory, stamps, jump timing, load, respawn, thumb slide, finish, double delivery');
