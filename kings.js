@@ -3,20 +3,22 @@
   if (!menu) return;
   const nav = menu.closest('nav');
   const more = menu.querySelector('div');
-  const lab = nav.querySelector('[data-copy="labNav"]');
   const music = nav.querySelector('[data-copy="musicNav"]');
-  const learn = nav.querySelector('[data-link-language="home-only"]');
+  const projects = nav.querySelector('a[href="#welten"]');
+  const learn = more.querySelector('[data-link-language="home-only"]');
   const narrow = matchMedia('(max-width:51rem)');
 
   // Move the existing links so bookmarks, translations and focus order agree.
   function fit() {
+    const focused = document.activeElement;
+    const wasInMenu = more.contains(focused);
     menu.open = false;
-    if (narrow.matches) {
-      more.prepend(learn, music);
-      const dev = more.querySelector('[data-copy="developmentLabel"]');
-      if (dev) more.prepend(dev);
+    if (narrow.matches) learn.after(projects, music);
+    else menu.before(music, projects);
+    // Keep keyboard focus usable when rotating or resizing with a menu link focused.
+    if (wasInMenu || focused === music || focused === projects) {
+      (more.contains(focused) ? menu.querySelector('summary') : focused).focus();
     }
-    else menu.before(music, lab, learn);
     nav.classList.add('nav-ready');
   }
   fit();

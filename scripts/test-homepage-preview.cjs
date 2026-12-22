@@ -147,6 +147,19 @@ async function checkWilson(page, lang, redesigned, source, label = wilsonLabels[
     }
   }
   if (redesigned) {
+    if (mode !== 'before') {
+      const direct = page.locator('#navigation > a');
+      assert.equal(await direct.nth(0).getAttribute('data-copy'), 'labNav');
+      assert.equal(await direct.nth(1).getAttribute('data-copy'), 'pictureNav');
+      for (const selector of ['#navigation > a[data-copy="pictureNav"]', '#lernen .project-link']) {
+        const trainer = page.locator(selector);
+        assert.ok(await trainer.isVisible(), selector);
+        const url = new URL(await trainer.getAttribute('href'), page.url());
+        assert.equal(url.origin, preview.origin);
+        assert.match(url.pathname, /^\/wilson-input(?:\.html)?$/);
+        assert.equal(url.searchParams.get('lang'), lang);
+      }
+    }
     assert(await page.locator('#lernen').evaluate(el =>
       Boolean(el.compareDocumentPosition(document.getElementById('spiele')) & Node.DOCUMENT_POSITION_FOLLOWING)));
   }

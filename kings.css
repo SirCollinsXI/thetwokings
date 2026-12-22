@@ -53,6 +53,8 @@ a,button,summary { -webkit-tap-highlight-color:transparent }
   .mast .bar nav::-webkit-scrollbar { display:none }
   .mast .bar nav a { flex-shrink:0 }
   .mast .bar nav.nav-ready { overflow:visible; column-gap:.3rem; justify-content:space-between }
+  .mast .bar nav.nav-ready > :is(a,details) { min-width:44px }
+  .mast .bar nav.nav-ready > a { justify-content:center }
   .nav-more div { top:calc(100% + 1px); right:0; max-height:calc(100dvh - 7rem); overflow:auto; border-radius:0 0 .8rem .8rem }
   .mast .bar nav .nav-more a { white-space:normal }
   .mast .bar nav :focus-visible { outline-offset:-2px }

@@ -65,6 +65,7 @@ on:
       - 'wilson-entry.css'
       - 'game-assets/thumbs/**'
       - 'scripts/test-homepage-preview.cjs'
+      - 'scripts/test-learning-navigation.cjs'
       - 'scripts/test-wehr-mobile.cjs'
       - 'das-wehr/**'
       - 'game-assets/wehr/**'
@@ -135,6 +136,7 @@ on:
       - 'wilson-entry.css'
       - 'game-assets/thumbs/**'
       - 'scripts/test-homepage-preview.cjs'
+      - 'scripts/test-learning-navigation.cjs'
       - 'scripts/test-wehr-mobile.cjs'
       - 'das-wehr/**'
       - 'game-assets/wehr/**'
@@ -202,6 +204,7 @@ jobs:
           node scripts/test-music-overlay.cjs
           node scripts/test-homepage-preview.cjs before
           node scripts/test-homepage-preview.cjs
+          node scripts/test-learning-navigation.cjs "$PREVIEW_URL"
           node scripts/test-wehr-mobile.cjs
       - name: Save homepage, hero and comic screenshots
         if: always()
@@ -249,6 +252,7 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/homepage-test" playwright-core@1.56.1
           NODE_PATH="$RUNNER_TEMP/homepage-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-homepage-preview.cjs published
+          NODE_PATH="$RUNNER_TEMP/homepage-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-learning-navigation.cjs
           BASE_URL="https://thetwokings.de/" NODE_PATH="$RUNNER_TEMP/homepage-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-music-overlay.cjs
           NODE_PATH="$RUNNER_TEMP/homepage-test/node_modules" CHROME="$(command -v google-chrome)" node scripts/test-wehr-mobile.cjs
       - name: Check that the production discovery inbox can reach its moderation database
