@@ -152,7 +152,9 @@ function floatBody(b,s,dt){
 }
 function respawn(s){
   const dock=s.land[s.checkpoint];
-  for(const b of s.path)if(b.kind==='ferry' && b.home>=dock.x)b.travel=0;
+  for(const b of s.path)if(b.kind==='ferry' && b.home>=dock.x){
+    b.travel=0;b.x=b.home;b.dx=0;
+  }
   Object.assign(s.p,{x:s.checkpoint?dock.x+23:START,y:dock.y,vx:0,vy:0,face:1,on:dock});
   s.buffer=0;s.grace=0;s.fall=0;
 }
@@ -622,7 +624,9 @@ function hint(s){
   if(s.p.x>1175)return 'Zur roten Postbox';
   if(s.p.on?.kind==='ferry'){
     if(s.marks.some(m=>!m.got&&m.x-s.p.x>0&&m.x-s.p.x<15))return '↑ Marke holen';
-    return s.p.on.travel>=5.2?'Vorn abspringen':'Loslassen · mitfahren';
+    const boat=s.p.on;
+    if(boat.travel<5.2)return 'Loslassen · mitfahren';
+    return s.p.x<boat.x+boat.w-12?'Zum Bug →':'Jetzt springen ↗';
   }
   if(s.p.x>475 && s.p.x<795)return 'Über den Kai';
   return s.high?'Kiste → Fähre':'Über die Pfähle';
