@@ -50,8 +50,9 @@ async function intercept(page, missing) {
     if(!active)return route.fallback();
     hits++;
     if(!missing.startsWith('mixed')) return route.abort();
-    const response=remote?await route.fetch():null;
-    const source=response?await response.text():readFileSync(join(root,'ttk-schliessen',file),'utf8');
+    // Deliberately use the checked-in fixture for a mismatched release.
+    // The remaining assets are loaded from the actual deployment in remote mode.
+    const source=readFileSync(join(root,'ttk-schliessen',file),'utf8');
     const body=missing==='mixed-panel'
       ? source.replace(/const release = '[^']+';/, "document.getElementById('returnLab').href='./?lang='+lang+'#lab/cycle/close'; const release = 'older';")
       : source.replace(/release:'[^']+'/, "release:'older'");
@@ -121,15 +122,30 @@ async function other(browser) {
   const {ctx,page}=await context(browser,'zh',390,'dark');
   try{
     await intercept(page,'panel.js');
-    await page.route(origin+'/recovery-test-parent',r=>r.fulfill({contentType:'text/html',
-      body:'<!doctype html><button id="dialog-close" onclick="document.body.dataset.closed=\'yes\';document.getElementById(\'closure-frame\').remove()">Close</button><iframe id="closure-frame" style="width:100%;height:650px" src="'+m01+'?lang=zh&amp;embed=1&amp;mode=probe&amp;from=nachtschicht"></iframe>'}));
-    await page.goto(origin+'/recovery-test-parent',{waitUntil:'load'});
+    if(remote){
+      // Exercise the real lab dialog on a deployed site.
+      await page.goto(origin+lab+'?lang=zh#lab/cycle/close',{waitUntil:'domcontentloaded'});
+      await page.locator('#closure-study-link').tap();
+    }else{
+      // Match the actual responsive lab dialog's viewport and iframe geometry.
+      await page.route(origin+'/recovery-test-parent',r=>r.fulfill({contentType:'text/html',
+        body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><dialog open style="box-sizing:border-box;width:98vw;height:96dvh;padding:0;display:flex;flex-direction:column;overflow:hidden"><button id="dialog-close" onclick="document.body.dataset.closed=\'yes\';document.getElementById(\'closure-frame\').remove()">Close</button><div style="flex:1;min-height:0;overflow:hidden"><iframe id="closure-frame" style="display:block;width:100%;height:100%;border:0" src="'+m01+'?lang=zh&amp;embed=1&amp;mode=probe&amp;from=nachtschicht"></iframe></div></dialog>'}));
+      await page.goto(origin+'/recovery-test-parent',{waitUntil:'load'});
+    }
     const frame=page.frameLocator('#closure-frame');
     assert.equal(await frame.locator('#returnLab').innerText(),labels.lab[2]);
+    assert.ok(await frame.locator('#returnLab').evaluate(a=>{let b=a.getBoundingClientRect();return b.height>=44&&a.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2))}),'iframe return is hit-testable');
     await frame.locator('#returnLab').tap();
-    await page.locator('body[data-closed=yes]').waitFor();
+    if(remote){
+      await page.locator('#app-dialog').waitFor({state:'hidden'});
+      await page.locator('#closure-study-link').waitFor();
+      assert.equal(page.url(),origin+lab+'?lang=zh#lab/cycle/close');
+      assert.equal(await page.evaluate(()=>localStorage.getItem('ttk.m01.reference.v1')),old['ttk.m01.reference.v1']);
+    }else{
+      await page.locator('body[data-closed=yes]').waitFor({state:'attached'});
+      await preserved(page);
+    }
     assert.equal(await page.locator('#closure-frame').count(),0);
-    await preserved(page);
     console.log(engine,'PASS embedded recovery close');
   }finally{await ctx.close();}
 }
