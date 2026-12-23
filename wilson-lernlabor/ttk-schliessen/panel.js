@@ -38,11 +38,7 @@
     (source==='nachtschicht' || source==='nachtschicht-preview');
   const languages = ['de','en','zh'];
   let lang = languages.includes(qs.get('lang')) ? qs.get('lang') : 'de';
-  $('returnLab').href='./?lang='+lang+'#lab/cycle/close';
-  if (qs.get('embed')==='1' && window.parent!==window) {
-    $('returnLab').onclick=e=>{ e.preventDefault(); $('back').click(); };
-  }
-  const release = 'm01-062';
+  const release = 'm01-063';
   const dependencies = [M, Lab, Trend, window.TTKScope, window.TTKMachine, window.TTKSection];
   const css = getComputedStyle(document.documentElement).getPropertyValue('--m01-release').trim();
   if (document.body.dataset.release!==release || css!==release ||

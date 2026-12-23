@@ -6,33 +6,80 @@
   <meta name="robots" content="noindex,nofollow">
   <title>TTK M01 · Werkzeug schließen</title>
   <style>
-    body:not([data-built="m01-062"]) > :is(header,main) {visibility:hidden}
-    body[data-built="m01-062"] #loading {display:none}
+    body:not([data-built="m01-063"]) > :is(header,main) {visibility:hidden}
+    body[data-built="m01-063"] #loading {display:none}
     #loading {position:fixed;inset:0;overflow:auto;background:#102b32;color:#f7f4ea;padding:12vh 8vw;font:1.1rem/1.5 system-ui,sans-serif}
     #loading a {display:inline-block;padding:.85em;margin:1em .5em 0 0;background:#70e2c5;color:#0b252d;border-radius:.5em}
     #loading p {margin:1em 0}
+    html[data-theme="light"] #loading {background:#edf1ee;color:#153a37}
+    html[data-theme="light"] #loading a {background:#245d54;color:#fff}
+    #loading a:focus-visible {outline:3px solid currentColor;outline-offset:3px}
   </style>
-  <link rel="stylesheet" href="./ttk-schliessen/panel.css?v=m01-062">
-  <script defer src="./ttk-schliessen/model.js?v=m01-062"></script>
-  <script defer src="./ttk-schliessen/lab.js?v=m01-062"></script>
-  <script defer src="./ttk-schliessen/section.js?v=m01-062"></script>
-  <script defer src="./ttk-schliessen/machine.js?v=m01-062"></script>
-  <script defer src="./ttk-schliessen/scope.js?v=m01-062"></script>
-  <script defer src="./ttk-schliessen/trend.js?v=m01-062"></script>
-  <script defer src="./ttk-schliessen/words.js?v=m01-062"></script>
-  <script defer src="./ttk-schliessen/panel.js?v=m01-062"></script>
+  <link rel="stylesheet" href="./ttk-schliessen/panel.css?v=m01-063">
+  <script defer src="./ttk-schliessen/model.js?v=m01-063"></script>
+  <script defer src="./ttk-schliessen/lab.js?v=m01-063"></script>
+  <script defer src="./ttk-schliessen/section.js?v=m01-063"></script>
+  <script defer src="./ttk-schliessen/machine.js?v=m01-063"></script>
+  <script defer src="./ttk-schliessen/scope.js?v=m01-063"></script>
+  <script defer src="./ttk-schliessen/trend.js?v=m01-063"></script>
+  <script defer src="./ttk-schliessen/words.js?v=m01-063"></script>
+  <script defer src="./ttk-schliessen/panel.js?v=m01-063"></script>
 </head>
-<body data-release="m01-062">
+<body data-release="m01-063">
   <div id="loading" role="status">
     <strong>TTK M01</strong>
-    <p>Die Übung lädt. Wenn sie nicht startet, lade sie erneut oder gehe zurück ins Lernlabor.</p>
-    <p lang="en">Loading the lesson. If it does not start, retry or return to the lab.</p>
-    <p lang="zh">正在加载练习。如未启动，请重试或返回学习实验室。</p>
+    <p lang="de">Die Übung lädt. Wenn sie nicht startet, lade sie erneut oder nutze den Rückweg.</p>
+    <p lang="en">Loading the lesson. If it does not start, retry or go back.</p>
+    <p lang="zh">正在加载练习。如未启动，请重试或返回。</p>
     <p id="updateNote" hidden></p>
     <a id="retry" href="">Neu laden · Retry · 重试</a>
     <a id="returnLab" href="./?lang=de#lab/cycle/close" target="_parent">Lernlabor · Lab · 实验室</a>
     <noscript>JavaScript aktivieren · Enable JavaScript · 请启用 JavaScript</noscript>
   </div>
+  <script>
+    // The recovery links must work even when panel.js or its dependencies fail.
+    (() => {
+      const q = new URLSearchParams(location.search);
+      const languages = ['de','en','zh'];
+      const lang = languages.includes(q.get('lang')) ? q.get('lang') : 'de';
+      const index = languages.indexOf(lang);
+      const source = q.get('from');
+      const embedded = q.get('embed') === '1';
+      const night = !embedded && q.get('mode') === 'probe' &&
+        (source === 'nachtschicht' || source === 'nachtschicht-preview');
+      const loading = document.getElementById('loading');
+      loading.lang = lang === 'zh' ? 'zh-Hans' : lang;
+      document.documentElement.lang = loading.lang;
+      for (const p of loading.querySelectorAll('p[lang]')) p.hidden = p.lang !== lang;
+      const back = document.getElementById('returnLab');
+      document.getElementById('retry').textContent = ['Neu laden','Retry','重试'][index];
+      const lab = location.protocol === 'file:' ? 'https://thetwokings.de/wilson-lernlabor/' : './';
+      function configureReturn() {
+        back.href = night
+          ? 'nachtschicht?lang=' + lang + (source === 'nachtschicht-preview' ? '&from=homepage-preview' : '') + '#fall-2'
+          : lab + '?lang=' + lang + '#lab/cycle/close';
+        back.textContent = night ? ['Zur Nachtschicht','Back to night shift','返回夜班'][index] :
+          ['Zum Lernlabor','Back to lab','返回学习实验室'][index];
+        // An older cached controller may have assigned its own fallback.
+        back.onclick = null;
+        if (!embedded || window.parent === window) back.removeAttribute('target');
+      }
+      configureReturn();
+      document.addEventListener('DOMContentLoaded', () => {
+        if (document.body.dataset.ready !== 'true') configureReturn();
+      }, {once:true});
+      // Regular links stay in the current page; close only the actual lab dialog.
+      if (embedded && window.parent !== window) back.addEventListener('click', event => {
+        const frame = window.frameElement;
+        const close = frame?.id === 'closure-frame' && frame.ownerDocument.getElementById('dialog-close');
+        if (close) { event.preventDefault(); close.click(); }
+      });
+      let choice;
+      try { choice = localStorage.getItem('ttk-home-theme'); } catch { /* Optional local preference. */ }
+      document.documentElement.dataset.theme = choice === 'light' || choice === 'dark'
+        ? choice : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    })();
+  </script>
   <header>
     <div class="wrap bar">
       <a id="back" href="./?lang=de#lab/cycle/close">
@@ -222,7 +269,7 @@
         <summary data-i="why"></summary>
         <dl id="terms"></dl>
       </details>
-      <div class="footnote"><span>TTK M01 · 0.6.2</span> <span data-i="note"></span></div>
+      <div class="footnote"><span>TTK M01 · 0.6.3</span> <span data-i="note"></span></div>
     </section>
   </main>
 </body>
