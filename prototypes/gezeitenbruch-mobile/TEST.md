@@ -70,3 +70,7 @@ Weitere Level und eine Store-Fassung bleiben bis zu diesen Tests offen.
 ## Optionale Bildraten-Diagnose
 
 Die URL mit `?perf=1` öffnen. Während einer laufenden Runde zeigt die Ecke oben rechts die mittlere Animation-Frame-Rate, den längsten Frame-Abstand und die Anzahl der Abstände über 33,33 ms im jeweils letzten mindestens einsekündigen Messfenster. Ohne Parameter bleibt die Anzeige verborgen und die Stichprobenlogik deaktiviert. Pausen, Neustarts und Hintergrundzeit werden nicht in das nächste Fenster übernommen; der letzte Wert bleibt bei Pause/Ziel sichtbar, bis ein neuer Lauf startet. Werte sind Browser-Frame-Abstände (inklusive Scheduling), keine GPU-Zeit oder Eingabelatenz. Es werden keine Daten übertragen oder dauerhaft gespeichert. Die Node- und Browser-Prüfungen verwenden synthetische Zeitwerte zur Funktionsprüfung; sie belegen keine echte FPS auf einem Handy. Für Geräteabnahme je Route und Orientierung die Anzeige während der Fahrt protokollieren.
+
+## Landefeedback auf Wasserplattformen
+
+Ein stärkerer Aufprall auf Kiste oder Fähre erzeugt kurze, nach relativer Landegeschwindigkeit skalierte Pixelspritzer (bis zu sieben kleine Rechtecke, 0,42 s). Nur der jüngste Treffer wird gespeichert; keine Partikelliste, keine Zufallswerte und kein Eingriff in die Kollisions- oder Schattenlogik. Bei reduzierter Bewegung wird der Effekt nicht gezeichnet. Node-Regressionen prüfen harte Landungen auf beiden schwimmenden Plattformarten, weiche Landung, festen Kai und Neustart. Reale Geräte-FPS bleiben separat zu messen.
