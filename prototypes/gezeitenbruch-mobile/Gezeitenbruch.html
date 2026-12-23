@@ -116,6 +116,7 @@ function harbour(high,opponent=null){
   const s={
     high, land,path, platforms:[...land,...path],t:0,water:high?123:166,clock:0,
     phase:'ready', checkpoint:0,dips:0,fall:0,buffer:0,grace:0,
+    splash:null,
     opponent,line:{xy:new Int16Array(7200),stride:4,steps:0,splits:[]},
     p:{x:START,y:116,vx:0,vy:0,on:land[0],face:1,parcel:false},
     marks:[[304,high?75:104],[1014,high?73:107],[1498,55]].map(([x,y])=>({x,y,got:false}))
@@ -190,6 +191,11 @@ function tick(s,direction,jump){
     for(const b of s.platforms){
       if(p.x<b.x-4 || p.x>b.x+b.w+4)continue;
       if(prev<=b.y-b.dy+.01 && p.y>=b.y && p.vy>=0){
+        // Cosmetic only: one bounded impact record, relative to the moving surface.
+        if(b.kind==='crate'||b.kind==='ferry'){
+          const impact=Math.max(0,p.vy-b.dy/dt);
+          if(impact>=60)s.splash={x:p.x,y:s.water,t:s.t,power:clamp(impact/200,.3,1)};
+        }
         if(b.kind==='crate')b.vy+=Math.min(p.vy*.24,48);
         p.y=b.y;p.vy=0;p.on=b;break;
       }
@@ -558,6 +564,17 @@ function draw(s){
   if(s.phase==='won')finish(t+celebration);
   g.restore();
   water(s,t);
+  // Pixel droplets, fixed draw budget; skip in reduced-motion mode.
+  if(!still&&!s.fall&&s.splash){
+    const hit=s.splash,u=(s.t-hit.t)/.42;
+    if(u>=0&&u<1&&hit.x>=camera-32&&hit.x<=camera+W+32){
+      for(let i=-3;i<=3;i++){
+        const x=hit.x-camera+i*(4+u*7)*hit.power;
+        const y=hit.y-4- (13+Math.abs(i)*3)*hit.power*4*u*(1-u);
+        box(x,y,2,2,i%2?foam:cream);
+      }
+    }
+  }
   if(s.fall){
     const u=.61-s.fall;
     for(let i=-4;i<=4;i++)box(p.x-camera+i*u*17,s.water-110*u+215*u*u+Math.abs(i)*2,3,4,foam);

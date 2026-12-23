@@ -134,6 +134,34 @@ for(const high of [false,true]){
   }
   assert.ok(b.y>free.y+3);
 }
+// A hard landing on either floating surface records a bounded, cosmetic splash.
+// A soft landing, a fixed dock and a fresh round do not create one.
+for(const index of [0,1]){
+  const s=harbour(true), b=s.path[index];
+  for(let i=0;i<120;i++)tick(s,0,false);
+  Object.assign(s.p,{on:null,x:centre(b),y:b.y-2,vx:0,vy:190});
+  for(let i=0;i<12&&!s.p.on;i++)tick(s,0,false);
+  assert.equal(s.p.on,b);assert.ok(s.splash);
+  assert.ok(s.splash.power>=.3&&s.splash.power<=1);
+  assert.ok(Math.abs(s.splash.x-centre(b))<4);
+  assert.ok(Math.abs(s.splash.y-s.water)<1);
+  const hit=s.splash;
+  for(let i=0;i<120;i++)tick(s,0,false);
+  assert.equal(s.splash,hit,'No new impact while standing');
+  assert.equal(harbour(true).splash,null);
+}
+{
+  const s=harbour(false);const b=s.land[0];
+  Object.assign(s.p,{on:null,x:31,y:b.y-1,vx:0,vy:190});
+  tick(s,0,false);assert.equal(s.p.on,b);assert.equal(s.splash,null);
+}
+{
+  const s=harbour(true),b=s.path[1];
+  for(let i=0;i<120;i++)tick(s,0,false);
+  Object.assign(s.p,{on:null,x:centre(b),y:b.y-.01,vx:0,vy:12});
+  for(let i=0;i<12&&!s.p.on;i++)tick(s,0,false);
+  assert.equal(s.p.on,b);assert.equal(s.splash,null);
+}
 // Respawn at a reached quay, retain the parcel, return the ferry to the near bank.
 {
   const s=harbour(true);
