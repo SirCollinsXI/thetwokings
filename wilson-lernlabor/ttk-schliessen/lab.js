@@ -101,5 +101,5 @@
     if (run.outcome==='closed') stops.push(run.samples.at(-1));
     return {settings,run,stops};
   }
-  return Object.freeze({release:'m01-062',lesson,trial,answer,view,canSave,validate,demonstration});
+  return Object.freeze({release:'m01-063',lesson,trial,answer,view,canSave,validate,demonstration});
 });

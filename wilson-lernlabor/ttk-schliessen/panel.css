@@ -308,7 +308,7 @@ dt{color:var(--fg);font-weight:bold;margin-bottom:.25rem}
 #filmDetail svg { flex:none; width:36%; max-width:152px; overflow:hidden; }
 
 /* M01 0.6 · show the two readings that explain closure before adding controls. */
-:root{--m01-release:m01-062}
+:root{--m01-release:m01-063}
 .showcase .metrics{grid-template-columns:repeat(2,minmax(0,1fr));text-align:center}
 .showcase .metrics>div:nth-child(2),.showcase .metrics>div:nth-child(3),
 .showcase .transport>:not(#play){display:none}

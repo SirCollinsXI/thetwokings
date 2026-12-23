@@ -44,6 +44,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/closure/node_modules
         run: node scripts/test-wilson-werkzeugschliessen-browser.cjs "${{ matrix.engine }}"
+      - name: Rückweg und Wiederholung bei unvollständiger Ladung
+        env:
+          NODE_PATH: ${{ runner.temp }}/closure/node_modules
+        run: node scripts/test-wilson-werkzeugschliessen-recovery.cjs "${{ matrix.engine }}"
 
   delivery:
     runs-on: ubuntu-24.04
