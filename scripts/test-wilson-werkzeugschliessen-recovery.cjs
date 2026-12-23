@@ -133,6 +133,7 @@ async function other(browser) {
       await page.goto(origin+'/recovery-test-parent',{waitUntil:'load'});
     }
     const frame=page.frameLocator('#closure-frame');
+    await frame.locator('#returnLab').filter({hasText:labels.lab[2]}).waitFor();
     assert.equal(await frame.locator('#returnLab').innerText(),labels.lab[2]);
     assert.ok(await frame.locator('#returnLab').evaluate(a=>{let b=a.getBoundingClientRect();return b.height>=44&&a.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2))}),'iframe return is hit-testable');
     await frame.locator('#returnLab').tap();
