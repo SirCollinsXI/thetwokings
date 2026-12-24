@@ -50,10 +50,10 @@ function play(high,delay=0,hunt=false,best=null){
   for(const m of s.marks)if(m.got)assert.ok(m.at>0&&m.at<s.t);
   assert.equal(seen.size,path.length);
   assert.equal(jumps,path.length-1);
-  assert.equal(boardings.length,high?2:0);
+  assert.equal(boardings.length,s.high?2:0);
   assert.equal(p.parcel,true);
   assert.equal(s.checkpoint,4);
-  if(high)assert.ok(stopped>700);
+  if(s.high)assert.ok(stopped>700);
   const endTime=s.clock;
   tick(s,1,true);assert.equal(s.clock,endTime);
   return s;
@@ -324,3 +324,60 @@ for(const index of [0,1]){
   assert.ok(run('world.marks.every(m=>!m.got)'));
 }
 console.log('PASS: 26 crossings, 48 guided ferry jumps, both shadow races, splits, bounded memory, stamps, jump timing, load, respawn, thumb slide, finish, double delivery');
+// Start every quarter second across a full cycle, taking every landing and
+// stamp without respawning. Race a recording from a different idle phase.
+{
+  let best;
+  for(let i=0;i<64;i++){
+    const s=play('cycle',i*30);
+    assert.ok(s.cycle&&!s.high&&s.marks.every(m=>m.got));
+    if(i===29)best=s;
+  }
+  const race=play('cycle',503,false,best);
+  assert.equal(race.clock,best.clock);
+  assert.deepEqual(race.line.xy,best.line.xy);
+  assert.equal(race.water,best.water);
+}
+// Stay on one deck through both reversals. The water and every landing
+// stay continuous at 120 Hz, including after a pause.
+{
+  const s=harbour('cycle'), b=s.path[3];
+  Object.assign(s.p,{on:b,x:centre(b),y:b.y});
+  s.phase='run';
+  assert.equal(s.water,166);
+  for(let i=1;i<=1920;i++){
+    const before=s.water;
+    if(i===400){
+      s.phase='paused';
+      const t=s.t;
+      for(let j=0;j<90;j++)tick(s,1,true);
+      assert.equal(s.t,t);assert.equal(s.water,before);
+      s.phase='run';
+    }
+    tick(s,0,false);
+    assert.ok(Math.abs(s.water-before)<.071);
+    assert.ok(s.tide>=0&&s.tide<=1);
+    if(i===480||i===1440)assert.equal(s.rising,i===480);
+    if(i===960)assert.ok(Math.abs(s.water-123)<1e-8);
+    for(const deck of s.path){
+      assert.ok(Math.abs(deck.dy)<.05);
+      assert.ok(s.water-deck.y>=12);
+    }
+    assert.equal(s.p.on,b);assert.equal(s.p.y,b.y);assert.equal(s.dips,0);
+  }
+  assert.ok(Math.abs(s.water-166)<1e-8);
+}
+// A fall advances the tide but preserves the reached checkpoint and parcel.
+{
+  const s=harbour('cycle'), dock=s.land[3];
+  Object.assign(s.p,{on:dock,x:dock.x+dock.w-1,y:dock.y});
+  for(let i=0;i<120&&!s.fall;i++)tick(s,i<16?1:0,false);
+  const water=s.water;
+  assert.equal(s.dips,1);
+  for(let i=0;i<80&&s.fall;i++)tick(s,0,false);
+  assert.equal(s.p.on,dock);assert.equal(s.p.parcel,true);
+  assert.ok(s.water<water);
+  const reset=harbour('cycle');
+  assert.equal(reset.tide,0);assert.equal(reset.checkpoint,0);assert.equal(reset.dips,0);
+}
+console.log('PASS: 64 tidal crossings with all stamps, tidal shadow race, moving deck, pause and respawn');
