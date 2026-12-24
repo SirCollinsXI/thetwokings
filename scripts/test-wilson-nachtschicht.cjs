@@ -134,8 +134,19 @@ async function exercise(browser, lang, width, colorScheme, blocked = false) {
     assert.ok((await el('feedback').innerText()).trim());
     assert.ok(!await el('probe').isVisible(), label + ' solution revealed too early');
     await action('radio', 'case');
+    assert.equal(new URL(page.url()).hash, '', label + ' wrong answer must not set the checkpoint');
+    const historyLength = await page.evaluate(() => history.length);
     await action('stop', 'solved');
     await el('probe').waitFor();
+    assert.equal(new URL(page.url()).hash, '#fall-2', label + ' solved checkpoint missing');
+    assert.equal(await page.evaluate(() => history.length), historyLength, label + ' checkpoint must not add an extra Back step');
+    // Simulate an interrupted mobile session, before opening M01.
+    await page.reload({timeout:35000});
+    await state('solved');
+    await el('probe').waitFor();
+    assert.equal((await page.locator('html').getAttribute('lang')).split('-')[0], lang);
+    await checkTheme(false);
+    await checkStorage();
     const probe = new URL(await el('probe').getAttribute('href'), page.url());
     assert.equal(probe.origin, origin);
     assert.match(probe.pathname, /^\/wilson-lernlabor\/werkzeugschliessen(?:\.html)?$/);
@@ -229,8 +240,12 @@ async function exercise(browser, lang, width, colorScheme, blocked = false) {
     assert.equal(await el('number').innerText(), '1 / 3');
     await action('finish', 'solved');
     await el('probe').waitFor();
+    assert.equal(new URL(page.url()).hash, '#fall-2');
     await action('again', 'intro');
     assert.equal(new URL(page.url()).hash, '');
+    // Deliberately restarting removes the solved checkpoint, including on reload.
+    await page.reload({timeout:35000});
+    await state('intro');
     await action('follow', 'path');
     await checkStorage();
     if (blocked) {

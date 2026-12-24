@@ -302,7 +302,13 @@
   function go(next, focus = true) {
     clearTimeout(tourTimer);
     pause();
-    if (next === 'intro' && url.hash === '#fall-2') {
+    // The solved case is a guest checkpoint, not a stored learning result.
+    // Replace the current history entry so reloads, Back and the homepage shell
+    // retain the case even if the M01 link has not been opened yet.
+    if (next === 'solved' && url.hash !== '#fall-2') {
+      url.hash = 'fall-2';
+      history.replaceState(history.state, '', url);
+    } else if (next === 'intro' && url.hash === '#fall-2') {
       url.hash = '';
       history.replaceState(history.state, '', url);
     }
@@ -346,12 +352,6 @@
     const next = {follow:'path', cycle:'cycle', skip:'ring', case:'case', stop:'solved', again:'intro'}[id];
     if (next) go(next);
   }
-  // A browser Back after a full reload should also land on the solved case.
-  $('probe').addEventListener('click', event => {
-    if (step !== 'solved' || performance.now() < lockedUntil || event.defaultPrevented) return;
-    url.hash = 'fall-2';
-    history.replaceState(history.state, '', url);
-  });
   $('actions').addEventListener('click', event => {
     if (performance.now() < lockedUntil) event.preventDefault();
     else act(event.target.id);
