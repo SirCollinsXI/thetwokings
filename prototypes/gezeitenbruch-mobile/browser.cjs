@@ -153,6 +153,20 @@ async function run(){
         return ok&&!left.classList.contains('down')&&!jump.classList.contains('down');
       }));
       await tap('#restart');
+      // A shared jump action has one rising edge, even with multiple fingers.
+      assert.ok(await page.evaluate(()=>{
+        const jump=document.querySelector('[data-key="jump"]');
+        const fire=(type,id)=>jump.dispatchEvent(new PointerEvent(type,{
+          pointerId:id,pointerType:'touch',button:0,bubbles:true,cancelable:true
+        }));
+        fire('pointerdown',61);const first=queued;queued=false;
+        fire('pointerdown',62);const second=!queued;
+        fire('pointerup',61);const held=jump.classList.contains('down');
+        fire('pointercancel',62);const released=!jump.classList.contains('down');
+        fire('pointerdown',63);const rearmed=queued;
+        fire('pointerup',63);queued=false;
+        return first&&second&&held&&released&&rearmed;
+      }));
       // Real browser keyboard events, including two aliases for one action.
       await page.keyboard.down('ArrowRight');
       await page.keyboard.down('d');

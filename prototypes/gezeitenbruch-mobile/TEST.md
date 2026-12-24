@@ -74,3 +74,7 @@ Die URL mit `?perf=1` öffnen. Während einer laufenden Runde zeigt die Ecke obe
 ## Landefeedback auf Wasserplattformen
 
 Ein stärkerer Aufprall auf Kiste oder Fähre erzeugt kurze, nach relativer Landegeschwindigkeit skalierte Pixelspritzer (bis zu sieben kleine Rechtecke, 0,42 s). Nur der jüngste Treffer wird gespeichert; keine Partikelliste, keine Zufallswerte und kein Eingriff in die Kollisions- oder Schattenlogik. Bei reduzierter Bewegung wird der Effekt nicht gezeichnet. Node-Regressionen prüfen harte Landungen auf beiden schwimmenden Plattformarten, weiche Landung, festen Kai und Neustart. Reale Geräte-FPS bleiben separat zu messen.
+
+## Gemeinsame Sprungflanke (Touch und Tastatur)
+
+Ein zusätzlicher Finger oder eine weitere Sprungtaste löst bei bereits gehaltenem Sprung keinen neuen Sprung aus. Erst das Loslassen aller aktiven Sprungeingaben aktiviert die nächste Sprungflanke. Node prüft zwei Touch-Pointer, wiederholte Pointer-Ereignisse, gemischte Tastatur-/Touch-Eingabe und erneutes Drücken; Chromium und WebKit prüfen die Mehrfingerfolge mit synthetischen Pointer-Ereignissen. Die bestehende Touch-/Hardware-Abnahme bleibt separat erforderlich.

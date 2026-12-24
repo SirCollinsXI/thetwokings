@@ -717,7 +717,8 @@ for(const b of controls){
     if(e.button!==0 || world.phase==='paused' || world.phase==='won')return;
     e.preventDefault();
     if(e.isTrusted)b.setPointerCapture(e.pointerId);
-    if(b.dataset.key==='jump')queued=true;
+    // Queue only the rising edge of the shared action (touch and keyboard).
+    if(b.dataset.key==='jump'&&!pressed('jump'))queued=true;
     pointers.set(e.pointerId,b.dataset.key);paintButtons();
   });
   // Keep the jump finger independent when the running thumb changes direction.

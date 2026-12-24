@@ -242,6 +242,17 @@ for(const index of [0,1]){
   key('keydown','KeyW');assert.ok(!run('queued'));
   key('keyup','Space');assert.ok(jump.active());
   key('keyup','KeyW');assert.ok(!jump.active());
+  // Extra fingers and mixed input must not re-arm jump until all are released.
+  run('queued=false');jump.send('pointerdown',70);assert.ok(run('queued'));
+  run('queued=false');jump.send('pointerdown',71);assert.ok(!run('queued'));
+  jump.send('pointerdown',70);assert.ok(!run('queued'));
+  key('keydown','Space');assert.ok(!run('queued'));
+  jump.send('pointerup',70);jump.send('pointercancel',71);assert.ok(jump.active());
+  jump.send('pointerdown',72);assert.ok(!run('queued'));
+  key('keyup','Space');assert.ok(jump.active());
+  jump.send('pointerup',72);assert.ok(!jump.active());
+  jump.send('pointerdown',73);assert.ok(run('queued'));
+  jump.send('pointerup',73);run('queued=false');
   key('keydown','ArrowLeft');key('keydown','KeyA');
   ctx.window.send('blur');assert.ok(!left.active());
   assert.equal(run('held.size'),0);
