@@ -1,17 +1,18 @@
 # Gezeitenbruch · Paket zum Leuchtturm
 
-Ein Hafenlevel mit zwei wählbaren Wasserständen. `Gezeitenbruch.html` läuft als einzelne Datei im Browser. Es braucht keinen Server, kein Konto und keine externen Assets. Die Seite merkt sich die Bestzeiten beider Routen und den Goldschal bis zum Neuladen. Sie schreibt nichts in den Gerätespeicher. Die 3D-Hafenprobe bleibt unberührt.
+Ein Hafenlevel mit drei wählbaren Routen. `Gezeitenbruch.html` läuft als einzelne Datei im Browser. Es braucht keinen Server, kein Konto und keine externen Assets. Die Seite merkt sich die Bestzeiten der drei Routen und den Goldschal bis zum Neuladen. Sie schreibt nichts in den Gerätespeicher. Die 3D-Hafenprobe bleibt unberührt.
 
 ## Runde spielen
 
-**Ebbe** oder **Flut** startet am linken Kai. Über das Paket laufen, nach rechts springen und die rote Postbox am Leuchtturm erreichen. Drei goldene Marken sind optional.
+Bei **Ebbe**, **Flut** und **Wechsel** startet der Kurier am linken Kai. Über das Paket laufen, nach rechts springen und die rote Postbox am Leuchtturm erreichen. Drei goldene Marken sind optional.
 
 | Route | Weg |
 |---|---|
 | Ebbe | Über die Pfähle zu den roten Fähnchen springen. |
 | Flut | Die schwimmenden Kisten als Tritt nutzen. Auf der Fähre die Lauftaste loslassen. Wenn das gelbe Licht am Bug zum grünen Pfeil wird, zum rechten Bootsrand gehen und abspringen. |
+| Wechsel | Auf den mit Grün markierten Stegen mit dem Pegel auf und ab fahren. |
 
-Die Tide wird vor der Runde gewählt. Ein Wechsel startet die Runde neu. Innerhalb der Runde schwankt der Pegel leicht. Strömung bewegt die vertäuten Kisten, eine Landung drückt sie ins Wasser. Es gibt keinen durchgehenden Gezeitenzyklus. Das Boot legt nach dem Einsteigen ab und wartet am Ziel.
+Jede Routenwahl startet eine neue Runde. Bei Ebbe und Flut schwankt der Pegel leicht. Strömung bewegt die vertäuten Kisten, eine Landung drückt sie ins Wasser. Das Boot legt nach dem Einsteigen ab und wartet am Ziel.
 
 Die Richtung halten und mit dem zweiten Finger springen. Der erste Daumen kann dabei zwischen den Pfeiltasten hin und her gleiten. Am PC funktionieren Pfeiltasten oder A und D sowie die Leertaste. Esc pausiert, R startet neu. Nach einem Sturz geht es auf dem letzten erreichten Kai weiter. Die Zielkarte bietet eine Wiederholung oder den anderen Weg an.
 
@@ -32,7 +33,39 @@ Nach der Zustellung startet **Gegen Schatten** ein Rennen gegen die eigene Bestz
 4. **↻** wiederholt das Rennen. **Pause → Solo weiter** blendet den Schatten ohne Neustart aus. Ein Routenwechsel beendet das Rennen.
 5. Je Lauf belegt die Positionsspur 14.400 Bytes im Arbeitsspeicher. Sie startet mit 30 Messpunkten pro Spielsekunde. Nach zwei Minuten halbiert sich die Abtastrate, bei Bedarf wiederholt. Pro Weg bleibt nur der schnellste abgeschlossene Lauf bis zum Neuladen erhalten. Es gibt keine Übertragung.
 
-## Messstand
+## Wechsel, Ton und Darstellung · 24.12.2026
+
+**Wechsel** startet die dritte Route. Der Link mit `?route=cycle&perf=1` öffnet sie direkt mit der Bildratenanzeige. Der Pfeil links oben zeigt die Richtung des Pegels, der Balken den Wasserstand. Das Wasser steigt acht Sekunden und fällt acht Sekunden. Elf markierte Holzstege gleiten an Pfählen mit. Die Figur bleibt auf dem Steg stehen, auch wenn das Wasser die Richtung wechselt. Die ersten beiden Marken bewegen sich mit ihrem Steg. Der Schatten startet bei derselben Tide wie die Bestzeit. Der Goldschal bleibt an Zustellungen bei Ebbe und bei Flut gebunden.
+
+**Hafenton** beginnt mit der ersten Spielaktion. Der Lautsprecher öffnet die Lautstärke mit einer Hörprobe. Die Spielzeit steht dabei still. **Fertig** setzt einen laufenden Versuch fort. Eine vorher gewählte Pause bleibt erhalten. Der Regler startet bei 55 Prozent und merkt sich Änderungen bis zum Neuladen. Bei Fokusverlust verstummt der Hafen. Auch ohne Web Audio kann man das Paket zustellen.
+
+Die fünf MP3s stecken in der HTML-Datei (48.892 Bytes vor Base64). ElevenLabs Sound Effects v3 lieferte die Ausgangsaufnahmen über ElevenCreative. Die Spielversion verwendet gekürzte und angeglichene Monoaufnahmen mit 24 kHz. Die beiden Schleifen haben kurze Überblendungen. Der Decoder berücksichtigt die Verzögerung von 1.105 Samples, wenn der Browser diese im Audiopuffer belässt.
+
+| Aufnahme | Dauer im Spiel | Auslöser | Ursprüngliche Generation |
+|---|---:|---|---|
+| Wasser | 6,86 s | Der Pegel steuert die Lautstärke. | `L8ISexDPeLagSwKULbGN` |
+| Fährmotor | 2,88 s | Fahrgeschwindigkeit und Entfernung. Am Anleger verstummt der Motor. | `fLbuvo9aKyvlROz1REsL` |
+| Schritt | 0,235 s | Zurückgelegte Strecke auf festem Untergrund, mit wechselnder Tonhöhe. | `cJBsAVKjeggpWNGDNqMX` |
+| Holz | 0,402 s | Landung nach relativer Aufprallgeschwindigkeit. | `sAFT4ltVWkCiGcPsokgC` |
+| Spritzer | 0,58 s | Kräftige Landung auf Kiste oder Fähre sowie Wassersturz. | `SUsBRX0pdlVSeBdPKJHR` |
+
+### Prüfergebnisse
+
+* Die unveränderten Routen behalten ihre 26 Simulationsläufe und 48 geführten Fährabsprünge. Der neue Test in `test.cjs` startet 64-mal im Abstand von je 0,25 Sekunden und prüft zusätzlich Schattenrennen, Wende, Pause und Wiederaufsetzen. Ein separater lokaler Durchlauf prüfte alle 1.920 möglichen Startschritte eines Zyklus mit Eingaben alle 1, 2 und 4 Physikschritte. In allen 5.760 Fällen waren drei Marken und das Ziel ohne Wassersturz erreichbar.
+* Chromium und WebKit haben die drei Wege und die Schattenrennen in beiden Orientierungen durchlaufen. `browser.cjs` prüft auch den Direktlink, beide Tonschleifen, Schritte, Landung, Wassersturz, Regler, Stummschalten, Fokusverlust und Neustart. Im zusätzlichen lokalen Fährtest stieg die Motorverstärkung von 0 bis 0,3125 und sank wieder auf 0. Ohne Audio-API blieb das Ziel erreichbar.
+* Die Darstellung verwendet wiederverwendbare Kacheln für Dächer, Kais und Lagerhäuser. Beim Vergleich von 2.048 Bildern der beiden bisherigen Routen in Chromium sank die Zahl der Aufrufe von `fillRect` und `drawImage` zusammen von 5.449.180 auf 1.364.918. Alle verglichenen Zeichenflächen waren pixelgleich. Der Cache belegte für elf Kacheln rechnerisch 640.400 Bytes an RGBA-Pixeln.
+
+Eine weitere Messung mit laufendem Ton und regulären Browserbildern ergab folgende Werte. Chromium 158 lief ohne Fenster auf einem Rechner mit emulierter Handyansicht. Die Eingaben waren automatisiert. Pro Route wurde ein vollständiger Lauf gemessen.
+
+| Route | CSS-Pixel | Intervalle | Ø FPS | 95. Perzentil | Maximum | Über 33,33 ms |
+|---|---|---:|---:|---:|---:|---:|
+| Wechsel | 390 × 844 | 1.271 | 59,63 | 16,8 ms | 66,6 ms | 2 |
+| Flut | 844 × 390 | 1.643 | 59,93 | 16,8 ms | 50,0 ms | 1 |
+| Ebbe | 390 × 844 | 1.282 | 59,91 | 16,7 ms | 50,1 ms | 1 |
+
+Auf einem iPhone und einem Android-Gerät stehen die Messungen und der Hörtest noch aus. Besonders beim ersten Sprung, beim Anlegen und nach einem App-Wechsel auf kurze Aussetzer achten.
+
+## Messstand der bisherigen Routen
 
 | Prüfung | Ergebnis |
 |---|---|
@@ -49,13 +82,13 @@ Nach der Zustellung startet **Gegen Schatten** ein Rennen gegen die eigene Bestz
 
 Mit installiertem `playwright-core@1.56.1` und passenden Browsern im Modulpfad des Tests nacheinander `node browser.cjs chromium` und `node browser.cjs webkit` ausführen. Der Workflow installiert das Paket separat im temporären Verzeichnis.
 
-Die Prüfung lädt die lokale HTML-Datei und unterbindet HTTP-Aufrufe. Sie prüft Zeichenfläche und Tastenpositionen bei 390 × 844 und 844 × 390 CSS-Pixeln sowie die Zieltasten bei 320 × 568 und 568 × 320. Beide Hauptformate durchlaufen beide Wege in jeweils anderer Reihenfolge. Auf der ersten Route wird zusätzlich gegen den Schatten gefahren. Ein einzelner Sprung erfolgt über Playwright-Touch. Bei den vollständigen Durchläufen erzeugt der Test gleichzeitige Pointer-Ereignisse und taktet die Browserbilder mit einer simulierten Uhr. Er verändert weder Position noch Spielstand. Geprüft werden der Richtungswechsel mit gehaltenem Sprung, die Markenleiste, der Zeitstopp, die Zielanimation, der Goldschal, der Neustart, das Zurücksetzen beim Neuladen und Fehler im Seitenskript. Diese Prüfung misst weder Bildrate noch Eingabeverzögerung auf echter Hardware.
+Die Prüfung lädt die lokale HTML-Datei und unterbindet HTTP-Aufrufe. Sie prüft Zeichenfläche und Tastenpositionen bei 390 × 844 und 844 × 390 CSS-Pixeln sowie die Zieltasten bei 320 × 568 und 568 × 320. Beide Hauptformate durchlaufen Ebbe und Flut in jeweils anderer Reihenfolge und dann die Wechselroute. Auf der ersten Route wird zusätzlich gegen den Schatten gefahren. Ein einzelner Sprung erfolgt über Playwright-Touch. Bei den vollständigen Durchläufen erzeugt der Test gleichzeitige Pointer-Ereignisse und taktet die Browserbilder mit einer simulierten Uhr. Er verändert weder Position noch Spielstand. Geprüft werden der Richtungswechsel mit gehaltenem Sprung, die Markenleiste, der Zeitstopp, die Zielanimation, der Goldschal, der Neustart, das Zurücksetzen beim Neuladen und Fehler im Seitenskript. Diese Prüfung misst weder Bildrate noch Eingabeverzögerung auf echter Hardware.
 
 Auf dem Vorschau-Branch prüft Chromium in GitHub Actions zusätzlich die öffentliche Pages-Adresse. Nur wenn die empfangene HTML-Datei bytegenau mit der getesteten Fassung übereinstimmt, wird sie im Browser ausgeführt. Weiterleitungen und zusätzliche Ressourcen werden blockiert. Der Test fährt bei Flut bis zum Leuchtturm und startet das Schattenrennen.
 
 ## Abnahme auf echten Handys
 
-Je Gerät Modell, Betriebssystem und Browserversion festhalten. Beide Wege in Hoch- und Querformat ohne Erklärung spielen lassen. Pro Runde Zeit bis zur Zustellung, Stürze und unklare Stellen notieren.
+Je Gerät Modell, Betriebssystem und Browserversion festhalten. Alle drei Wege in Hoch- und Querformat ohne Erklärung spielen lassen. Pro Runde Zeit bis zur Zustellung, Stürze und unklare Stellen notieren.
 
 1. Erkennt die Person das Paket, den ersten Landepunkt und die Richtung ohne Hilfe?
 2. Lassen sich Laufrichtung und Sprung mit zwei Fingern gleichzeitig steuern? Bleiben die Landeflächen frei, auch bei eingeblendeter Browserleiste?

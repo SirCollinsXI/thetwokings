@@ -98,6 +98,74 @@ async function preview(browser){
   console.log('Pages preview PASS',address,'identical HTML, Flut, shadow start');
   await page.close();
 }
+// Watch the actual Web Audio sources without replacing decoding or playback.
+function listen(){
+  window.sounds=[];
+  const play=AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start=function(...args){
+    window.soundContext=this.context;
+    sounds.push({duration:this.buffer.duration,loop:this.loop,start:args[1]||0,
+      from:this.loopStart,to:this.loopEnd});
+    return play.apply(this,args);
+  };
+}
+async function checkMix(browser){
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  const errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  await page.route(/^https?:/,r=>{errors.push('Unexpected request');return r.abort()});
+  await page.addInitScript(clock);await page.addInitScript(listen);
+  await page.goto(url+'?route=cycle&perf=1');
+  const tap=async selector=>{
+    const rect=await page.locator(selector).boundingBox();
+    assert.ok(rect);
+    await page.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2);
+  };
+  const state=async expected=>page.waitForFunction(value=>window.soundContext?.state===value,expected,
+    {polling:30,timeout:6000});
+  assert.ok(await page.evaluate(()=>world.cycle&&!sounds.length&&!window.soundContext));
+  await tap('#sound');
+  await state('running');
+  await page.waitForFunction(()=>sounds.length===2,null,{polling:30,timeout:6000});
+  assert.ok(await page.evaluate(()=>{
+    const loops=sounds.filter(s=>s.loop).sort((a,b)=>a.duration-b.duration);
+    return loops.length===2&&loops.every((s,i)=>s.start===s.from&&
+      Math.abs(s.to-s.from-[2.88,6.86][i])<.001);
+  }));
+  await tap('#mute');await state('suspended');
+  await page.locator('#volume').fill('32');
+  assert.equal(await page.locator('#percent').textContent(),'32 %');
+  await state('running');
+  await tap('#done');await state('suspended');
+  await tap('[data-key="jump"]');
+  await page.evaluate(()=>{advance();advance()});
+  await state('running');
+  await page.evaluate(()=>{for(let i=0;i<60;i++)advance()});
+  assert.ok(await page.evaluate(()=>sounds.some(s=>!s.loop&&s.duration>.38&&s.duration<.5)),'wood landing');
+  // Lose focus, then return via the overlay without needing a movement key.
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  await state('suspended');
+  assert.ok(await page.evaluate(()=>world.phase==='paused'));
+  await tap('#resume');await state('running');
+  await tap('#sound');
+  assert.ok(await page.evaluate(()=>{
+    const t=world.clock,w=world.water;
+    for(let i=0;i<60;i++)advance();
+    return world.phase==='paused'&&world.clock===t&&world.water===w;
+  }));
+  await tap('#closeMix');
+  assert.ok(await page.evaluate(()=>world.phase==='run'));
+  await page.keyboard.down('d');
+  await page.evaluate(()=>{for(let i=0;i<110;i++)advance()});
+  await page.keyboard.up('d');
+  assert.ok(await page.evaluate(()=>world.dips===1&&sounds.some(s=>!s.loop&&s.duration<.32)&&
+    sounds.some(s=>!s.loop&&s.duration>.55)),'step and splash');
+  await tap('#restart');await state('suspended');
+  assert.ok(await page.evaluate(()=>world.cycle&&world.clock===0&&sounds.filter(s=>s.loop).length===2));
+  assert.deepEqual(errors,[]);
+  console.log(engine,'Hafenton PASS · both loops, steps, landing, splash, mute, volume, pause, blur, restart');
+  await page.close();
+}
 async function run(){
   const browser=await require('playwright-core')[engine].launch({headless:true});
   try{
@@ -220,9 +288,30 @@ async function run(){
       assert.deepEqual(errors,[]);
       await page.reload();
       assert.equal(await page.evaluate(()=>deliveries.every(d=>d===null)),true);
+      await tap('#cycle');
+      assert.ok(await page.evaluate(()=>world.cycle&&!world.high&&!document.getElementById('level').hidden));
+      assert.ok(await page.evaluate(()=>{
+        for(let i=0;i<540;i++)advance();
+        return world.tide>.9&&document.getElementById('levelText').textContent==='Wasser ↓';
+      }));
+      assert.deepEqual(await page.evaluate(cross),result);
+      assert.match(await page.locator('#logbook').textContent(),/Wechsel-Bestzeit/);
+      assert.ok(await page.evaluate(()=>deliveries[2]&&!bothTides()&&!deliveries[0]&&!deliveries[1]));
+      await tap('#race');
+      assert.ok(await page.evaluate(()=>world.cycle&&world.opponent===deliveries[2]));
+      await tap('#restart');
+      const repeat=await page.evaluate(cross);
+      assert.match(repeat.result,/^Ziel · /);
+      assert.ok(await page.evaluate(()=>world.line.start.t===world.opponent.line.start.t));
+      assert.deepEqual({...repeat,result:result.result},result);
+      await tap('#other');
+      assert.ok(await page.evaluate(()=>!world.cycle&&world.high&&!world.opponent&&document.getElementById('level').hidden));
+      assert.deepEqual(errors,[]);
+      console.log(engine,width+'x'+height,'Wechsel + shadow PASS');
       console.log(engine,width+'x'+height,high?'Flut → Ebbe':'Ebbe → Flut','PASS');
       await page.close();
     }
+    await checkMix(browser);
     const perf=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
     await perf.addInitScript(clock);
     await perf.goto(url+'?perf=1');
