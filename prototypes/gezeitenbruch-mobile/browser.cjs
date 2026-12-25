@@ -58,6 +58,9 @@ async function cross(){
   if(frames===0||frames===70||end!==world.clock)throw Error('Finish animation or clock');
   if(document.querySelectorAll('#track .collected').length!==world.marks.filter(m=>m.got).length)
     throw Error('Stamp track');
+  const anchor=document.getElementById('anchor');
+  if(anchor.hidden||anchor.style.left!==((world.land[4].x+23-START)/(GOAL-START)*100).toFixed(1)+'%')
+    throw Error('Checkpoint track');
   return {
     paired,won:world.phase==='won',all:visited.size===path.length,delivered:world.p.parcel,
     result:!document.getElementById('panel').hidden&&document.getElementById('result').textContent
@@ -243,6 +246,7 @@ async function run(){
       await page.keyboard.up('d');
       assert.ok(await page.locator('[data-key="right"]').evaluate(b=>!b.classList.contains('down')));
       await tap('#restart');
+      assert.ok(await page.locator('#anchor').evaluate(el=>el.hidden));
       const result=await page.evaluate(cross);
       assert.deepEqual(result,{paired:true,won:true,all:true,delivered:true,result:'Paket zugestellt!'});
       assert.match(await page.locator('#logbook').textContent(),high?/Ebbe.*Goldschal/:/Flut.*Goldschal/);
