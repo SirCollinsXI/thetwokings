@@ -397,6 +397,12 @@ async function checkHomepageArt(page, lang, source) {
   assert.match(description, language[lang], 'Comic description in ' + lang);
   for (const width of widths) {
     await page.setViewportSize({ width, height: original.height });
+    const name = await page.locator('.mast .brand-name').boundingBox();
+    const motto = await page.locator('.mast .brand-motto').boundingBox();
+    const preferences = await page.locator('.mast .header-preferences').boundingBox();
+    assert.ok(name && motto && preferences && motto.y >= name.y + name.height - 1 &&
+      motto.x >= 0 && motto.x + motto.width <= preferences.x + 1,
+      'Brand motto must fit below the name and beside the controls at ' + width + 'px');
     for (const [image, expected] of [
       [hero, /^\/wilson-lernlabor\/assets\/machine-studio\.webp$/],
       [island, /^\/assets\/dino-insel-v53-spielwelt\.webp$/],
@@ -470,6 +476,9 @@ async function checkReleasePage(page, lang, source) {
     assert.ok(await lines.nth(index).isVisible());
     assert.equal((await lines.nth(index).textContent()).trim(), expected);
   }
+  const brandMotto = page.locator('.mast .brand .brand-motto');
+  assert.equal(await brandMotto.innerText(), 'Nobody builds a kingdom alone.');
+  assert.equal(await brandMotto.getAttribute('lang'), 'en');
   const brand = page.locator('.brand img');
   assert.ok(await brand.isVisible());
   const logo = new URL(await brand.evaluate(async img => { await img.decode(); return img.currentSrc; }));
