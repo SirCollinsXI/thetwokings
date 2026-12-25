@@ -33,6 +33,8 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-acti
 #track i{position:absolute;width:7px;height:7px;top:50%;transform:translate(-50%,-50%) rotate(45deg);background:var(--ink);border:1px solid var(--sun)}
 #track i.collected{background:var(--sun);border-color:var(--ink)}
 #progress{height:100%;background:var(--sea)}
+#anchor{position:absolute;top:3px;transform:translateX(-50%);width:0;height:0;border:4px solid transparent;border-bottom:5px solid var(--sea);border-top:0;pointer-events:none}
+#anchor[hidden]{display:none}
 #pace{position:absolute;bottom:7px;transform:translateX(-50%);border:5px solid transparent;border-top:6px solid var(--paper);border-bottom:0}
 #target.race{color:var(--sun)}
 footer{justify-content:space-between;gap:clamp(9px,2vw,24px);padding:3px 1.5% 7px}
@@ -117,7 +119,7 @@ article .row{justify-content:center;flex-wrap:wrap}
     <button id="race" hidden></button></div>
   </article></div>
  </div>
- <div id="track" aria-hidden="true"><div id="progress"></div><i id="m0"></i><i id="m1"></i><i id="m2"></i><b id="pace" hidden></b></div>
+ <div id="track" aria-hidden="true"><div id="progress"></div><i id="m0"></i><i id="m1"></i><i id="m2"></i><b id="pace" hidden></b><b id="anchor" hidden></b></div>
  <div id="message"><span id="target">Paket → Leuchtturm</span><span id="hint" role="status"></span></div>
  <footer>
   <button class="mint" data-key="left" aria-label="Nach links"></button>
@@ -916,10 +918,13 @@ function target(s){
   if(a&&b&&s.clock-a<2.2)return gap(a,b);
   return 'Schatten '+format(s.opponent.time);
 }
+function checkpointNumber(s){return s.checkpoint===4?3:s.checkpoint===3?2:s.checkpoint===1?1:0}
 function hint(s){
   if(s.phase==='won')return 'Zugestellt!';
   if(s.phase==='paused')return 'Pause';
-  if(s.fall)return 'Zurück zum Steg';
+  if(s.fall)return s.checkpoint?'Rettung: Kai '+checkpointNumber(s)+'/3':'Rettung: Start';
+  const saved=s.line.splits[s.checkpoint];
+  if(saved&&s.p.on===s.land[s.checkpoint]&&s.clock-saved<1.2)return 'Kai '+checkpointNumber(s)+'/3 gesichert';
   if(!s.p.parcel&&s.cycle)return 'Auf die Stege';
   if(!s.p.parcel)return s.high?'Kiste → Fähre':'Über die Pfähle';
   if(s.p.x>1175)return 'Zur roten Postbox';
@@ -966,6 +971,12 @@ function hud(){
       dot.style.left=100*(m.x-START)/(GOAL-START)+'%';
       dot.classList.toggle('collected',m.got);
     });
+  }
+  if(s.shownCheckpoint!==s.checkpoint){
+    const anchor=$('anchor');
+    anchor.hidden=!s.checkpoint;
+    if(s.checkpoint)anchor.style.left=clamp(100*(s.land[s.checkpoint].x+23-START)/(GOAL-START),0,100).toFixed(1)+'%';
+    s.shownCheckpoint=s.checkpoint;
   }
   const progress=round(clamp(1000*(s.p.x-START)/(GOAL-START),0,1000));
   if(s.progress!==progress){$('progress').style.width=progress/10+'%';s.progress=progress}

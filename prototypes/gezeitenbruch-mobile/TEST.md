@@ -111,3 +111,7 @@ Ein stärkerer Aufprall auf Kiste oder Fähre erzeugt kurze, nach relativer Land
 ## Gemeinsame Sprungflanke (Touch und Tastatur)
 
 Ein zusätzlicher Finger oder eine weitere Sprungtaste löst bei bereits gehaltenem Sprung keinen neuen Sprung aus. Erst das Loslassen aller aktiven Sprungeingaben aktiviert die nächste Sprungflanke. Node prüft zwei Touch-Pointer, wiederholte Pointer-Ereignisse, gemischte Tastatur-/Touch-Eingabe und erneutes Drücken; Chromium und WebKit prüfen die Mehrfingerfolge mit synthetischen Pointer-Ereignissen. Die bestehende Touch-/Hardware-Abnahme bleibt separat erforderlich.
+
+## Rettungsanker und Kai-Feedback · 25.12.2026
+
+Die Fortschrittsleiste zeigt nach Erreichen eines Rettungskai einen kleinen türkisfarbenen Anker an der tatsächlichen Wiedereinstiegsposition. Beim erstmaligen Erreichen erscheint kurz „Kai 1/3 gesichert“ (bzw. 2/3 oder 3/3), bei einem Wassersturz „Rettung: Start“ oder der erreichte Kai. Der Hinweis verändert weder Kollisionsphysik noch Bestzeiten. Neustart und Routenwechsel löschen die Anzeige. Node prüft alle drei Routen, alle drei Checkpoints, Sturz, Wiedereinstieg, Ablauf des Hinweises und Reset; Chromium/WebKit prüfen den Anker nach vollständigen Durchläufen. Echte Geräteabnahme bleibt offen.

@@ -221,6 +221,30 @@ for(const index of [0,1]){
     for(let i=0;i<120&&!s.p.on;i++)tick(s,1,false);
     assert.equal(s.p.on,s.land[dock]);
   }
+  // Checkpoint feedback is separate from movement progress and route best times.
+  for(const route of [false,true,'cycle']){
+    ctx.route=route;run('start(route)');
+    assert.equal(byId('anchor').hidden,true);
+    run("world.fall=.61");
+    assert.equal(run('hint(world)'),'Rettung: Start');
+    for(const [index,n] of [[1,1],[3,2],[4,3]]){
+      run(`world.fall=0;world.phase='run';world.clock=10;world.checkpoint=${index};
+        world.line.splits[${index}]=10;world.p.on=world.land[${index}];hud()`);
+      assert.equal(byId('hint').textContent,'Kai '+n+'/3 gesichert');
+      assert.equal(byId('anchor').hidden,false);
+      assert.equal(byId('anchor').style.left,run('clamp(100*(world.land[world.checkpoint].x+23-START)/(GOAL-START),0,100).toFixed(1)+"%"'));
+      run('world.clock=12;hud()');
+      assert.notEqual(byId('hint').textContent,'Kai '+n+'/3 gesichert');
+      run('world.fall=.61;hud()');
+      assert.equal(byId('hint').textContent,'Rettung: Kai '+n+'/3');
+      run('respawn(world);hud()');
+      assert.equal(byId('anchor').hidden,false);
+    }
+    run('restart()');
+    assert.equal(byId('anchor').hidden,true);
+    assert.equal(run('world.checkpoint'),0);
+  }
+  run('start(false)');
   assert.equal(byId('perf').hidden,false);
   run('perfReset(true);for(let i=0;i<=60;i++)perfSample(i*17,true)');
   assert.match(byId('perf').textContent,/^59 FPS · max 17\.0 ms · >33 ms 0$/);
