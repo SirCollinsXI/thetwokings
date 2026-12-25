@@ -68,6 +68,10 @@ a,button,summary { -webkit-tap-highlight-color:transparent }
   .mast .languages button { min-width:1.9rem; padding:0 .27rem }
   .mast .theme-picker { width:2rem }
 }
+.mast .bar .brand-home { flex-direction:column; align-items:flex-start; justify-content:center; gap:.16rem; min-height:44px }
+.brand-name { display:flex; align-items:center; gap:.38em }
+.mast .brand-name img { width:2em }
+.brand-motto { color:var(--gold); font:italic clamp(.7rem,3.3vw,.9rem)/1.2 Fraunces,Georgia,serif; letter-spacing:normal; white-space:normal; text-wrap:balance }
 /* The gold fold in the emblem mirrors the two original paper crowns. */
 .royal {
   position:relative; isolation:isolate; display:grid; align-items:center;
