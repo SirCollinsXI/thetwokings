@@ -37,6 +37,7 @@ const assets = new Set([
   '/emmas-kueche/tuch.webp', '/emmas-kueche/probe.webp', '/emmas-kueche/teller.webp',
   '/emmas-kueche/zwiebel.webp', '/emmas-kueche/tomaten.webp', '/emmas-kueche/wasser.webp',
   '/emmas-kueche/rinderbraten.js', '/emmas-kueche/rinderbraten.jpg', '/emmas-kueche/rinderbraten.webp',
+  '/emmas-kueche/roast-gallery.js',
   '/emmas-kueche/schmoren.webp', '/emmas-kueche/kloesse.webp', '/emmas-kueche/braten-sosse.webp',
   '/homepage-preview.css', '/homepage-dark.css', '/homepage-theme.js', '/kings.css',
   '/two-kings.svg', '/crown.svg', '/assets/kings/icons.svg',

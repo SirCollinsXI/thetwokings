@@ -15,6 +15,8 @@ const dishes = {
   rinderbraten: {steps:10, scenes:[4,7,9], ingredients:13, grams:3920, firstUsed:1}
 };
 const bfr = 'https://www.bfr.bund.de/fragen-und-antworten/thema/lebensmittelinfektionen-im-privathaushalt-quellen-erkennen-risiken-vermeiden/';
+const galleryAsset = /^\/emmas-kueche\/weihnachten\/[a-z-]+\.webp$/;
+const galleryRequests = new WeakMap();
 
 // Keep safety information in the recipe itself, including the print and cooking views.
 // Verify the source locally without following the external link.
@@ -34,6 +36,12 @@ async function checkRoast(page) {
 }
 
 async function prepare(page) {
+  const requests = [];
+  galleryRequests.set(page,requests);
+  page.on('request',req => {
+    const file = new URL(req.url()).pathname;
+    if (galleryAsset.test(file) || file === '/emmas-kueche/roast-gallery.js') requests.push(file);
+  });
   await page.addInitScript(() => { sessionStorage.setItem('ttk.music.autostart','off'); });
   await page.emulateMedia({reducedMotion:'reduce'});
   page.setDefaultTimeout(7500);
@@ -47,7 +55,7 @@ async function prepare(page) {
       return route.fulfill({json:{available:true,category:'kitchen',threads:[sample]}});
     }
     const asset = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
-    if (!/^\/(emmas-kueche\/[a-z.-]+|assets\/kings\/[\w.-]+|two-kings.svg|crown.svg)$/.test(asset))
+    if (!galleryAsset.test(asset) && !/^\/(emmas-kueche\/[a-z.-]+|assets\/kings\/[\w.-]+|two-kings.svg|crown.svg)$/.test(asset))
       return route.fulfill({status:404,body:''});
     return route.fulfill({path:path.join(__dirname,'..',asset)});
   });
@@ -311,6 +319,109 @@ async function checkGarden(page, language) {
   console.log('Garden originals, deferred loading, translated captions, state and print OK',language);
 }
 
+// Exercise the same public UI with GET only. Synthetic touch events test the
+// gesture logic in both engines, without depending on device-specific Touch APIs.
+async function checkGallery(page, dish, language) {
+  const gallery = page.locator('details#roast-gallery');
+  if (dish !== 'rinderbraten') {
+    assert.equal(await gallery.count(),0);
+    return;
+  }
+  const summary = gallery.locator('summary');
+  const photos = gallery.locator('figure button[data-photo]');
+  const viewer = page.locator('dialog#roast-viewer[open]');
+  const image = viewer.locator('img');
+  const press = button => page.viewportSize().width < 1000 ? button.tap() : button.press('Enter');
+  assert.equal(await gallery.getAttribute('open'),null);
+  assert.equal(await gallery.locator('img').count(),0);
+  assert.deepEqual(galleryRequests.get(page),[],'No album downloads before expanding');
+  await press(summary);
+  await photos.nth(15).waitFor();
+  const entries = await gallery.locator('figure').evaluateAll(figures => figures.map(figure => {
+    const img = figure.querySelector('button[data-photo] img');
+    return {
+      time:figure.querySelector('time').dateTime.slice(-5),
+      caption:figure.querySelector('figcaption h3').innerText.trim(),
+      alt:img.alt.trim(), src:img.src
+    };
+  }));
+  assert.deepEqual(entries.map(row => row.time),
+    ['12:04','12:16','12:25','12:30','13:03','13:05','17:12','10:46',
+      '10:55','10:55','11:20','11:29','11:33','11:55','12:12','12:24']);
+  const paths = entries.map(({src,alt,caption}) => {
+    const url = new URL(src);
+    assert.equal(url.origin,site);
+    assert.ok(alt && caption,'All photos need descriptions and captions');
+    return url.pathname.replace(/-klein\.webp$/,'.webp');
+  });
+  assert.equal(new Set(paths).size,16);
+  assert.deepEqual(paths.filter(file => !galleryAsset.test(file)),
+    ['schmoren','kloesse','braten-sosse','rinderbraten'].map(name => '/emmas-kueche/' + name + '.webp'));
+  await fits(page);
+  const firstTitle = gallery.locator('figcaption h3').first();
+  await page.click('[data-lang="' + (language === 'zh' ? 'de' : 'zh') + '"]');
+  await photos.nth(15).waitFor();
+  assert.notEqual(await firstTitle.innerText(),entries[0].caption);
+  await page.click('[data-lang="' + language + '"]');
+  await photos.nth(15).waitFor();
+  assert.equal(await firstTitle.innerText(),entries[0].caption);
+  await page.emulateMedia({media:'print'});
+  assert.ok(!await gallery.isVisible());
+  await page.emulateMedia({media:'screen'});
+
+  const checkFrame = async index => {
+    await viewer.waitFor();
+    assert.equal((await viewer.locator('[data-position]').innerText()).replace(/\s/g,''),(index+1) + '/16');
+    const src = await image.evaluate(async el => {
+      await el.decode();
+      return el.currentSrc;
+    });
+    assert.equal(new URL(src).origin,site);
+    assert.equal(new URL(src).pathname,paths[index]);
+    assert.ok(await viewer.evaluate(el => el.contains(document.activeElement) && el.scrollWidth <= el.clientWidth+1));
+  };
+  const swipe = (dx,dy) => image.evaluate((img,[dx,dy]) => {
+    for (const [type,x,y] of [['touchstart',0,0],['touchmove',dx,dy],['touchend',dx,dy]]) {
+      const event = new Event(type,{bubbles:true,cancelable:true});
+      const point = {identifier:1,clientX:145+x,clientY:120+y};
+      Object.assign(event,{touches:type === 'touchend' ? [] : [point],changedTouches:[point]});
+      img.dispatchEvent(event);
+    }
+  },[dx,dy]);
+  const first = photos.first();
+  await first.focus();
+  await first.press('Enter');
+  await checkFrame(0);
+  await page.keyboard.press('ArrowLeft');
+  await checkFrame(15);
+  await page.keyboard.press('ArrowRight');
+  await checkFrame(0);
+  await swipe(-100,8);
+  await checkFrame(1);
+  await swipe(65,105); // Mostly vertical scrolling must not advance the album.
+  await checkFrame(1);
+  await swipe(100,-5);
+  await checkFrame(0);
+  for (let i=1;i<=16;i++) {
+    await page.keyboard.press('ArrowRight');
+    await checkFrame(i % 16);
+  }
+  await page.keyboard.press('Escape');
+  await viewer.waitFor({state:'hidden'});
+  assert.ok(await first.evaluate(el => document.activeElement === el));
+  await press(photos.nth(7));
+  await checkFrame(7);
+  await press(viewer.locator('[data-prev]'));
+  await checkFrame(6);
+  await press(viewer.locator('[data-next]'));
+  await checkFrame(7);
+  await press(viewer.locator('[data-close]'));
+  await viewer.waitFor({state:'hidden'});
+  await press(summary);
+  assert.ok(!await gallery.evaluate(el => el.open));
+  console.log(live ? 'PUBLIC' : 'Simulated',language,'16 photos, lazy rendering, swipe, keyboard, focus, buttons and print OK');
+}
+
 async function cook(page, dish, language) {
   await checkPhoto(page.locator('.dish.' + dish + ' img.plate'),dish);
   await page.locator('.dish.' + dish).click();
@@ -320,6 +431,7 @@ async function cook(page, dish, language) {
   assert.equal(await page.locator('.method li').count(), steps);
   assert.equal(await page.locator('#list input').count(), ingredients);
   await fits(page);
+  await checkGallery(page,dish,language);
   if (dish === 'spaghetti') await checkGarden(page,language);
   else assert.equal(await page.locator('.garden-story').count(),0);
   const primary = page.locator('#list b').first();
@@ -358,7 +470,7 @@ async function cook(page, dish, language) {
     await fits(page);
     await page.click('#next');
   }
-  assert.ok(!(await page.isVisible('dialog')));
+  assert.equal(await page.locator('dialog[open]').count(),0);
   await page.emulateMedia({media:'print'});
   assert.ok(await page.isVisible('#print-amount'));
   if (dish === 'baggers') await checkBaggers(page,'2',language);
@@ -449,6 +561,7 @@ async function production(browser) {
         await page.locator('#recipe #cook').waitFor();
         assert.equal(await page.textContent('#recipe h1'),heading);
         assert.equal(await page.locator('.method li').count(),dishes[dish].steps);
+        await checkGallery(page,dish,'de');
         await page.click('#cook');
         await page.click('#next');
         assert.ok((await page.textContent('#counter')).endsWith('2 / ' + dishes[dish].steps));

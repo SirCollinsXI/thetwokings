@@ -238,3 +238,97 @@ dialog::backdrop { background:#182c22bf }
 .detail.turn-left[aria-pressed=true] { --photo-scale:1.8 }
 #step-help .detail.turn-left { aspect-ratio:4/3; max-height:none; max-width:22rem; margin-inline:auto }
 @media print { .garden-story { display:none!important } }
+
+/* Christmas album. Preserve the wide photos of all three rows of dumplings. */
+#roast-gallery {
+  --gold:#885c29;
+  margin:0 0 1.65rem; scroll-margin-top:1rem;
+}
+#roast-gallery > summary {
+  display:flex; list-style:none; align-items:center; gap:1rem; padding:1rem 1.25rem;
+  background:#f7efdb; border:1px solid #e6d6b7; border-radius:1rem; cursor:pointer;
+  touch-action:manipulation; line-height:1.15;
+}
+#roast-gallery > summary::-webkit-details-marker { display:none }
+#roast-gallery > summary:hover { background:#f3e7cb }
+#roast-gallery > summary svg { color:var(--gold); flex:none }
+#roast-gallery > summary::after {
+  content:""; flex:none; margin:0 .45rem .33rem auto; width:.65rem; height:.65rem;
+  border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+#roast-gallery[open] > summary::after { margin-bottom:-.33rem; transform:rotate(225deg) }
+.album-label,.album-day span,.album-meta {
+  display:block; font-size:.75rem; letter-spacing:.095em; color:var(--gold);
+  font-weight:700; font-variant-numeric:tabular-nums; text-transform:uppercase;
+}
+.album-title { display:block; font:normal clamp(1.28rem,2.2vw,1.8rem)/1.14 var(--title); letter-spacing:-.02em; margin-top:.22rem; text-wrap:balance }
+.album-content { padding-top:1.25rem }
+.album-intro { font-size:1.05rem; max-width:67ch; color:var(--muted) }
+.album-day,.album-meta,.viewer-bar,.viewer-controls { display:flex; align-items:center; justify-content:space-between; gap:.625rem }
+.album-day { flex-wrap:wrap; padding:.75rem 0; border-bottom:1px solid var(--line); margin:1.45rem 0 1.2rem }
+.album-day h2 { font:italic clamp(1.8rem,3.3vw,2.6rem)/1.15 Fraunces,var(--title) }
+.album-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:1.8rem clamp(1rem,2vw,1.6rem) }
+.album-grid figure { margin:0; grid-column:span 2 }
+.album-grid figure:is(:nth-child(-n+2),:nth-child(n+6)) { grid-column:span 3 }
+.album-grid figcaption { margin-top:.75rem }
+.album-grid h3 { margin:.25rem 0 .4rem; font-size:clamp(1.36rem,2vw,1.7rem); text-wrap:pretty }
+.album-meta span { color:var(--muted); font-weight:400 }
+.album-grid p { color:var(--muted); max-width:58ch; line-height:1.5 }
+.album-photo {
+  display:block; position:relative; border:0; border-radius:1rem; padding:0; width:100%;
+  background:var(--cream); overflow:hidden; cursor:zoom-in;
+}
+.album-photo img { display:block; width:100%; height:auto; aspect-ratio:3/2; object-fit:cover }
+.album-chapter + .album-chapter figure:nth-child(-n+2) img { aspect-ratio:2.08 }
+.album-photo span {
+  position:absolute; bottom:.75rem; right:.75rem; border-radius:50%; width:2.35rem;
+  font:1.7rem/2.35rem var(--title); background:var(--paper); color:var(--green);
+}
+.album-photo:is(:hover,:focus-visible) span { color:white; background:var(--green) }
+.album-fold { display:block; margin:1.65rem auto .5rem; border-color:#998a68 }
+#roast-viewer {
+  width:min(94vw,62rem); max-width:96vw; max-height:94vh; max-height:94dvh;
+  background:#172e24; color:var(--paper); border-radius:1.25rem; padding:.75rem 1.15rem 1.3rem;
+  overscroll-behavior:contain;
+}
+#roast-viewer::backdrop { background:#0a1813e6 }
+#roast-viewer button {
+  flex:none; display:grid; place-items:center; width:46px; height:46px; padding:0;
+  background:transparent; color:inherit; border-color:#b8c2ac80; font:1.55rem/1 system-ui,sans-serif;
+}
+#roast-viewer button:is(:hover,:focus-visible) { background:#385144 }
+#roast-viewer button:focus-visible { outline-color:#ffd881 }
+.viewer-bar { color:#f9dfae; padding-bottom:.7rem; font-size:.96rem; font-variant-numeric:tabular-nums }
+.viewer-bar [data-position] { white-space:nowrap; font-weight:700 }
+.viewer-bar .album-date { text-align:center }
+.viewer-stage { touch-action:pan-y pinch-zoom }
+.viewer-stage img {
+  display:block; width:100%; height:clamp(150px,55vh,37rem); height:clamp(150px,55dvh,37rem);
+  object-fit:contain; user-select:none; -webkit-user-select:none;
+}
+.viewer-controls { margin:.65rem 0; color:#f4e3bf; font-size:.86rem; text-align:center }
+.album-caption h3 { font-size:clamp(1.38rem,3vw,1.82rem); margin:.5rem 0 .32rem }
+.album-caption p { color:#f0ebdc; max-width:82ch; line-height:1.48 }
+@media (max-width:60rem) {
+  .album-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .album-grid figure:nth-child(n) { grid-column:span 1 }
+  .album-grid figure:last-child { grid-column:1/-1 }
+}
+@media (max-width:38rem) {
+  #roast-gallery > summary { padding:.95rem .85rem; gap:.72rem }
+  #roast-gallery > summary svg { width:25px }
+  .album-grid { display:flex; flex-direction:column; gap:1.6rem }
+  .album-day { margin-top:.9rem }
+  .album-meta,.album-day span,.album-label { font-size:.7rem }
+  #roast-viewer { width:96vw; padding:.65rem .75rem 1rem }
+  .viewer-bar,.viewer-controls { gap:.4rem; font-size:.82rem }
+  .viewer-stage img { height:min(43vh,70vw); height:min(43dvh,70vw) }
+  .album-caption p { font-size:.95rem }
+}
+@media (max-height:32rem) and (orientation:landscape) {
+  #roast-viewer { max-height:96dvh }
+  .viewer-stage img { height:60dvh }
+}
+@media print {
+  #roast-gallery,#roast-viewer { display:none!important }
+}
