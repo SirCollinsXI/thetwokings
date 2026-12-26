@@ -36,9 +36,13 @@ const copy = {
     '5 + 3 怎么能帮恐龙过桥？你来控制虚拟 8 位处理器的时钟，在电路图上逐条跟踪指令。'
   ],
   jarvisOpen: ['Simulator starten', 'Start the simulator', '启动模拟器'],
-  devTitle: ['Inselwacht 3D · Der Wehrgang', 'Island Watch 3D · The wall walk', '岛屿守卫 3D · 城墙通道'],
-  devHook: ['Oben der Wanderer, unten die Post. Hält deine Brücke?', 'A hiker above, a van below. Will your bridge hold?', '上面走人，下面通车。你的桥撑得住吗？'],
-  devPlay: ['Wehrgang spielen ↗', 'Play the wall walk ↗', '开始游戏 ↗'],
+  devTitle: ['Gezeitenbruch', 'Gezeitenbruch', '潮汐港'],
+  devHook: [
+    'Bring Fietes Paket zum Leuchtturm. Bei Ebbe über die Pfähle, bei Flut mit der Fähre.',
+    'Deliver Fiete’s parcel to the lighthouse. Jump across the posts at low tide or catch the ferry at high tide.',
+    '帮菲特把包裹送到灯塔。退潮时跳过木桩，涨潮时搭渡轮。'
+  ],
+  devPlay: ['Gezeitenbruch spielen ↗', 'Play Gezeitenbruch ↗', '开始游戏 ↗'],
   devExplore: ['Alle Projekte in Entwicklung →', 'All projects in development →', '全部开发中项目 →'],
   developmentLabel: ['Entwicklung', 'Under Development', '开发中'],
   archiveLabel: ['Projektarchiv', 'Project archive', '项目档案'],
