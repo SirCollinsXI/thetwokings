@@ -1,5 +1,7 @@
 # Restlicht V0.5 – quiet homepage entry
 
+> Historical V0.5 behavior. For the current original Club Mix and 0–100% playback control, see [Restlicht V0.7](restlicht-volume-v07.md).
+
 The homepage opens the persistent player collapsed and selects `Restlicht (One Light – Extended Mix)`, the existing multilingual recording. It attempts native audio playback once. Browsers that permit audible autoplay start it immediately; a denial keeps the track at its beginning, shows a compact localized “Start music” hint, and leaves the Play button available. No unrelated click, navigation, timer, or muted-playback trick retries or bypasses a denied policy.
 
 ## Quiet audio
