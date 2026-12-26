@@ -7,6 +7,25 @@
   const label = words => words[locales.indexOf(lang)];
   const fmt = (n, digits=2) => n.toLocaleString(lang, {maximumFractionDigits:digits});
   const copy = {
+    shift:['Schichtaufgabe · Farbwechsel','Shift task · Colour change','当班任务 · 换色'],
+    premise:['Du gibst ein schwarzes Markerkorn in den Zylindereinzug. Die Zykluszeit steigt von 30 auf 60 Sekunden. Die Schussmasse bleibt bei 50 g.','Add a black pellet at the barrel feed throat. Cycle time goes from 30 to 60 seconds. Each shot still weighs 50 g.','在料筒进料口加入一粒黑色示踪料。周期从 30 秒延长到 60 秒，每模射料量仍为 50 克。'],
+    question:['Wie verändert sich die Zahl der Schüsse für den gleichen Materialaustausch?','How many shots does it take to move the same amount of material?','置换相同量的物料，所需的模数有什么变化？'],
+    twice:['Doppelt so viele','Twice as many','变为两倍'],
+    same:['Gleich viele','The same number','数量不变'],
+    hit:['Richtig! Die Schusszahl bleibt gleich. Die mittlere Verweilzeit verdoppelt sich.','Correct! Each shot uses the same mass. Only the time doubles.','答对了！每模的射料量不变，只有时间翻倍。'],
+    miss:['Die Zeit verdoppelt sich, die Schusszahl bleibt gleich. Pro Schuss fließen weiterhin 50 g.','The time doubles, but each shot still moves 50 g. The number of shots stays the same.','时间翻倍，但每模仍射出 50 克，所以模数不变。'],
+    barrelMass:['Zylinder · 450 g','Barrel · 450 g','料筒 · 450 克'],
+    runnerMass:['Heißkanal · 80 g','Hot runner · 80 g','热流道 · 80 克'],
+    modelCycles:['Rechnerische Zyklen','Equivalent cycles','折算周期数'],
+    shortCycle:['30 s pro Zyklus','30 s per cycle','每周期 30 秒'],
+    longCycle:['60 s pro Zyklus','60 s per cycle','每周期 60 秒'],
+    reason:['530 g Bestand geteilt durch 50 g je Schuss ergeben 10,6 Zyklen. Verschiebe den Regler und vergleiche die Zeiten.','Divide 530 g of material by 50 g per shot to get 10.6 cycles. Move the slider to compare the times.','存料量 530 克除以每模 50 克，折合 10.6 个周期。拖动滑块，比较两种周期下的时间。'],
+    breakthrough:['Die Spur zeigt den Mittelwert im Modell. Wann die erste Farbe am Teil sichtbar wird, hängt auch von der Durchmischung ab.','The tracer illustrates the model average. Mixing also affects when colour first appears on the part.','示踪轨迹表示模型中的平均情况。制件上何时首次显色还取决于物料的混合情况。'],
+    redo:['Neu versuchen','Try again','再试一次'],
+    free:['Freier Versuch','Free experiment','自由实验'],
+    adjust:['Versuch ändern','Edit experiment','调整实验参数'],
+    sinceEntry:['Seit Zugabe','Since addition','自投料起'],
+    skipped:['Übersprungen','Skipped','已跳过'],
     skip:['Zum Inhalt','Skip to content','跳到主要内容'], back:['← Wilsons Lernlabor','← Wilson’s learning lab','← Wilson 学习实验室'],
     kicker:['Spritzguss · Materialweg','Injection moulding · Material path','注塑 · 物料路径'],
     title:['Wie lange bleibt das Material?','How long does the material stay?','物料会停留多久？'],
@@ -72,14 +91,14 @@
     for(const [key,val] of Object.entries(attrs)) node.setAttribute(key,val);
     parent.append(node);return node;
   }
-  function drawStage(){
-    const scene=$('scene');scene.replaceChildren();
+  function drawStage(index=stage,scene=$('scene')){
+    scene.replaceChildren();
     const make=(name,attrs)=>svgNode(name,attrs,scene);
     const path=(d,fill,stroke,width=1)=>make('path',{d,fill,stroke,'stroke-width':width,'stroke-linejoin':'round','stroke-linecap':'round'});
     const line=(d,stroke,width=2)=>path(d,'none',stroke,width);
     const circle=(cx,cy,r,fill)=>make('circle',{cx,cy,r,fill});
     const rect=(x,y,width,height,fill,rx=0)=>make('rect',{x,y,width,height,fill,rx});
-    if(stage===0){
+    if(index===0){
       const shape='M150 31H433V147L328 216V241H276V216L150 147Z';
       path(shape,'url(#metal)','#b9cac2',3);
       path('M159 44H424V145L321 211V235H284V211L159 144Z','#284039','#344e46');
@@ -96,7 +115,7 @@
       line('M153 153l-14 26m8-1-8 1 1-8','#a6d9d4',2);
       line('M164 39h249','#ebf1d8',2);
       line('M449 53h29m-29 40h16m-16 40h29m-29 40h16','#83a397',2);
-    }else if(stage===1){
+    }else if(index===1){
       path('M76 45h70l-16 37v26H96V82Z','url(#metal)','#c1d0c6',2);
       path('M83 51h55l-16 33v24h-18V82Z','#d4a75d','#bc9054');
       rect(49,106,481,87,'url(#metal)',8);
@@ -159,6 +178,44 @@
     if(seconds>0 && seconds<1)return (seconds<.01?'< '+fmt(.01):fmt(seconds))+units[2];
     return [h&&h+units[0],(m||h)&&m+units[1],s+units[2]].filter(Boolean).join(lang==='zh'?'':' ');
   }
+  // Fixed comparison, independent of the editable process below.
+  let prediction = null;
+  const barrelShots = 450 / 50;
+  const trialShots = barrelShots + 80 / 50;
+  function showTrial() {
+    const shots = Number($('trial-cycles').value) / 10;
+    const barrel = shots <= barrelShots;
+    $('trial-dot').classList.toggle('molten',shots>=barrelShots*.42);
+    const [x,y] = barrel ? pointOn(paths[1],shots / barrelShots)
+      : pointOn(paths[2],(shots - barrelShots) / (trialShots - barrelShots));
+    $('trial-dot').setAttribute('transform','translate(' + (barrel ? x : x + 540) + ' ' + y + ')');
+    $('trial-count').textContent=fmt(shots,1);
+    $('trial-cycles').setAttribute('aria-valuetext',fmt(shots,1)+' '+label(copy.cycles));
+    for (const seconds of [30,60]) $('trial-'+seconds).textContent=elapsed(shots*seconds);
+  }
+  function showPrediction() {
+    for (const answer of ['same','double']) {
+      $('predict-'+answer).setAttribute('aria-pressed',String(prediction===answer));
+    }
+    $('prediction-result').classList.toggle('correction',prediction==='double');
+    $('prediction-result').textContent=prediction===null ? '' : label(prediction==='same'?copy.hit:copy.miss);
+    $('comparison').hidden=prediction===null;
+    showTrial();
+  }
+  function predict(answer) {
+    if (prediction===null) $('trial-cycles').value=String(Math.round(trialShots*10));
+    prediction=answer;
+    showPrediction();
+  }
+  $('predict-same').addEventListener('click',()=>predict('same'));
+  $('predict-double').addEventListener('click',()=>predict('double'));
+  $('trial-cycles').addEventListener('input',showTrial);
+  $('trial-reset').addEventListener('click',()=>{
+    prediction=null;
+    $('trial-cycles').value='0';
+    showPrediction();
+    $('predict-double').focus();
+  });
   function updateMarker(){
     const [x,y,angle]=pointOn(paths[stage],position);
     const molten=stage===2 || (stage===1 && position>=.42);
@@ -169,7 +226,11 @@
     $('tracer-tail').setAttribute('visibility',molten?'visible':'hidden');
     const pct=Math.round(position*100);
     $('seek').value=pct;$('percentage').value=fmt(pct,0)+' %';
-    $('stage-clock').textContent=elapsed(readModel().sec[stage]*position);
+    const model=readModel();
+    const atStation=model.sec[stage]*position;
+    const previous=model.sec.slice(Number($('entry').value),stage).reduce((sum,time)=>sum+time,0);
+    $('stage-clock').textContent=elapsed(atStation);
+    $('elapsed-total').textContent=elapsed(previous+atStation);
   }
   function stageLabels(){
     for(const [i,name] of names.entries()){
@@ -230,6 +291,11 @@
     $('balance').replaceChildren();
     for(let i=0;i<names.length;i++){
       const row=$('balance').insertRow(),head=document.createElement('th');head.scope='row';head.textContent=label(names[i]);row.append(head);
+      if(i<Number($('entry').value)){
+        const skipped=row.insertCell();
+        skipped.colSpan=3;skipped.textContent=label(copy.skipped);
+        continue;
+      }
       [model.sec[i]/3600,model.sec[i]/60,model.sec[i]/model.cycle].forEach((value,j)=>{
         const cell=row.insertCell();const v=fmt(value,j===0?4:2);cell.textContent=value>0 && Number(value.toFixed(j===0?4:2))===0?'< '+fmt(j===0?.0001:.01,4):v;
       });
@@ -296,7 +362,7 @@
     for(const [publisher,subject,url] of sources){
       const li=document.createElement('li'),a=document.createElement('a');a.textContent=publisher+' · '+label(subject);a.href=url;li.append(a);$('refs').append(li);
     }
-    stageLabels();refreshModel();populatePairs();showCase();showTerm();
+    showPrediction();stageLabels();refreshModel();populatePairs();showCase();showTerm();
     if(motion.matches){
       $('play').textContent=label(['25 % weiter','Advance 25%','前进 25%']);
       document.querySelector('[data-text="compressed"]').textContent=label(['Die Bewegungsreduktion ist aktiv. Mit jedem Schritt rückt die Spur um ein Viertel der Station vor.','Reduced motion is on. Each step moves the tracer through one quarter of the station.','已启用减少动态效果，每次操作前进本站的四分之一。']);
@@ -319,5 +385,7 @@
   $('next-term').addEventListener('click',()=>{termIndex=(termIndex+1)%terms.length;termChoice=-1;showTerm();$('terms').firstElementChild.focus()});
   motion.addEventListener('change',()=>{stop();render()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stop();render()}});
+  drawStage(1,$('trial-barrel'));
+  drawStage(2,$('trial-runner'));
   buildInputs();drawStage();render();
 })();

@@ -25,25 +25,62 @@
       });
     })();
   </script>
-  <link rel="stylesheet" href="materialzeit.css?v=ansicht-1">
-  <script defer src="materialzeit.js"></script>
+  <link rel="stylesheet" href="materialzeit.css?v=farbwechsel-1">
+  <script defer src="materialzeit.js?v=farbwechsel-1"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-text="skip">Zum Inhalt</a>
   <header><a id="lab-back" href="./?lang=de" data-text="back">← Wilsons Lernlabor</a><nav aria-label="Sprache / Language / 语言"><button type="button" lang="de" data-language="de" aria-pressed="true">DE</button><button type="button" lang="en" data-language="en" aria-pressed="false">EN</button><button type="button" lang="zh" data-language="zh" aria-pressed="false">中文</button></nav></header>
   <main id="main">
-    <div class="intro"><p class="kicker" data-text="kicker">Spritzguss · Materialweg</p><h1 data-text="title">Wie lange bleibt das Material?</h1><p data-text="intro">Gib ein schwarzes Markerkorn in den Trockner. Verfolge es bis zum Anschnitt und vergleiche die Zeitskalen.</p></div>
+    <section class="trial" aria-labelledby="trial-question">
+      <div class="brief">
+        <p class="kicker" data-text="shift"></p>
+        <h1 data-text="title">Wie lange bleibt das Material?</h1>
+        <p data-text="premise"></p>
+        <h2 id="trial-question" data-text="question"></h2>
+        <div class="guesses" role="group" aria-labelledby="trial-question">
+          <button type="button" id="predict-double" data-text="twice" aria-pressed="false"></button>
+          <button type="button" id="predict-same" data-text="same" aria-pressed="false"></button>
+        </div>
+        <p id="prediction-result" role="status"></p>
+      </div>
+      <div class="trial-board">
+        <div class="drawing">
+          <svg viewBox="20 8 1068 240" aria-hidden="true">
+            <g id="trial-barrel"></g>
+            <g transform="translate(540 0)" id="trial-runner"></g>
+            <path d="M588 149H615V30H850V47" stroke="#e7b870" fill="none" stroke-width="5" stroke-dasharray="7 7"/>
+            <g id="trial-dot"><circle r="19" fill="#fff1bc"/><circle r="12" fill="#10221f"/></g>
+          </svg>
+          <div class="masses"><span data-text="barrelMass"></span><span data-text="runnerMass"></span></div>
+        </div>
+        <div id="comparison" hidden>
+          <label for="trial-cycles"><span data-text="modelCycles"></span> <strong id="trial-count"></strong></label>
+          <input type="range" min="0" max="106" step="1" value="0" id="trial-cycles">
+          <div class="clock-row"><span data-text="shortCycle"></span><strong id="trial-30"></strong></div>
+          <div class="clock-row"><span data-text="longCycle"></span><strong id="trial-60"></strong></div>
+          <p data-text="reason"></p>
+          <p class="quiet" data-text="breakthrough"></p>
+          <button id="trial-reset" type="button" data-text="redo"></button>
+        </div>
+      </div>
+    </section>
+    <div class="lab-title">
+      <div><h2 data-text="free"></h2><p data-text="intro"></p></div>
+      <a href="#ausschuss" data-text="quality"></a>
+    </div>
     <div class="workshop">
       <section class="cutaway" aria-labelledby="stage-title">
         <div class="route" id="stations" role="group" aria-labelledby="stage-title"><button type="button" data-station="0" aria-pressed="true"></button><button type="button" data-station="1" aria-pressed="false"></button><button type="button" data-station="2" aria-pressed="false"></button></div>
         <div class="drawing"><svg viewBox="0 0 620 266" id="cut" role="img" aria-labelledby="svg-title"><title id="svg-title"></title><defs><pattern id="grid" width="21" height="21" patternUnits="userSpaceOnUse"><path d="M21 0H0V21" fill="none" stroke="#90bdb5" stroke-width=".6" opacity=".23"/></pattern><linearGradient id="metal" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#adc4bd"/><stop offset=".34" stop-color="#57766e"/><stop offset=".60" stop-color="#9eb2a9"/><stop offset="1" stop-color="#4c685f"/></linearGradient></defs><rect width="620" height="266" fill="url(#grid)"/><g id="scene"></g><g id="marker"><ellipse class="marker-halo" rx="8" ry="8"/><ellipse id="ink" rx="6" ry="6"/><path id="tracer-tail" d="M8 0h8m3 0h2" fill="none" stroke="#10221f" stroke-linecap="round" stroke-width="3" visibility="hidden"/></g></svg></div>
         <div class="scene-copy"><div><p class="kicker" id="station-no"></p><h2 id="stage-title"></h2></div><strong id="stage-clock"></strong></div>
+        <p class="accumulated"><span data-text="sinceEntry"></span> <strong id="elapsed-total"></strong></p>
         <p id="stage-desc"></p>
         <div class="transport"><button type="button" id="play" class="primary"></button><button type="button" id="step"></button><button type="button" id="reset"></button></div>
         <label class="scrub" for="seek"><span data-text="position">Position in dieser Station</span><output id="percentage" for="seek">0 %</output></label><input id="seek" type="range" min="0" max="100" step="1" value="0">
         <p class="quiet" data-text="compressed"></p>
       </section>
-      <section class="settings" aria-labelledby="setup-title"><p class="kicker" data-text="model"></p><h2 id="setup-title" data-text="setup"></h2><p data-text="steady"></p><label for="entry" data-text="entry"></label><select id="entry"><option value="0" data-text="dryerTop"></option><option value="1" data-text="feed"></option></select><div id="inputs"></div><button id="defaults" type="button" data-text="defaults"></button></section>
+      <details class="settings"><summary data-text="adjust"></summary><p class="kicker" data-text="model"></p><h2 id="setup-title" data-text="setup"></h2><p data-text="steady"></p><label for="entry" data-text="entry"></label><select id="entry"><option value="0" data-text="dryerTop"></option><option value="1" data-text="feed"></option></select><div id="inputs"></div><button id="defaults" type="button" data-text="defaults"></button></details>
     </div>
     <section class="results" aria-labelledby="result-title"><div class="numbers"><div><p class="kicker" data-text="flow"></p><strong id="flow"></strong></div><div><p class="kicker" data-text="total"></p><strong id="total"></strong></div></div><h2 id="result-title" data-text="balance"></h2><div class="table-wrap"><table><thead><tr><th scope="col" data-text="station"></th><th scope="col" data-text="hours"></th><th scope="col" data-text="minutes"></th><th scope="col" data-text="cycles"></th></tr></thead><tbody id="balance"></tbody></table></div><p id="formula"></p><p id="shot-delay"></p><p data-text="limits"></p></section>
     <section class="quality" id="ausschuss" aria-labelledby="qa-title"><p class="kicker" data-text="quality"></p><h2 id="qa-title" data-text="qaTitle"></h2><p data-text="qaIntro"></p><div class="qa-grid"><div><h3 data-text="cases"></h3><div id="case-number" class="quiet"></div><p id="case-prompt"></p><div id="answers" class="answer-list"></div><p role="status" id="verdict"></p><button id="next-case" type="button" hidden></button></div><div><h3 data-text="vocab"></h3><label for="pair" data-text="direction"></label><select id="pair"></select><p class="term" id="prompt-term"></p><div class="answer-list" id="terms"></div><p role="status" id="term-verdict"></p><button id="next-term" type="button" hidden></button></div></div><p class="quiet" data-text="terminology"></p></section>
