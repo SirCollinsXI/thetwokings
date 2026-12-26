@@ -369,6 +369,7 @@ async function checkGallery(page, dish, language) {
   assert.ok(!await gallery.isVisible());
   await page.emulateMedia({media:'screen'});
 
+  let arrowTop;
   const checkFrame = async index => {
     await viewer.waitFor();
     assert.equal((await viewer.locator('[data-position]').innerText()).replace(/\s/g,''),(index+1) + '/16');
@@ -379,6 +380,9 @@ async function checkGallery(page, dish, language) {
     assert.equal(new URL(src).origin,site);
     assert.equal(new URL(src).pathname,paths[index]);
     assert.ok(await viewer.evaluate(el => el.contains(document.activeElement) && el.scrollWidth <= el.clientWidth+1));
+    const top = await viewer.locator('[data-next]').evaluate(el => el.getBoundingClientRect().top);
+    if (arrowTop === undefined) arrowTop = top;
+    assert.ok(Math.abs(arrowTop - top) <= 1, 'Photo ' + (index + 1) + ' shifted controls from ' + arrowTop + ' to ' + top);
   };
   const swipe = (dx,dy) => image.evaluate((img,[dx,dy]) => {
     for (const [type,x,y] of [['touchstart',0,0],['touchmove',dx,dy],['touchend',dx,dy]]) {

@@ -307,9 +307,12 @@ dialog::backdrop { background:#182c22bf }
   object-fit:contain; user-select:none; -webkit-user-select:none;
 }
 .viewer-controls { margin:.65rem 0; color:#f4e3bf; font-size:.86rem; text-align:center }
+/* Reserve space for wrapped captions so the arrows stay under the user's fingers. */
+.album-caption { display:flow-root; min-height:6.25rem }
 .album-caption h3 { font-size:clamp(1.38rem,3vw,1.82rem); margin:.5rem 0 .32rem }
 .album-caption p { color:#f0ebdc; max-width:82ch; line-height:1.48 }
 @media (max-width:60rem) {
+  .album-caption { min-height:7.5rem }
   .album-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .album-grid figure:nth-child(n) { grid-column:span 1 }
   .album-grid figure:last-child { grid-column:1/-1 }
@@ -323,7 +326,11 @@ dialog::backdrop { background:#182c22bf }
   #roast-viewer { width:96vw; padding:.65rem .75rem 1rem }
   .viewer-bar,.viewer-controls { gap:.4rem; font-size:.82rem }
   .viewer-stage img { height:min(43vh,70vw); height:min(43dvh,70vw) }
+  .album-caption { min-height:9.25rem }
   .album-caption p { font-size:.95rem }
+}
+@media (max-width:23rem) {
+  .album-caption { min-height:11rem }
 }
 @media (max-height:32rem) and (orientation:landscape) {
   #roast-viewer { max-height:96dvh }
