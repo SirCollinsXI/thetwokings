@@ -16,6 +16,10 @@ Jede Routenwahl startet eine neue Runde. Bei Ebbe und Flut schwankt der Pegel le
 
 Die Richtung halten und mit dem zweiten Finger springen. Der erste Daumen kann dabei zwischen den Pfeiltasten hin und her gleiten. Am PC funktionieren Pfeiltasten oder A und D sowie die Leertaste. Esc pausiert, R startet neu. Nach einem Sturz geht es auf dem letzten erreichten Kai weiter. Die Zielkarte bietet eine Wiederholung oder den anderen Weg an.
 
+## Statischer Startbildschirm · 26.12.2026
+
+Im wartenden Zustand wird die unveränderte Szene nicht pro Browserbild neu gezeichnet. Routenwahl, Neustart und Größenänderungen zeichnen weiterhin explizit; mit der ersten Bewegung beginnt die normale Darstellung. Audio, Physik und Zeitmessung bleiben unverändert. Der Browser-Regressionstest prüft 600 synthetische Bilder ohne `fillRect` oder `drawImage`, identische Canvas-Pixel, Routenwechsel, ersten Tastendruck und Neustart. Das ist eine Zählung von Zeichenaufrufen, keine Messung des Akkuverbrauchs oder der Geräte-FPS.
+
 ## Wasserlandung · 26.12.2026
 
 Der Kurier taucht mit seinem Restschwung unter. Der rote Hut löst sich und schwimmt kurz auf dem Wasser. Das Paket taucht wieder auf, wenn der Kurier es bereits trägt. Die Eintauchgeschwindigkeit relativ zur bewegten Wasserlinie bestimmt die Gischt, die beiden Wellen und die Lautstärke und Tonhöhe des vorhandenen ElevenLabs-Spritzers. Aus dem Wasser steigen Luftblasen auf. Beim Wiedereinstieg fallen Tropfen vom Mantel.
