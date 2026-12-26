@@ -23,7 +23,7 @@ function clock(){
   window.advanceMany=async count=>{
     for(let i=1;i<=count;i++){
       advance();
-      if(i%10===0)await nextPaint();
+      if(i%7===0)await nextPaint();
     }
   };
 }
@@ -57,7 +57,7 @@ function timingProbe(){
   const elapsed=(ticks,i)=>i<0?0:Math.floor(ticks[i]*100/120);
   window.checkHeader=()=>{
     const bar=document.querySelector('header');
-    const buttons=['personal','worldBtn','sound','restart','pause'].map(el);
+    const buttons=['fiete','personal','worldBtn','sound','restart','pause'].map(el);
     if(bar.getBoundingClientRect().right>innerWidth+1)throw Error('Header wider than viewport');
     buttons.forEach((b,i)=>{
       inside(b,bar);
@@ -192,18 +192,18 @@ async function cross(){
     }
     if(world.dips)throw Error('Missed landing at x='+p.x);
     if(gate?.())moving=false;
-    if(i%10===0)await nextPaint();
+    if(i%7===0)await nextPaint();
   }
   touch(right,'pointercancel',21);
   const end=world.clock;
   const panel=document.getElementById('panel');
   let frames=0;
-  while(panel.hidden&&frames<70){advance();frames++}
+  while(panel.hidden&&frames<70){advance();frames++;if(frames%10===0)await nextPaint()}
   if(frames===0||frames===70||end!==world.clock)throw Error('Finish animation or clock');
   window.checkSheet?.();
   if(document.querySelectorAll('#track .collected').length!==world.marks.filter(m=>m.got).length)
     throw Error('Stamp track');
-  if(document.getElementById('stamps').textContent!==world.marks.map(m=>m.got?'◆':'◇').join(''))
+  if(document.getElementById('mailCount').textContent!==world.marks.filter(m=>m.got).length+'/3')
     throw Error('Stamp order');
   const anchor=document.getElementById('anchor');
   if(anchor.hidden||anchor.style.left!==((world.land[4].x+23-START)/(GOAL-START)*100).toFixed(1)+'%')
@@ -282,15 +282,22 @@ async function checkMix(browser){
   };
   const state=async expected=>page.waitForFunction(value=>window.soundContext?.state===value,expected,
     {polling:30,timeout:6000});
+  const waitFor=fn=>page.waitForFunction(fn,null,{polling:35,timeout:6000});
   assert.ok(await page.evaluate(()=>world.cycle&&!sounds.length&&!window.soundContext));
-  await tap('#sound');
+  assert.ok(await page.evaluate(()=>$('musicToggle').getAttribute('aria-pressed')==='true'&&
+    $('musicVolume').value==='30'&&$('sfxVolume').value==='100'&&$('volume').value==='55'&&
+    $('timeClick').checked&&localStorage.getItem('gb.mix.v1')===null),'Default mix without writing on load');
+  await tap('[data-key="jump"]');
+  await page.evaluate(()=>{advance();advance()});
   await state('running');
-  await page.waitForFunction(()=>sounds.length===2,null,{polling:30,timeout:6000});
+  await waitFor(()=>sounds.filter(s=>s.loop).length===3);
   assert.ok(await page.evaluate(()=>{
     const loops=sounds.filter(s=>s.loop).sort((a,b)=>a.duration-b.duration);
-    return loops.length===2&&loops.every((s,i)=>s.start===s.from&&
-      Math.abs(s.to-s.from-[2.88,6.86][i])<.001);
+    return Math.abs(scoreBus.gain.value-.30*.58)<.002&&loops.length===3&&
+      loops.every((s,i)=>s.start===s.from&&Math.abs(s.to-s.from-[2.88,6.86,32][i])<.001);
   }));
+  await tap('#restart');
+  await tap('#sound');
   await tap('#mute');await state('suspended');
   await page.locator('#volume').fill('32');
   assert.equal(await page.locator('#percent').textContent(),'32 %');
@@ -326,12 +333,10 @@ async function checkMix(browser){
       Math.abs(splashes[0].level-(.51+.39*power))<.001;
   }),'A single impact controls the pitch and level of the splash');
   await tap('#restart');await state('suspended');
-  assert.ok(await page.evaluate(()=>world.cycle&&world.clock===0&&sounds.filter(s=>s.loop).length===2));
+  assert.ok(await page.evaluate(()=>world.cycle&&world.clock===0&&sounds.filter(s=>s.loop).length===3));
   // The channels share one master. Muting either leaves the other running.
-  const waitFor=fn=>page.waitForFunction(fn,null,{polling:35,timeout:6000});
   await tap('#sound');
-  assert.equal(await page.locator('#musicToggle').getAttribute('aria-pressed'),'false');
-  await tap('#musicToggle');
+  assert.equal(await page.locator('#musicToggle').getAttribute('aria-pressed'),'true');
   await waitFor(()=>window.scoreBus?.gain.value>.01&&window.fxBus?.gain.value>.95);
   assert.ok(await page.evaluate(()=>{
     const track=sounds.find(s=>s.loop&&s.duration>30);
@@ -375,8 +380,27 @@ async function checkMix(browser){
   }),'One music source, no mixer clipping and levels kept on restart');
   await tap('#musicToggle');await state('suspended');
   await tap('#sfxToggle');await state('running');
+  await tap('#timeClick');
+  await tap('#mute');
   await tap('#done');
-  console.log(engine,'Mixer PASS · independent levels, watch, master mute, 32 s loop, restart');
+  await page.reload();
+  await tap('#sound');
+  assert.ok(await page.evaluate(()=>!window.soundContext&&!sounds.length&&
+    $('mute').textContent==='Ton an'&&$('volume').value==='32'&&!$('timeClick').checked&&
+    $('musicToggle').getAttribute('aria-pressed')==='false'&&$('musicVolume').value==='42'&&
+    $('sfxToggle').getAttribute('aria-pressed')==='true'&&$('sfxVolume').value==='68'),
+    'Reload keeps mute, switches and levels without starting audio');
+  await tap('#mute');
+  await waitFor(()=>sounds.filter(s=>s.loop).length===2&&Math.abs(fxBus.gain.value-.68)<.002);
+  assert.ok(await page.evaluate(()=>!window.scoreBus),'Music stays off after unmuting the master');
+  await tap('#musicToggle');await tap('#sfxToggle');
+  await tap('#done');
+  await page.reload();
+  await tap('[data-key="jump"]');
+  await page.evaluate(()=>{advance();advance()});
+  await waitFor(()=>Math.abs(window.scoreBus?.gain.value-.42*.58)<.002&&window.fxBus?.gain.value===0);
+  assert.ok(await page.locator('#timeClick').isDisabled());
+  console.log(engine,'Mixer PASS · first input, 32 s loop, restart, master, independent levels and watch on reload');
   assert.deepEqual(errors,[]);
   console.log(engine,'Hafenton PASS · both loops, steps, landing, splash, mute, volume, pause, blur, restart');
   await page.close();
@@ -417,6 +441,72 @@ async function fallCheck(route){
   if(world.dunk||world.dips||world.line.steps)throw Error('Stale impact on restart');
   return hit.power;
 }
+async function checkFiete(browser){
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('request',r=>{if(r.url().includes('/api/'))errors.push(r.method())});
+  await page.addInitScript(clock);
+  await page.goto(url+'?route=cycle');
+  await page.locator('#mission').tap();
+  assert.ok(await page.evaluate(()=>$('deck').open&&!$('jobPane').hidden&&$('mailList').children.length===3));
+  await page.locator('#touchTab').tap();
+  await page.locator('#leftHand').check();
+  await page.locator('#lead').uncheck();
+  await page.evaluate(()=>{
+    $('keySize').value='110';$('keySize').dispatchEvent(new Event('change'));
+    $('inset').value='5';$('inset').dispatchEvent(new Event('change'));
+  });
+  await page.locator('#saveKeys').tap();
+  await page.reload();
+  assert.ok(await page.evaluate(()=>{
+    const x=k=>document.querySelector('[data-key='+k+']').getBoundingClientRect().x;
+    return keyPrefs.keySize===110&&keyPrefs.inset===5&&!keyPrefs.lead&&x('jump')<x('left')&&x('left')<x('right');
+  }));
+  await page.locator('#fiete').tap();
+  await page.locator('[data-sector="1"]').tap();
+  await page.locator('#beginPractice').tap();
+  assert.ok(await page.evaluate(async()=>{
+    const s=world;
+    advance();advance();
+    if(s.phase!=='ready'||s.line.steps!==679||s.practice.from!==679||s.inputs||s.clock<5||s.p.x<502)return false;
+    const tape=atob(dlhTape());
+    for(let n=679;n<1007;n++){
+      if(n===720){
+        $('fiete').click();advance(240);$('deckClose').click();advance();
+        if(s.line.steps!==n||s.phase!=='run')return false;
+      }
+      const code=tape.charCodeAt(n);
+      held.add('KeyD');queued=!!(code&4);advance(1000/120+.000001);
+      if(n%12===0)await nextPaint();
+    }
+    return s.phase==='won'&&s.practice.time===274&&s.practice.diff===0&&!s.record&&!deliveries[2]&&
+      !localStorage.getItem('gb.tides.1.cycle')&&!$('panel').hidden&&!$('shell').classList.contains('finished');
+  }),'Original race input must produce the exact sector with no saved score');
+  await page.locator('#resume').tap();
+  assert.ok(await page.evaluate(()=>world.practice.from===679&&world.line.steps===679));
+  await page.setViewportSize({width:568,height:320});
+  await page.locator('#fiete').tap();
+  await page.locator('[data-sector="0"]').tap();
+  await page.locator('#dynamic').tap();
+  await page.locator('#beginPractice').tap();
+  assert.ok(await page.evaluate(async()=>{
+    const hop=async hold=>{
+      restart();advance();queued=true;
+      if(hold)held.add('Space');
+      await advanceMany(18);
+      return world.p.y;
+    };
+    const short=await hop(false),high=await hop(true);
+    return world.practice.flex&&short>high+10&&!world.record&&logs[2].count===0;
+  }),'Dynamik tap and hold must produce distinct heights');
+  await page.locator('#leave').tap();
+  assert.ok(await page.evaluate(()=>world.cycle&&!world.practice&&!world.opponent&&world.inputs.length===MAX_TICKS&&world.line.steps===0));
+  assert.deepEqual(errors,[]);
+  await page.close();
+  console.log(engine,'Fiete PASS · letters, controls after reload, touch, practice, exact splits, no writes, variable jump');
+}
+
 async function run(){
   const browser=await require('playwright-core')[engine].launch({headless:true});
   try{
@@ -615,7 +705,7 @@ async function run(){
       }));
       // Spend the first 1.5 s jumping in place so the rematch sets a new PB.
       await tap('[data-key="jump"]');
-      await page.evaluate(()=>{for(let i=0;i<90;i++)advance()});
+      await page.evaluate(()=>advanceMany(90));
       assert.deepEqual(await page.evaluate(cross),result);
       assert.match(await page.locator('#logbook').textContent(),/Wechsel-Bestzeit/);
       assert.match(await page.locator('#suggest').textContent(),/^Ziel \d+,\d\d s · \w+ −\d+,\d\d s$/);
@@ -637,7 +727,7 @@ async function run(){
       await tap('#race');
       assert.ok(await page.evaluate(()=>!world.opponent&&world.reference.time===deliveries[2].time));
       await tap('[data-key="jump"]');
-      await page.evaluate(()=>{for(let i=0;i<90;i++)advance()});
+      await page.evaluate(()=>advanceMany(90));
       assert.deepEqual(await page.evaluate(cross),result);
       assert.ok(await page.evaluate(()=>world.reference.time<world.clock),'Positive total delta');
       assert.ok(await page.evaluate(()=>world.challenge.source==='single'&&
@@ -679,6 +769,7 @@ async function run(){
       await page.close();
     }
     await checkMix(browser);
+    await checkFiete(browser);
     const perf=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
     await perf.addInitScript(clock);
     await perf.goto(url+'?perf=1');

@@ -253,6 +253,27 @@ for(const index of [0,1]){
   });
   for(const src of scripts)vm.runInContext(src,ctx);
   const run=source=>vm.runInContext(source,ctx);
+  // Start at each timing flag by replaying the original prefix, then use
+  // the same inputs to complete that leg (or the full course).
+  for(const [slot,route] of [false,true,'cycle'].entries()){
+    const source=run('practiceSource')(slot),keys=atob(source.tape);
+    for(let index=0;index<5;index++){
+      for(const flex of [false,true]){
+        const s=run('prepareDrill')(route,{index,flex,ghost:true,source});
+        const d=s.practice,end=source.line.gates[d.gate],play=run('drillStep');
+        assert.equal(s.line.steps,d.from);
+        for(let n=d.from;n<end&&s.line.gates[d.gate]==null;n++){
+          const c=keys.charCodeAt(n);play(s,(c&3)-1,!!(c&4),true);
+        }
+        assert.equal(s.dips,0);
+        if(!flex)assert.equal(s.line.gates[d.gate],end);
+        else assert.ok(s.line.gates[d.gate]>d.from);
+        run('remember')(s);
+        assert.equal(run('logs['+slot+'].count'),0);
+      }
+    }
+  }
+  console.log('PASS 15 classic training starts, 15 variable runs, exact reference gates, no race log writes');
   // The same impact relative to a rising waterline must throw more spray.
   // Drawing the wave or a crate response must never move a contact surface.
   const impact=run('waterImpact'),lift=run('crateLift');
@@ -294,7 +315,7 @@ for(const index of [0,1]){
     const r=dry(route,slot===1?2753:2273);
     assert.deepEqual([...r.gates],[...run(slot===1?'ferryGates':'shoreGates')]);
     assert.match(coach(slot,r,[]).label,/Noch einmal/);
-    assert.match(coach(slot,{...r,marks:2},[]).label,/3\/3 Marken/);
+    assert.match(coach(slot,{...r,marks:2},[]).label,/3\/3 Briefe/);
   }
   const lap=dry('cycle',2334,[[729,59]]),east=dry('cycle',2334,[[1030,59]]);
   const spread=dry('cycle',2334,[[729,18],[1030,18],[1704,19]]);
@@ -335,7 +356,7 @@ for(const index of [0,1]){
     s.t=wave*STEP*27;s.phase='run';s.p.parcel=true;
     Object.assign(s.p,{on:b,x:centre(b),y:b.y});
     ctx.trip=s;
-    assert.equal(run('hint(trip)'),index===4?'↑ Marke holen':'Loslassen · mitfahren');
+    assert.equal(run('hint(trip)'),index===4?'↑ Brief holen':'Loslassen · mitfahren');
     while(b.travel<5.2)tick(s,0,false);
     assert.equal(run('hint(trip)'),'Zum Bug →');
     while(s.p.x<b.x+b.w-12)tick(s,1,false);

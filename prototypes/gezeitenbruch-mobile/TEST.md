@@ -4,7 +4,7 @@ Ein Hafenlevel mit drei wählbaren Routen. Das lokale Spiel läuft ohne Konto un
 
 ## Runde spielen
 
-Bei **Ebbe**, **Flut** und **Wechsel** startet der Kurier am linken Kai. Über das Paket laufen, nach rechts springen und die rote Postbox am Leuchtturm erreichen. Drei goldene Marken sind optional.
+Bei **Ebbe**, **Flut** und **Wechsel** startet der Kurier am linken Kai. Über das Paket laufen, nach rechts springen und die rote Postbox am Leuchtturm erreichen. Drei verwehte Briefe sind optional.
 
 | Route | Weg |
 |---|---|
@@ -16,6 +16,20 @@ Jede Routenwahl startet eine neue Runde. Bei Ebbe und Flut schwankt der Pegel le
 
 Die Richtung halten und mit dem zweiten Finger springen. Der erste Daumen kann dabei zwischen den Pfeiltasten hin und her gleiten. Am PC funktionieren Pfeiltasten oder A und D sowie die Leertaste. Esc pausiert, R startet neu. Nach einem Sturz geht es auf dem letzten erreichten Kai weiter. Die Zielkarte bietet eine Wiederholung oder den anderen Weg an.
 
+## Fietes Logbuch · 26.12.2026
+
+**Auftrag.** Auf Fietes roten Hut im Kopfbereich tippen. Eine Böe hat ihm die Briefe für den Leuchtturmwärter entrissen. Die drei Motive Herz, Sonne und Anker stehen für Frau, Kind und Heimathafen. Der erste Lauf zeigt die Böe, jeder Fund fliegt zur Tasche. Ein vollständiger Lauf lässt den Wärter am Zielfenster winken. Das Paket mit dem Ersatzteil bleibt der Hauptauftrag. Routen, Sammelbereiche und die vorigen Wertungen bleiben identisch.
+
+**Hafen.** Wind, Laternen, Spiegelungen, Schornsteine, Bootsbewegung, Seile, Schatten, Fietes Kleidung und die Neigung der Kisten sind Darstellung. Die Plattformoberflächen und der Takt von 120 Hz bleiben unverändert. Bei reduzierter Bewegung entfallen unter anderem Böe, Kameravorlauf, Vibration und Kistenneigung.
+
+**Steuerung.** Sprungseite, Abstand zum Rand, Größe der Touchflächen und Kameravorlauf sind einstellbar. Vibration ist freiwillig und wird nur mit Geräteunterstützung angeboten. Ton und Steuerung werden erst nach Änderungen getrennt in `gb.mix.v1` und `gb.controls.v1` gespeichert. Diese Schlüssel enthalten keine Laufdaten.
+
+**Training.** Zuerst eine Route wählen, dann Fietes Logbuch öffnen. Vier Abschnitte und die ganze Strecke lassen sich mit Klassik und Dynamik wiederholen. Die Startlage am Kai entsteht durch Abspielen der ursprünglichen Eingaben bis zur Messlinie. Basis ist der schnellste wiederholbare eigene Lauf ohne lange Bildpause, ersatzweise eine vorgeprüfte Übungsspur. Bei Wechsel ist die Ersatzspur der DLH-Lauf. Die Abschnittsdauer ist die Differenz der abgerundeten Hundertstel an beiden Linien, wie in der Analyse. Die Zeit rechts am Abschnitt gehört zum Vergleichsgeist.
+
+**Klassik** nutzt den unveränderten Schritt der Zeitjagd. **Dynamik** kürzt einen Sprung bei frühem Loslassen, dämpft Richtungsänderungen in der Luft und nimmt beim Absprung einen Teil des Fährschwungs mit. Nur im Training sind diese Eingriffe aktiv. Beide Trainingsarten haben getrennte Sitzungsbestzeiten und verlassen das Gerät nicht. Ein Referenzwechsel verwirft die Trainingsbestzeiten dieser Route. Über **Zeitjagd** geht es direkt zum gewerteten Start zurück.
+
+**Prüfung.** In `test.cjs` alle 15 Startvarianten pro Physikvariante nachspielen. Die alte Simulation muss bytegleich in `verify.mjs` enthalten sein. In Chromium und WebKit zusätzlich Logbuch, Handwechsel, Speicherung beim Neuladen, variable Höhe, Pause sowie den Abschnitt 679–1007 der DLH-Aufzeichnung mit 2,74 Sekunden und ohne Ranglisteneintrag prüfen. Am Gerät Langdruck, Bildschirmdrehung, Sound nach Sperren, Haptik und die echte Bildrate mit `?route=cycle&perf=1` prüfen.
+
 ## Statischer Startbildschirm · 26.12.2026
 
 Im wartenden Zustand wird die unveränderte Szene nicht pro Browserbild neu gezeichnet. Routenwahl, Neustart und Größenänderungen zeichnen weiterhin explizit; mit der ersten Bewegung beginnt die normale Darstellung. Audio, Physik und Zeitmessung bleiben unverändert. Der Browser-Regressionstest prüft 600 synthetische Bilder ohne `fillRect` oder `drawImage`, identische Canvas-Pixel, Routenwechsel, ersten Tastendruck und Neustart. Das ist eine Zählung von Zeichenaufrufen, keine Messung des Akkuverbrauchs oder der Geräte-FPS.
@@ -26,11 +40,11 @@ Der Kurier taucht mit seinem Restschwung unter. Der rote Hut löst sich und schw
 
 Die Darstellung merkt sich nur den letzten Aufprall für bis zu 1,1 Sekunden Spielzeit. Kisten wippen mit der Welle, ihre Kollisionsflächen bleiben unverändert. Die Bewegung reduziert sich bei aktivierter Bewegungsreduktion auf ein ruhendes Hutsymbol mit dem mitgeführten Paket an der Wasserlinie. Die Uhr läuft während der Rettung wie bisher 74 Schritte bei 120 Hz weiter. Pausieren hält auch die Effekte an. Ein Neustart verwirft sie sofort.
 
-**Prüfung.** Bei Wechsel ohne Sprung nach rechts laufen. Den ersten Sturz im Hochformat und bei Flut neben der Kiste wiederholen. Auf die unterschiedlichen Spritzer achten. Nach dem Wiedererscheinen am Kai direkt springen und die Routen wechseln. Beim Sturz nach Kai 3 müssen Marken und Paket erhalten bleiben. Die Tests in `browser.cjs` prüfen unter anderem die roten Pixel über der Wasserlinie, die Dauer, das Pausieren und die Soundausgabe. `test.cjs` prüft zusätzlich die Wellenwirkung ohne Änderung der Plattformen. Simulation und Replayformat bleiben unverändert.
+**Prüfung.** Bei Wechsel ohne Sprung nach rechts laufen. Den ersten Sturz im Hochformat und bei Flut neben der Kiste wiederholen. Auf die unterschiedlichen Spritzer achten. Nach dem Wiedererscheinen am Kai direkt springen und die Routen wechseln. Beim Sturz nach Kai 3 müssen Briefe und Paket erhalten bleiben. Die Tests in `browser.cjs` prüfen unter anderem die roten Pixel über der Wasserlinie, die Dauer, das Pausieren und die Soundausgabe. `test.cjs` prüft zusätzlich die Wellenwirkung ohne Änderung der Plattformen. Simulation und Replayformat bleiben unverändert.
 
 ## DLH in der Wechsel-Weltrangliste · 26.12.2026
 
-Über den Pokal startet der Geist von DLH in den Wertungen „Zeitjagd“ und „3/3 Marken“. Die violette Zeile und der Stern kennzeichnen den offiziellen AI-Lauf. Die Spieler behalten ihre Plätze und die fünf schnellsten Spieler-Geister. Die Angabe „Mensch“ bei SirCollins bezieht sich auf den frei wählbaren Spielnamen. Sie ist kein Identitätsnachweis.
+Über den Pokal startet der Geist von DLH in den Wertungen „Zeitjagd“ und „3/3 Briefe“. Die violette Zeile und der Stern kennzeichnen den offiziellen AI-Lauf. Die Spieler behalten ihre Plätze und die fünf schnellsten Spieler-Geister. Die Angabe „Mensch“ bei SirCollins bezieht sich auf den frei wählbaren Spielnamen. Sie ist kein Identitätsnachweis.
 
 Die Weltrangliste liefert den AI-Eintrag getrennt von den Spielerprofilen im Feld `ai`. Der Geist ist über `ghost=dlh-cycle-1` abrufbar. Die Rangliste prüft die Eingaben mit derselben Simulation wie bei anderen Läufen. Das Spiel bietet DLH auch als nächsten Gegner an, wenn kein näherer, strikt schnellerer Spieler vorliegt. Die angezeigte Differenz entspricht den beiden angezeigten Zeiten. Die AI belegt keinen Spielerplatz und kann weder per Formular eingetragen noch durch die Löschung eines Spielerprofils entfernt werden.
 
@@ -42,24 +56,24 @@ Der Direktlink `?route=cycle&ghost=dlh` spielt dieselben Eingaben lokal ab. Der 
 
 Nach einer trockenen Ankunft nennt die Zielkarte einen Abschnitt, den dort angestrebten Zeitgewinn und die daraus folgende Gesamtzeit. „Analyse“ erklärt die Empfehlung für den aktuellen Lauf. Im Duell mit einem ausgewählten Gegner bleibt dessen Zeit auf der Karte. Nach einem Sturz zählt zunächst die sichere Zustellung.
 
-* Das Spiel nutzt bis zu fünf frühere trockene Läufe derselben Route ohne längere Bildpause. Wer alle Marken gesammelt hat, erhält nur Vergleiche mit 3/3. Die Zeitjagd bleibt offen.
+* Das Spiel nutzt bis zu fünf frühere trockene Läufe derselben Route ohne längere Bildpause. Wer alle Briefe gesammelt hat, erhält nur Vergleiche mit 3/3. Die Zeitjagd bleibt offen.
 * Bei zwei oder mehr schnelleren Zeiten im selben Abschnitt gilt die zweitschnellste als wiederholbares Tempo. Bei einer einzigen schnelleren Zeit dient die halbe Differenz als Orientierung. Ein einzelner Schritt Unterschied zwischen persönlichen Abschnitten kann allein durch die Position an der Messlinie entstehen und bleibt deshalb außen vor. Der größte vorgeschlagene Gewinn bestimmt den Trainingsabschnitt.
-* Fehlt ein schnellerer eigener Abschnitt, dient ein geprüfter 3/3-Lauf als Vergleich. Das Spiel strebt etwa die Hälfte des Rückstands in einem einzigen Abschnitt an. Die schnellste belegte Gesamtzeit begrenzt das Ziel. Bei Flut kann eine eigene schnellere Bestzeit diese Grenze verschieben. Im Grenzbereich geht es um Wiederholung oder die fehlenden Marken.
+* Fehlt ein schnellerer eigener Abschnitt, dient ein geprüfter 3/3-Lauf als Vergleich. Das Spiel strebt etwa die Hälfte des Rückstands in einem einzigen Abschnitt an. Die schnellste belegte Gesamtzeit begrenzt das Ziel. Bei Flut kann eine eigene schnellere Bestzeit diese Grenze verschieben. Im Grenzbereich geht es um Wiederholung oder die fehlenden Briefe.
 * Das Trainingsziel setzt gleichbleibende Zeiten in den übrigen Abschnitten voraus. Die Gezeiten und die Fähren können den nächsten Abschnitt beeinflussen. Die Berechnung erfolgt erst im Ziel mit den vorhandenen lokalen Daten. Es gibt keine zusätzlichen Netzwerkanfragen, Speicherformate oder Einträge in der Weltliste.
 
 **Prüfung mit `node test.cjs`**. Eingaben für Ebbe und Wechsel erreichen 2.273 Schritte (18,94 s), bei Flut 2.753 (22,94 s). Alle drei Aufzeichnungen erreichen 3/3 ohne Sturz. Drei zusätzliche Wechsel-Aufzeichnungen enden jeweils bei 19,45 s. Mit Verlust allein im Kaisprint oder Ostbecken ergibt sich für den jeweiligen Abschnitt ein Gewinn von 0,25 s. Verteilt sich der Verlust, ergibt sich im Test ein Ziel von 19,36 s mit Fokus auf den Leuchtturm. Der Replay-Test fährt auch die drei Zielzeiten tatsächlich nach. Alle Beispiele sind lokale Testläufe.
 
 ## Zeitfahren · Version 1 · 26.12.2026
 
-**Plan.** Drei vollständige Passagen an den Rettungskais und den letzten Anstieg unabhängig von der Markenjagd messen. Nur ein lokaler Geist pro Rennen. Keine Datenbankabfrage während der Fahrt.
+**Plan.** Drei vollständige Passagen an den Rettungskais und den letzten Anstieg unabhängig von der Briefsuche messen. Nur ein lokaler Geist pro Rennen. Keine Datenbankabfrage während der Fahrt.
 
 **Umsetzung.** Die Zielfahnen bei x = 502, 732 und 1200 liegen einen Pixel hinter der jeweiligen Rettungsposition. Die erste Überquerung nach rechts zählt. Ein Sturz kostet Zeit und setzt die Messung nicht zurück. Die Postbox beendet Abschnitt vier. Beim ersten Tastendruck beginnt jede Route aus ihrem festen Startzustand. Die Zeit basiert auf 120 Physikschritten je Sekunde. Die Anzeige kürzt die kumulierte Zeit auf Hundertstel und berechnet die Abschnitte als Differenz. Der Rang basiert auf den exakten Schritten.
 
-* Das Ziel zeigt Zeit, Marken, Stürze und ein nächstes Ziel. „Analyse“ enthält die Abschnittszeiten und den Vergleich zur vorigen vollständigen Bestfahrt. Ohne Referenz entfallen die beiden Vergleichsspalten.
+* Das Ziel zeigt Zeit, Briefe, Stürze und ein nächstes Ziel. „Analyse“ enthält die Abschnittszeiten und den Vergleich zur vorigen vollständigen Bestfahrt. Ohne Referenz entfallen die beiden Vergleichsspalten.
 * Das Diagrammsymbol öffnet „Meine Läufe“. Zeitjagd und 3/3 sind getrennt. Der Graph zeigt bis zu 20 Läufe, die Rekordlinie und die Auswahl. Die Idealzeit ist die Summe der vier besten Einzelabschnitte. Sie ist bei wechselnder Tide nicht zwingend in einem Lauf erreichbar. Der lokale Verlauf enthält die letzten 30 Läufe und zusätzlich gegebenenfalls die schnellsten persönlichen und teilbaren Zeiten beider Wertungen je Route. „Lokale Daten verwalten“ löscht die lokalen Bestzeiten und startet neu. Gesperrter Speicher lässt das Spiel in der Sitzung weiterlaufen.
 * Über den Pokal öffnet man die Weltliste der aktuellen Route. Für die Top 5 und den nächstschnelleren Gegner ist die Aufzeichnung abrufbar. Die Übersicht enthält die ersten 20 sowie den eigenen Platz. Bei gleicher Schrittzahl wird der Rang geteilt. „Nochmal“ wiederholt das Duell. Die persönliche Bestzeit bleibt die Referenz für die Analyse.
-* Nur „Lauf teilen“, Wahl eines vorgegebenen Namens, Zustimmung und anschließendes Veröffentlichen senden einen Lauf. Ein Profil entspricht dem im Browser gespeicherten Löschschlüssel. Gleiche Namen sind möglich. Läufe mit allen drei Marken können beide Listen verbessern. Lokale Läufe über 120 s oder mit verworfener Simulationszeit bei langer Bildpause können im Spiel nicht eingereicht werden. Bei kurzen Bildaussetzern werden bis zu 250 ms zuzüglich angebrochenem Physikschritt nachgeholt, maximal zehn Schritte pro Bild. Die Browserprüfung auf Bildaussetzer ist keine serverseitige Zeitmessung. Pausen zählen nicht mit.
-* Der Server akzeptiert Eingaben ab dem ersten Spielschritt und ermittelt Laufzeit, Marken und Ziel aus der gemeinsamen Simulation. Er überprüft, ob der Lauf spielbar ist. Eine automatische Steuerung lässt sich dadurch nicht sicher ausschließen. Richtungs- und Sprungdaten liegen komprimiert vor. Die Geister werden erst nach Auswahl geladen und außerhalb der laufenden Runde in eine Positionsspur umgerechnet.
+* Nur „Lauf teilen“, Wahl eines vorgegebenen Namens, Zustimmung und anschließendes Veröffentlichen senden einen Lauf. Ein Profil entspricht dem im Browser gespeicherten Löschschlüssel. Gleiche Namen sind möglich. Läufe mit allen drei Briefe können beide Listen verbessern. Lokale Läufe über 120 s oder mit verworfener Simulationszeit bei langer Bildpause können im Spiel nicht eingereicht werden. Bei kurzen Bildaussetzern werden bis zu 250 ms zuzüglich angebrochenem Physikschritt nachgeholt, maximal zehn Schritte pro Bild. Die Browserprüfung auf Bildaussetzer ist keine serverseitige Zeitmessung. Pausen zählen nicht mit.
+* Der Server akzeptiert Eingaben ab dem ersten Spielschritt und ermittelt Laufzeit, Briefe und Ziel aus der gemeinsamen Simulation. Er überprüft, ob der Lauf spielbar ist. Eine automatische Steuerung lässt sich dadurch nicht sicher ausschließen. Richtungs- und Sprungdaten liegen komprimiert vor. Die Geister werden erst nach Auswahl geladen und außerhalb der laufenden Runde in eine Positionsspur umgerechnet.
 * Cloudflare Pages verwendet `/api/gezeitenbruch`, die bestehende Bindung `PUBLIC_TRACES_DB` sowie eine eigene Tabelle `gb_times_v1`. Vorschau und Produktion sind logisch getrennt. Bei Ausfall bleibt das Spiel lokal nutzbar. Die Weltliste hält Einträge 90 Tage sichtbar. Im Welt-Tab ist eine Löschung aller eigenen öffentlichen Einträge möglich. Ein lokaler Reset löscht den Löschschlüssel nicht.
 
 **Prüfung.** `node test.cjs` mit Node 22.14+ enthält auch den SQL-Test `ranking-test.cjs` mit echtem SQLite im Speicher, 24 Profilen, Gleichständen, Zugriff auf Platz 8 aus Platz 9, Ablauf, Rücknahme und getrennten Umgebungen. Eine Prüfung vergleicht den Inline-Simulationscode mit `verify.mjs`. Bei Änderungen beide Fassungen gemeinsam aktualisieren. Bei geänderten Wettbewerbsregeln Versionsnummer und Speicherbereiche wechseln.
@@ -69,25 +83,25 @@ Nach einer trockenen Ankunft nennt die Zielkarte einen Abschnitt, den dort anges
 
 ## Ton einstellen
 
-Der Lautsprecher öffnet den Tonmischer. **Stumm** schaltet alles gemeinsam ab und **Ton an** stellt die Kanäle mit ihren gewählten Pegeln wieder her. Beim Öffnen während der Fahrt pausiert das Spiel, während die Hörprobe läuft. Die Einstellungen gelten bis zum Neuladen.
+Der Lautsprecher öffnet den Tonmischer. **Stumm** schaltet alles gemeinsam ab und **Ton an** stellt die Kanäle mit ihren gewählten Pegeln wieder her. Beim Öffnen während der Fahrt pausiert das Spiel, während die Hörprobe läuft. Änderungen bleiben auf diesem Gerät gespeichert. Ohne Browserspeicher gelten sie bis zum Neuladen.
 
 | Einstellung | Startwert | Wirkung |
 |---|---|---|
 | Gesamt | 55 % | Gemeinsame Lautstärke |
 | Effekte · SFX | An, 100 % | Wasser, Schritte, Landungen, Fähre, Spritzer und Stoppuhr |
-| Musik | Aus, 35 % beim Einschalten | Das Instrumental „Hafenrunde“ läuft als 32-Sekunden-Schleife bei 120 BPM. |
+| Musik | An, 30 % | Das Instrumental „Hafenrunde“ läuft als 32-Sekunden-Schleife bei 120 BPM. |
 | Klick bei Zwischenzeit | An | Pro Kai-Linie ein kurzer mechanischer Klick. Kann bei aktiven Effekten einzeln abgeschaltet werden. |
 
-Musik und Effekte haben getrennte Schalter und Regler. Beim Klick, bei Landungen und Spritzern sinkt die Musiklautstärke kurz ab. Die Musik wird erst beim Einschalten dekodiert. Sie ist zusammen mit den Effekten in der HTML-Datei eingebettet. Für das Spiel sind weder ein Konto noch externe Audioabrufe nötig.
+Musik und Effekte haben getrennte Schalter und Regler. Beim Klick, bei Landungen und Spritzern sinkt die Musiklautstärke kurz ab. Die Musik wird mit der ersten Spielaktion oder Hörprobe dekodiert, sofern eingeschaltet. Ein Neustart erhält die Position im Loop. Sie ist zusammen mit den Effekten in der HTML-Datei eingebettet. Für das Spiel sind weder ein Konto noch externe Audioabrufe nötig.
 
 Die Stoppuhr stammt aus ElevenLabs Sound Effects v3 über ElevenCreative (Generation `g6eSzmiLXiv4q2umV4zT`, 0,25 s im Spiel). „Hafenrunde“ ist eine für dieses Spiel erstellte Instrumentalaufnahme aus Sound. Je 125 ms zusätzliches Material vor und nach der Schleife schützen den Übergang bei der MP3-Kodierung. Die Spielversion überspringt dieses Material und berücksichtigt gegebenenfalls die Verzögerung des Decoders.
 
 ## Zweite Runde
 
-* Drei Rauten auf der Fortschrittsleiste zeigen, wo die Marken liegen. Ein kurzer Funkenring quittiert den Fund. Bei Flut kann man auf der zweiten Fähre senkrecht zur Marke hochspringen, während das Boot weiterfährt.
+* Drei Rauten auf der Fortschrittsleiste zeigen, wo die Briefe liegen. Ein kurzer Funkenring quittiert den Fund. Bei Flut kann man auf der zweiten Fähre senkrecht zur Marke hochspringen, während das Boot weiterfährt.
 * Am Kai verstecken sich eine Krabbe und ein Seehund. Je nach Wasserstand tauschen sie die Plätze. Beide reagieren auf den Kurier und versperren keinen Sprung.
 * Beim Einwurf hält die Zeit sofort an. Das Paket fliegt zur Postbox und der Leuchtturm leuchtet auf. Mit reduzierter Bewegung erscheint die Zielkarte sofort. Ein Neustart ist auch während der Animation möglich.
-* Die Zielkarte zeigt die Bestzeit für diesen Weg. Wer bei Ebbe und bei Flut zustellt, trägt den Goldschal. Zweimal dieselbe Route zählt nur einmal. Die drei Marken bleiben eine freiwillige Herausforderung.
+* Die Zielkarte zeigt die Bestzeit für diesen Weg. Wer bei Ebbe und bei Flut zustellt, trägt den Goldschal. Zweimal dieselbe Route zählt nur einmal. Die drei Briefe bleiben eine freiwillige Herausforderung.
 
 ## Mit dem eigenen Schatten um die Wette
 
@@ -101,9 +115,9 @@ Nach der Zustellung startet **Mein Geist** ein Rennen gegen die eigene Bestzeit.
 
 ## Wechsel, Ton und Darstellung · 24.12.2026
 
-**Wechsel** startet die dritte Route. Der Link mit `?route=cycle&perf=1` öffnet sie direkt mit der Bildratenanzeige. Der Pfeil links oben zeigt die Richtung des Pegels, der Balken den Wasserstand. Das Wasser steigt acht Sekunden und fällt acht Sekunden. Elf markierte Holzstege gleiten an Pfählen mit. Die Figur bleibt auf dem Steg stehen, auch wenn das Wasser die Richtung wechselt. Die ersten beiden Marken bewegen sich mit ihrem Steg. Der Schatten startet bei derselben Tide wie die Bestzeit. Der Goldschal bleibt an Zustellungen bei Ebbe und bei Flut gebunden.
+**Wechsel** startet die dritte Route. Der Link mit `?route=cycle&perf=1` öffnet sie direkt mit der Bildratenanzeige. Der Pfeil links oben zeigt die Richtung des Pegels, der Balken den Wasserstand. Das Wasser steigt acht Sekunden und fällt acht Sekunden. Elf markierte Holzstege gleiten an Pfählen mit. Die Figur bleibt auf dem Steg stehen, auch wenn das Wasser die Richtung wechselt. Die ersten beiden Briefe bewegen sich mit ihrem Steg. Der Schatten startet bei derselben Tide wie die Bestzeit. Der Goldschal bleibt an Zustellungen bei Ebbe und bei Flut gebunden.
 
-**Hafenton** beginnt mit der ersten Spielaktion. Der Lautsprecher öffnet die Lautstärke mit einer Hörprobe. Die Spielzeit steht dabei still. **Fertig** setzt einen laufenden Versuch fort. Eine vorher gewählte Pause bleibt erhalten. Der Regler startet bei 55 Prozent und merkt sich Änderungen bis zum Neuladen. Bei Fokusverlust verstummt der Hafen. Auch ohne Web Audio kann man das Paket zustellen.
+**Hafenton** beginnt mit der ersten Spielaktion. Der Lautsprecher öffnet die Lautstärke mit einer Hörprobe. Die Spielzeit steht dabei still. **Fertig** setzt einen laufenden Versuch fort. Eine vorher gewählte Pause bleibt erhalten. Der Regler startet bei 55 Prozent und merkt sich Änderungen lokal. Bei Fokusverlust verstummt der Hafen. Auch ohne Web Audio kann man das Paket zustellen.
 
 Die fünf ursprünglichen MP3s stecken in der HTML-Datei (48.892 Bytes vor Base64). ElevenLabs Sound Effects v3 lieferte die Ausgangsaufnahmen über ElevenCreative. Die Spielversion verwendet gekürzte und angeglichene Monoaufnahmen mit 24 kHz. Die Schleifen für Wasser und Motor haben kurze Überblendungen. Der Decoder berücksichtigt die Verzögerung von 1.105 Samples, wenn der Browser diese im Audiopuffer belässt.
 
@@ -117,7 +131,7 @@ Die fünf ursprünglichen MP3s stecken in der HTML-Datei (48.892 Bytes vor Base6
 
 ### Prüfergebnisse
 
-* Die unveränderten Routen behalten ihre 26 Simulationsläufe und 48 geführten Fährabsprünge. Der neue Test in `test.cjs` startet 64-mal im Abstand von je 0,25 Sekunden und prüft zusätzlich Schattenrennen, Wende, Pause und Wiederaufsetzen. Ein separater lokaler Durchlauf prüfte alle 1.920 möglichen Startschritte eines Zyklus mit Eingaben alle 1, 2 und 4 Physikschritte. In allen 5.760 Fällen waren drei Marken und das Ziel ohne Wassersturz erreichbar.
+* Die unveränderten Routen behalten ihre 26 Simulationsläufe und 48 geführten Fährabsprünge. Der neue Test in `test.cjs` startet 64-mal im Abstand von je 0,25 Sekunden und prüft zusätzlich Schattenrennen, Wende, Pause und Wiederaufsetzen. Ein separater lokaler Durchlauf prüfte alle 1.920 möglichen Startschritte eines Zyklus mit Eingaben alle 1, 2 und 4 Physikschritte. In allen 5.760 Fällen waren drei Briefe und das Ziel ohne Wassersturz erreichbar.
 * Chromium und WebKit haben die drei Wege und die Schattenrennen in beiden Orientierungen durchlaufen. `browser.cjs` prüft auch den Direktlink, beide Tonschleifen, Schritte, Landung, Wassersturz, Regler, Stummschalten, Fokusverlust und Neustart. Im zusätzlichen lokalen Fährtest stieg die Motorverstärkung von 0 bis 0,3125 und sank wieder auf 0. Ohne Audio-API blieb das Ziel erreichbar.
 * Die Darstellung verwendet wiederverwendbare Kacheln für Dächer, Kais und Lagerhäuser. Beim Vergleich von 2.048 Bildern der beiden bisherigen Routen in Chromium sank die Zahl der Aufrufe von `fillRect` und `drawImage` zusammen von 5.449.180 auf 1.364.918. Alle verglichenen Zeichenflächen waren pixelgleich. Der Cache belegte für elf Kacheln rechnerisch 640.400 Bytes an RGBA-Pixeln.
 
@@ -139,7 +153,7 @@ Auf einem iPhone und einem Android-Gerät stehen die Messungen und der Hörtest 
 | Automatisch gesteuerte Runde bei Startphase null | Ebbe 21,37 s, Flut 27,37 s. Optimierte Eingaben, keine Aussage über die Spielzeit beim ersten Versuch auf einem Handy. |
 | Sprungfenster, Sprungpuffer, Kistenlast, Strömung und Wiederaufsetzen | In der Simulation bestanden. Der Test vergleicht eine belastete und eine unbelastete Kiste und prüft das Zurücksetzen der Fähre. |
 | Gleichzeitiges Laufen und Springen, Abbruch, Fokusverlust, Pause und Neustart | In Node mit nachgebildeten Eingaben und vereinfachter Browseroberfläche bestanden, einschließlich Daumenwechsel zwischen den Richtungstasten bei gehaltenem Sprung. |
-| Alle Marken, Ziel und zweite Route | Zwei weitere simulierte Fahrten haben jeweils alle Marken erreicht. Die Zielsequenz wurde in Node getrennt mit vorgegebenen Zielsituationen geprüft. Zeitstopp, schneller Neustart, reduzierte Bewegung, Beibehaltung der besseren Zeit und Freischaltung nach beiden Routen bestanden. |
+| Alle Briefe, Ziel und zweite Route | Zwei weitere simulierte Fahrten haben jeweils alle Briefe erreicht. Die Zielsequenz wurde in Node getrennt mit vorgegebenen Zielsituationen geprüft. Zeitstopp, schneller Neustart, reduzierte Bewegung, Beibehaltung der besseren Zeit und Freischaltung nach beiden Routen bestanden. |
 | Schattenrennen | Vier zusätzliche vollständige Fahrten, insgesamt 26. Bei gleichen Eingaben stimmen die Positionen aller Messpunkte, die drei Zwischenzeiten und die Zielzeit je Route trotz unterschiedlicher Wartezeit am Start überein. Fünf simulierte Minuten mit zweimaligem Verdichten der Spur, Sturz, Pause und Solo-Wechsel bestanden. |
 | Chromium und WebKit | Für den konkreten Commit gilt der jeweilige PR-Prüflauf „Gezeitenbruch · mobiles Hafenlevel“. Die Datei allein belegt keinen erfolgreichen Browserlauf. |
 | iPhone mit Safari, Android mit Chrome | Beide Geräteprüfungen stehen aus. |
@@ -148,7 +162,7 @@ Auf einem iPhone und einem Android-Gerät stehen die Messungen und der Hörtest 
 
 Mit installiertem `playwright-core@1.56.1` und passenden Browsern im Modulpfad des Tests nacheinander `node browser.cjs chromium` und `node browser.cjs webkit` ausführen. Der Workflow installiert das Paket separat im temporären Verzeichnis.
 
-Die Prüfung lädt die lokale HTML-Datei und unterbindet HTTP-Aufrufe. Sie prüft Zeichenfläche und Tastenpositionen bei 390 × 844 und 844 × 390 CSS-Pixeln sowie die Zieltasten bei 320 × 568 und 568 × 320. Beide Hauptformate durchlaufen Ebbe und Flut in jeweils anderer Reihenfolge und dann die Wechselroute. Auf der ersten Route wird zusätzlich gegen den Schatten gefahren. Ein einzelner Sprung erfolgt über Playwright-Touch. Bei den vollständigen Durchläufen erzeugt der Test gleichzeitige Pointer-Ereignisse und taktet die Browserbilder mit einer simulierten Uhr. Er verändert weder Position noch Spielstand. Geprüft werden der Richtungswechsel mit gehaltenem Sprung, die Markenleiste, der Zeitstopp, die Zielanimation, der Goldschal, der Neustart, das Zurücksetzen beim Neuladen und Fehler im Seitenskript. Diese Prüfung misst weder Bildrate noch Eingabeverzögerung auf echter Hardware.
+Die Prüfung lädt die lokale HTML-Datei und unterbindet HTTP-Aufrufe. Sie prüft Zeichenfläche und Tastenpositionen bei 390 × 844 und 844 × 390 CSS-Pixeln sowie die Zieltasten bei 320 × 568 und 568 × 320. Beide Hauptformate durchlaufen Ebbe und Flut in jeweils anderer Reihenfolge und dann die Wechselroute. Auf der ersten Route wird zusätzlich gegen den Schatten gefahren. Ein einzelner Sprung erfolgt über Playwright-Touch. Bei den vollständigen Durchläufen erzeugt der Test gleichzeitige Pointer-Ereignisse und taktet die Browserbilder mit einer simulierten Uhr. Er verändert weder Position noch Spielstand. Geprüft werden der Richtungswechsel mit gehaltenem Sprung, die Briefeleiste, der Zeitstopp, die Zielanimation, der Goldschal, der Neustart, das Zurücksetzen beim Neuladen und Fehler im Seitenskript. Diese Prüfung misst weder Bildrate noch Eingabeverzögerung auf echter Hardware.
 
 Beim historischen Prototyp-Branch prüft Chromium in GitHub Actions zusätzlich die öffentliche Pages-Adresse. Nur wenn die empfangene HTML-Datei bytegenau mit der getesteten Fassung übereinstimmt, wird sie im Browser ausgeführt. Weiterleitungen und zusätzliche Ressourcen werden blockiert. Der Test fährt bei Flut bis zum Leuchtturm und startet das Schattenrennen.
 
@@ -159,7 +173,7 @@ Je Gerät Modell, Betriebssystem und Browserversion festhalten. Alle drei Wege i
 1. Erkennt die Person das Paket, den ersten Landepunkt und die Richtung ohne Hilfe?
 2. Lassen sich Laufrichtung und Sprung mit zwei Fingern gleichzeitig steuern? Bleiben die Landeflächen frei, auch bei eingeblendeter Browserleiste?
 3. Behält die Figur ihre Position auf Kiste und Fähre? Bleiben die Bilder bei Fahrt und Absprung flüssig?
-4. Lässt sich mit einem Daumen die Richtung wechseln, während der andere auf Sprung bleibt? Versteht man das Signal am Bug und den Sprung zur Marke?
+4. Lässt sich mit einem Daumen die Richtung wechseln, während der andere auf Sprung bleibt? Versteht man das Signal am Bug und den Sprung zum Brief?
 5. Nach einem Sturz, einem App-Wechsel und einem Neustart dürfen keine Tasten hängen bleiben.
 6. Beobachten, ob die Person freiwillig erneut startet, gegen den Schatten antritt oder den anderen Weg ausprobiert. Im Rennen prüfen, ob der helle Kurier hilft und die Zwischenzeiten verständlich sind.
 
