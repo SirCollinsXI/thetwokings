@@ -446,7 +446,7 @@ async function checkFiete(browser){
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(r.url().includes('/api/'))errors.push(r.method())});
-  await page.addInitScript(clock);
+  await page.addInitScript(clock);await page.addInitScript(listen);
   await page.goto(url+'?route=cycle');
   await page.locator('#mission').tap();
   assert.ok(await page.evaluate(()=>$('deck').open&&!$('jobPane').hidden&&$('mailList').children.length===3));
@@ -505,6 +505,32 @@ async function checkFiete(browser){
   await page.goto(url+'?route=cycle&ghost=dlh&training=3');
   assert.ok(await page.evaluate(()=>world.practice?.from===1007&&world.practice.gate===2&&
     world.opponent.ai&&world.phase==='ready'&&$('hint').textContent==='DLH · 5,57 s'));
+  await page.locator('#leave').tap();
+  await page.locator('#sound').tap();
+  await page.waitForFunction(()=>sounds.filter(s=>s.loop).length===3,null,{polling:40,timeout:6000});
+  await page.locator('#done').tap();
+  await page.locator('[data-key="jump"]').tap();
+  await page.evaluate(()=>advanceMany(90));
+  const delivered=await page.evaluate(cross);
+  assert.ok(delivered.won&&delivered.delivered);
+  assert.ok(await page.evaluate(async()=>{
+    await nextPaint();advance();
+    const sheet=$('landscape'),data=()=>sheet.toDataURL(),ticks=world.line.steps;
+    if(!ticketLight||!sounds.some(v=>!v.loop&&Math.abs(v.rate-.78)<.001))return false;
+    const before=data();advance(800);
+    if(before===data())return false;
+    advance(8300);
+    const settled=data();advance(300);
+    return settled===data()&&!ticketLight&&ticks===world.line.steps&&world.phase==='won';
+  }),'Lighthouse switch, rotating light, frozen clock and quiet ticket after two turns');
+  await page.locator('#fiete').tap();
+  assert.ok(await page.evaluate(()=>{
+    const select=$('pacerChoice');
+    if(select.options.length!==2||referenceRun.name!=='Mein Geist')return false;
+    select.selectedIndex=1;select.dispatchEvent(new Event('change'));
+    return referenceRun.ai&&referenceRun.line.steps===2273;
+  }),'Chooser must offer both the recorded ghost and the DLH reference');
+  console.log(engine,'Lighthouse PASS · relight, beam and resting ticket, selectable personal ghost');
   assert.deepEqual(errors,[]);
   await page.close();
   console.log(engine,'Fiete PASS · letters, controls after reload, touch, practice, exact splits, no writes, variable jump');

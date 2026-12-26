@@ -999,7 +999,7 @@ function backdrop(t,surface){
     box(tx,46,8,42,cream);box(tx+7,46,2,42,peach);
     box(tx,51,9,7,'#c8644a');box(tx,65,9,7,'#c8644a');
     box(tx-2,44,13,3,shade);box(tx+1,36,7,9,shade);
-    box(tx+2,37,5,6,cream);box(tx-1,34,11,3,red);
+    box(tx+2,37,5,6,deep);box(tx-1,34,11,3,red);
     box(tx+2,32,5,3,red);box(tx+4,28,1,5,shade);
     g.restore();
   }
@@ -1307,6 +1307,59 @@ function keeper(x,y,wave){
   box(x-11+hand,y-6,5,5,ink);box(x-10+hand,y-5,3,3,pink);
   box(x-10,y+8,21,2,ink);box(x-9,y+8,19,1,cream);
 }
+// The glass stays dark until the parcel reaches the red postbox. Draw the
+// rotating beam as stepped strips in the native resolution of either canvas.
+function lighthouseBeam(x,y,span,surface,phase,power,large){
+  if(power<=0)return;
+  const r=large?6:3,side=Math.cos(phase),turn=Math.sin(phase);
+  const reach=span*Math.abs(side)*power,dir=side<0?1:-1;
+  const flare=Math.max(0,turn)**4,pitch=.053+turn*.12;
+  brush.save();
+  const stride=Math.max(2,Math.ceil(span/54));
+  for(let d=r;d<reach;d+=stride){
+    const u=d/reach,w=2+d*(.095+flare*.07);
+    const left=x+(dir<0?-d-stride:d),middle=y+d*pitch;
+    brush.globalAlpha=power*(.35+.10*flare)*(1-u*.77);
+    box(left,middle-w,stride,w*2+1,'#ffd067');
+    brush.globalAlpha=power*.45*(1-u*.88);
+    box(left,middle-w*.6,stride,w*1.2+1,'#fff4b1');
+  }
+  for(let i=3;i>0;i--){
+    brush.globalAlpha=power*(.12+flare*.12);
+    disc(x,y,round(r*(1+i*.84+flare)),'#ffcb57');
+  }
+  brush.globalAlpha=power;
+  box(x-r,y-r+1,r*2+1,r*2-1,'#ffe168');
+  box(x-r+1,y-r+2,r*2-1,r*2-3,'#ffffdf');
+  const shine=x+dir*reach*.56;
+  for(let j=0;j<10;j++){
+    brush.globalAlpha=power*(.70-j*.06);
+    const q=shine+Math.sin(j*7+phase*3)*11;
+    box(q-j,surface+j*4+3,4+j*1.6,j%3===0?2:1,j%2?'#ffcd70':'#fff4ba');
+  }
+  brush.restore();
+}
+// The ticket itself is static. Retain one small, unlit background during
+// two turns, with no layout reads or redraw of the harbour at display rate.
+let ticketLight=null;
+function illuminate(ticket,t){
+  const {ctx,bg,x,y,surface}=ticket;
+  if(bg)ctx.drawImage(bg,0,0);
+  const previous=brush;brush=ctx;
+  lighthouseBeam(x,y,ticket.span,surface,t*Math.PI/2,1,true);
+  brush=previous;
+}
+function turnLens(now){
+  const ticket=ticketLight;
+  if(!ticket||document.hidden||deck.open||stats.open||mix.open)return;
+  if(ticket.start==null)ticket.start=now;
+  if(now-ticket.last<1000/20-1)return;
+  ticket.last=now;
+  const t=(now-ticket.start)/1000;
+  illuminate(ticket,Math.min(8,t));
+  if(t>=8)ticketLight=null;
+}
+
 function finish(t,s){
   const u=celebration/FINISH;
   if(u>.16&&s.marks.every(m=>m.got)){
@@ -1324,8 +1377,7 @@ function finish(t,s){
   }else{
     const v=(u-.55)/.45;
     box(GOAL-5,54,14,5,mint);stroke(GOAL-2,55,2,1,ink);stroke(GOAL,57,4,-1,ink);
-    box(1649,17,12,6,cream);
-    for(let i=-1;i<=1;i++)box(1644-v*42,20+i*4,4+v*42,1,cream);
+
     sparkle(1655,19,v);
     for(let i=0;i<3;i++)gull(GOAL-22-i*12-v*11,47-i%2*4-v*26,t+i,ink);
   }
@@ -1347,8 +1399,8 @@ function tower(){
     box(x+w-7,46-i*15,5,15,i%2?'#b45141':peach);
     box(x-3,49-i*15,4,8,deep);
   }
-  box(x-16,-16,32,5,ink);box(x-9,-33,18,18,ink);box(x-6,-30,12,14,sand);
-  box(x-4,-28,8,9,cream);box(x-1,-31,2,16,ink);
+  box(x-16,-16,32,5,ink);box(x-9,-33,18,18,ink);box(x-6,-30,12,14,shade);
+  box(x-4,-28,8,9,deep);box(x-1,-31,2,16,ink);
   box(x-12,-36,24,5,ink);box(x-9,-39,18,5,red);box(x-4,-42,8,4,red);box(x-1,-50,2,9,ink);
   box(x-6,44,13,17,ink);box(x-4,46,9,15,teal);box(x-2,51,2,2,cream);
   box(GOAL,52,4,14,ink);box(GOAL-7,40,18,15,ink);box(GOAL-5,42,14,11,red);
@@ -1555,6 +1607,10 @@ function draw(s){
   const t=still?0:s.t, p=s.p,hit=s.dunk,age=hit?s.t-hit.t:0;
   g.save();g.translate(0,offset);
   backdrop(t,round(s.water));
+  if(p.x>1370){
+    g.save();g.globalAlpha=.31*clamp((p.x-1370)/240,0,1);
+    box(0,-offset,W,H,'#162353');g.restore();
+  }
   g.save();g.translate(-camera,0);
   const visible=b=>b.x+b.w>camera-16 && b.x<camera+W+16;
   for(const b of s.platforms)if(visible(b)){
@@ -1612,6 +1668,10 @@ function draw(s){
     }
   }
   if(hit)afterSplash(s,hit,age);
+  if(s.phase==='won'&&(!s.practice||s.practice.gate===3)){
+    const v=clamp((celebration/FINISH-.55)/.45,0,1);
+    lighthouseBeam(1655-camera,20,W*.88,round(s.water),still?0:(v-1)*1.48,Math.min(1,v*3),false);
+  }
   g.restore();
 }
 </script>
@@ -1709,7 +1769,8 @@ const audio=(()=>{
   function update(s){
     if(!ctx)return;
     const preview=mix.open;
-    if(document.hidden||away||!audible()||(!preview&&s.phase!=='run')){
+    const closing=s.phase==='won'&&!s.practice&&celebration<FINISH;
+    if(document.hidden||away||!audible()||(!preview&&!closing&&s.phase!=='run')){
       silence();return;
     }
     if(quiet)wake();
@@ -1811,6 +1872,17 @@ const audio=(()=>{
       score.gain.setTargetAtTime(musicLevel(),now+.085,.09);
     }
   }
+  function relight(){
+    if(!ctx||quiet||!sfx.enabled||muted||mix.open||document.hidden)return;
+    hit('watch',.49,.78);
+    // Brief mechanical spin-up with the existing engine recording.
+    const now=ctx.currentTime;
+    motor.gain.cancelScheduledValues(now);
+    motor.gain.setValueAtTime(0,now);
+    motor.gain.linearRampToValueAtTime(.32,now+.14);
+    motor.gain.linearRampToValueAtTime(0,now+.36);
+    lastMotor=0;
+  }
   function motion(s,wasOn,vy,falling){
     if(quiet||!ctx||ctx.state!=='running'||!sfx.enabled)return;
     const p=s.p;
@@ -1863,7 +1935,7 @@ const audio=(()=>{
     if($('timeClick').checked&&!muted)hit('watch',.58,1);
   };
   restore();controls();
-  return {update,unlock,motion,reset,blur(){away=true;silence()}};
+  return {update,unlock,motion,reset,relight,blur(){away=true;silence()}};
 })();
 $('sound').onclick=()=>{
   resumeAfterMix=world.phase==='run';
@@ -2170,16 +2242,24 @@ function scene(){
  box(0,sky,W,H-sky,'#397e88');box(0,sky,W,3,'#86c2ac');
  for(let j=0;j<20;j++)box(sun-12+Math.sin(j*31)*9,sky+j*3,11+(j*17)%19,2,j<6?'#ffc391':'#69b69f');
  for(let i=0;i<160;i++)box((i*83)%W,sky+i*59%(H-sky),2+(i*17%11),1,i%3?'#529d9b':'#23546c');
+ ctx.globalAlpha=.38;box(0,0,W,H,'#172049');ctx.globalAlpha=1;
  const startDeck=hero-62;
  dock(segment(startDeck,W-startDeck+12,edge));
  ctx.save();ctx.translate(hero-1655,edge-63);tower();ctx.restore();
  if(world.marks.every(m=>m.got))keeper(hero,edge-40,-1);
- ctx.save();ctx.translate(hero,edge-92);box(-5,0,10,10,'#fff3b4');box(-2,2,5,6,'#fff');for(let i=-1;i<=1;i++)box(-39,4+i*6,28,1,'#ffebb1');ctx.restore();
+
  // Draw the courier using the destination canvas transform.
  ctx.save();ctx.translate(hero-52,edge);courier({x:0,y:0,on:true,vx:0,parcel:false,face:1},0,true);ctx.restore();
  for(let i=0;i<7;i++)box(hero-53+(i*13)%26,edge-33-(i*7)%13,2,2,i%2?'#fff5ba':'#f38954');
  box(0,H-8,W,8,'#1c5166');
  for(let i=-1;i<W/12;i++){box(i*16,H-10+i%2,9,2,'#80dbc0');box(i*16+5,H-6,9,1,'#3b8792')}
+ const ticket={x:hero,y:edge-86,span:W*.78,surface:sky,ctx,last:0};
+ if(!still&&document.createElement&&ctx.drawImage){
+   const bg=document.createElement('canvas');bg.width=W;bg.height=H;
+   const cached=bg.getContext('2d',{alpha:false});
+   if(cached){cached.drawImage(c,0,0);ticket.bg=bg;ticketLight=ticket}
+ }
+ illuminate(ticket,0);
  ;[W,H,camera,offset,brush]=old;
 }
 const fmt=c=>Math.floor(c/100)+','+String(c%100).padStart(2,'0');
@@ -2923,7 +3003,7 @@ function deliver(s){
   if(still)panel();
 }
 function start(route,race=false,training=null){
-  celebration=0;
+  ticketLight=null;celebration=0;
   if(perfEnabled)perfReset(true);
   audio.reset();
   const reference=deliveries[routeIndex(route)];
@@ -3057,10 +3137,12 @@ function frame(now){
     // observer paint it explicitly; avoid repainting it at display refresh rate.
     if(world.phase!=='ready')view();
   }else if(world.phase==='won'&&celebration<FINISH){
+    const previous=celebration;
     celebration=Math.min(FINISH,celebration+Math.max(0,(now-last)/1000));
+    if(previous<FINISH*.55&&celebration>=FINISH*.55&&celebration<FINISH)audio.relight();
     draw(world);
-    if(celebration===FINISH)panel();
-  }
+    if(celebration===FINISH){audio.update(world);panel()}
+  }else if(world.phase==='won'&&ticketLight)turnLens(now);
   last=now;requestAnimationFrame(frame);
 }
 $('perf').hidden=!perfEnabled;
