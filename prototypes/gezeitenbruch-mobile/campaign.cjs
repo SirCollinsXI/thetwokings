@@ -15,6 +15,8 @@ async function suite(){
   page.setDefaultTimeout(9000);
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(clock);
+  // No network access is needed for campaign tests. cinema.cjs checks the first viewing.
+  await page.addInitScript(()=>localStorage.setItem('gb.films.v1','{"unlocked":7,"seen":7}'));
   await page.route('**/*',r=>{
    const u=new URL(r.request().url()),leaf=u.pathname.split('/').pop().replace(/\.html$/,'');
    if(u.protocol==='blob:')return r.continue();
@@ -26,6 +28,7 @@ async function suite(){
   const tap=id=>page.locator('#'+id).tap();
   const enter=async(id,re)=>{await Promise.all([page.waitForURL(re),tap(id)])};
   await page.goto(origin+'Gezeitenbruch?lang=de');
+  await page.evaluate(()=>document.getElementById('family').click());
   for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
    await page.setViewportSize({width,height});
    for(const l of ['zh','en','de']){

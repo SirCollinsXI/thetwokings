@@ -33,7 +33,7 @@ function replay({route,fast}) {
   check(phase==='cover'&&visible('start'),'start screen missing');
   check((visible('race')||visible('mode'))===fast,'speedrun visibility');
   if(fast&&!ui('race').checked)ui('race').click();
-  if(!muted)ui('audio').click();
+  if(!muted){ui('audio').click();ui('mute').click();ui('done').click()}
   ui('start').click();
   check(phase==='play'&&race===fast&&ticks===0,'start failed');
   check(!drops&&!stamps,'uncleared state');
@@ -156,6 +156,9 @@ async function run(){
     page.on('websocket',ws=>network.push(ws.url().slice(0,160)));
     await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
     await page.goto(url);
+  await page.evaluate(()=>document.getElementById('family').click());
+  // Deterministic replay of a returning player. cinema.cjs covers new cards.
+  await page.evaluate(()=>{for(let i=1;i<=7;i++)postCard.film(i,true)});
     const results=[];
     for(const fast of [false,true]){
       const res=await page.evaluate(replay,{route,fast});
