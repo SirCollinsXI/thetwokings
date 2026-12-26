@@ -2,6 +2,8 @@
   "version": 1,
   "include": [
     "/homepage-preview",
+    "/family",
+    "/family/*",
     "/api/spuren",
     "/api/gastgruesse",
     "/api/ai-gateway",
