@@ -79,9 +79,14 @@ function timingProbe(){
       const container=won?el('insights'):panel;
       if(won){
         if(visible(table))throw Error('Detailed splits should not occupy the result screen');
-        for(const id of ['resume','race','analyse'])inside(el(id),panel);
+        for(const id of ['resume','race','analyse','suggest'])inside(el(id),panel);
+        const plan=world.challenge;
+        if(!plan||plan.target!==undefined&&(!el('suggest').textContent.includes('Ziel '+fmt(plan.target)+' s')||
+          !el('suggest').textContent.includes(sections[plan.index])||plan.target+plan.gain!==elapsed(gates,3)))
+          throw Error('Training goal inconsistent with the clock');
         el('analyse').click();
         if(!container.open)throw Error('Analysis not opened');
+        if(plan.detail&&el('training')?.textContent!==plan.detail)throw Error('Missing explanation for training goal');
         table.scrollIntoView({block:'center',behavior:'instant'});
       }
       const rows=table.querySelectorAll('tbody tr');
@@ -549,6 +554,7 @@ async function run(){
       await page.evaluate(()=>{for(let i=0;i<90;i++)advance()});
       assert.deepEqual(await page.evaluate(cross),result);
       assert.match(await page.locator('#logbook').textContent(),/Wechsel-Bestzeit/);
+      assert.match(await page.locator('#suggest').textContent(),/^Ziel \d+,\d\d s · \w+ −\d+,\d\d s$/);
       assert.ok(await page.evaluate(()=>deliveries[2]&&!bothTides()&&!deliveries[0]&&!deliveries[1]));
       await tap('#race');
       assert.ok(await page.evaluate(()=>world.cycle&&world.opponent===deliveries[2]));
@@ -570,6 +576,9 @@ async function run(){
       await page.evaluate(()=>{for(let i=0;i<90;i++)advance()});
       assert.deepEqual(await page.evaluate(cross),result);
       assert.ok(await page.evaluate(()=>world.reference.time<world.clock),'Positive total delta');
+      assert.ok(await page.evaluate(()=>world.challenge.source==='single'&&
+        world.challenge.index===0&&document.getElementById('suggest').textContent.includes('Westbecken')),
+        'Use the one faster personal split on the first leg');
       assert.ok(await page.evaluate(()=>{
         const data=JSON.parse(localStorage.getItem('gb.tides.1.cycle'));
         if(!data||data.count!==3||data.runs.length!==3)return false;
