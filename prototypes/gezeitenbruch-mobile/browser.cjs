@@ -684,6 +684,30 @@ async function run(){
     await perf.goto(url+'?perf=1');
     assert.equal(await perf.locator('#perf').isVisible(),true);
     assert.ok(await perf.evaluate(()=>{
+      const fill=g.fillRect, image=g.drawImage;
+      let calls=0;
+      g.fillRect=function(...args){calls++;return fill.apply(this,args)};
+      g.drawImage=function(...args){calls++;return image.apply(this,args)};
+      try{
+        const before=g.getImageData(0,0,W,H).data;
+        for(let i=0;i<600;i++)advance();
+        const after=g.getImageData(0,0,W,H).data;
+        if(calls!==0||world.phase!=='ready'||world.t!==0||world.line.steps!==0||!before.every((v,i)=>v===after[i]))return false;
+        $('cycle').click();
+        if(!world.cycle||calls===0)return false;
+        calls=0;
+        advance();advance();
+        if(calls!==0)return false;
+        const right=document.querySelector('[data-key="right"]');
+        const fire=type=>right.dispatchEvent(new PointerEvent(type,{button:0,pointerId:98,pointerType:'touch',bubbles:true}));
+        fire('pointerdown');advance();advance();fire('pointerup');
+        if(world.phase!=='run'||world.line.steps===0||calls===0)return false;
+        restart();calls=0;advance();advance();
+        return world.phase==='ready'&&world.line.steps===0&&calls===0;
+      }finally{g.fillRect=fill;g.drawImage=image}
+    }),'No idle canvas draws; route change, first input and restart repaint');
+    console.log(engine,'Idle render PASS · 600 synthetic frames without canvas draw calls');
+    assert.ok(await perf.evaluate(()=>{
       perfReset(true);
       for(let i=0;i<=60;i++)perfSample(i*17,true);
       const value=document.getElementById('perf').textContent;

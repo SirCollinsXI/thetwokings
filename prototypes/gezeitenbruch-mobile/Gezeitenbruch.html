@@ -2364,7 +2364,10 @@ function frame(now){
       if(world.phase==='run')audio.motion(world,wasOn,velocity,falling);
       if(world.phase==='won'){deliver(world);break}
     }
-    audio.update(world);view();
+    audio.update(world);
+    // The start scene is static until the first input. start() and the resize
+    // observer paint it explicitly; avoid repainting it at display refresh rate.
+    if(world.phase!=='ready')view();
   }else if(world.phase==='won'&&celebration<FINISH){
     celebration=Math.min(FINISH,celebration+Math.max(0,(now-last)/1000));
     draw(world);
