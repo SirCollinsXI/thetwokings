@@ -6,7 +6,20 @@ const {pathToFileURL}=require('node:url');
 const {readFileSync}=require('node:fs');
 const engine=process.argv[2];
 assert.ok(['chromium','webkit'].includes(engine));
-const url=pathToFileURL(path.join(__dirname,'Gezeitenbruch.html')).href;
+// Use the same HTTPS origin for all launch queries, as on Pages. file: storage
+// isolation varies by browser build. Only the checked-out game and its optional intro can load.
+const url='https://harbor.test/Gezeitenbruch';
+async function serveFixture(page,errors,allowFilm=()=>false){
+  const body=readFileSync(path.join(__dirname,'Gezeitenbruch.html'));
+  await page.route(/^https?:/,r=>{
+    const req=r.request();
+    if(req.method()==='GET'&&req.isNavigationRequest()&&req.url().split('?')[0]===url)
+      return r.fulfill({body,status:200,contentType:'text/html; charset=utf-8'});
+    if(allowFilm()&&req.method()==='GET'&&req.url()==='https://harbor.test/Die-letzte-Post.mp4')
+      return r.fulfill({path:path.join(__dirname,'Die-letzte-Post.mp4'),contentType:'video/mp4'});
+    errors.push('Unexpected request '+req.url());return r.abort();
+  });
+}
 
 // Keep the real simulation, painting and input handlers. Supply only the frame clock.
 function clock(){
@@ -274,7 +287,7 @@ async function checkMix(browser){
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
-  await page.route(/^https?:/,r=>{errors.push('Unexpected request');return r.abort()});
+  await serveFixture(page,errors);
   await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
   await page.addInitScript(clock);await page.addInitScript(listen);
   await page.goto(url+'?route=cycle&perf=1');
@@ -449,7 +462,7 @@ async function checkFiete(browser){
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  page.on('request',r=>{if(r.url().includes('/api/'))errors.push(r.method())});
+  await serveFixture(page,errors);
   await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
   await page.addInitScript(clock);await page.addInitScript(listen);
   await page.goto(url+'?route=cycle');
@@ -565,10 +578,12 @@ async function checkStory(browser){
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
-  await page.route(/^https?:/,r=>{errors.push('Unexpected request');return r.abort()});
+  let requestedFilm=false;await serveFixture(page,errors,()=>requestedFilm);
   await page.addInitScript(clock);await page.addInitScript(listen);
-  await page.goto(url+'?route=cycle');
-  assert.ok(await page.evaluate(()=>world.story&&!!$('shell').classList.contains('story')));
+  await page.goto(url+'?route=cycle&ghost=dlh&training=3');
+  assert.ok(await page.evaluate(()=>world.story&&world.cycle&&!world.practice&&!world.opponent));
+  await page.goto(url);
+  assert.ok(await page.evaluate(()=>world.story&&world.cycle&&$('shell').classList.contains('story')&&$('low').hidden&&$('high').hidden&&$('toFranken').hidden));
   for(const id of ['time','worldBtn','personal','splitBanner','speedrunNext'])
     assert.equal(await page.locator('#'+id).isVisible(),false,id);
   await page.locator('#fiete').tap();
@@ -576,7 +591,7 @@ async function checkStory(browser){
   await page.locator('#gameLanguage').selectOption('zh');
   assert.match(await page.locator('#travel').getAttribute('href'),/Reisepost.html\?lang=zh$/);
   assert.ok(await page.evaluate(()=>!$('introVideo').getAttribute('src')));
-  await page.locator('#introButton').tap();
+  requestedFilm=true;await page.locator('#introButton').tap();
   assert.ok(await page.evaluate(()=>$('introDialog').open&&world.line.steps===0));
   await page.locator('#skipIntro').tap();
   assert.ok(await page.evaluate(()=>$('deck').open&&!$('introDialog').open&&!$('introVideo').getAttribute('src')));
@@ -600,9 +615,14 @@ async function checkStory(browser){
       !sounds.some(v=>!v.loop&&Math.abs(v.level-.58)<.001)&&paper.length>0&&
       paper.length===world.marks.filter(m=>m.got).length;
   }),'A story delivery sounds each letter once, without timing clicks or a ranked run');
+  assert.ok(await page.evaluate(()=>!$('toFranken').hidden&&/Franken.html[?]lang=de$/.test($('toFranken').href)&&$('other').textContent.includes('Franken')));
   await page.locator('#speedrunNext').check();
   await page.locator('#resume').tap();
-  assert.ok(await page.evaluate(()=>!world.story&&world.phase==='ready'));
+  assert.ok(await page.evaluate(()=>!world.story&&world.phase==='ready'&&!$('low').hidden&&!$('high').hidden));
+  await page.locator('#low').tap();
+  assert.ok(await page.evaluate(()=>!world.cycle&&!world.high));
+  await page.locator('#high').tap();
+  assert.ok(await page.evaluate(()=>!world.cycle&&world.high));
   assert.ok(await page.locator('#time').isVisible());
   await page.reload();
   assert.ok(await page.evaluate(()=>!world.story&&gameLang==='de'));
@@ -684,7 +704,7 @@ async function run(){
       const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
       const errors=[];
       page.on('pageerror',err=>errors.push(err.message));
-      await page.route(/^https?:/,r=>{errors.push('Unexpected request');return r.abort()});
+      await serveFixture(page,errors);
       await page.emulateMedia({reducedMotion:'no-preference'});
       await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
   await page.addInitScript(clock);
@@ -834,6 +854,7 @@ async function run(){
       await page.setViewportSize(high?{width:568,height:320}:{width:320,height:568});
       // A fresh device history is empty. A normal reload must keep the personal bests.
       const saved=await page.evaluate(()=>deliveries.map(s=>s?.line.steps??null));
+      assert.ok(await page.evaluate(()=>['low','high'].every(route=>JSON.parse(localStorage.getItem('gb.tides.1.'+route))?.runs.length>0)),'Both recordings must be persisted before navigation');
       assert.ok(saved[0]>0&&saved[1]>0&&saved[2]===null);
       await page.evaluate(()=>checkHeader());
       await page.goto(url+'?perf=1');
@@ -943,7 +964,9 @@ async function run(){
     await checkMix(browser);
     await checkFiete(browser);
     const perf=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+    const unexpected=[];await serveFixture(perf,unexpected);
     await perf.addInitScript(clock);
+    await perf.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
     await perf.goto(url+'?perf=1');
     assert.equal(await perf.locator('#perf').isVisible(),true);
     assert.ok(await perf.evaluate(()=>{
@@ -1003,9 +1026,10 @@ async function run(){
     assert.ok(await perf.evaluate(()=>!world.cycle&&!world.opponent));
     assert.deepEqual(calls,[]);
     console.log(engine,'DLH direct duel PASS · verified time, restart, route isolation, no API requests');
+    assert.deepEqual(unexpected,[]);
     await perf.close();
     if(engine==='chromium'&&process.env.GITHUB_HEAD_REF==='prototype/gezeitenbruch-mobile'&&
        process.env.GITHUB_REPOSITORY?.toLowerCase()==='sircollinsxi/thetwokings')await preview(browser);
   }finally{await browser.close()}
 }
-run().catch(err=>{console.error(err);process.exitCode=1});
+run().then(()=>require('./franken.cjs')()).catch(err=>{console.error(err);process.exitCode=1});

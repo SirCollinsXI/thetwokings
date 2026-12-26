@@ -481,7 +481,7 @@ main.finished{display:flex;gap:10px;padding-bottom:max(10px,env(safe-area-inset-
 @media(max-width:370px){#shell footer .gold b{display:none}}
 #shell.drill #mission{display:none}
 /* The harbor opens directly on the playable story. */
-#shell.story #time,#shell.story #clockFlags,#shell.story #personal,#shell.story #worldBtn,
+#shell.story #low,#shell.story #high,#shell.story #time,#shell.story #clockFlags,#shell.story #personal,#shell.story #worldBtn,
 #shell.story #chrono,#shell.story #panel #analyse,#mix #clockLabel[hidden]{display:none}
 #shell.story #panel .summary{grid-column:1/-1}
 #shell.story.finished #routeTag:before{display:none}
@@ -489,7 +489,9 @@ main.finished{display:flex;gap:10px;padding-bottom:max(10px,env(safe-area-inset-
 #shell.story.finished #summaryLabel{font-size:clamp(17px,3vw,24px);margin-top:12px;line-height:1.15;color:var(--sun)}
 #shell.story.finished #score{font:500 15px/1.35 system-ui,sans-serif}
 #shell.story.finished #suggest{padding-bottom:0}
-#shell.story.finished #panel #other{height:100%}
+#shell.story.finished #panel #other{height:100%;background:var(--sea);color:#082537;border-color:var(--sea)}
+#shell.story.finished #panel #resume{background:#23475c;color:#fff4d8}
+#toFranken:not([hidden]){display:block;color:#062131;background:var(--sea);border-radius:7px;padding:12px 4px;margin:6px auto 0;text-align:center;text-decoration:none;font:750 15px/1.35 system-ui,sans-serif}
 #storyChoice:not([hidden]),#deck #speedChoice{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}
 #storyChoice:not([hidden]){margin:3px 0 10px}
 #storyChoice input{width:21px;height:21px;margin:0;accent-color:var(--sea)}
@@ -618,6 +620,7 @@ html:lang(zh) body{font-family:monospace,"PingFang SC","Microsoft YaHei",sans-se
     </ul>
     <p id="jobStory" class="fine"></p>
     <p id="jobRace" class="fine">Für den Speedrun reicht das Paket. Mit allen drei Briefen winkt dir der Wärter und dein Lauf zählt auch für die Briefwertung.</p>
+    <a id="toFranken" hidden></a>
     <a id="travel" target="_blank" rel="noopener"></a>
     <button id="backToPort" class="mint">Zurück zum Hafen</button>
    </div>
@@ -3565,6 +3568,10 @@ function speedControls(){
   const s=world;
   $('shell').classList.toggle('story',s.story);
   for(const id of ['time','clockFlags','personal','worldBtn','coachTab','jobRace','clockLabel'])$(id).hidden=s.story;
+  $('low').hidden=$('high').hidden=s.story;
+  $('toFranken').hidden=!unlocked;
+  $('toFranken').href='./Franken.html?lang='+gameLang;
+  show('toFranken',tr('Weiter zu Werner · Franken →','Join Werner in Franconia →','前往弗兰肯，和维尔纳会合 →'));
   if(s.story)show('time','');
   $('jobStory').hidden=!s.story;
   show('jobStory',tr('Hast du alle drei Briefe dabei? Schau am Ziel zum Fenster des Wärters.','Got all three letters? Look up at the keeper’s window when you arrive.','集齐三封信了吗？到达后，抬头看看守塔人的窗户。'));
@@ -3575,7 +3582,8 @@ function speedControls(){
   $('storyChoice').hidden=!(s.story&&s.phase==='won');
   $('speedrun').checked=$('speedrunNext').checked=speedrunOn;
   const next=tr('Ab dem nächsten Start','Next run','下次出发时生效');
-  show('nextNote',next);
+  show('nextNote',tr('Ebbe, Flut und Wechsel frei','Low, high and changing tides unlocked','已解锁低潮、高潮和潮汐交替'));
+  if(s.story&&s.phase==='won')show('resume',speedrunOn?'Speedrun':tr('Nochmal','Again','再来一次'));
   show('speedNote',s.phase==='ready'&&!s.practice?
     tr('Uhr, Geister, Training und Ranglisten','Timer, ghosts, training and rankings','计时、幽灵、训练与排行榜'):next);
   const title=tr('Fietes Logbuch',"Fiete’s logbook",'菲特的日志');
@@ -3593,8 +3601,8 @@ function chooseSpeed(){
 $('speedrun').onchange=$('speedrunNext').onchange=chooseSpeed;
 function storyPanel(s,won){
   $('times').hidden=$('race').hidden=true;
-  show('resume',won?tr('Nochmal','Again','再来一次'):tr('Weiter','Resume','继续'));
-  show('other',s.high?tr('Ebbe testen','Try low tide','试试低潮'):tr('Flut testen','Try high tide','试试高潮'));
+  show('resume',won?(speedrunOn?'Speedrun':tr('Nochmal','Again','再来一次')):tr('Weiter','Resume','继续'));
+  show('other',won?tr('Franken →','Franconia →','弗兰肯 →'):tr('Neustart','Restart','重新开始'));
   if(!won){
     show('result',tr('Pause','Paused','暂停'));
     show('score',tr('Paket zum Leuchtturm →','Parcel to the lighthouse →','送包裹到灯塔 →'));
@@ -3607,9 +3615,7 @@ function storyPanel(s,won){
   show('score',n===3?
     tr('3/3 Briefe · Der Wärter winkt. Endlich Post von seiner Familie!','3/3 letters · The keeper waves. At last, news from home!','3/3 封信 · 守塔人挥手致谢，终于收到了家书！'):
     n+tr('/3 Briefe · Die Schiffe finden wieder heim.','/3 letters · The ships can find their way home.','/3 封信 · 船只又能找到回家的路了。'));
-  show('suggest',s.firstDelivery?tr('Speedrun freigeschaltet','Speedrun unlocked','已解锁 Speedrun'):
-    bothTides()?tr('Ebbe und Flut geschafft · Goldschal!','Both tides complete · Golden scarf!','低潮与高潮均已完成 · 金色围巾！'):
-    tr('Hafenrouten','Harbor routes','港口路线')+' · '+[0,1,2].filter(i=>deliveries[i]||storyRoutes&(1<<i)).length+'/3');
+  show('suggest',tr('Der Wärter hat das fehlende Zahnrad für Werners VFR!','The keeper has the missing gear for Werner’s VFR!','守塔人找到了维尔纳的 VFR 缺少的齿轮！'));
   scene();
 }
 document.addEventListener('gb-language',()=>{
@@ -3638,6 +3644,8 @@ function deliver(s){
   if(still)panel();
 }
 function start(route,race=false,training=null){
+  // The first delivery follows the tide. Timed runs keep all existing route IDs.
+  if(!speedrunOn&&!race&&!training)route='cycle';
   ticketLight=null;celebration=0;
   if(perfEnabled)perfReset(true);
   audio.reset();
@@ -3713,7 +3721,10 @@ function interrupt(){
 window.addEventListener('blur',interrupt);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
 $('resume').onclick=()=>world.phase==='won'?restart():pause();
-$('other').onclick=()=>world.practice?openDeck('coach'):start(!world.high);
+$('other').onclick=()=>{
+  if(world.story&&world.phase==='won'){window.location.href=$('toFranken').href;return}
+  if(world.practice)openDeck('coach');else start(world.story?'cycle':!world.high);
+};
 $('race').onclick=()=>{
   if(world.story)return;
   if(world.phase==='won')start(routeOf(world),true);
@@ -3788,7 +3799,7 @@ $('perf').hidden=!perfEnabled;
 const launchQuery=window.location?.search||'';
 const cycleStart=/(?:^|[?&])route=cycle(?:&|$)/.test(launchQuery);
 resize();
-if(cycleStart&&/(?:^|[?&])ghost=dlh(?:&|$)/.test(launchQuery)){
+if(unlocked&&cycleStart&&/(?:^|[?&])ghost=dlh(?:&|$)/.test(launchQuery)){
   const dlh=replay('cycle',dlhTape());
   start('cycle',dlh?.line.steps===shoreGates[3]&&!dlh.dips&&stampCount(dlh)===3?
     {label:'DLH · AI',ai:true,time:dlh.clock,line:dlh.line}:false);
