@@ -307,6 +307,10 @@ main.finished{display:flex;gap:10px;padding-bottom:max(10px,env(safe-area-inset-
  .finished #score{font-size:12px;gap:7px}.finished #score span{gap:4px}
  .finished #panel{padding-block:3px}.finished #panel #chrono{margin:4px 0 5px}
 }
+#target.race{min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.finished h1{display:block}
+@media(max-width:550px) and (orientation:landscape){.finished h1{font-size:14px}}
+#personal[aria-label],#worldBtn[aria-label]{white-space:nowrap}
 
 /* World rankings. No layout or rendering work outside the open tab. */
 .gbWorld{font:700 14px/1.35 "Courier New",monospace;text-align:left;color:var(--paper);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -1358,8 +1362,8 @@ function splitBanner(s){
   if(panel.hidden !== !visible)panel.hidden=!visible;
   if(!visible||s.shownGate===i)return;
   s.shownGate=i;
-  const {sector,total,delta,net}=gateStats(s.line,s.reference?.line,i);
-  show('splitLabel','Abschnitt '+(i+1));
+  const {sector,total,delta,net}=gateStats(s.line,(s.opponent||s.reference)?.line,i);
+  show('splitLabel',s.opponent?'Kai '+(i+1)+' · Geist':'Abschnitt '+(i+1));
   show('splitTime',dial(sector));
   show('splitTotal',dial(total));
   signedTime('splitSector',delta);
@@ -1389,8 +1393,11 @@ function gapCS(delta){
 function gap(a,b){return gapCS(Math.floor(a*100)-Math.floor(b*100))}
 function target(s){
   if(!s.opponent)return 'Paket → Leuchtturm';
-  const a=s.line.splits[s.checkpoint],b=s.opponent.line.splits[s.checkpoint];
-  if(a&&b&&s.clock-a<2.2&&$('splitBanner').hidden)return gap(a,b);
+  const i=s.line.gates.length-1;
+  if(i>=0&&i<3&&s.line.steps-s.line.gates[i]<276){
+    const net=gateStats(s.line,s.opponent.line,i).net;
+    if(net!==null)return gapCS(net);
+  }
   return (s.opponent.label||'Geist')+' '+format(s.opponent.time);
 }
 function checkpointNumber(s){return s.checkpoint===4?3:s.checkpoint===3?2:s.checkpoint===1?1:0}
@@ -1543,12 +1550,12 @@ const drop='<svg width="14" height="17" viewBox="0 0 14 17" aria-hidden="true"><
 const glyphs={'0':['01110','11011','11011','11011','11011','11011','01110'],'1':['00110','01110','00110','00110','00110','00110','01111'],'2':['11110','00011','00011','01110','11000','11000','11111'],'3':['11110','00011','00011','01110','00011','00011','11110'],'4':['11011','11011','11011','11111','00011','00011','00011'],'5':['11111','11000','11000','11110','00011','00011','11110'],'6':['01110','11000','11000','11110','11011','11011','01110'],'7':['11111','00011','00011','00110','00110','01100','01100'],'8':['01110','11011','11011','01110','11011','11011','01110'],'9':['01110','11011','11011','01111','00011','00011','01110'],':':['00','11','11','00','11','11','00'],',':['00','00','00','00','00','11','11','10']};
 function digits(cs){
  let x=0,out='';
- for(const [i,d] of [...dial(cs)].entries()){
+ for(const [i,d] of [...dial(cs,true)].entries()){
   const arr=glyphs[d];
   let path='';arr.forEach((v,j)=>[...v].forEach((ch,k)=>{if(ch==='1')path+='M'+(x+k)+' '+j+'h1v1h-1Z'}));
-  out+='<path d="'+path+'" fill="'+(i<3&&cs<6000?'#83aab4':i>=5?'#ffbf63':'#fff1c8')+'"/>';x+=arr[0].length+1;
+  out+='<path d="'+path+'" fill="'+(i<3&&cs<6000?'#83aab4':i>=dial(cs,true).length-3?'#ffbf63':'#fff1c8')+'"/>';x+=arr[0].length+1;
  }
- $('chrono').setAttribute('aria-label',dial(cs));
+ $('chrono').setAttribute('aria-label',dial(cs,true));
  $('chrono').innerHTML='<svg aria-hidden="true" viewBox="0 0 '+(x-1)+' 8" shape-rendering="crispEdges">'+out+'</svg>';
 }
 // Compose a separate finish illustration with the harbour's existing pixel art.
@@ -1597,7 +1604,7 @@ function resultCard(s){
   $('score').innerHTML='<span>'+parcelIcon+stampCount(s)+'/3 Marken</span><span>'+drop+
     (s.dips?s.dips+'× im Wasser':'Trocken geblieben')+'</span>';
   const goal=Math.floor((cs-1)/100)*100;
-  if(s.opponent?.label)show('suggest','Gegen '+s.opponent.label+' · '+gapCS(cs-finishTime(s.opponent)));
+  if(s.opponent?.label)show('suggest',s.opponent.label+' · '+dial(finishTime(s.opponent),true));
   else if(diff>0)show('suggest','Noch '+fmt(diff+1)+' s bis zum Rekord');
   else $('suggest').innerHTML='Ziel <b>'+fmt(goal)+' s</b> · '+fmt(cs-goal)+' s fehlen';
   scene();

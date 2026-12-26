@@ -43,7 +43,7 @@ Der Lautsprecher öffnet den Tonmischer. **Stumm** schaltet alles gemeinsam ab u
 | Gesamt | 55 % | Gemeinsame Lautstärke |
 | Effekte · SFX | An, 100 % | Wasser, Schritte, Landungen, Fähre, Spritzer und Stoppuhr |
 | Musik | Aus, 35 % beim Einschalten | Das Instrumental „Hafenrunde“ läuft als 32-Sekunden-Schleife bei 120 BPM. |
-| Klick bei Zwischenzeit | An | Pro Briefposition ein kurzer mechanischer Klick. Kann bei aktiven Effekten einzeln abgeschaltet werden. |
+| Klick bei Zwischenzeit | An | Pro Kai-Linie ein kurzer mechanischer Klick. Kann bei aktiven Effekten einzeln abgeschaltet werden. |
 
 Musik und Effekte haben getrennte Schalter und Regler. Beim Klick, bei Landungen und Spritzern sinkt die Musiklautstärke kurz ab. Die Musik wird erst beim Einschalten dekodiert. Sie ist zusammen mit den Effekten in der HTML-Datei eingebettet. Für das Spiel sind weder ein Konto noch externe Audioabrufe nötig.
 
@@ -148,3 +148,7 @@ Ein zusätzlicher Finger oder eine weitere Sprungtaste löst bei bereits gehalte
 ## Rettungsanker und Kai-Feedback · 25.12.2026
 
 Die Fortschrittsleiste zeigt nach Erreichen eines Rettungskai einen kleinen türkisfarbenen Anker an der tatsächlichen Wiedereinstiegsposition. Beim erstmaligen Erreichen erscheint kurz „Kai 1/3 gesichert“ (bzw. 2/3 oder 3/3), bei einem Wassersturz „Rettung: Start“ oder der erreichte Kai. Der Hinweis verändert weder Kollisionsphysik noch Bestzeiten. Neustart und Routenwechsel löschen die Anzeige. Node prüft alle drei Routen, alle drei Checkpoints, Sturz, Wiedereinstieg, Ablauf des Hinweises und Reset; Chromium/WebKit prüfen den Anker nach vollständigen Durchläufen. Echte Geräteabnahme bleibt offen.
+
+## Lokal integrierte Weltliste
+
+Der optionale Test `world-browser.cjs` braucht `playwright-core`, einen passenden Browser und `miniflare` im Modulpfad. Getestet mit Miniflare 4.20260730.0. Aus dem Repository `node prototypes/gezeitenbruch-mobile/world-browser.cjs chromium` und entsprechend mit `webkit` starten. Ein eigener lokaler Worker mit temporärem D1 prüft die komplette Kette mit acht Testgegnern, einem freiwillig geteilten Browserlauf, beiden Listen, Geistern für Platz 8 und 1, Neustart und Löschen. Keine Einsendung an TTK. Die Cloudflare-Branch-Vorschau ohne D1-Bindung antwortet erwartungsgemäß mit 503. Die Produktionsliste muss zusätzlich auf dem echten Host geprüft werden.

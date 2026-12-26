@@ -1,5 +1,6 @@
 // Each observation has one next action. The index is also used in cooking mode.
-// The cover is an editorial retouch. These six photographs retain their original colours.
+// Covers are editorial retouches. Step photos document the real cooking states.
+// The recovered tomato-pan original has a wider crop and gentle tonal correction.
 export const moments = {
   baggers: [
     {
@@ -53,7 +54,7 @@ export const moments = {
       ]
     },
     {
-      step:3, photo:'tomaten', focus:'44% 51%',
+      step:3, photo:'tomaten-garten', focus:'50% 50%', responsive:true, fullFrame:true,
       label:['Tomaten','Tomatoes','番茄'],
       alt:['Gartentomaten und Knoblauch bei den gebräunten Zwiebeln','Garden tomatoes and garlic added to the browned onions','焦黄的洋葱中加入了蒜和自家种的小番茄'],
       question:['Was hast du gerade zur Hand?','What do you have on hand?','手边有什么？'],
