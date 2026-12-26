@@ -61,12 +61,14 @@ async function suite(){
   await page.mouse.move(box.x+22,box.y+22);await page.mouse.down();
   await tick(90);
   assert.ok(+await read('speed')>35);
+  assert.match(await read('timer'),/^\d\d:\d\d$/);
   await tap('up');await tick(60);
   await page.mouse.up();
   await page.keyboard.down('ArrowLeft');await tick(90);await page.keyboard.up('ArrowLeft');
   assert.equal(+await read('speed'),0);
   await tap('pause');assert.ok(await visible('gb-resume'));
-  const stopped=await read('timer');await tick(240);assert.equal(await read('timer'),stopped);
+  const stopped=await read('timer');assert.match(stopped,/^\d\d:\d\d\.\d\d$/);
+  await tick(240);assert.equal(await read('timer'),stopped);
   await tap('gb-resume');await tick(10);
   assert.notEqual(await read('timer'),stopped);
   await page.keyboard.press('Escape');await tap('gb-restart');

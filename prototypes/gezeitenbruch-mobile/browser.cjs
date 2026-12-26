@@ -37,7 +37,7 @@ function clock(){
   window.advanceMany=async count=>{
     for(let i=1;i<=count;i++){
       advance();
-      if(i%7===0)await nextPaint();
+      if(i%3===0)await nextPaint();
     }
   };
 }
@@ -206,7 +206,7 @@ async function cross(){
     }
     if(world.dips)throw Error('Missed landing at x='+p.x);
     if(gate?.())moving=false;
-    if(i%7===0)await nextPaint();
+    if(i%3===0)await nextPaint();
   }
   touch(right,'pointercancel',21);
   const end=world.clock;
@@ -704,15 +704,19 @@ async function run(){
   const browser=await require('playwright-core')[engine].launch({headless:true});
   try{
     for(const [width,height,high] of [[390,844,false],[844,390,true]]){
-      const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
       const errors=[];
-      page.on('pageerror',err=>errors.push(err.message));
-      await serveFixture(page,errors);
-      await page.emulateMedia({reducedMotion:'no-preference'});
-      await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
-  await page.addInitScript(clock);
-      await page.addInitScript(timingProbe);
-      await page.goto(url+'?play=1');
+      async function harborPage(storageState){
+        const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,storageState});
+        page.on('pageerror',err=>errors.push(err.message));
+        await serveFixture(page,errors);
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
+        await page.addInitScript(clock);
+        await page.addInitScript(timingProbe);
+        await page.goto(url+'?play=1');
+        return page;
+      }
+      let page=await harborPage();
       assert.equal(await page.locator('#perf').isVisible(),false);
       const tap=async selector=>{
         const box=await page.locator(selector).boundingBox();
@@ -882,6 +886,13 @@ async function run(){
         return matches&&!d.open&&deliveries.every(r=>!r)&&world.phase==='ready';
       }),'3/3 classes and local erase');
       await page.reload();
+      assert.equal(await page.evaluate(()=>deliveries.every(d=>d===null)),true);
+      // The accelerated crossings queue thousands of canvas updates. Release
+      // the previous WebKit renderer before exercising the moving tide, and
+      // carry the actual saved state across the boundary.
+      const state=await page.context().storageState();
+      await page.close();
+      page=await harborPage(state);
       assert.equal(await page.evaluate(()=>deliveries.every(d=>d===null)),true);
       await tap('#cycle');
       await page.evaluate(()=>checkHeader());

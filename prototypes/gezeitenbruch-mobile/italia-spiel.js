@@ -166,7 +166,12 @@
   function hud(){
     const [,road,town]=places[s.place];
     put('route',road);put('town',town);
-    put('timer',clock(s.elapsed));put('speed',String(Math.round(s.v)));
+    // Avoid relaying out the header 20 times a second during the drive.
+    // Keep the underlying tick count and show hundredths at rest and at the finish.
+    const moving=s.phase==='play'&&s.started&&!paused&&s.v>0;
+    const compact=moving&&(!speedrun||Reise.quality()<2);
+    put('timer',compact?clock(s.elapsed).slice(0,5):clock(s.elapsed));
+    put('speed',String(Math.round(s.v)));
     put('count',count(s.stamps));
     $('distance').style.transform='scaleX('+s.x/length+')';
     put('destination','→ Fermo · '+Math.floor(100*s.x/length)+'%');
@@ -254,7 +259,7 @@
   }
   Reise.init({
     id:'italia',
-    pause(){paused=true;clear();updateAudio()},
+    pause(){paused=true;clear();hud()},
     resume(){paused=false;previous=null;dirty=true;updateAudio()},
     restart(){paused=false;reset()}
   });
