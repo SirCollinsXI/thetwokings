@@ -79,6 +79,37 @@ function checkLesson() {
     click('defaults');
     equal(read('total'), '3 h 5 min 18 s', 'restore defaults and route');
 
+    // The fixed colour-change experiment must leave a custom tracer run intact.
+    equal(el('comparison').hidden, true, 'predict before seeing the comparison');
+    change('entry','1');
+    click('step');
+    change('seek','100');
+    equal(read('elapsed-total'), '5 min 18 s', 'elapsed time from feed throat through hot runner');
+    change('cycle','42');
+    change('seek','37');
+    const freeRun = () => [state(),el('entry').value,el('cycle').value,read('elapsed-total')].join('|');
+    const customRun = freeRun();
+    click('predict-double');
+    equal(el('comparison').hidden, false, 'show evidence after a wrong prediction');
+    const wrong = read('prediction-result').trim();
+    equal(wrong.length > 0, true, 'explain the wrong prediction');
+    equal(freeRun(), customRun, 'wrong prediction preserves the free run');
+    click('predict-same');
+    equal(el('comparison').hidden, false, 'show evidence after correction');
+    const right = read('prediction-result').trim();
+    equal(right.length > 0 && right !== wrong, true, 'feedback changes after correction');
+    const slider = el('trial-cycles');
+    equal([slider.type,slider.min,slider.max,slider.step,slider.value].join('/'), 'range/0/106/1/106', 'trial in tenths of a cycle');
+    const comparison = () => ['trial-count','trial-30','trial-60'].map(read).join('/');
+    equal(comparison(), '10,6/5 min 18 s/10 min 36 s', 'same cycles, double residence time');
+    change('trial-cycles','53');
+    equal(comparison(), '5,3/2 min 39 s/5 min 18 s', 'halfway in both runs');
+    equal(freeRun(), customRun, 'comparison preserves the free run');
+    click('trial-reset');
+    equal(el('comparison').hidden, true, 'reset hides the comparison');
+    equal(freeRun(), customRun, 'trial reset preserves the free run');
+    click('defaults');
+
     for (const [index,answer] of ['Anfahrausschuss','materialbedingter Ausschuss','Ausschuss wegen sichtbarer Fehler','Sperrteile','Ausschuss wegen Maßabweichung'].entries()) {
       equal(read('case-number'), 'Fall ' + (index + 1) + ' / 5', 'case sequence');
       const options = [...el('answers').children];
