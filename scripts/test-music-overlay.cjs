@@ -88,12 +88,12 @@ async function assertCollection(page, archive, standalone = false) {
   }
 }
 
-async function playingFile(page, path) {
+async function playingFile(page, path, timeout = 25000) {
   await page.waitForFunction(path => {
     const audio = document.querySelector('[data-ttk-audio], #audio');
     return audio && audio.currentSrc && new URL(audio.currentSrc).pathname === path &&
       !audio.paused && audio.currentTime > 0.1 && Number.isFinite(audio.duration) && !audio.error;
-  }, path, { timeout: 25000 });
+  }, path, { timeout });
 }
 
 async function assertVolume(page, percent) {
@@ -305,10 +305,12 @@ async function desktop(browser) {
     await page.locator('#ttk-music-next').click();
     await playingFile(page, clubSource);
     await assertVolume(page, 99);
-    // Let the browser reach the actual end and trigger automatic progression.
+    // Play through the actual end. A seek past the buffered range isn't
+    // reliable on a CDN that responds with 200 instead of 206.
     await page.locator('#ttk-music-auto').check();
-    await page.locator('[data-ttk-audio]').evaluate(a => { a.currentTime = a.duration - 0.6; });
-    await playingFile(page, '/music/audio/restlicht-instrumental.mp3');
+    await page.locator('[data-ttk-audio]').evaluate(a => { a.playbackRate = 16; });
+    await playingFile(page, '/music/audio/restlicht-instrumental.mp3', 60000);
+    await page.locator('[data-ttk-audio]').evaluate(a => { a.playbackRate = 1; });
     await assertVolume(page, 99);
     await page.locator('#ttk-music-auto').uncheck();
     await page.locator('#ttk-music-archive').click();
