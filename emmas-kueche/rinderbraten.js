@@ -122,3 +122,60 @@ export const roastMoments = [
     ]
   }
 ];
+
+/* One pan of leftovers. Keep its amounts independent of the roast multiplier. */
+export const dayAfter = {
+  label: ['Geheimtipp', 'Kitchen tip', '私房妙招'],
+  title: [
+    'Fränkisches Pulled Beef mit gebratenen Kloßscheiben',
+    'Franconian pulled beef with pan-fried dumpling slices',
+    '法兰克尼亚手撕牛肉配香煎土豆团子片'
+  ],
+  time: ['ca. 15 Min.', 'about 15 min', '约 15 分钟'],
+  memory: [
+    'Am zweiten Weihnachtsfeiertag gab’s bei uns die Klöße in Scheiben. Mit den knusprigen Rändern lässt sich die Soße wunderbar auftunken. Und ganz ehrlich? Mir hat’s am zweiten Tag noch besser geschmeckt.',
+    'On Boxing Day we sliced up the dumplings. Those crisp edges and a little gravy to mop up made it my favourite of the two meals.',
+    '圣诞节第二天，我们把土豆团子切片煎香。边缘焦脆，蘸上浓浓的肉汁，说真的，我更喜欢第二天这一顿。'
+  ],
+  safe: [
+    'Nur mit sicher gekühlten Resten',
+    'Use only safely chilled leftovers',
+    '只用妥善冷藏的剩菜'
+  ],
+  cooling: [
+    'Braten, Soße und Klöße am Vortag gleich auf flache Behälter verteilen, innerhalb weniger Stunden auf unter 7 °C abkühlen und im Kühlschrank aufbewahren. Was über Nacht im ausgeschalteten Ofen stand, bitte entsorgen.',
+    'Divide the beef, gravy and dumplings into shallow containers promptly after the meal. Cool to below 7 °C within a few hours and keep refrigerated. Discard food left overnight in a switched-off oven.',
+    '餐后尽快把牛肉、肉汁和土豆团子分装到浅盒中，在几小时内降到 7 °C 以下，放入冰箱冷藏。留在已关火的烤箱中过夜的食物请丢弃。'
+  ],
+  steps: [
+    [
+      ['Klöße goldbraun braten', 'Crisp the dumplings', '煎香团子片'],
+      [
+        'Schneide die kalten Klöße in Scheiben. Brate sie in Butterschmalz auf beiden Seiten goldbraun. Unser Butterschmalz war selbst gemacht.',
+        'Slice the cold potato dumplings. Fry them in clarified butter until golden on both sides. We made our own clarified butter.',
+        '把冷藏的土豆团子切片，用澄清黄油煎至两面金黄。我们用的是自制澄清黄油。'
+      ]
+    ],
+    [
+      ['Platz fürs Rind machen', 'Make room for the beef', '腾出地方煎牛肉'],
+      [
+        'Zupfe den Braten entlang der Fasern auseinander. Schiebe die Kloßscheiben an den Pfannenrand. Gib das Fleisch mit den Karotten in die freie Mitte. Lege die heißen Kloßscheiben auf einen Teller, bevor die Soße dazukommt. So bleibt die Kruste knusprig.',
+        'Pull the beef apart along the grain. Move the dumpling slices to the edge of the pan and add the beef and carrots in the centre. Transfer the hot slices to a plate before adding the gravy so they stay crisp.',
+        '顺着纹理把牛肉撕开。把团子片推到锅边，中间放入牛肉和胡萝卜。倒入肉汁前，先把热透的团子片盛到盘中，保留酥脆的外皮。'
+      ]
+    ],
+    [
+      ['Soße einkochen', 'Reduce the gravy', '收浓肉汁'],
+      [
+        'Gib die Bratensoße zum Fleisch. Für unsere Pfanne kamen noch etwa 250 ml Wasser und ½ Soßenwürfel für Rinderbraten dazu. Unter Rühren einkochen lassen, bis die Soße an den Fleischfasern haftet. Neben den Kloßscheiben anrichten.',
+        'Pour the gravy over the beef. For our pan we added about 250 ml of water and ½ a beef gravy cube. Simmer, stirring, until the gravy coats the strands of beef. Serve alongside the dumpling slices.',
+        '把肉汁倒入锅中。我们这一锅还加了约 250 毫升水和半块烤牛肉酱汁浓缩块。边煮边搅拌，等肉汁浓到能裹住牛肉丝，盛在团子片旁边。'
+      ]
+    ]
+  ],
+  hot: [
+    'Bei uns dauerte alles mit Einkochen rund 15 Minuten. Beim Aufwärmen müssen Fleisch, Soße und Kloßscheiben überall mindestens 70 °C erreichen und diese Temperatur mindestens 2 Minuten halten. Plane dafür bei Bedarf mehr Zeit ein.',
+    'Our pan took about 15 minutes, including reducing the gravy. Reheat every part of the dumplings, beef and gravy to at least 70 °C for at least 2 minutes. Allow more time if needed.',
+    '我们这锅连收汁在内约用了 15 分钟。复热时，团子片、牛肉和肉汁的各个部位都要达到至少 70 °C，并保持至少 2 分钟。需要时请延长加热时间。'
+  ]
+};

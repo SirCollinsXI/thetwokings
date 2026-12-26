@@ -321,7 +321,50 @@ async function checkGarden(page, language) {
 
 // Exercise the same public UI with GET only. Synthetic touch events test the
 // gesture logic in both engines, without depending on device-specific Touch APIs.
+async function checkDayAfter(page, dish, language) {
+  const panel = page.locator('details#rinderbraten-day-after');
+  if (dish !== 'rinderbraten') {
+    assert.equal(await panel.count(), 0);
+    return;
+  }
+  const header = panel.locator('summary');
+  const body = panel.locator('.pan-recipe');
+  const press = async () => page.viewportSize().width < 1000 ? header.tap() : header.press('Enter');
+  assert.equal(await panel.getAttribute('open'), null);
+  assert.match(await header.textContent(), /Day After Surviving/);
+  assert.match(await header.textContent(), /15/);
+  await press();
+  await body.waitFor();
+  await page.waitForURL(/#rinderbraten-day-after$/);
+  assert.equal(await body.locator('li').count(), 3);
+  assert.equal(await body.locator('.bfr-source').getAttribute('href'), bfr);
+  const copy = await body.innerText();
+  assert.match(copy, {de:/Butterschmalz/,en:/clarified butter/,zh:/澄清黄油/}[language]);
+  assert.match(copy, {de:/Soßenwürfel/,en:/gravy cube/,zh:/浓缩块/}[language]);
+  for (const match of [/250 (?:ml|毫升)/, /½|半块/, /7 °C/, /70 °C/, /2 (?:Minuten|minutes|分钟)/]) assert.match(copy, match);
+  await fits(page);
+  await page.click('[data-scale="2"]');
+  assert.equal(await body.innerText(),copy);
+  await page.click('[data-scale="1"]');
+  if (!live) {
+    await page.click('[data-lang="' + (language === 'zh' ? 'de' : 'zh') + '"]');
+    assert.ok(await body.isVisible());
+    assert.notEqual(await body.innerText(),copy);
+    await page.click('[data-lang="' + language + '"]');
+    assert.equal(await body.innerText(),copy);
+    await page.emulateMedia({media:'print'});
+    assert.ok(await body.isVisible());
+    await page.emulateMedia({media:'screen'});
+  }
+  await press();
+  await page.waitForURL(/#rinderbraten$/);
+  assert.ok(!(await body.isVisible()));
+  assert.ok(!(await page.locator('#roast-gallery').evaluate(el=>el.open)));
+  console.log(live ? 'PUBLIC' : 'Simulated', language, 'Day After tip, amounts, safety and link OK');
+}
+
 async function checkGallery(page, dish, language) {
+  await checkDayAfter(page,dish,language);
   const gallery = page.locator('details#roast-gallery');
   if (dish !== 'rinderbraten') {
     assert.equal(await gallery.count(),0);
@@ -519,6 +562,10 @@ async function simulated(browser) {
     assert.ok((await page.getAttribute('#contributions a','href')).endsWith('&thread=' + id));
     assert.equal(await page.getAttribute('#submit','href'), '/forum/?category=kitchen&lang=' + lang + '&new=recipe');
     for (const dish of Object.keys(dishes)) await cook(page, dish, lang);
+    await page.goto(site + '/emmas-kueche/?lang=' + lang + '#rinderbraten-day-after');
+    await page.locator('#rinderbraten-day-after[open] .pan-recipe').waitFor();
+    assert.equal(await page.locator('.method li').count(),10);
+    await fits(page);
     await page.route('**/api/forum?*',route=>route.fulfill({json:{available:false,preview:true}}));
     await page.goto(root + '&preview=1#spaghetti');
     await page.locator('#notice').waitFor();
