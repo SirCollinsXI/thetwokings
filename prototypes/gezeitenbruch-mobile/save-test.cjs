@@ -80,6 +80,9 @@ async function run() {
         {unlocked:0,seen:-1},{unlocked:3,seen:0.5},{unlocked:'1',seen:0},
         {unlocked:1,seen:0,url:'unexpected'}].map(films=>({v:1,films})),
     {v:1,clean:7},{v:1,deliveries:2147483648},{v:1,recordGate:[1,2,3,4,5]},
+    ...[-1,2,0.5,'1',true,null,{}].map(mailAward=>({v:1,mailAward})),
+    ...[-1,256,1.5,'7',false,null,[]].map(mail=>({v:1,book:{...save.book,mail}})),
+    {v:1,mail:255},{v:1,book:{...save.book,mail:255,unknown:1}},
     {v:1,book:{...save.book,j:10}},{v:1,book:{...save.book,time:[1]}},
     {v:1,book:{...save.book,owner:a}},{v:1,vfr01:{finish:99,at:[1,2,3,4,5,5]}},
     JSON.parse('{"v":1,"__proto__":{}}')
@@ -119,6 +122,23 @@ async function run() {
   const joined={v:1,films:{unlocked:15,seen:10}};
   assert.deepEqual((await put(200,3,partial,{token:b})).save,joined);
   assert.deepEqual((await get(200,{token:b})).save,joined);
+  // The eight delivery bits belong to this checkpoint. The trophy is permanent
+  // even when an older client overwrites the bookmark or a fresh run starts.
+  const mailCard = mask => ({v:1,mailAward:mask===255?1:0,book:{...save.book,mail:mask}});
+  const earned = {...mailCard(255),films};
+  assert.deepEqual((await put(200,4,earned,{token:b})).save,{...earned,films:joined.films});
+  await put(409,4,mailCard(0),{token:b});
+  assert.deepEqual((await get(200,{token:b})).save,{...earned,films:joined.films});
+  assert.deepEqual((await put(200,5,save,{token:b})).save,{...save,...joined,mailAward:1});
+  assert.deepEqual((await put(200,6,mailCard(0),{token:b})).save,{...mailCard(0),...joined,mailAward:1});
+  const card = {token:key()};
+  assert.deepEqual((await put(200,0,mailCard(85),card)).save,mailCard(85));
+  assert.deepEqual((await put(200,1,mailCard(255),card)).save,mailCard(255));
+  assert.deepEqual((await put(200,2,{v:1,book:null},card)).save,{v:1,book:null,mailAward:1});
+  assert.deepEqual((await get(200,card)).save,{v:1,book:null,mailAward:1});
+  await remove(200,3,card);
+  await get(404,card);
+  assert.deepEqual((await get(200,{site:preview})).save,{v:1});
   time += 90 * 86400000;
   await get(404,{token:b});
   assert.equal(sql.prepare('SELECT count(*) n FROM gb_saves_v1').get().n,0);
@@ -127,6 +147,6 @@ async function run() {
   await put(429,0,{v:1},{token:key()});
   await put(200,1);
   sql.close();
-  console.log('PASS Gezeitenbruch private saves, film upgrades and merging, isolated keys, revision conflicts, limits, deletion and expiry');
+  console.log('PASS Gezeitenbruch private saves, film merging, mail checkpoints and trophy, isolated keys, revision conflicts, limits, deletion and expiry');
 }
 run().catch(error=>{console.error(error);process.exitCode=1});

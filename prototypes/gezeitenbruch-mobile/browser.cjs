@@ -1035,4 +1035,4 @@ async function run(){
        process.env.GITHUB_REPOSITORY?.toLowerCase()==='sircollinsxi/thetwokings')await preview(browser);
   }finally{await browser.close()}
 }
-run().then(()=>require('./campaign.cjs')()).then(()=>require('./franken.cjs')()).then(()=>require('./cinema.cjs')()).catch(err=>{console.error(err);process.exitCode=1});
+run().then(()=>require('./campaign.cjs')()).then(()=>require('./franken.cjs')()).then(()=>require('./cinema.cjs')()).then(()=>require('./mail.cjs')()).then(()=>require('./rides.cjs')()).then(()=>require('./mixer.cjs')()).catch(err=>{console.error(err);process.exitCode=1});

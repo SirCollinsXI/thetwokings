@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const engine=process.argv[2]||'chromium';
 const read=n=>fs.readFileSync(path.join(__dirname,n));
 const origin='https://post.test/';
-const files=['Die-letzte-Post','Zwei-Raeder','Am-Wehr','Die-Werkstatt','Zuendschluessel','Brennerpost'];
+const files=['Die-letzte-Post','Zwei-Raeder','Am-Wehr','Die-Werkstatt','Zuendschluessel','Brennerpost','Brennerpost-Abend'];
 async function suite(){
  for(const n of files)for(const d of ['','kino/']){
   const b=read(d+n+'.mp4');
@@ -45,6 +45,7 @@ async function suite(){
     return s.height>=43&&s.bottom<=innerHeight+1&&s.top>=0&&s.left>=0&&s.right<=innerWidth+1}))
   };
   await p.goto(origin+'Gezeitenbruch?lang=de');
+  await p.evaluate(()=>document.getElementById('family').click());
   assert.deepEqual(await p.evaluate(()=>shots),[]);
   await tap('postSeal');
   assert.equal(await p.locator('.filmRow:disabled').count(),6);

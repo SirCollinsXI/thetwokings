@@ -28,6 +28,7 @@ async function suite(){
   const tap=id=>page.locator('#'+id).tap();
   const enter=async(id,re)=>{await Promise.all([page.waitForURL(re),tap(id)])};
   await page.goto(origin+'Gezeitenbruch?lang=de');
+  await page.evaluate(()=>document.getElementById('family').click());
   for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
    await page.setViewportSize({width,height});
    for(const l of ['zh','en','de']){

@@ -20,12 +20,17 @@ const exact = (x, keys) => object(x) && Object.keys(x).length === keys.length &&
   keys.every(k => Object.hasOwn(x,k));
 
 function bookmark(b) {
-  return b === null || (
-    exact(b,['revision','i','j','ow','dm','coffee','stamps','ticks','drops','time','cp']) &&
+  if (b === null) return true;
+  if (!object(b)) return false;
+  const fields = ['revision','i','j','ow','dm','coffee','stamps','ticks','drops','time','cp'];
+  if (Object.hasOwn(b,'mail')) {
+    if (!uint(b.mail,255)) return false;
+    fields.push('mail');
+  }
+  return exact(b,fields) &&
     b.revision === 2 && uint(b.i,4) && b.i > 0 && uint(b.j,[7,8,9,8][b.i-1]) &&
     typeof b.ow === 'boolean' && uint(b.dm,31) && uint(b.coffee,1) && uint(b.stamps,7) &&
-    uint(b.ticks) && uint(b.drops) && array(b.time,3) && b.time.length === b.i-1 && uint(b.cp,31)
-  );
+    uint(b.ticks) && uint(b.drops) && array(b.time,3) && b.time.length === b.i-1 && uint(b.cp,31);
 }
 
 function road(record) {
@@ -45,7 +50,7 @@ function valid(save) {
       case 'quay': return v === null || (exact(v,['dock','letters','dips']) &&
         [1,3,4].includes(v.dock) && uint(v.letters,7) && uint(v.dips));
       case 'routes': case 'cards': return uint(v,7);
-      case 'harbor': case 'done': case 'key': case 'dry': return uint(v,1);
+      case 'harbor': case 'done': case 'key': case 'dry': case 'mailAward': return uint(v,1);
       case 'letters': return uint(v,3);
       case 'clean': return uint(v,6);
       case 'deliveries': case 'tours': case 'rides': case 'pbGate': return uint(v);
@@ -148,14 +153,15 @@ export async function serveSave(request,db,now = Date.now()) {
           AND (SELECT COUNT(*) FROM gb_saves_v1 WHERE site=?1 AND created>?6)<1000
         ON CONFLICT(site,owner) DO NOTHING`)
         .bind(site,owner,payload,now,now-60000,now-86400000) :
-      // Film access and views are cumulative. Preserve both even if a page
-      // opened before the gallery update saves a checkpoint without films.
+      // Old clients may omit films and the permanent mail trophy. Merge
+      // both in this atomic write, but let each run reset its book.mail.
       db.prepare(`UPDATE gb_saves_v1 SET revision=revision+1, updated=?2,
-        payload=CASE WHEN json_type(payload,'$.films')='object' THEN
+        payload=json_patch(CASE WHEN json_type(payload,'$.films')='object' THEN
           json_set(?1,'$.films',json_object(
             'unlocked',json_extract(payload,'$.films.unlocked') | coalesce(json_extract(?1,'$.films.unlocked'),0),
             'seen',json_extract(payload,'$.films.seen') | coalesce(json_extract(?1,'$.films.seen'),0)))
-          ELSE ?1 END
+          ELSE ?1 END,
+          CASE WHEN json_extract(payload,'$.mailAward')=1 THEN '{"mailAward":1}' ELSE '{}' END)
         WHERE site=?3 AND owner=?4 AND revision=?5`).bind(payload,now,site,owner,revision);
     const [,written,read] = await db.batch([purge,write,current]);
     if (written.meta.changes)
