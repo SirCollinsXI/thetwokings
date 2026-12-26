@@ -1,4 +1,4 @@
-import {moments as existingMoments} from './moments.js?v=table-2';
+import {moments as existingMoments} from './moments.js?v=garden-1';
 import {recipes as existingRecipes} from './recipes.js';
 import {roast, roastMoments} from './rinderbraten.js';
 
@@ -220,6 +220,50 @@ const labels = {
   zoom:['Detail ansehen','Zoom in','查看细节']
 };
 const word = key => t(labels[key]);
+// Documentary photos are separate from ingredient quantities: they record one real batch.
+function gardenStory() {
+  if (selected !== 'spaghetti') return '';
+  const state = states.get(selected);
+  return `<div class="garden-story">
+    <figure class="garden-harvest">
+      <img src="./gartenernte-small.webp" srcset="./gartenernte-small.webp 480w, ./gartenernte.webp 960w"
+        sizes="(max-width:48rem) 84vw, 400px" width="960" height="681" loading="lazy" decoding="async"
+        alt="${t(['Sieben kleine Gartentomaten und gehackter Knoblauch auf dem Schneidebrett','Seven small garden tomatoes and chopped garlic on the cutting board','砧板上的七颗自家小番茄和切好的蒜'])}">
+      <figcaption><strong>${t(['Vom Garten aufs Brett','From garden to board','从菜园到砧板'])}</strong>
+        ${t(['Unsere Ernte am 16.09.2026. Die Mengen für deine Portionen stehen unten.','Our harvest on 16 September 2026. See below for quantities for your batch.','2026 年 9 月 16 日的收获。你的份量请看下方食材表。'])}</figcaption>
+    </figure>
+    <details class="garden-origin" ${state.gardenOpen ? 'open' : ''}>
+      <summary>${t(['Angefangen hat es mit zwei Tomaten','It started with two tomatoes','故事从两颗番茄开始'])}</summary>
+      <figure>
+        <img data-src="./tomaten-vorrat-small.webp" data-srcset="./tomaten-vorrat-small.webp 480w, ./tomaten-vorrat.webp 800w"
+          sizes="(max-width:48rem) 84vw, 400px" width="800" height="546" decoding="async"
+          alt="${t(['Zwei kleine Tomaten neben roten Zwiebeln im Netz in einer Schale','Two small tomatoes beside red onions in a mesh bag in a bowl','碗里两颗小番茄，旁边是网袋装的红洋葱'])}">
+        <figcaption>${t(['Zuerst lagen zwei Tomaten beim Zwiebelvorrat. Dann fanden wir weitere im Garten. Die Pizzasoße aus dem Vorrat blieb unsere Basis.','We first found two tomatoes beside the onions, then more in the garden. Pantry pizza sauce remained our base.','起初洋葱旁只有两颗番茄，后来又在菜园找到了一些。酱底仍用家里现成的披萨酱。'])}</figcaption>
+      </figure>
+    </details>
+  </div>`;
+}
+function connectGardenStory() {
+  const origin = document.querySelector('.garden-origin');
+  if (!origin) return;
+  const state = states.get(selected);
+  const reveal = () => {
+    state.gardenOpen = origin.open;
+    if (!origin.open) return;
+    const img = origin.querySelector('img');
+    if (img.dataset.src) {
+      img.srcset = img.dataset.srcset;
+      img.src = img.dataset.src;
+      delete img.dataset.src;
+      delete img.dataset.srcset;
+    }
+  };
+  origin.addEventListener('toggle',reveal);
+  for (const img of document.querySelectorAll('.garden-story img')) {
+    img.onerror = () => { img.hidden = true; };
+  }
+  reveal();
+}
 function dishImage(id) {
   return `<img class="plate" width="1080" height="720" src="./${id}.webp" alt="${word(id)}">`;
 }
@@ -257,8 +301,9 @@ function guidance(index, compact=false) {
   const box = document.createElement('div');
   box.dataset.guidance = index;
   box.innerHTML = `<div class="observation">
-    <button class="detail" type="button" aria-label="${word('zoom')}" aria-pressed="false">
-      <img class="scene-photo" alt="${t(item.alt)}" src="./${item.photo}.webp">
+    <button class="detail ${item.fullFrame ? 'full-frame' : ''}" type="button" aria-label="${word('zoom')}" aria-pressed="false">
+      <img class="scene-photo" alt="${t(item.alt)}" src="./${item.photo}.webp" decoding="async"
+        ${item.responsive ? `srcset="./${item.photo}-small.webp 480w, ./${item.photo}.webp 960w" sizes="(max-width:48rem) 92vw, 440px" width="960" height="972"` : ''}>
       <span aria-hidden="true">+</span>
     </button>
     <div class="decision">
@@ -453,6 +498,7 @@ function showRecipe() {
     <div class="columns">
       <section class="pantry">
         <h2 tabindex="-1" id="list-title">${say('ingredients')} <small id="count" aria-live="polite"></small></h2>
+        ${gardenStory()}
         <div id="amounts" role="group" aria-label="${say('batch')}">
           <span>${say('batch')}</span>
           <button data-scale=".5">½×</button><button data-scale="1">1×</button><button data-scale="2">2×</button>
@@ -473,6 +519,7 @@ function showRecipe() {
         <aside><strong>${say('tip')}</strong> ${t(recipe.tip)}</aside>
       </section>
     </div>`;
+  connectGardenStory();
   $('list').querySelectorAll('input').forEach((box,i) => {
     box.onchange = () => {
       if (box.checked) state.checked.add(i);

@@ -90,6 +90,10 @@ async function checkMoments(page, dish, lang, touch) {
     if (i) await press(panel.locator('button[data-scene="' + i + '"]'));
     assert.equal(await selected.getAttribute('data-scene'),String(i));
     const scene = await checkPhoto(photo);
+    if (dish === 'spaghetti' && i === 1) {
+      assert.match(scene.path,/tomaten-garten(-small)?\.webp$/);
+      assert.equal(await photo.evaluate(el=>getComputedStyle(el).objectFit),'contain');
+    }
     scenes.add(scene.path);
     const choices = panel.locator('button[data-choice]');
     assert.equal(await choices.count(),3);
@@ -224,6 +228,40 @@ async function checkBaggers(page, scale, language) {
   }
 }
 
+async function checkGarden(page, language) {
+  const story = page.locator('.garden-story');
+  const harvest = story.locator('.garden-harvest img');
+  const origin = story.locator('details');
+  assert.equal(await story.count(),1);
+  assert.equal(await origin.getAttribute('open'),null);
+  assert.equal(await origin.locator('img').getAttribute('src'),null,'The optional photo must not load before opening');
+  await harvest.scrollIntoViewIfNeeded();
+  const result = await checkPhoto(harvest);
+  assert.match(result.path,/gartenernte(-small)?\.webp$/);
+  assert.equal(await harvest.getAttribute('loading'),'lazy');
+  assert.equal(await harvest.getAttribute('width'),'960');
+  const caption = await story.locator('figcaption').first().innerText();
+  if (process.env.KITCHEN_SCREENSHOTS) {
+    require('node:fs').mkdirSync(process.env.KITCHEN_SCREENSHOTS,{recursive:true});
+    await story.screenshot({path:path.join(process.env.KITCHEN_SCREENSHOTS,'garden-' + language + '-' + page.viewportSize().width + '.png')});
+  }
+  await origin.locator('summary').click();
+  await checkPhoto(origin.locator('img'));
+  await page.click('[data-lang="' + (language === 'zh' ? 'de' : 'zh') + '"]');
+  assert.ok(await page.locator('.garden-origin').evaluate(el=>el.open));
+  assert.notEqual(await page.locator('.garden-harvest figcaption').innerText(),caption);
+  await page.click('[data-lang="' + language + '"]');
+  await page.click('[data-scale="2"]');
+  assert.equal(await harvest.getAttribute('alt'),result.alt,'Archive photo must not imply a doubled harvest');
+  await page.click('[data-scale="1"]');
+  await fits(page);
+  await page.emulateMedia({media:'print'});
+  assert.ok(!await story.isVisible());
+  await page.emulateMedia({media:'screen'});
+  await origin.locator('summary').click();
+  console.log('Garden originals, deferred loading, translated captions, state and print OK',language);
+}
+
 async function cook(page, dish, language) {
   await checkPhoto(page.locator('.dish.' + dish + ' img.plate'),dish);
   await page.locator('.dish.' + dish).click();
@@ -233,6 +271,8 @@ async function cook(page, dish, language) {
   assert.equal(await page.locator('.method li').count(), steps);
   assert.equal(await page.locator('#list input').count(), ingredients);
   await fits(page);
+  if (dish === 'spaghetti') await checkGarden(page,language);
+  else assert.equal(await page.locator('.garden-story').count(),0);
   const primary = page.locator('#list b').first();
   for (const n of ['.5','2','1']) {
     await page.click('[data-scale="' + n + '"]');

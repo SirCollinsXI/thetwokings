@@ -52,6 +52,7 @@ nav button { padding:.5rem; border-color:transparent; font-size:.88rem }
   .dish.rinderbraten { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; align-items:center }
   .dish.rinderbraten .cloth { height:100%; aspect-ratio:auto }
 }
+/* Covers are editorial; documentary photos preserve the real ingredients and cooking states. */
 .cloth { position:relative; overflow:hidden; background:var(--base); aspect-ratio:3/2 }
 .plate { display:block; object-fit:cover; width:100%; height:100% }
 .plate.drawing { object-fit:contain; padding:.45rem }
@@ -218,3 +219,15 @@ dialog::backdrop { background:#182c22bf }
   .shortcut,.long-life details { display:none }
   .long-life,.long-life strong { color:black; font-size:10pt; padding:0; margin:.2rem 0; background:white }
 }
+
+/* Recovered originals: one preparation image, one optional memory, no extra photo carousel. */
+.garden-story { margin:1.15rem 0 .4rem; font-size:.88rem; color:var(--muted) }
+.garden-story figure { margin:0 }
+.garden-story img { display:block; width:100%; height:auto; border-radius:.7rem; background:var(--cream) }
+.garden-story figcaption { margin-top:.5rem; line-height:1.45 }
+.garden-story figcaption strong { display:block; color:var(--green) }
+.garden-origin { margin-top:.7rem; border-bottom:1px solid var(--line) }
+.garden-origin summary { min-height:46px; padding:.7rem 0; cursor:pointer; font-weight:700; color:var(--green) }
+.garden-origin figure { margin:.2rem 0 .9rem }
+.detail.full-frame img { object-fit:contain }
+@media print { .garden-story { display:none!important } }
