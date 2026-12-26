@@ -215,6 +215,7 @@ main.finished{display:flex;gap:10px;padding-bottom:max(10px,env(safe-area-inset-
 #score span{display:inline-flex;align-items:center;gap:7px}
 .finished #suggest{display:block;border-top:1px solid #426073;padding:14px 0;font-size:15px;color:#c5dbe2;line-height:1.28}
 #suggest b{color:var(--sun)}
+#suggest span{display:inline-block}
 .finished #panel .row{display:grid;grid-template-columns:1.15fr 1fr;gap:9px}
 .finished #panel button{min-height:48px;padding-inline:4px;font-size:16px}
 .finished #panel #resume{font-size:18px}
@@ -247,7 +248,7 @@ main.finished{display:flex;gap:10px;padding-bottom:max(10px,env(safe-area-inset-
  .finished #chrono{margin:7px 0 8px;max-width:169px}
  .finished #summaryLabel{font-size:13px}
  .finished #panel p{margin:5px 0}
- .finished #suggest{padding:5px 0}
+ .finished #suggest{padding:5px 0;font-size:12px}
  .finished #routeTag,.finished #panel #result{font-size:12px}
 }
 @media(max-width:370px){
@@ -1596,6 +1597,50 @@ function scene(){
 const fmt=c=>Math.floor(c/100)+','+String(c%100).padStart(2,'0');
 const sign=c=>(c>0?'+':c<0?'−':'')+fmt(Math.abs(c));
 const sum=a=>a.reduce((x,y)=>x+y,0);
+// Dry 3/3 replays in test.cjs. The ferry time is a benchmark, not a speed limit.
+const shoreGates=[679,1007,1676,2273],ferryGates=[901,1230,2156,2753];
+const sectorTicks=(g,i)=>g[i]-(g[i-1]||0);
+function nextChallenge(slot,r,history){
+  if(!r||r.delayed)return {label:'Zeitvergleich pausiert'};
+  if(r.dips)return {label:r.dips===1?'Nächstes Ziel · trocken bleiben':'Nächstes Ziel · ein Sturz weniger'};
+  const clean=history.filter(a=>a.num<r.num&&!a.dips&&!a.delayed&&(r.marks<3||a.marks===3));
+  const recent=clean.slice(-5),bench=slot===1?ferryGates:shoreGates;
+  const best=fastest(clean);
+  // Never extrapolate past a demonstrated finish. On the ferry a player can
+  // beat our reference; only use a faster personal finish beyond that point.
+  const bound=slot===1&&best?Math.min(best.steps,bench[3]):bench[3];
+  const repeat={label:r.marks===3?'Noch einmal trocken mit 3/3':'Nächstes Ziel · 3/3 Marken'};
+  const cs=toCS(r.steps);
+  if(cs<=toCS(bound))return repeat;
+  let choice=null;
+  function consider(index,ticks,source){
+    const gap=sectorTicks(r.gates,index)-ticks;
+    if(gap<1)return;
+    // Move halfway towards a single faster example. If the pace was
+    // repeated, aim for a split achieved at least twice.
+    const gain=source==='repeat'?gap:Math.max(1,Math.floor(gap/2));
+    const target=toCS(Math.max(bound,r.steps-gain));
+    if(target>=cs||choice&&(target>choice.target||target===choice.target&&gap<=choice.gap))return;
+    choice={index,target,source,gap,gain:cs-target,capped:r.steps-gain<bound};
+  }
+  for(let i=0;i<4;i++){
+    // At full speed the subpixel position at the previous gate can shift
+    // a sector by one simulation tick without any change of pace.
+    const quicker=recent.map(a=>sectorTicks(a.gates,i))
+      .filter(t=>t+1<sectorTicks(r.gates,i)).sort((a,b)=>a-b);
+    if(quicker.length>1)consider(i,quicker[1],'repeat');
+    else if(quicker.length)consider(i,quicker[0],'single');
+  }
+  if(!choice)for(let i=0;i<4;i++)consider(i,sectorTicks(bench,i),'course');
+  if(!choice)return repeat;
+  const {index,target,source,gain}=choice;
+  const why=choice.capped?'Die schnellste hier belegte Gesamtzeit begrenzt das Ziel.':
+    source==='repeat'?'Dieses Tempo hast du dort schon mindestens zweimal geschafft.':
+    source==='single'?'Hol etwa die Hälfte des Abstands zu deinem schnelleren Abschnitt auf.':
+    'Die Hälfte des Abstands zu einem geprüften Lauf mit 3/3 Marken dient als Richtwert.';
+  choice.detail='Ziel '+fmt(target)+' s · '+sections[index]+' um '+fmt(gain)+' s verbessern. '+why;
+  return choice;
+}
 function resultCard(s){
   const cs=finishTime(s),prev=s.reference,diff=prev?cs-finishTime(prev):null;
   digits(cs);show('routeTag',routeNames[routeSlot(s)]);
@@ -1603,10 +1648,11 @@ function resultCard(s){
     diff>0?sign(diff)+' s zur Bestzeit':'Bestzeit eingestellt');
   $('score').innerHTML='<span>'+parcelIcon+stampCount(s)+'/3 Marken</span><span>'+drop+
     (s.dips?s.dips+'× im Wasser':'Trocken geblieben')+'</span>';
-  const goal=Math.floor((cs-1)/100)*100;
+  const i=routeSlot(s),plan=nextChallenge(i,s.record,logs[i].runs);
+  s.challenge=plan;
   if(s.opponent?.label)show('suggest',s.opponent.label+' · '+dial(finishTime(s.opponent),true));
-  else if(diff>0)show('suggest','Noch '+fmt(diff+1)+' s bis zum Rekord');
-  else $('suggest').innerHTML='Ziel <b>'+fmt(goal)+' s</b> · '+fmt(cs-goal)+' s fehlen';
+  else if(plan.label)show('suggest',plan.label);
+  else $('suggest').innerHTML='<span>Ziel <b>'+fmt(plan.target)+' s</b></span> · <span>'+sections[plan.index]+' −'+fmt(plan.gain)+' s</span>';
   scene();
 }
 function panel(){
@@ -1621,7 +1667,7 @@ function panel(){
   release();
   $(won?'timingHome':'pauseTimes').append($('times'));
   timesheet(s);
-  show('result',won?(s.opponent?'Ziel · '+gapCS(finishTime(s)-finishTime(s.opponent)):'Paket zugestellt!'):'Pause');
+  show('result',won?(s.opponent?'Ziel · '+(s.opponent.label?gapCS(finishTime(s)-finishTime(s.opponent)):'Mein Geist'):'Paket zugestellt!'):'Pause');
   if(!won)show('score','Paket zum Leuchtturm →');
   const best=deliveries[routeSlot(s)],other=s.high?'Ebbe':'Flut';
   const reward=bothTides()?'Beide Routen ◆ Goldschal!':s.cycle?'Ebbe + Flut → Goldschal':'Auch bei '+other+' → Goldschal';
@@ -1739,10 +1785,12 @@ function showAnalysis(){
     tip=delta===0?'Gleiche Zeiten in allen Abschnitten.':sections[loss.indexOf(delta)]+' · '+fmt(Math.abs(delta))+' s '+(delta>0?'verloren':'gewonnen');
   }
   const title='Lauf '+s.num+' · '+dial(toCS(s.steps),true);
+  const training=s===world.record&&world.challenge?.detail;
   $('breakdown').innerHTML='<h3>'+title+'</h3><div class="chartBox"><div>'+
     partChart(data,old,names)+'<div class="legend">'+(ref?'<span class="fast">← schneller</span><span class="slow">langsamer →</span>':'Dauer in Sekunden')+'</div></div>'+
     '<div><div class="subfilter"><button data-mode="part" aria-pressed="'+(mode==='part')+'">Teil</button><button data-mode="net" aria-pressed="'+(mode==='net')+'">Seit Start</button></div>'+
-    '<p class="recommend">'+tip+'</p><p class="muted">'+s.marks+'/3 Marken · '+s.dips+'× im Wasser</p></div></div>';
+    '<p class="recommend">'+tip+'</p><p class="muted">'+s.marks+'/3 Marken · '+s.dips+'× im Wasser</p></div></div>'+
+    (training?'<p class="muted" id="training">'+training+'</p>':'');
   $('timingHome').append($('times'));
   timesheet({line:{gates:s.gates},phase:'won',clock:s.steps/120,
     reference:ref?{line:{gates:ref},time:ref[3]/120}:null});

@@ -253,6 +253,61 @@ for(const index of [0,1]){
   });
   for(const src of scripts)vm.runInContext(src,ctx);
   const run=source=>vm.runInContext(source,ctx);
+  // Goals must respond to the way a time was achieved. No direct position
+  // changes: these recordings are accepted by the same verifier as real runs.
+  const coach=run('nextChallenge');
+  const jumps={
+    cycle:[235,323,425,521,621,804,1082,1176,1281,1417,1507,1621,1786,1920,2036,2158],
+    low:[230,319,421,522,621,804,1182,1281,1423,1508,1621,1786,1920,2036,2158],
+    high:[132,239,765,1006,1133,1304,1400,1506,2022,2257,2386,2500,2625]
+  };
+  function dry(route,length,waits=[]){
+    const b=Buffer.alloc(length,2);
+    if(route==='high'){b.fill(1,346,694);b.fill(1,1605,1951)}
+    for(const tick of jumps[route])b[tick]=6;
+    for(const [at,n] of waits.slice().reverse()){b.copy(b,at+n,at);b.fill(1,at,at+n)}
+    const tape=b.toString('base64'),r=verify(route,tape);
+    assert.ok(r&&r.steps===length&&r.marks===3);
+    assert.equal(replay(route,tape).dips,0);
+    return {...r,dips:0,num:9};
+  }
+  for(const [slot,route] of ['low','high','cycle'].entries()){
+    const r=dry(route,slot===1?2753:2273);
+    assert.deepEqual([...r.gates],[...run(slot===1?'ferryGates':'shoreGates')]);
+    assert.match(coach(slot,r,[]).label,/Noch einmal/);
+    assert.match(coach(slot,{...r,marks:2},[]).label,/3\/3 Marken/);
+  }
+  const lap=dry('cycle',2334,[[729,59]]),east=dry('cycle',2334,[[1030,59]]);
+  const spread=dry('cycle',2334,[[729,18],[1030,18],[1704,19]]);
+  for(const [r,index,target,goal] of [
+    [lap,1,1920,dry('cycle',2304,[[729,29]])],
+    [east,2,1920,dry('cycle',2304,[[1030,29]])],
+    [spread,3,1936,dry('cycle',2324,[[729,18],[1030,18],[1704,9]])]
+  ]){
+    const plan=coach(2,r,[]);
+    assert.equal(plan.index,index);
+    assert.equal(plan.target,target);
+    assert.equal(plan.gain,1945-target);
+    assert.equal(Math.floor(goal.steps*100/120),target);
+    assert.equal(plan.source,'course');
+  }
+  // One tick difference at full speed in the east basin must not hide
+  // the actual 61-tick loss on the quay.
+  const shifted={...dry('cycle',2350,[[720,8],[729,64]]),num:1};
+  assert.deepEqual([...shifted.gates],[679,1085,1753,2350]);
+  assert.equal(coach(2,lap,[shifted]).index,1);
+  const previous={...spread,num:2};
+  const single=coach(2,lap,[previous]);
+  assert.equal(single.source,'single');assert.equal(single.target,1928);
+  const again=coach(2,lap,[previous,{...east,num:3}]);
+  assert.equal(again.source,'repeat');assert.equal(again.target,1910);
+  const ignore=[{marks:2},{dips:1},{delayed:true},{num:10},{num:9}].map(m=>({...previous,...m}));
+  assert.equal(coach(2,lap,ignore).source,'course');
+  assert.equal(coach(2,lap,[previous,...Array.from({length:5},(_,i)=>({...lap,num:i+3}))]).source,'course');
+  assert.match(coach(2,{...lap,dips:1},[]).label,/trocken/);
+  assert.match(coach(2,{...lap,dips:3},[]).label,/Sturz weniger/);
+  assert.equal(coach(2,{...lap,delayed:true},[]).target,undefined);
+  console.log('PASS adaptive goals · 3 dry reference tapes, 3 identical 19.45 finishes, 3 reachable targets, history and eligibility');
   const [left,right,jump]=controls;
   assert.equal(run('bothTides()'),false);
   // Follow the HUD from a stationary start on either ferry, including wave extremes.

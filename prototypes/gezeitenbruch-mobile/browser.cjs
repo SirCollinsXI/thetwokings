@@ -11,10 +11,20 @@ const url=pathToFileURL(path.join(__dirname,'Gezeitenbruch.html')).href;
 // Keep the real simulation, painting and input handlers. Supply only the frame clock.
 function clock(){
   let time=100,queue=[];
+  const paint=window.requestAnimationFrame.bind(window);
+  window.nextPaint=()=>new Promise(resolve=>paint(resolve));
   window.requestAnimationFrame=fn=>queue.push(fn);
   window.advance=(interval=1000/60)=>{
     const callbacks=queue;queue=[];time+=interval;
     for(const f of callbacks)f(time);
+  };
+  // Keep the synthetic clock independent of the compositor. A timer alone
+  // can queue thousands of canvas draws without presenting them in WebKit.
+  window.advanceMany=async count=>{
+    for(let i=1;i<=count;i++){
+      advance();
+      if(i%10===0)await nextPaint();
+    }
   };
 }
 // Installed only on the local game pages. Compute expected hundredths directly
@@ -79,9 +89,14 @@ function timingProbe(){
       const container=won?el('insights'):panel;
       if(won){
         if(visible(table))throw Error('Detailed splits should not occupy the result screen');
-        for(const id of ['resume','race','analyse'])inside(el(id),panel);
+        for(const id of ['resume','race','analyse','suggest'])inside(el(id),panel);
+        const plan=world.challenge;
+        if(!plan||plan.target!==undefined&&(!el('suggest').textContent.includes('Ziel '+fmt(plan.target)+' s')||
+          !el('suggest').textContent.includes(sections[plan.index])||plan.target+plan.gain!==elapsed(gates,3)))
+          throw Error('Training goal inconsistent with the clock');
         el('analyse').click();
         if(!container.open)throw Error('Analysis not opened');
+        if(plan.detail&&el('training')?.textContent!==plan.detail)throw Error('Missing explanation for training goal');
         table.scrollIntoView({block:'center',behavior:'instant'});
       }
       const rows=table.querySelectorAll('tbody tr');
@@ -177,7 +192,7 @@ async function cross(){
     }
     if(world.dips)throw Error('Missed landing at x='+p.x);
     if(gate?.())moving=false;
-    if(i%75===0)await new Promise(resolve=>setTimeout(resolve,0));
+    if(i%10===0)await nextPaint();
   }
   touch(right,'pointercancel',21);
   const end=world.clock;
@@ -470,6 +485,17 @@ async function run(){
             r.top>=panel.top&&r.bottom<=panel.bottom;
         });
       }),'Clipped finish actions');
+      assert.ok(await page.evaluate(()=>{
+        const line=document.getElementById('suggest');
+        const sample=line.cloneNode(true);
+        sample.style.position='absolute';sample.style.width=line.clientWidth+'px';
+        sample.style.visibility='hidden';
+        sample.innerHTML='<span>Ziel <b>19,36 s</b></span> · <span>Leuchtturm −0,09 s</span>';
+        line.after(sample);
+        const [time,leg]=[...sample.children].map(node=>node.getBoundingClientRect());
+        const fits=sample.scrollWidth<=sample.clientWidth+1&&Math.abs(time.y-leg.y)<1;
+        sample.remove();return fits;
+      }),'Training goal must fit on one line on small phones');
       await page.setViewportSize({width,height});
       await tap('#race');
       assert.ok(await page.evaluate(()=>{
@@ -530,14 +556,14 @@ async function run(){
       await tap('#cycle');
       await page.evaluate(()=>checkHeader());
       assert.ok(await page.evaluate(()=>world.cycle&&!world.high&&!document.getElementById('level').hidden));
-      assert.ok(await page.evaluate(()=>{
-        for(let i=0;i<540;i++)advance();
+      assert.ok(await page.evaluate(async()=>{
+        await advanceMany(540);
         return world.tide===0&&world.t===0&&world.clock===0&&world.line.steps===0&&
           document.getElementById('levelText').textContent==='Wasser ↑';
       }),'Idle time must not alter the starting tide');
       await tap('[data-key="jump"]');
-      assert.ok(await page.evaluate(()=>{
-        for(let i=0;i<540;i++)advance();
+      assert.ok(await page.evaluate(async()=>{
+        await advanceMany(540);
         return world.tide>.9&&document.getElementById('levelText').textContent==='Wasser ↓';
       }));
       await tap('#restart');
@@ -549,6 +575,7 @@ async function run(){
       await page.evaluate(()=>{for(let i=0;i<90;i++)advance()});
       assert.deepEqual(await page.evaluate(cross),result);
       assert.match(await page.locator('#logbook').textContent(),/Wechsel-Bestzeit/);
+      assert.match(await page.locator('#suggest').textContent(),/^Ziel \d+,\d\d s · \w+ −\d+,\d\d s$/);
       assert.ok(await page.evaluate(()=>deliveries[2]&&!bothTides()&&!deliveries[0]&&!deliveries[1]));
       await tap('#race');
       assert.ok(await page.evaluate(()=>world.cycle&&world.opponent===deliveries[2]));
@@ -570,6 +597,9 @@ async function run(){
       await page.evaluate(()=>{for(let i=0;i<90;i++)advance()});
       assert.deepEqual(await page.evaluate(cross),result);
       assert.ok(await page.evaluate(()=>world.reference.time<world.clock),'Positive total delta');
+      assert.ok(await page.evaluate(()=>world.challenge.source==='single'&&
+        world.challenge.index===0&&document.getElementById('suggest').textContent.includes('Westbecken')),
+        'Use the one faster personal split on the first leg');
       assert.ok(await page.evaluate(()=>{
         const data=JSON.parse(localStorage.getItem('gb.tides.1.cycle'));
         if(!data||data.count!==3||data.runs.length!==3)return false;

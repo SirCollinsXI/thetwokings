@@ -16,6 +16,17 @@ Jede Routenwahl startet eine neue Runde. Bei Ebbe und Flut schwankt der Pegel le
 
 Die Richtung halten und mit dem zweiten Finger springen. Der erste Daumen kann dabei zwischen den Pfeiltasten hin und her gleiten. Am PC funktionieren Pfeiltasten oder A und D sowie die Leertaste. Esc pausiert, R startet neu. Nach einem Sturz geht es auf dem letzten erreichten Kai weiter. Die Zielkarte bietet eine Wiederholung oder den anderen Weg an.
 
+## Persönliche Trainingsziele · 26.12.2026
+
+Nach einer trockenen Ankunft nennt die Zielkarte einen Abschnitt, den dort angestrebten Zeitgewinn und die daraus folgende Gesamtzeit. „Analyse“ erklärt die Empfehlung für den aktuellen Lauf. Im Duell mit einem ausgewählten Gegner bleibt dessen Zeit auf der Karte. Nach einem Sturz zählt zunächst die sichere Zustellung.
+
+* Das Spiel nutzt bis zu fünf frühere trockene Läufe derselben Route ohne längere Bildpause. Wer alle Marken gesammelt hat, erhält nur Vergleiche mit 3/3. Die Zeitjagd bleibt offen.
+* Bei zwei oder mehr schnelleren Zeiten im selben Abschnitt gilt die zweitschnellste als wiederholbares Tempo. Bei einer einzigen schnelleren Zeit dient die halbe Differenz als Orientierung. Ein einzelner Schritt Unterschied zwischen persönlichen Abschnitten kann allein durch die Position an der Messlinie entstehen und bleibt deshalb außen vor. Der größte vorgeschlagene Gewinn bestimmt den Trainingsabschnitt.
+* Fehlt ein schnellerer eigener Abschnitt, dient ein geprüfter 3/3-Lauf als Vergleich. Das Spiel strebt etwa die Hälfte des Rückstands in einem einzigen Abschnitt an. Die schnellste belegte Gesamtzeit begrenzt das Ziel. Bei Flut kann eine eigene schnellere Bestzeit diese Grenze verschieben. Im Grenzbereich geht es um Wiederholung oder die fehlenden Marken.
+* Das Trainingsziel setzt gleichbleibende Zeiten in den übrigen Abschnitten voraus. Die Gezeiten und die Fähren können den nächsten Abschnitt beeinflussen. Die Berechnung erfolgt erst im Ziel mit den vorhandenen lokalen Daten. Es gibt keine zusätzlichen Netzwerkanfragen, Speicherformate oder Einträge in der Weltliste.
+
+**Prüfung mit `node test.cjs`**. Eingaben für Ebbe und Wechsel erreichen 2.273 Schritte (18,94 s), bei Flut 2.753 (22,94 s). Alle drei Aufzeichnungen erreichen 3/3 ohne Sturz. Drei zusätzliche Wechsel-Aufzeichnungen enden jeweils bei 19,45 s. Mit Verlust allein im Kaisprint oder Ostbecken ergibt sich für den jeweiligen Abschnitt ein Gewinn von 0,25 s. Verteilt sich der Verlust, ergibt sich im Test ein Ziel von 19,36 s mit Fokus auf den Leuchtturm. Der Replay-Test fährt auch die drei Zielzeiten tatsächlich nach. Alle Beispiele sind lokale Testläufe.
+
 ## Zeitfahren · Version 1 · 26.12.2026
 
 **Plan.** Drei vollständige Passagen an den Rettungskais und den letzten Anstieg unabhängig von der Markenjagd messen. Nur ein lokaler Geist pro Rennen. Keine Datenbankabfrage während der Fahrt.
