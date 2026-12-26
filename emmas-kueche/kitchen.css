@@ -240,23 +240,23 @@ dialog::backdrop { background:#182c22bf }
 @media print { .garden-story { display:none!important } }
 
 /* Christmas album. Preserve the wide photos of all three rows of dumplings. */
-#roast-gallery {
+:is(#roast-gallery,#rinderbraten-day-after) {
   --gold:#885c29;
   margin:0 0 1.65rem; scroll-margin-top:1rem;
 }
-#roast-gallery > summary {
+:is(#roast-gallery,#rinderbraten-day-after) > summary {
   display:flex; list-style:none; align-items:center; gap:1rem; padding:1rem 1.25rem;
   background:#f7efdb; border:1px solid #e6d6b7; border-radius:1rem; cursor:pointer;
   touch-action:manipulation; line-height:1.15;
 }
-#roast-gallery > summary::-webkit-details-marker { display:none }
-#roast-gallery > summary:hover { background:#f3e7cb }
-#roast-gallery > summary svg { color:var(--gold); flex:none }
-#roast-gallery > summary::after {
+:is(#roast-gallery,#rinderbraten-day-after) > summary::-webkit-details-marker { display:none }
+:is(#roast-gallery,#rinderbraten-day-after) > summary:hover { background:#f3e7cb }
+:is(#roast-gallery,#rinderbraten-day-after) > summary svg { color:var(--gold); flex:none }
+:is(#roast-gallery,#rinderbraten-day-after) > summary::after {
   content:""; flex:none; margin:0 .45rem .33rem auto; width:.65rem; height:.65rem;
   border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg);
 }
-#roast-gallery[open] > summary::after { margin-bottom:-.33rem; transform:rotate(225deg) }
+:is(#roast-gallery,#rinderbraten-day-after)[open] > summary::after { margin-bottom:-.33rem; transform:rotate(225deg) }
 .album-label,.album-day span,.album-meta {
   display:block; font-size:.75rem; letter-spacing:.095em; color:var(--gold);
   font-weight:700; font-variant-numeric:tabular-nums; text-transform:uppercase;
@@ -286,18 +286,18 @@ dialog::backdrop { background:#182c22bf }
 }
 .album-photo:is(:hover,:focus-visible) span { color:white; background:var(--green) }
 .album-fold { display:block; margin:1.65rem auto .5rem; border-color:#998a68 }
-#roast-viewer {
+.photo-viewer {
   width:min(94vw,62rem); max-width:96vw; max-height:94vh; max-height:94dvh;
   background:#172e24; color:var(--paper); border-radius:1.25rem; padding:.75rem 1.15rem 1.3rem;
   overscroll-behavior:contain;
 }
-#roast-viewer::backdrop { background:#0a1813e6 }
-#roast-viewer button {
+.photo-viewer::backdrop { background:#0a1813e6 }
+.photo-viewer button {
   flex:none; display:grid; place-items:center; width:46px; height:46px; padding:0;
   background:transparent; color:inherit; border-color:#b8c2ac80; font:1.55rem/1 system-ui,sans-serif;
 }
-#roast-viewer button:is(:hover,:focus-visible) { background:#385144 }
-#roast-viewer button:focus-visible { outline-color:#ffd881 }
+.photo-viewer button:is(:hover,:focus-visible) { background:#385144 }
+.photo-viewer button:focus-visible { outline-color:#ffd881 }
 .viewer-bar { color:#f9dfae; padding-bottom:.7rem; font-size:.96rem; font-variant-numeric:tabular-nums }
 .viewer-bar [data-position] { white-space:nowrap; font-weight:700 }
 .viewer-bar .album-date { text-align:center }
@@ -318,12 +318,12 @@ dialog::backdrop { background:#182c22bf }
   .album-grid figure:last-child { grid-column:1/-1 }
 }
 @media (max-width:38rem) {
-  #roast-gallery > summary { padding:.95rem .85rem; gap:.72rem }
-  #roast-gallery > summary svg { width:25px }
+  :is(#roast-gallery,#rinderbraten-day-after) > summary { padding:.95rem .85rem; gap:.72rem }
+  :is(#roast-gallery,#rinderbraten-day-after) > summary svg { width:25px }
   .album-grid { display:flex; flex-direction:column; gap:1.6rem }
   .album-day { margin-top:.9rem }
   .album-meta,.album-day span,.album-label { font-size:.7rem }
-  #roast-viewer { width:96vw; padding:.65rem .75rem 1rem }
+  .photo-viewer { width:96vw; padding:.65rem .75rem 1rem }
   .viewer-bar,.viewer-controls { gap:.4rem; font-size:.82rem }
   .viewer-stage img { height:min(43vh,70vw); height:min(43dvh,70vw) }
   .album-caption { min-height:9.25rem }
@@ -333,11 +333,11 @@ dialog::backdrop { background:#182c22bf }
   .album-caption { min-height:11rem }
 }
 @media (max-height:32rem) and (orientation:landscape) {
-  #roast-viewer { max-height:96dvh }
+  .photo-viewer { max-height:96dvh }
   .viewer-stage img { height:60dvh }
 }
 @media print {
-  #roast-gallery,#roast-viewer { display:none!important }
+  #roast-gallery,.photo-viewer { display:none!important }
 }
 
 #family-table { margin:1.15rem 0; padding-block:1rem; border-block:1px solid #d5c6a9; font-size:.96rem }
@@ -348,3 +348,55 @@ dialog::backdrop { background:#182c22bf }
   #family-table { break-inside:avoid; margin:4pt 0; padding:4pt 0; color:black }
   #family-table p { margin-top:1pt }
 }
+
+/* The optional second-day recipe can be linked and printed while expanded. */
+#roast-gallery:not([open]) { margin-bottom:.7rem }
+#rinderbraten-day-after > summary { background:#f7f2e3; border-color:#ded5bb }
+#rinderbraten-day-after .pan-time {
+  margin-left:auto; white-space:nowrap; padding:.35rem .7rem;
+  font-size:.9rem; font-weight:700; color:var(--green);
+  border:1px solid #c5c6a9; border-radius:2rem;
+}
+#rinderbraten-day-after > summary::after { margin-left:.45rem }
+.pan-recipe {
+  padding:clamp(1rem,3vw,2rem) 1.25rem 1rem;
+  display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.45fr); gap:clamp(1.5rem,5vw,4rem);
+}
+.pan-intro > p { font:italic clamp(1.35rem,2.2vw,1.9rem)/1.32 Fraunces,var(--title); text-wrap:pretty }
+.pan-safety { margin-bottom:1.35rem; padding-left:1rem; border-left:3px solid #bb8b51; font-size:.95rem }
+.pan-safety strong { color:#753722 }
+.pan-recipe ol { padding-left:1.5rem }
+.pan-recipe li { padding-left:.35rem }
+.pan-recipe li + li { margin-top:1.15rem }
+.pan-recipe li::marker { font:700 1.2rem var(--title); color:var(--gold) }
+.pan-recipe h3 { font-size:1.35rem }
+.pan-recipe li p,.pan-safety p { margin-top:.4rem }
+.pan-heat { margin-top:1rem; padding-top:.9rem; border-top:1px solid var(--line); font-size:.95rem }
+@media (max-width:48rem) {
+  #rinderbraten-day-after > summary { display:grid; grid-template-columns:auto minmax(0,1fr) auto; row-gap:.55rem }
+  #rinderbraten-day-after .pan-time { grid-column:2; justify-self:start; margin-left:0; padding:0; border:none }
+  #rinderbraten-day-after > summary::after { grid-area:1/3/3; margin-left:0 }
+  .pan-recipe { grid-template-columns:1fr; padding:1.15rem .25rem; gap:1.3rem }
+}
+@media print {
+  #rinderbraten-day-after:not([open]), #rinderbraten-day-after > summary svg,
+  #rinderbraten-day-after > summary::after { display:none!important }
+  #rinderbraten-day-after[open] { break-inside:avoid; margin:8pt 0 }
+  #rinderbraten-day-after > summary { padding:0; border:none; background:white }
+  .pan-recipe { display:block; padding:5pt 0; font-size:10pt }
+  .pan-safety { margin-bottom:5pt }
+  .pan-intro > p { font-size:11pt }
+  .pan-recipe h3 { font-size:11pt }
+  .pan-safety,.pan-recipe ol,.pan-recipe li + li,.pan-heat { margin-top:5pt; padding-top:0 }
+}
+
+.pan-photos:not(:empty) {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(.3rem,.65vw,.55rem);
+  margin-bottom:1.3rem;
+}
+.pan-photos .album-photo { min-width:0; border-radius:.5rem }
+.pan-photos .album-photo:first-child { grid-column:1/-1; border-radius:1rem }
+.pan-photos .album-photo:first-child img { aspect-ratio:4/3 }
+.pan-photos .album-photo:not(:first-child) img { aspect-ratio:1 }
+.pan-photos .album-photo:is(:hover,:focus-visible) { outline:3px solid var(--gold); outline-offset:1px }
+@media print { .pan-photos:not(:empty) { display:none } }

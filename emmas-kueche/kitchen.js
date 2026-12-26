@@ -1,6 +1,6 @@
 import {moments as existingMoments} from './moments.js?v=baggers-2';
 import {recipes as existingRecipes} from './recipes.js?v=baggers-2';
-import {roast, roastMoments} from './rinderbraten.js';
+import {roast, roastMoments, dayAfter} from './rinderbraten.js?v=day-after-1';
 
 const recipes = {...existingRecipes, rinderbraten:roast};
 const moments = {...existingMoments, rinderbraten:roastMoments};
@@ -485,6 +485,59 @@ function familyTable() {
   </div>`;
 }
 
+function dayAfterTip() {
+  const d = dayAfter;
+  return `<details id="rinderbraten-day-after" ${location.hash === '#rinderbraten-day-after' ? 'open' : ''}>
+    <summary>
+      <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 16h20c-1 6-4 9-10 9S3 22 2 16ZM22 16l7-5a1.65 1.65 0 0 1 1.5 2.9L21 19M7 12c-3-3 3-4 0-7m5 7c-3-3 3-5 0-9m5 9c-3-3 3-4 0-7"/>
+      </svg>
+      <span><span class="album-label">${t(d.label)} · <span lang="en">Day After Surviving</span></span>
+        <span class="album-title">${t(d.title)}</span>
+      </span>
+      <span class="pan-time">${t(d.time)}</span>
+    </summary>
+    <div class="pan-recipe">
+      <div class="pan-intro">
+        <div class="pan-photos"></div>
+        <p>${t(d.memory)}</p>
+      </div>
+      <div>
+        <div class="pan-safety">
+          <strong>${t(d.safe)}</strong>
+          <p>${t(d.cooling)}</p>
+          ${safetySource()}
+        </div>
+        <ol>${d.steps.map(([title,body]) => `<li><h3>${t(title)}</h3><p>${t(body)}</p></li>`).join('')}</ol>
+        <p class="pan-heat">${t(d.hot)}</p>
+      </div>
+    </div>
+  </details>`;
+}
+
+function connectDayAfter() {
+  const tip = $('rinderbraten-day-after');
+  let loaded = false;
+  async function loadPhotos() {
+    if (!tip.open || loaded) return;
+    loaded = true;
+    try {
+      const {mountPanPhotos} = await import('./day-after.js?v=1');
+      if (tip.isConnected) mountPanPhotos(tip, t);
+    } catch {
+      // Keep the text available offline and retry the gallery on reopening.
+      loaded = false;
+    }
+  }
+  loadPhotos();
+  tip.addEventListener('toggle', () => {
+    if (!tip.isConnected) return;
+    loadPhotos();
+    const hash = tip.open ? '#' + tip.id : '#rinderbraten';
+    if (location.hash !== hash) history.replaceState(history.state, '', hash);
+  });
+}
+
 function galleryHeader() {
   return `<details id="roast-gallery">
     <summary>
@@ -508,7 +561,7 @@ function connectGallery(state) {
     content.setAttribute('aria-busy','true');
     content.textContent = t(['Fotos werden geladen …','Loading photos…','正在加载照片…']);
     try {
-      const {mountGallery} = await import('./roast-gallery.js?v=album-1');
+      const {mountGallery} = await import('./roast-gallery.js?v=album-2');
       if (!panel.isConnected || !panel.open) return;
       mountGallery(panel, t, lang);
       content.dataset.loaded = 'true';
@@ -540,7 +593,7 @@ function showRecipe() {
       </div>
       <div class="cloth">${dishImage(selected)}</div>
     </div>
-    ${selected === 'rinderbraten' ? galleryHeader() : ''}
+    ${selected === 'rinderbraten' ? galleryHeader() + dayAfterTip() : ''}
     <section id="moments" aria-labelledby="moment-title">
       <div class="scene-head">
         <h2 id="moment-title" tabindex="-1">${word('eyes')}</h2>
@@ -577,7 +630,10 @@ function showRecipe() {
       </section>
     </div>`;
   connectGardenStory();
-  if (selected === 'rinderbraten') connectGallery(state);
+  if (selected === 'rinderbraten') {
+    connectGallery(state);
+    connectDayAfter();
+  }
   $('list').querySelectorAll('input').forEach((box,i) => {
     box.onchange = () => {
       if (box.checked) state.checked.add(i);
@@ -617,10 +673,10 @@ function showRecipe() {
 
 function render(navigate=false) {
   if (dialog.open) dialog.close();
-  const viewer = $('roast-viewer');
-  if (viewer?.open) viewer.close();
+  document.querySelectorAll('dialog.photo-viewer[open]').forEach(viewer => viewer.close());
   if (navigate) states.get('rinderbraten').galleryOpen = false;
-  const id = location.hash.slice(1);
+  const showTip = location.hash === '#rinderbraten-day-after';
+  const id = showTip ? 'rinderbraten' : location.hash.slice(1);
   selected = states.has(id) ? id : null;
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
   document.querySelector('nav').ariaLabel = t(['Sprache','Language','语言']);
@@ -641,7 +697,9 @@ function render(navigate=false) {
     showBook();
   }
   renderCommunity();
-  if (navigate) {
+  if (showTip && navigate) {
+    jumpTo($('rinderbraten-day-after').querySelector('summary'));
+  } else if (navigate) {
     $(selected ? 'recipe' : 'book').querySelector('h1').focus({preventScroll:true});
     window.scrollTo(0,0);
   }
@@ -655,5 +713,5 @@ document.querySelectorAll('[data-lang]').forEach(btn => btn.onclick = () => {
 });
 window.addEventListener('hashchange', () => render(true));
 window.addEventListener('pageshow', event => { if (event.persisted) loadCommunity(); });
-render();
+render(location.hash === '#rinderbraten-day-after');
 loadCommunity();

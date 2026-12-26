@@ -17,6 +17,7 @@ const dishes = {
 const bfr = 'https://www.bfr.bund.de/fragen-und-antworten/thema/lebensmittelinfektionen-im-privathaushalt-quellen-erkennen-risiken-vermeiden/';
 const galleryAsset = /^\/emmas-kueche\/weihnachten\/[a-z-]+\.webp$/;
 const galleryRequests = new WeakMap();
+const panAsset = /^\/emmas-kueche\/feiertag\/[a-z-]+\.webp$/;
 
 // Keep safety information in the recipe itself, including the print and cooking views.
 // Verify the source locally without following the external link.
@@ -55,7 +56,7 @@ async function prepare(page) {
       return route.fulfill({json:{available:true,category:'kitchen',threads:[sample]}});
     }
     const asset = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
-    if (!galleryAsset.test(asset) && !/^\/(emmas-kueche\/[a-z.-]+|assets\/kings\/[\w.-]+|two-kings.svg|crown.svg)$/.test(asset))
+    if (!galleryAsset.test(asset) && !panAsset.test(asset) && !/^\/(emmas-kueche\/[a-z.-]+|assets\/kings\/[\w.-]+|two-kings.svg|crown.svg)$/.test(asset))
       return route.fulfill({status:404,body:''});
     return route.fulfill({path:path.join(__dirname,'..',asset)});
   });
@@ -321,7 +322,94 @@ async function checkGarden(page, language) {
 
 // Exercise the same public UI with GET only. Synthetic touch events test the
 // gesture logic in both engines, without depending on device-specific Touch APIs.
+async function checkDayAfter(page, dish, language) {
+  const panel = page.locator('details#rinderbraten-day-after');
+  if (dish !== 'rinderbraten') {
+    assert.equal(await panel.count(), 0);
+    return;
+  }
+  const header = panel.locator('summary');
+  const body = panel.locator('.pan-recipe');
+  const press = async () => page.viewportSize().width < 1000 ? header.tap() : header.press('Enter');
+  assert.equal(await panel.getAttribute('open'), null);
+  assert.match(await header.textContent(), /Day After Surviving/);
+  assert.match(await header.textContent(), /15/);
+  const photos = panel.locator('.pan-photos button');
+  assert.equal(await photos.count(),0);
+  await press();
+  await body.waitFor();
+  await page.waitForURL(/#rinderbraten-day-after$/);
+  assert.equal(await body.locator('li').count(), 3);
+  assert.equal(await body.locator('.pan-safety + ol').count(),1,'Cooling advice precedes instructions');
+  assert.equal(await body.locator('.bfr-source').getAttribute('href'), bfr);
+  await photos.nth(5).waitFor();
+  assert.equal(await photos.count(),6);
+  const small = await photos.locator('img').evaluateAll(imgs => Promise.all(imgs.map(async img => {
+    await img.decode();
+    return {path:new URL(img.src).pathname,alt:img.alt};
+  })));
+  assert.equal(new Set(small.map(o=>o.path)).size,6);
+  assert.ok(small.every(o=>panAsset.test(o.path) && o.path.endsWith('-klein.webp') && o.alt.trim()));
+  const viewer = page.locator('#pan-viewer[open]');
+  const frame = viewer.locator('.viewer-stage img');
+  await photos.first().focus();
+  await photos.first().press('Enter');
+  await viewer.waitFor();
+  const verify = async i => {
+    const file = await frame.evaluate(async img => {
+      await img.decode();
+      return new URL(img.src).pathname;
+    });
+    assert.equal(file, small[i].path.replace('-klein.webp','.webp'));
+    assert.equal(await frame.getAttribute('alt'),small[i].alt);
+    assert.ok(await viewer.evaluate(el=>el.scrollWidth <= el.clientWidth + 1));
+  };
+  await verify(0);
+  await frame.evaluate(img => {
+    for (const [type,x] of [['touchstart',152],['touchend',48]]) {
+      const touch = {identifier:7,clientX:x,clientY:120};
+      const e = new Event(type,{bubbles:true});
+      Object.assign(e,{touches:type==='touchend'?[]:[touch],changedTouches:[touch]});
+      img.dispatchEvent(e);
+    }
+  });
+  await verify(1);
+  for (let i=2;i<=6;i++) {
+    await page.keyboard.press('ArrowRight');
+    await verify(i%6);
+  }
+  await page.keyboard.press('Escape');
+  await viewer.waitFor({state:'hidden'});
+  assert.ok(await photos.first().evaluate(el=>document.activeElement===el));
+  const copy = await body.innerText();
+  assert.match(copy, {de:/Butterschmalz/,en:/clarified butter/,zh:/澄清黄油/}[language]);
+  assert.match(copy, {de:/Soßenwürfel/,en:/gravy cube/,zh:/浓缩块/}[language]);
+  for (const match of [/250 (?:ml|毫升)/, /½|半块/, /7 °C/, /70 °C/, /2 (?:Minuten|minutes|分钟)/]) assert.match(copy, match);
+  await fits(page);
+  await page.click('[data-scale="2"]');
+  assert.equal(await body.innerText(),copy);
+  await page.click('[data-scale="1"]');
+  if (!live) {
+    await page.click('[data-lang="' + (language === 'zh' ? 'de' : 'zh') + '"]');
+    assert.ok(await body.isVisible());
+    assert.notEqual(await body.innerText(),copy);
+    await page.click('[data-lang="' + language + '"]');
+    await photos.nth(5).waitFor();
+    assert.equal(await body.innerText(),copy);
+    await page.emulateMedia({media:'print'});
+    assert.ok(await body.isVisible());
+    assert.ok(!(await photos.first().isVisible()));
+    await page.emulateMedia({media:'screen'});
+  }
+  await press();
+  await page.waitForURL(/#rinderbraten$/);
+  assert.ok(!(await body.isVisible()));
+  assert.ok(!(await page.locator('#roast-gallery').evaluate(el=>el.open)));
+  console.log(live ? 'PUBLIC' : 'Simulated', language, 'Day After tip, 6 photos, swipe, amounts, safety and link OK');
+}
+
 async function checkGallery(page, dish, language) {
+  await checkDayAfter(page,dish,language);
   const gallery = page.locator('details#roast-gallery');
   if (dish !== 'rinderbraten') {
     assert.equal(await gallery.count(),0);
@@ -519,6 +607,10 @@ async function simulated(browser) {
     assert.ok((await page.getAttribute('#contributions a','href')).endsWith('&thread=' + id));
     assert.equal(await page.getAttribute('#submit','href'), '/forum/?category=kitchen&lang=' + lang + '&new=recipe');
     for (const dish of Object.keys(dishes)) await cook(page, dish, lang);
+    await page.goto(site + '/emmas-kueche/?lang=' + lang + '#rinderbraten-day-after');
+    await page.locator('#rinderbraten-day-after[open] .pan-recipe').waitFor();
+    assert.equal(await page.locator('.method li').count(),10);
+    await fits(page);
     await page.route('**/api/forum?*',route=>route.fulfill({json:{available:false,preview:true}}));
     await page.goto(root + '&preview=1#spaghetti');
     await page.locator('#notice').waitFor();
