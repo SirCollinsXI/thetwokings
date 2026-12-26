@@ -1,5 +1,9 @@
-import {moments} from './moments.js?v=garden-1';
-import {recipes} from './recipes.js';
+import {moments as existingMoments} from './moments.js?v=garden-1';
+import {recipes as existingRecipes} from './recipes.js';
+import {roast, roastMoments} from './rinderbraten.js';
+
+const recipes = {...existingRecipes, rinderbraten:roast};
+const moments = {...existingMoments, rinderbraten:roastMoments};
 
 const $ = id => document.getElementById(id);
 const languages = ['de', 'en', 'zh'];
@@ -17,7 +21,7 @@ const words = {
   discuss: ['Im Forum öffnen', 'Open in forum', '在论坛中打开'],
   forum: ['Alle Rezepte im Forum', 'All recipes in the forum', '论坛里的所有食谱'],
   return: ['Zur Startseite', 'Back home', '返回首页'],
-  back: ['Beide Rezepte', 'Both recipes', '两道菜谱'],
+  back: ['Alle Rezepte', 'All recipes', '全部菜谱'],
   read: ['Rezept öffnen', 'View recipe', '查看食谱'],
   ingredients: ['Zutaten', 'Ingredients', '食材'],
   batch: ['Rezeptmenge', 'Batch size', '食材用量'],
@@ -151,6 +155,14 @@ function fillQuantities() {
   document.querySelectorAll('.method li p').forEach((el, i) => { el.textContent = stepText(i); });
   serving.textContent = selected === 'spaghetti' ? t(['Für rund ', 'Serves about ', '约 ']) +
     scaleAmount([3,4],state.scale).trim() + t([' Portionen','',' 人份']) : '';
+  if (selected === 'rinderbraten') {
+    const count = items[7][0] * state.scale;
+    serving.textContent = t([
+      `${count} Klöße. Passe die Wassermenge an deinen Bräter an. Die Garzeit hängt von der Dicke des Fleisches ab.`,
+      `${count} dumplings. Adjust water to the pan. Cooking time depends on the thickness of the beef.`,
+      `${count} 个土豆团子。按锅的大小调整水量，炖制时间取决于牛肉厚度。`
+    ]);
+  }
   $('count').textContent = state.checked.size + ' / ' + items.length;
   $('reset').disabled = !state.checked.size;
   $('print-amount').textContent = say('batch') + ' × ' + (state.scale === .5 ? '½' : state.scale);
@@ -200,7 +212,9 @@ const labels = {
   choose:['Was siehst du?','What do you see?','你看到了什么？'],
   jump:['Weiter bei Schritt','Cook from step','跳到步骤'],
   photos:['Küchenfotos','Kitchen photos','烹饪实拍'],
-  credit:['Titelbilder nach eigenen Fotos, mit KI bearbeitet. Die Schritte zeigen echte Küchenfotos.','Covers adapted from our own photos with AI. The steps show actual kitchen photos.','封面图用自家照片经 AI 修饰。步骤图为厨房实拍。'],
+  credit:['Die Titelbilder von Baggers und Spaghetti wurden mit KI bearbeitet. Alle Fotos vom Rinderbraten und sämtliche Schrittbilder stammen direkt aus unserer Küche.','The pancake and spaghetti covers were edited with AI. All roast photos and all step photos were taken in our kitchen.','土豆饼和意面的封面经过 AI 修饰。炖牛肉的全部照片和所有菜谱的步骤图均为自家厨房实拍。'],
+  roastCredit:['Am Weihnachtstisch und in der Küche fotografiert. Fürs Kochbuch zugeschnitten und in Licht, Farbe und Schärfe angepasst.','Photographed in our kitchen and at our Christmas table. Cropped and adjusted for light, colour and sharpness.','在厨房和圣诞餐桌上实拍，仅裁剪并调整了明暗、色彩和锐度。'],
+  rinderbraten:['Rinderbraten auf dem Holzbrett neben einer gesprenkelten Kanne mit dunkler Soße','Roast beef on a wooden board beside a speckled jug of dark gravy','木砧板上的炖牛肉，旁边是装满深色肉汁的斑点瓷壶'],
   baggers:['Goldbrauner Bagger mit Kräuterquark und Apfelmus','A golden potato pancake with herb quark and apple sauce','金黄的土豆饼配香草夸克乳酪和苹果泥'],
   spaghetti:['Spaghetti mit stückiger Tomatensoße in einer blau geblümten Schale','Spaghetti in chunky tomato sauce in a blue floral bowl','蓝花碗里的番茄意面'],
   zoom:['Detail ansehen','Zoom in','查看细节']
@@ -257,8 +271,9 @@ function useFallbacks(scope) {
   for (const img of scope.querySelectorAll('img.plate')) {
     const fallback = () => {
       img.onerror = null;
-      img.classList.add('drawing');
-      img.src = img.src.replace(/\.webp$/, '.svg');
+      const photo = img.closest('.rinderbraten');
+      if (!photo) img.classList.add('drawing');
+      img.src = img.src.replace(/\.webp$/, photo ? '.jpg' : '.svg');
     };
     img.onerror = fallback;
     if (img.complete && !img.naturalWidth) fallback();
@@ -412,10 +427,20 @@ function panClock() {
 }
 dialog.addEventListener('close',clearCheck);
 
+function safetySource() {
+  const label = t([
+    'Bundesinstitut für Risikobewertung (BfR) · Speisen sicher kühlen und erhitzen',
+    'German Federal Institute for Risk Assessment (BfR) · Cooling and reheating food (German)',
+    '德国联邦风险评估研究所（BfR）· 食物冷却与加热指南（德文）'
+  ]);
+  return `<a class="bfr-source" href="https://www.bfr.bund.de/fragen-und-antworten/thema/lebensmittelinfektionen-im-privathaushalt-quellen-erkennen-risiken-vermeiden/" target="_blank" rel="noopener noreferrer" hreflang="de">${label} ↗</a>`;
+}
+
 function stepExtras(index) {
   clearCheck();
   const extra = $('step-extra');
   extra.replaceChildren();
+  if (selected === 'rinderbraten' && (index === 4 || index === 5)) extra.innerHTML = safetySource();
   if (selected === 'spaghetti' && index === 3) extra.innerHTML = longLife();
   if (selected === 'baggers' && index === 5) extra.appendChild(panClock());
 }
@@ -486,6 +511,7 @@ function showRecipe() {
       <section class="method">
         <h2>${say('prep')}</h2>
         <ol>${recipe.steps.map((step,n) => `<li><h3>${t(step)[0]}</h3><p></p>
+          ${selected === 'rinderbraten' && (n === 4 || n === 5) ? safetySource() : ''}
           ${selected === 'spaghetti' && n === 3 ? longLife() : ''}
           ${moments[selected].map((item,i) => item.step === n+1 ?
             `<button class="shortcut" data-show="${i}">${t(item.label)} · ${word('choose')} ↑</button>` : '').join('')}
@@ -541,7 +567,8 @@ function render(navigate=false) {
     btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang)));
   document.title = (selected ? t(recipes[selected].title) + ' · ' : '') + say('name') + ' · TheTwoKings';
   for (const key of ['kicker','subtitle','table','invitation','explain','submit','return']) $(key).textContent = say(key);
-  $('credit').textContent = word('credit');
+  $('credit').textContent = word(selected === 'rinderbraten' ? 'roastCredit' : 'credit');
+  if (!selected) $('credit').insertAdjacentHTML('beforeend', safetySource());
   $('home').href = '/?lang=' + lang + '#projekte';
   $('return').href = '/?lang=' + lang;
   $('close').setAttribute('aria-label', say('close'));
