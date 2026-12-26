@@ -11,17 +11,19 @@ const url=pathToFileURL(path.join(__dirname,'Gezeitenbruch.html')).href;
 // Keep the real simulation, painting and input handlers. Supply only the frame clock.
 function clock(){
   let time=100,queue=[];
+  const paint=window.requestAnimationFrame.bind(window);
+  window.nextPaint=()=>new Promise(resolve=>paint(resolve));
   window.requestAnimationFrame=fn=>queue.push(fn);
   window.advance=(interval=1000/60)=>{
     const callbacks=queue;queue=[];time+=interval;
     for(const f of callbacks)f(time);
   };
-  // Give the browser a chance to flush pending draws during long synthetic
-  // runs. All frames, simulation ticks and assertions still execute.
+  // Keep the synthetic clock independent of the compositor. A timer alone
+  // can queue thousands of canvas draws without presenting them in WebKit.
   window.advanceMany=async count=>{
     for(let i=1;i<=count;i++){
       advance();
-      if(i%30===0)await new Promise(resolve=>setTimeout(resolve,0));
+      if(i%10===0)await nextPaint();
     }
   };
 }
@@ -190,7 +192,7 @@ async function cross(){
     }
     if(world.dips)throw Error('Missed landing at x='+p.x);
     if(gate?.())moving=false;
-    if(i%30===0)await new Promise(resolve=>setTimeout(resolve,0));
+    if(i%10===0)await nextPaint();
   }
   touch(right,'pointercancel',21);
   const end=world.clock;
