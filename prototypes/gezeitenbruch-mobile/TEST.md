@@ -16,6 +16,14 @@ Jede Routenwahl startet eine neue Runde. Bei Ebbe und Flut schwankt der Pegel le
 
 Die Richtung halten und mit dem zweiten Finger springen. Der erste Daumen kann dabei zwischen den Pfeiltasten hin und her gleiten. Am PC funktionieren Pfeiltasten oder A und D sowie die Leertaste. Esc pausiert, R startet neu. Nach einem Sturz geht es auf dem letzten erreichten Kai weiter. Die Zielkarte bietet eine Wiederholung oder den anderen Weg an.
 
+## Wasserlandung · 26.12.2026
+
+Der Kurier taucht mit seinem Restschwung unter. Der rote Hut löst sich und schwimmt kurz auf dem Wasser. Das Paket taucht wieder auf, wenn der Kurier es bereits trägt. Die Eintauchgeschwindigkeit relativ zur bewegten Wasserlinie bestimmt die Gischt, die beiden Wellen und die Lautstärke und Tonhöhe des vorhandenen ElevenLabs-Spritzers. Aus dem Wasser steigen Luftblasen auf. Beim Wiedereinstieg fallen Tropfen vom Mantel.
+
+Die Darstellung merkt sich nur den letzten Aufprall für bis zu 1,1 Sekunden Spielzeit. Kisten wippen mit der Welle, ihre Kollisionsflächen bleiben unverändert. Die Bewegung reduziert sich bei aktivierter Bewegungsreduktion auf ein ruhendes Hutsymbol mit dem mitgeführten Paket an der Wasserlinie. Die Uhr läuft während der Rettung wie bisher 74 Schritte bei 120 Hz weiter. Pausieren hält auch die Effekte an. Ein Neustart verwirft sie sofort.
+
+**Prüfung.** Bei Wechsel ohne Sprung nach rechts laufen. Den ersten Sturz im Hochformat und bei Flut neben der Kiste wiederholen. Auf die unterschiedlichen Spritzer achten. Nach dem Wiedererscheinen am Kai direkt springen und die Routen wechseln. Beim Sturz nach Kai 3 müssen Marken und Paket erhalten bleiben. Die Tests in `browser.cjs` prüfen unter anderem die roten Pixel über der Wasserlinie, die Dauer, das Pausieren und die Soundausgabe. `test.cjs` prüft zusätzlich die Wellenwirkung ohne Änderung der Plattformen. Simulation und Replayformat bleiben unverändert.
+
 ## DLH in der Wechsel-Weltrangliste · 26.12.2026
 
 Über den Pokal startet der Geist von DLH in den Wertungen „Zeitjagd“ und „3/3 Marken“. Die violette Zeile und der Stern kennzeichnen den offiziellen AI-Lauf. Die Spieler behalten ihre Plätze und die fünf schnellsten Spieler-Geister. Die Angabe „Mensch“ bei SirCollins bezieht sich auf den frei wählbaren Spielnamen. Sie ist kein Identitätsnachweis.
