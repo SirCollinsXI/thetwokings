@@ -12,8 +12,8 @@ const url=pathToFileURL(path.join(__dirname,'Gezeitenbruch.html')).href;
 function clock(){
   let time=100,queue=[];
   window.requestAnimationFrame=fn=>queue.push(fn);
-  window.advance=()=>{
-    const callbacks=queue;queue=[];time+=1000/60;
+  window.advance=(interval=1000/60)=>{
+    const callbacks=queue;queue=[];time+=interval;
     for(const f of callbacks)f(time);
   };
 }
@@ -45,6 +45,16 @@ function timingProbe(){
     if(label!==expected)throw Error((node.id||'Times cell')+' expected '+expected+', found '+label);
   }
   const elapsed=(ticks,i)=>i<0?0:Math.floor(ticks[i]*100/120);
+  window.checkHeader=()=>{
+    const bar=document.querySelector('header');
+    const buttons=['personal','worldBtn','sound','restart','pause'].map(el);
+    if(bar.getBoundingClientRect().right>innerWidth+1)throw Error('Header wider than viewport');
+    buttons.forEach((b,i)=>{
+      inside(b,bar);
+      for(const other of buttons.slice(i+1))separate(b,other);
+      separate(b,document.querySelector('h1'));
+    });
+  };
   window.watchGates=()=>{
     const route=world.cycle?2:Number(world.high),best=deliveries[route];
     const ref=best?[...best.line.gates]:null,bestTime=best?.time;
@@ -65,16 +75,33 @@ function timingProbe(){
     }
     window.checkSheet=()=>{
       checkReference();
-      const table=el('times'),panel=el('panel'),rows=table.querySelectorAll('tbody tr');
+      const won=world.phase==='won',table=el('times'),panel=el('panel');
+      const container=won?el('insights'):panel;
+      if(won){
+        if(visible(table))throw Error('Detailed splits should not occupy the result screen');
+        for(const id of ['resume','race','analyse'])inside(el(id),panel);
+        el('analyse').click();
+        if(!container.open)throw Error('Analysis not opened');
+        table.scrollIntoView({block:'center',behavior:'instant'});
+      }
+      const rows=table.querySelectorAll('tbody tr');
       if(visible(banner)||rows.length!==4)throw Error('Split panel');
-      inside(table,panel);
-      for(const id of ['result','score','logbook'])separate(table,el(id));
+      inside(table,container);
+      if(!won)for(const id of ['result','score','logbook'])separate(table,el(id));
       rows.forEach((row,i)=>{
         if(row.cells.length!==5)throw Error('Timing columns');
-        for(const cell of row.cells)inside(cell,table);
+        for(const cell of row.cells){
+          const comparison=[2,4].includes(cell.cellIndex);
+          if(comparison&&!ref&&won){
+            if(visible(cell))throw Error('No empty delta columns on the first finish');
+          }else if(!comparison||ref||visible(cell))inside(cell,table);
+        }
         if(i<gates.length)compare(i,row.cells[2],row.cells[4],row);
       });
-      for(const b of panel.querySelectorAll('button'))if(visible(b)){
+      if(won){
+        el('closeStats').click();
+        if(container.open||visible(table)||!visible(el('resume')))throw Error('Back to finish');
+      }else for(const b of panel.querySelectorAll('button'))if(visible(b)){
         inside(b,panel);separate(table,b);
       }
     };
@@ -93,13 +120,25 @@ function timingProbe(){
       }
       const i=seen++;expired=false;
       if(!Number.isInteger(gates[i])||gates[i]<world.line.steps-2)throw Error('Gate tick');
+      const x=[502,732,1200][i];
+      if(world.p.x<x||world.p.x>x+3)throw Error('Split not at the expected quay flag');
       inside(banner,el('game'));
       for(const id of ['message','perf','level'])separate(banner,el(id));
       const sector=el('splitSector'),net=el('splitNet');
       inside(sector,banner);inside(net,banner);separate(sector,net);
       compare(i,sector,net);
       if(i===0&&world.cycle){
-        el('pause').click();window.checkSheet();el('resume').click();
+        el('pause').click();window.checkSheet();
+        if(ref){
+          // Inspect a previous lap, then recover the current pause table.
+          el('personal').click();
+          el('privateList').querySelector('[data-run]').click();
+          if(!visible(el('times')))throw Error('Historical split table missing');
+          el('closeStats').click();
+          if(world.phase!=='paused')throw Error('History resumed a manually paused race');
+          window.checkSheet();
+        }
+        el('resume').click();
         return true; // Pausing releases the movement pointer.
       }
     };
@@ -341,6 +380,7 @@ async function run(){
       await tap(high?'#high':'#low');
       assert.equal(await page.evaluate(()=>world.high),high);
       const layout=await page.evaluate(()=>{
+        checkHeader();
         const el=document.querySelector('canvas'), scene=el.getBoundingClientRect();
         const pixels=el.getContext('2d').getImageData(0,0,el.width,el.height);
         const palette=new Set(new Uint32Array(pixels.data.buffer));
@@ -359,7 +399,16 @@ async function run(){
       // fingers below are simulated DOM events and do not test physical hardware.
       await tap('[data-key="jump"]');
       assert.ok(await page.evaluate(()=>{advance();advance();return world.p.vy<0}));
+      assert.ok(await page.evaluate(()=>{
+        if(world.delayed)return false;
+        const before=world.line.steps;advance(135);
+        return world.delayed&&world.line.steps>before&&world.line.steps-before<=10;
+      }),'A stall over the catch-up budget must remove public eligibility');
       await tap('#restart');
+      assert.ok(await page.evaluate(()=>{
+        advance();advance(135);
+        return world.phase==='ready'&&world.t===0&&!world.delayed;
+      }),'A gap while idle must not invalidate a fresh attempt');
       // Slide the captured direction pointer across to the other key mid-jump.
       assert.ok(await page.evaluate(()=>{
         const [left,right,jump]=document.querySelectorAll('[data-key]');
@@ -407,7 +456,7 @@ async function run(){
       await page.evaluate(()=>window.checkSheet());
       assert.ok(await page.evaluate(()=>{
         const panel=document.getElementById('panel').getBoundingClientRect();
-        return [...document.querySelectorAll('article button')].every(b=>{
+        return [...document.querySelectorAll('#panel button')].filter(b=>b.getClientRects().length).every(b=>{
           const r=b.getBoundingClientRect();
           return r.width>=44&&r.height>=40&&r.left>=panel.left&&r.right<=panel.right&&
             r.top>=panel.top&&r.bottom<=panel.bottom;
@@ -445,13 +494,47 @@ async function run(){
         !world.p.parcel&&world.dips===0&&document.getElementById('panel').hidden),true);
       assert.deepEqual(errors,[]);
       await page.setViewportSize(high?{width:568,height:320}:{width:320,height:568});
+      // A fresh device history is empty. A normal reload must keep the personal bests.
+      const saved=await page.evaluate(()=>deliveries.map(s=>s?.line.steps??null));
+      assert.ok(saved[0]>0&&saved[1]>0&&saved[2]===null);
+      await page.evaluate(()=>checkHeader());
       await page.goto(url+'?perf=1');
+      assert.deepEqual(await page.evaluate(()=>deliveries.map(s=>s?.line.steps??null)),saved);
+      assert.ok(await page.evaluate(()=>[0,1].every(i=>{
+        const route=i?'high':'low';
+        const data=JSON.parse(localStorage.getItem('gb.tides.1.'+route));
+        return data.count>0&&data.runs.some(s=>s.steps===deliveries[i].line.steps&&
+          s.tape&&verify(route,s.tape)?.steps===s.steps);
+      })),'Saved controls must replay to the same finish on each route');
+      if(high)await tap('#high');
+      await tap('#personal');
+      assert.ok(await page.evaluate(()=>{
+        const d=document.getElementById('insights'), list=document.getElementById('privateList');
+        if(!d.open||!list.querySelector('.myRuns'))return false;
+        list.querySelector('[data-filter=all]').click();
+        const matches=!!list.querySelector('.myRuns')===!world.high;
+        list.querySelector('details').open=true;
+        document.getElementById('forgetRuns').click();
+        return matches&&!d.open&&deliveries.every(r=>!r)&&world.phase==='ready';
+      }),'3/3 classes and local erase');
+      await page.reload();
       assert.equal(await page.evaluate(()=>deliveries.every(d=>d===null)),true);
       await tap('#cycle');
+      await page.evaluate(()=>checkHeader());
       assert.ok(await page.evaluate(()=>world.cycle&&!world.high&&!document.getElementById('level').hidden));
       assert.ok(await page.evaluate(()=>{
         for(let i=0;i<540;i++)advance();
+        return world.tide===0&&world.t===0&&world.clock===0&&world.line.steps===0&&
+          document.getElementById('levelText').textContent==='Wasser ↑';
+      }),'Idle time must not alter the starting tide');
+      await tap('[data-key="jump"]');
+      assert.ok(await page.evaluate(()=>{
+        for(let i=0;i<540;i++)advance();
         return world.tide>.9&&document.getElementById('levelText').textContent==='Wasser ↓';
+      }));
+      await tap('#restart');
+      assert.ok(await page.evaluate(()=>{
+        return world.tide===0&&world.t===0&&world.line.steps===0;
       }));
       // Spend the first 1.5 s jumping in place so the rematch sets a new PB.
       await tap('[data-key="jump"]');
@@ -468,17 +551,48 @@ async function run(){
       assert.deepEqual({...repeat,result:result.result},result);
       assert.ok(await page.evaluate(()=>world.reference.time>world.clock&&
         deliveries[2].line===world.line),'Record must keep the previous reference');
-      // Slower solo lap uses the new record, without requiring the ghost.
+      // Both restart buttons preserve a race and use the new personal best.
       await tap('#resume');
+      assert.ok(await page.evaluate(()=>world.phase==='ready'&&world.opponent===deliveries[2]));
+      // Opt out of the replay and keep the new record for a slower solo lap.
+      await tap('#pause');
+      await tap('#race');
       assert.ok(await page.evaluate(()=>!world.opponent&&world.reference.time===deliveries[2].time));
       await tap('[data-key="jump"]');
       await page.evaluate(()=>{for(let i=0;i<90;i++)advance()});
       assert.deepEqual(await page.evaluate(cross),result);
       assert.ok(await page.evaluate(()=>world.reference.time<world.clock),'Positive total delta');
+      assert.ok(await page.evaluate(()=>{
+        const data=JSON.parse(localStorage.getItem('gb.tides.1.cycle'));
+        if(!data||data.count!==3||data.runs.length!==3)return false;
+        const [first,record,last]=data.runs;
+        return record.steps<first.steps&&record.steps<last.steps&&
+          String(record.compare)===String(first.gates)&&String(last.compare)===String(record.gates)&&
+          data.runs.every(s=>verify('cycle',s.tape)?.steps===s.steps);
+      }),'Three complete replays, including a paused run, with stable comparisons');
+      await tap('#personal');
+      assert.ok(await page.evaluate(()=>{
+        const d=document.getElementById('insights'), list=document.getElementById('privateList');
+        if(!d.open||list.querySelectorAll('circle.point').length!==3||
+           list.querySelectorAll('.myRuns [data-run]').length!==3||
+           list.querySelector('.myRuns .topRun button').dataset.run!=='2')return false;
+        list.querySelector('[data-sort=time]').click();
+        if(list.querySelector('.myRuns [data-run]').dataset.run!=='3')return false;
+        list.querySelector('[data-filter=all]').click();
+        const point=list.querySelector('circle[data-index="1"]');
+        if(!point)return false;
+        point.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+        if(!document.querySelector('#breakdown h3').textContent.includes('Lauf 2'))return false;
+        const graph=document.querySelector('#breakdown .chart').innerHTML;
+        document.querySelector('#breakdown [data-mode=net]').click();
+        return graph!==document.querySelector('#breakdown .chart').innerHTML&&
+          document.querySelector('#statBody').scrollWidth<=document.querySelector('#statBody').clientWidth+1;
+      }),'Personal rank, 3/3 chart, detail and cumulative view');
+      await tap('#closeStats');
       await tap('#other');
       assert.ok(await page.evaluate(()=>!world.cycle&&world.high&&!world.opponent&&document.getElementById('level').hidden));
       assert.deepEqual(errors,[]);
-      console.log(engine,width+'x'+height,'Sector and total times PASS · first lap, new PB, solo, pause, compact layout');
+      console.log(engine,width+'x'+height,'Quay sectors PASS · fixed start, stall, PB, solo, pause, details, persisted replays, compact layout');
       console.log(engine,width+'x'+height,'Wechsel + shadow PASS');
       console.log(engine,width+'x'+height,high?'Flut → Ebbe':'Ebbe → Flut','PASS');
       await page.close();

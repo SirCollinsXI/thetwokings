@@ -132,7 +132,7 @@ article .row{justify-content:center;flex-wrap:wrap}
 @media(max-height:520px) and (orientation:landscape){
  #panel{inset:50px 0 0}
  #panel article{width:min(700px,94vw);display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px 14px;align-items:center;padding:10px}
- #panel .summary:has(+ #times[hidden]){grid-column:1/-1}
+ #panel .summary:has(+ #pauseTimes #times[hidden]){grid-column:1/-1}
  #panel .row{grid-column:1/-1;gap:10px}
  #times{margin:0}
  #times th,#times td{padding:4px 2px}
@@ -180,11 +180,177 @@ article .row{justify-content:center;flex-wrap:wrap}
  #mix label,#mix output{font-size:13px;white-space:nowrap}
  #mixStatus{font-size:11px}
 }
+/* Finish ticket and the time trial log. Avoid processing any charts during play. */
+#personal svg,#worldBtn svg{width:24px;vertical-align:middle;fill:currentColor}
+#worldBtn{color:var(--sun)}
+#personal span,#worldBtn span{display:none}
+@media(min-width:740px) and (min-height:520px){
+ #personal span,#worldBtn span{display:inline;font:bold 15px monospace;margin:0 10px 0 6px}
+ #personal svg,#worldBtn svg{margin-left:7px}
+}
+@media(max-width:415px),(max-height:520px){
+ header .row{gap:3px}header .icon{min-width:40px;min-height:42px}
+ h1{font-size:clamp(12px,3.8vw,16px)}
+}
+@media(max-width:355px){header .icon{min-width:37px}header .row{gap:1px}}
+@media(max-width:725px) and (max-height:520px) and (orientation:landscape){h1{display:none}}
+@media(min-width:726px) and (max-width:900px) and (orientation:landscape){h1{font-size:15px}}
+#landscape,#analyse,#chrono,#suggest,#summaryLabel,#routeTag{display:none}
+.finished #restart,.finished #pause,.finished nav,.finished #track,.finished #message,.finished footer,
+.finished #level,.finished #perf,.finished #splitBanner,.finished #game>canvas{display:none}
+main.finished{display:flex;gap:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.finished header{flex:none}
+.finished #panel{position:absolute;inset:0;display:flex;justify-content:flex-start;align-items:center;padding:4%;text-align:left;background:#10293e}
+.finished #panel article{position:relative;display:block;width:min(438px,55%);padding:clamp(18px,2.4vw,27px);border:2px solid #6094a5;outline:3px solid #0a2335;box-shadow:0 7px #051929,0 13px #06182855;background:linear-gradient(140deg,#12344a,#0b2437 85%);margin-block:auto}
+.finished #landscape{display:block;position:absolute;inset:0}
+.finished #result{font-size:clamp(12px,1.56vw,15px);color:var(--sea);text-align:right}
+.finished #panel .titleRow{display:flex;align-items:center;justify-content:space-between;gap:5px;text-transform:uppercase;letter-spacing:.04em}
+.finished #routeTag{display:inline-flex;font-size:14px;gap:7px;align-items:center}
+#routeTag:before{content:'';background:conic-gradient(white 25%,transparent 0 50%,white 0 75%,transparent 0) 0 0/8px 8px;width:18px;height:12px}
+.finished #chrono{display:block;margin:6.5% 0 5%;max-width:358px}
+#chrono svg{display:block;width:100%;height:auto;filter:drop-shadow(0 5px #061828)}
+.finished #summaryLabel{display:block;font-size:clamp(14px,1.9vw,18px);color:var(--sea)}
+.finished #panel p{font-size:15px;margin:12px 0 15px}
+.finished #score{display:flex;gap:18px;flex-wrap:wrap}
+#score span{display:inline-flex;align-items:center;gap:7px}
+.finished #suggest{display:block;border-top:1px solid #426073;padding:14px 0;font-size:15px;color:#c5dbe2;line-height:1.28}
+#suggest b{color:var(--sun)}
+.finished #panel .row{display:grid;grid-template-columns:1.15fr 1fr;gap:9px}
+.finished #panel button{min-height:48px;padding-inline:4px;font-size:16px}
+.finished #panel #resume{font-size:18px}
+.finished #panel #analyse,.finished #panel #other{display:block;min-height:40px;background:transparent;color:#bad7df;border:1px solid #35566a;box-shadow:none;font-size:14px}
+.finished #panel #race{border-color:#467589}
+#clockFlags{position:absolute;inset:0;pointer-events:none}
+#clockFlags b{position:absolute;bottom:-2px;height:11px;width:2px;background:#a0e8e2}
+#clockFlags b:after{position:absolute;content:'';width:5px;height:4px;top:0;background:#a0e8e2}
+@media(max-width:720px) and (orientation:portrait){
+ .finished #panel{flex-direction:column;padding:0;align-items:stretch}
+ .finished #panel article{width:100%;padding:clamp(15px,3dvh,26px) 6%;border:none;border-top:3px solid #49798a;box-shadow:none;outline:none;margin:0;flex:none}
+ .finished #landscape{position:relative;width:100%;height:0;flex:1 0 102px;min-height:0}
+ .finished #chrono{margin:5% 0}
+ .finished #panel #result{font-size:13px}
+}
+@media(max-height:575px) and (orientation:landscape), (min-width:721px) and (max-height:610px){
+ main.finished{gap:6px;padding-block:4px}
+ .finished #panel{padding:10px 3%}
+ .finished #panel article{width:55%;max-width:410px;padding:12px 15px}
+ .finished #chrono{margin:11px 0;max-width:min(82%,33dvh * 3.2,264px)}
+ .finished #score{gap:10px}
+ .finished #panel p{font-size:13px;margin:7px 0}
+ .finished #suggest{padding:8px 0;font-size:13px}
+ .finished #panel .row{gap:6px}
+ .finished #panel button,.finished #panel #resume{min-height:40px;font-size:14px}
+ .finished #panel #other,.finished #panel #analyse{font-size:13px}
+}
+@media(max-height:370px) and (orientation:landscape){
+ .finished #panel article{padding:8px 12px}
+ .finished #chrono{margin:7px 0 8px;max-width:169px}
+ .finished #summaryLabel{font-size:13px}
+ .finished #panel p{margin:5px 0}
+ .finished #suggest{padding:5px 0}
+ .finished #routeTag,.finished #panel #result{font-size:12px}
+}
+@media(max-width:370px){
+ .finished #panel button,.finished #panel #resume{font-size:14px}
+ .finished #panel p,.finished #suggest,.finished #panel #result,.finished #routeTag{font-size:12px}
+ .finished #score{gap:12px}
+}
+#insights{box-sizing:border-box;width:min(92vw,780px);max-width:98vw;height:auto;max-height:92dvh;background:#102c40;color:var(--paper);border:2px solid #5b97a4;padding:0;overflow:hidden;box-shadow:0 5px var(--ink);font:700 15px/1.35 "Courier New",monospace}
+#insights[open]{display:flex;flex-direction:column}
+#insights::backdrop{background:#031421c9}
+#insights [hidden],#times.first tr>*:nth-child(3),#times.first tr>*:nth-child(5){display:none!important}
+.statHead,.tabs,.statActions,.subfilter,.statMetrics{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.statHead{padding:6px 12px 6px 18px;justify-content:space-between;color:var(--sun);font-size:18px}
+.tabs{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:0;box-shadow:0 1px #416276}
+.tabs button{border:0;border-radius:0;color:#d4e4e6;background:#0a2335;box-shadow:none}
+.tabs button[aria-pressed=true]{color:var(--sea);box-shadow:inset 0 -3px var(--sea);background:#17384b}
+#statBody{overflow:auto;overscroll-behavior:contain;padding:16px 21px;touch-action:pan-y}
+#statBody h3{margin:0 0 8px;font-size:18px}#statBody p{margin:8px 0 12px}
+#insights .muted,#insights .caption,#logbook,.statMetrics{font:500 14px/1.4 system-ui,sans-serif;color:#c6dce4}
+#insights #times{margin:12px 0 0}
+#insights table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#insights #times table{font-size:15px}
+#insights #times th,#insights #times td{padding:8px 5px}
+.chartBox{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center;gap:16px;background:#091f30;padding:14px}
+.chart{width:100%;display:block}
+.chart text{font:15px monospace;fill:#d1e4eb}
+.chart .point{cursor:pointer;touch-action:manipulation}
+.chart .point:focus{outline:none;stroke:var(--sun);stroke-width:3}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:#bfdae4}
+.legend b{margin-right:3px}.red{color:#ff998b}.chartBox .mint,.legend .mint{background:none;color:var(--sea)}
+.legend .gold,.recommend{background:none;color:var(--sun)}
+.statMetrics{gap:12px 26px;margin:10px 0 14px}
+.statMetrics b{display:block;font:bold 18px monospace;color:var(--paper)}
+.statActions{justify-content:space-between;margin:10px 0}
+.statActions button,.subfilter button,.myRuns button{font-size:14px;padding:0 9px;min-height:41px}
+.myRuns :is(td,th){border-bottom:1px solid #315365;padding:6px 3px;text-align:right}
+.myRuns :is(td,th):first-child{text-align:left}
+.myRuns .topRun{color:var(--sea)}
+.myRuns th{font-size:13px;color:#bdd9e4}
+#logbook{border-top:1px solid #426073;padding-top:10px}
+@media(max-width:670px){
+ #insights{width:96vw;max-height:94dvh;font-size:14px}
+ #statBody{padding:12px}
+ .tabs button{padding:0 4px;font-size:14px}
+ .chartBox{grid-template-columns:1fr;gap:7px;padding:10px}
+ .chart{max-height:173px}
+ .statActions,.subfilter{gap:4px}
+ .statActions button,.subfilter button,.myRuns button{font-size:13px;padding:0 7px}
+ #insights #times table,.myRuns{font-size:clamp(11px,3.3vw,14px)}
+ #insights #times th,#insights #times td{padding:7px 2px}
+ .statMetrics{justify-content:space-between;gap:8px;font-size:13px}
+ .statMetrics b{font-size:16px}
+}
+@media(max-height:480px){.statHead{padding-block:3px}.statHead button,.tabs button{min-height:38px}#insights{max-height:97dvh}}
+@media(max-width:350px){.statMetrics b{font-size:14px}#statBody{padding:9px}}
+@media(max-height:370px) and (orientation:landscape){
+ .finished #score{font-size:12px;gap:7px}.finished #score span{gap:4px}
+ .finished #panel{padding-block:3px}.finished #panel #chrono{margin:4px 0 5px}
+}
+
+/* World rankings. No layout or rendering work outside the open tab. */
+.gbWorld{font:700 14px/1.35 "Courier New",monospace;text-align:left;color:var(--paper);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.gbWorld [hidden]{display:none!important}
+.gbWorld .gbTools{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.gbWorld button,.gbWorld summary{min-height:44px;padding:7px 10px;font:inherit;cursor:pointer}
+.gbWorld button:disabled{opacity:.63;cursor:progress}
+.gbWorld button[data-class]{flex:1}
+.gbWorld #gbReload{font-size:23px;line-height:1}
+.gbWorld #gbStatus,.gbWorld #gbFormMessage,.gbWorld #gbDeleteMessage{color:var(--sun)}
+.gbWorld [role=status]:not(:empty){margin:10px 0}
+.gbWorld #gbPersonal{padding:10px;border-left:3px solid var(--sea);background:#0b2233;color:var(--sea);margin-bottom:10px}
+.gbWorld #gbNear{margin-top:7px;width:100%;padding:7px}
+.gbWorld summary{display:list-item;padding:12px 8px;color:var(--sea);background:#193f54}
+.gbWorld #gbPublish{margin-bottom:10px}
+.gbWorld #gbPublish summary{color:var(--sun)}
+.gbWorld #gbForm,.gbWorld #gbQuestion{padding:12px;background:#0b2333}
+.gbWorld p,.gbWorld .gbAccept{font:500 14px/1.45 system-ui,sans-serif;color:#c5dfe6;margin:10px 0}
+.gbWorld a{color:var(--sea)}
+.gbWorld .gbAccept{display:flex;gap:10px;align-items:flex-start;color:var(--paper);cursor:pointer}
+.gbWorld #gbConsent{margin:2px 0 0;width:21px;height:21px;flex:none;accent-color:var(--sea)}
+.gbWorld #gbAlias{display:block;color:var(--paper);background:#16394d;border:1px solid #5b889d;border-radius:4px;padding:8px;font:bold 16px monospace;width:100%;min-height:44px;margin-top:6px}
+.gbWorld #gbSubmit{width:100%}
+.gbWorld .gbCaption{padding:8px 0;color:#b1d1df}
+.gbWorld .gbLine{display:grid;grid-template-columns:2.5ch minmax(0,1fr) 8ch 9ch;align-items:center;gap:7px;min-height:46px;padding:4px 3px;border-top:1px solid #345365}
+.gbWorld .gbLine:nth-child(even){background:#17384b}
+.gbWorld .gbLine span:first-child{color:var(--sun);text-align:right}
+.gbWorld .gbLine span:nth-child(3){white-space:nowrap}
+.gbWorld .gbLine button{padding:0 3px;white-space:nowrap}
+.gbWorld .gbSelf{color:var(--sea)}
+.gbWorld #gbAccount{margin-top:18px}
+.gbWorld #gbRemove{font-size:13px;border:1px solid #517186;color:#b8d5e0;background:transparent;box-shadow:none}
+.gbWorld #gbConfirm{color:var(--ink);background:#ffab8b}
+@media(max-width:415px),(max-height:420px){.gbWorld{font-size:13px}.gbWorld .gbLine{gap:4px;padding-inline:0}.gbWorld button,.gbWorld summary{padding-inline:6px}}
+@media(max-width:350px){.gbWorld{font-size:12px}.gbWorld .gbLine{gap:3px}.gbWorld .gbTools{gap:3px}}
+.gbWorld #gbGap{font-size:13px;font-weight:500;line-height:1.45;color:#d5eaf0;margin-top:3px}
 </style>
-<main>
+<main id="shell">
  <header>
    <h1>Gezeiten<span>bruch</span></h1>
-   <div class="row"><button id="sound" class="icon" aria-label="Hafenton einstellen" aria-haspopup="dialog" title="Hafenton einstellen">
+   <div class="row">
+   <button id="personal" class="icon" title="Meine Läufe" aria-label="Meine Läufe" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V11H7V19H3ZM10 19V5H14V19H10ZM17 19V8H21V19H17Z"/></svg><span>Meine Läufe</span></button>
+   <button id="worldBtn" class="icon" title="Weltrangliste und Geister" aria-label="Weltrangliste und Geister" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2H19V5H23V10L19 14H16L14 16V19H18V22H6V19H10V16L8 14H5L1 10V5H5ZM5 7H3V9L6 12ZM19 7L18 12L21 9V7Z" fill-rule="evenodd"/></svg><span>Welt</span></button>
+   <button id="sound" class="icon" aria-label="Hafenton einstellen" aria-haspopup="dialog" title="Hafenton einstellen">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9H6L12 4V20L6 15H2Z"/>
     <g fill="none" stroke="currentColor" stroke-width="2"><path class="waves" d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/><path class="cut" d="M15 9L21 15M21 9L15 15"/></g></svg>
    </button><button id="restart" class="icon" aria-label="Neu starten" title="Neu starten (R)">↻</button>
@@ -204,26 +370,30 @@ article .row{justify-content:center;flex-wrap:wrap}
    <span id="splitLabel"></span><b id="splitTime"></b><b id="splitSector"></b>
    <span>Gesamt</span><b id="splitTotal"></b><b id="splitNet"></b>
   </div>
-  <div id="panel" hidden><article aria-live="polite">
-   <div class="summary"><h2 id="result"></h2><p><span id="score"></span><span id="logbook"></span></p></div>
+  <div id="panel" hidden><canvas id="landscape" aria-hidden="true"></canvas><article aria-live="polite">
+   <div class="summary">
+      <div class="titleRow"><span id="routeTag"></span><h2 id="result"></h2></div>
+      <div id="chrono" role="img"></div><span id="summaryLabel"></span>
+      <p><span id="score"></span></p><div id="suggest"></div></div>
+    <div id="pauseTimes"></div>
    <div id="times" hidden>
     <table aria-label="Abschnittszeiten und Abstände zum Bestlauf in Sekunden">
      <caption id="vs"></caption>
      <thead><tr><th scope="col">Bis</th><th scope="col">Teil</th><th scope="col">± Teil</th><th scope="col">Gesamt</th><th scope="col">± Ges.</th></tr></thead>
      <tbody>
-     <tr id="row0"><th scope="row">Brief 1</th><td id="part0"></td><td id="diff0"></td><td id="sum0"></td><td id="net0"></td></tr>
-     <tr id="row1"><th scope="row">Brief 2</th><td id="part1"></td><td id="diff1"></td><td id="sum1"></td><td id="net1"></td></tr>
-     <tr id="row2"><th scope="row">Brief 3</th><td id="part2"></td><td id="diff2"></td><td id="sum2"></td><td id="net2"></td></tr>
+     <tr id="row0"><th scope="row">Kai 1</th><td id="part0"></td><td id="diff0"></td><td id="sum0"></td><td id="net0"></td></tr>
+     <tr id="row1"><th scope="row">Kai 2</th><td id="part1"></td><td id="diff1"></td><td id="sum1"></td><td id="net1"></td></tr>
+     <tr id="row2"><th scope="row">Kai 3</th><td id="part2"></td><td id="diff2"></td><td id="sum2"></td><td id="net2"></td></tr>
      <tr id="row3"><th scope="row">Ziel</th><td id="part3"></td><td id="diff3"></td><td id="sum3"></td><td id="net3"></td></tr>
      </tbody>
     </table>
     <span id="record" hidden>◆ Neue Bestzeit</span>
    </div>
-   <div class="row"><button id="resume" class="mint"></button><button id="other" class="gold"></button>
-    <button id="race" hidden></button></div>
+    <div class="row"><button id="resume" class="mint"></button><button id="race" hidden></button>
+    <button id="analyse" aria-haspopup="dialog">Analyse</button><button id="other"></button></div>
   </article></div>
  </div>
- <div id="track" aria-hidden="true"><div id="progress"></div><i id="m0"></i><i id="m1"></i><i id="m2"></i><b id="pace" hidden></b><b id="anchor" hidden></b></div>
+ <div id="track" aria-hidden="true"><div id="clockFlags" aria-hidden="true"><b style="left:29.68%"></b><b style="left:44.17%"></b><b style="left:73.66%"></b></div><div id="progress"></div><i id="m0"></i><i id="m1"></i><i id="m2"></i><b id="pace" hidden></b><b id="anchor" hidden></b></div>
  <div id="message"><span id="target">Paket → Leuchtturm</span><span id="hint" role="status"></span></div>
  <footer>
   <button class="mint" data-key="left" aria-label="Nach links"></button>
@@ -232,6 +402,20 @@ article .row{justify-content:center;flex-wrap:wrap}
   <button class="gold" data-key="jump"><b>↑</b> Sprung</button>
  </footer>
 </main>
+<dialog id="insights" aria-label="Zeitfahren">
+ <div class="statHead"><strong id="routeTitle"></strong><button class="icon" id="closeStats" aria-label="Schließen">×</button></div>
+ <div class="tabs"><button data-tab="analyse">Analyse</button><button data-tab="mine">Meine Läufe</button><button data-tab="world">Welt</button></div>
+ <div id="statBody">
+  <section id="inspection">
+   <div id="breakdown"></div>
+   <div id="timingHome"></div>
+   <div id="extraTimes"></div>
+   <p id="logbook"></p>
+  </section>
+  <section id="privateList"></section>
+  <div id="publicList"></div>
+ </div>
+</dialog>
 <dialog id="mix" aria-labelledby="mixTitle">
  <div class="row"><h2 id="mixTitle">Hafenton</h2><button id="closeMix" class="icon" aria-label="Schließen" autofocus>×</button></div>
  <div class="channels">
@@ -402,7 +586,7 @@ function tick(s,direction,jump){
   }
   if(p.parcel && p.x>=GOAL && p.on===s.land[8])s.phase='won';
 }
-// Record only positions, not inputs. At 30 Hz this covers two minutes. Halve
+// Record positions for drawing. At 30 Hz this covers two minutes. Halve
 // the sample rate on long runs to bound memory without losing the beginning.
 function step(s,direction,jump){
   if(s.phase==='paused'||s.phase==='won')return;
@@ -412,11 +596,11 @@ function step(s,direction,jump){
   const line=s.line;
   if(s.checkpoint&&!line.splits[s.checkpoint])line.splits[s.checkpoint]=s.clock;
   line.steps++;
-  // Time the first forward crossing, including ferry travel. A pickup can
-  // happen before the line, and a respawn can skip it entirely.
+  // Three visible timing flags. Each is one pixel beyond its rescue spawn.
+  // Count each first forward pass only, never a teleport after a fall.
   if(!recovering&&s.p.x>fromX){
     for(let i=0;i<s.marks.length;i++){
-      const x=s.marks[i].x;
+      const x=s.land[[1,3,4][i]].x+24;
       if(fromX<x&&s.p.x>=x&&line.gates[i]==null)line.gates[i]=line.steps;
     }
   }
@@ -450,6 +634,36 @@ function shadow(s){
   const i=2*Math.floor(s.line.steps/stride);
   return {x:Math.abs(xy[i]),y:xy[i+1],face:Math.sign(xy[i])};
 }
+
+// Ranked version 1. One direction and jump bit per 120 Hz tick.
+// The first tick has to start the clock. Idle time, pauses and menu navigation
+// never enter the recording. Only the server's simulated finish is accepted.
+const MAX_TICKS=120*120;
+function replay(route,tape){
+  if(typeof tape!=='string'||tape.length<2400||tape.length>19200||
+     tape.length%4||!['low','high','cycle'].includes(route))return null;
+  let bytes;
+  try{bytes=atob(tape)}catch{return null}
+  if(bytes.length>MAX_TICKS||bytes.charCodeAt(0)===1||btoa(bytes)!==tape)return null;
+  const s=harbour(route==='cycle'?'cycle':route==='high');
+  for(let i=0;i<bytes.length;i++){
+    const c=bytes.charCodeAt(i);
+    if(c>6||c===3||s.phase==='won')return null;
+    step(s,(c&3)-1,!!(c&4));
+  }
+  if(s.phase!=='won'||s.line.steps!==bytes.length)return null;
+  let last=0;
+  for(let i=0;i<4;i++){
+    const t=s.line.gates[i];
+    if(!Number.isInteger(t)||t<=last)return null;
+    last=t;
+  }
+  return s;
+}
+function verify(route,tape){
+  const s=replay(route,tape);
+  return s?{steps:s.line.steps,marks:s.marks.filter(m=>m.got).length,gates:s.line.gates}:null;
+}
 </script>
 <script>
 'use strict';
@@ -458,7 +672,7 @@ const canvas=document.querySelector('canvas'), g=canvas.getContext('2d',{alpha:f
 const ink='#152b40', deep='#23445d', shade='#355c71', red='#e3533c', coral='#ff8a50',
   cream='#fff2bf', sand='#ffd281', peach='#e99a5b', wood='#965544', pink='#ffb493',
   foam='#a1f2d3', teal='#329a9b', sea='#257787', navy='#19495e', mint='#5cc8af';
-// The logbook lives only in this page. Switching tides keeps it, reloading clears it.
+// Route records are independent. If storage is unavailable, the session still works.
 const deliveries=[null,null,null];
 const routeOf=s=>s.cycle?'cycle':s.high;
 const routeIndex=route=>route==='cycle'?2:Number(route);
@@ -800,7 +1014,7 @@ function draw(s){
     if(!p.parcel){parcel(65,105);marker(71,91+Math.sin(t*4)*2)}
   }
   for(const i of [1,3,4]){
-    const d=s.land[i];if(visible(d))flag(d.x+12,d.y,t,s.checkpoint>=i);
+    const d=s.land[i];if(visible(d))flag(d.x+24,d.y,t,s.checkpoint>=i);
   }
   if(camera+W>1540){
     g.save();g.translate(0,32);g.scale(1,.51);tower();g.restore();
@@ -1154,6 +1368,7 @@ function splitBanner(s){
 function timesheet(s){
   const active=s.line.gates[0]!=null;
   $('times').hidden=!active;
+  $('times').classList.toggle('first',!s.reference);
   if(!active)return;
   const ref=s.reference;
   const won=s.phase==='won';
@@ -1176,7 +1391,7 @@ function target(s){
   if(!s.opponent)return 'Paket → Leuchtturm';
   const a=s.line.splits[s.checkpoint],b=s.opponent.line.splits[s.checkpoint];
   if(a&&b&&s.clock-a<2.2&&$('splitBanner').hidden)return gap(a,b);
-  return 'Schatten '+format(s.opponent.time);
+  return (s.opponent.label||'Geist')+' '+format(s.opponent.time);
 }
 function checkpointNumber(s){return s.checkpoint===4?3:s.checkpoint===3?2:s.checkpoint===1?1:0}
 function hint(s){
@@ -1242,6 +1457,151 @@ function hud(){
   const progress=round(clamp(1000*(s.p.x-START)/(GOAL-START),0,1000));
   if(s.progress!==progress){$('progress').style.width=progress/10+'%';s.progress=progress}
 }
+
+// Version and route scope every recording. Only race controls enter this log.
+const routeNames=['Ebbe','Flut','Wechsel'], routeIds=['low','high','cycle'];
+const toCS=ticks=>Math.floor(ticks*100/120);
+const routeSlot=s=>routeIndex(routeOf(s));
+const sections=['Westbecken','Kaisprint','Ostbecken','Leuchtturm'];
+const historyKey=i=>'gb.tides.1.'+routeIds[i];
+const blank=()=>({count:0,runs:[],ideal:[[],[]]});
+let localOnly=false;
+function validRecord(a){
+  return a&&Number.isSafeInteger(a.steps)&&a.steps>0&&Number.isSafeInteger(a.num)&&a.num>0&&
+    Number.isInteger(a.dips)&&a.dips>=0&&Number.isInteger(a.marks)&&a.marks>=0&&a.marks<=3&&
+    Array.isArray(a.gates)&&a.gates.length===4&&a.gates[3]===a.steps&&
+    a.gates.every((t,i)=>Number.isInteger(t)&&t>(a.gates[i-1]||0))&&
+    (a.tape===null||typeof a.tape==='string'&&a.tape.length<=19200);
+}
+function getLog(i){
+  try{
+    const v=JSON.parse(localStorage.getItem(historyKey(i)));
+    if(v&&Number.isSafeInteger(v.count)&&v.count>=0&&Array.isArray(v.runs)&&
+     v.runs.length<=34&&v.runs.every(validRecord)&&Array.isArray(v.ideal)&&v.ideal.length===2&&
+     v.ideal.every(a=>Array.isArray(a)&&[0,4].includes(a.length)&&a.every(n=>Number.isSafeInteger(n)&&n>=0)))return v;
+  }catch{localOnly=true}
+  return blank();
+}
+const logs=[0,1,2].map(getLog);
+const fastest=list=>list.reduce((best,a)=>!best||a.steps<best.steps?a:best,null);
+const eligible=r=>r.tape&&!r.delayed;
+function parts(ticks){
+  return ticks.map((t,i)=>toCS(t)-toCS(ticks[i-1]||0));
+}
+function decodeRun(slot,r){
+  if(!r?.tape)return null;
+  const s=replay(routeIds[slot],r.tape);
+  if(!s||s.line.steps!==r.steps||stampCount(s)!==r.marks)return null;
+  return {time:s.clock,line:s.line};
+}
+function loadBest(i){
+  const best=fastest(logs[i].runs);
+  if(!best)return null;
+  const played=decodeRun(i,best);
+  if(played)return played;
+  // Extended runs keep a bounded position trace, never a public recording.
+  try{
+    const data=atob(best.trace);
+    if(data.length!==14400||!Number.isInteger(best.stride)||best.stride<4)return null;
+    const xy=new Int16Array(Uint8Array.from(data,c=>c.charCodeAt(0)).buffer);
+    const start=harbour(i===2?'cycle':!!i);step(start,1,false);
+    return {time:best.steps/120,line:{xy,start:start.line.start,stride:best.stride,steps:best.steps,gates:best.gates,splits:[]}};
+  }catch{return null}
+}
+function persist(i){
+  try{localStorage.setItem(historyKey(i),JSON.stringify(logs[i]))}
+  catch{localOnly=true}
+}
+function remember(s){
+  const i=routeSlot(s),log=logs[i],{steps,gates}=s.line;
+  if(gates[2]==null)return;
+  const rec={steps,gates:gates.slice(),marks:stampCount(s),dips:s.dips,num:++log.count,
+    delayed:!!s.delayed,tape:steps<=MAX_TICKS?btoa(String.fromCharCode(...s.inputs.subarray(0,steps))):null};
+  if(!rec.tape){
+    rec.trace=btoa(String.fromCharCode(...new Uint8Array(s.line.xy.buffer)));
+    rec.stride=s.line.stride;
+  }
+  const scores=parts(gates);
+  for(const k of rec.marks===3?[0,1]:[0]){
+    const prev=fastest(log.runs.filter(r=>!k||r.marks===3));
+    if(prev)rec[k?'compareAll':'compare']=prev.gates;
+    log.ideal[k]=scores.map((v,j)=>Math.min(v,log.ideal[k][j]??v));
+  }
+  s.record=rec;
+  log.runs.push(rec);
+  const keep=new Set(log.runs.slice(-30));
+  for(const pool of [log.runs,log.runs.filter(r=>r.marks===3)]){
+    keep.add(fastest(pool));keep.add(fastest(pool.filter(eligible)));
+  }
+  log.runs=log.runs.filter(a=>keep.has(a));
+  persist(i);
+}
+for(let i=0;i<3;i++)deliveries[i]=loadBest(i);
+
+const parcelIcon='<svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path fill="#ffc16b" d="M1 1h18v14H1z"/><path fill="#8b4c36" d="M1 3h3v2H1zm3 2h3v2H4zm3 2h6v2H7zm6-2h3v2h-3zm3-2h3v2h-3z"/></svg>';
+const drop='<svg width="14" height="17" viewBox="0 0 14 17" aria-hidden="true"><path fill="#88d4fc" d="M6 0h2v3h2v3h2v2h2v6h-2v2H2v-2H0V8h2V6h2V3h2z"/><path fill="white" d="M3 9h2v4H3z"/></svg>';
+const glyphs={'0':['01110','11011','11011','11011','11011','11011','01110'],'1':['00110','01110','00110','00110','00110','00110','01111'],'2':['11110','00011','00011','01110','11000','11000','11111'],'3':['11110','00011','00011','01110','00011','00011','11110'],'4':['11011','11011','11011','11111','00011','00011','00011'],'5':['11111','11000','11000','11110','00011','00011','11110'],'6':['01110','11000','11000','11110','11011','11011','01110'],'7':['11111','00011','00011','00110','00110','01100','01100'],'8':['01110','11011','11011','01110','11011','11011','01110'],'9':['01110','11011','11011','01111','00011','00011','01110'],':':['00','11','11','00','11','11','00'],',':['00','00','00','00','00','11','11','10']};
+function digits(cs){
+ let x=0,out='';
+ for(const [i,d] of [...dial(cs)].entries()){
+  const arr=glyphs[d];
+  let path='';arr.forEach((v,j)=>[...v].forEach((ch,k)=>{if(ch==='1')path+='M'+(x+k)+' '+j+'h1v1h-1Z'}));
+  out+='<path d="'+path+'" fill="'+(i<3&&cs<6000?'#83aab4':i>=5?'#ffbf63':'#fff1c8')+'"/>';x+=arr[0].length+1;
+ }
+ $('chrono').setAttribute('aria-label',dial(cs));
+ $('chrono').innerHTML='<svg aria-hidden="true" viewBox="0 0 '+(x-1)+' 8" shape-rendering="crispEdges">'+out+'</svg>';
+}
+// Compose a separate finish illustration with the harbour's existing pixel art.
+function scene(){
+ if(!$('landscape').clientWidth||!$('landscape').clientHeight)return;
+ const c=$('landscape'),small=matchMedia('(max-width:720px) and (orientation:portrait)').matches;
+ let ratio=clamp(c.clientWidth/c.clientHeight,1.15,3.8);
+ const old=[W,H,camera,offset,brush];
+ W=c.width=round((small?139:193)*ratio);H=c.height=small?139:193;
+ const ctx=c.getContext('2d',{alpha:false});
+ brush=ctx;offset=0;camera=1500;
+ const hero=round(W*(small?.74:.825)),sun=round(W*(small?.405:.66)),edge=small?121:139,sky=small?88:111;
+ const colors=['#255578','#347aa1','#4d9fb8','#79bec1','#a2d4c7','#f2d5a5','#ffc38e','#ff9f73','#ef8764'];
+ colors.forEach((col,i)=>box(0,Math.floor(sky*i/9),W,Math.ceil(sky/9)+1,col));
+ const sy=small?46:68,r=small?23:31;
+ disc(sun,sy,r+2,'#ffcb8c');disc(sun,sy,r,'#fff0b0');
+ for(let i=0;i<6;i++)box(sun-r-1,sy+3+i*4,2*r+2,1,i<3?'#ffd391':'#ffb780');
+ for(let i=0;i<6;i++){cloud((i*93+35)%(W+35)-25,14+(i*29%42),'#d0e3ce');cloud(i*88-8,sky-26+(i%3)*7,'#ffe0ab')}
+ for(let i=0;i<4;i++)gull(sun-36+i*11,sy-19+i%2*4-i,3+i,'#234157');
+ ctx.save();ctx.translate(0,sky-110);
+ for(let i=-1;i<W/178+1;i++)roofs(i*178+37);
+ for(let i=-1;i<W/220+1;i++)quay(i*220+92);
+ ctx.restore();
+ box(0,sky,W,H-sky,'#397e88');box(0,sky,W,3,'#86c2ac');
+ for(let j=0;j<20;j++)box(sun-12+Math.sin(j*31)*9,sky+j*3,11+(j*17)%19,2,j<6?'#ffc391':'#69b69f');
+ for(let i=0;i<160;i++)box((i*83)%W,sky+i*59%(H-sky),2+(i*17%11),1,i%3?'#529d9b':'#23546c');
+ const startDeck=hero-62;
+ dock(segment(startDeck,W-startDeck+12,edge));
+ ctx.save();ctx.translate(hero-1655,edge-63);tower();ctx.restore();
+ ctx.save();ctx.translate(hero,edge-92);box(-5,0,10,10,'#fff3b4');box(-2,2,5,6,'#fff');for(let i=-1;i<=1;i++)box(-39,4+i*6,28,1,'#ffebb1');ctx.restore();
+ // Draw the courier using the destination canvas transform.
+ ctx.save();ctx.translate(hero-52,edge);courier({x:0,y:0,on:true,vx:0,parcel:false,face:1},0,true);ctx.restore();
+ for(let i=0;i<7;i++)box(hero-53+(i*13)%26,edge-33-(i*7)%13,2,2,i%2?'#fff5ba':'#f38954');
+ box(0,H-8,W,8,'#1c5166');
+ for(let i=-1;i<W/12;i++){box(i*16,H-10+i%2,9,2,'#80dbc0');box(i*16+5,H-6,9,1,'#3b8792')}
+ ;[W,H,camera,offset,brush]=old;
+}
+const fmt=c=>Math.floor(c/100)+','+String(c%100).padStart(2,'0');
+const sign=c=>(c>0?'+':c<0?'−':'')+fmt(Math.abs(c));
+const sum=a=>a.reduce((x,y)=>x+y,0);
+function resultCard(s){
+  const cs=finishTime(s),prev=s.reference,diff=prev?cs-finishTime(prev):null;
+  digits(cs);show('routeTag',routeNames[routeSlot(s)]);
+  show('summaryLabel',!prev?'Deine erste Zeit':diff<0?'Neue Bestzeit · '+sign(diff)+' s':
+    diff>0?sign(diff)+' s zur Bestzeit':'Bestzeit eingestellt');
+  $('score').innerHTML='<span>'+parcelIcon+stampCount(s)+'/3 Marken</span><span>'+drop+
+    (s.dips?s.dips+'× im Wasser':'Trocken geblieben')+'</span>';
+  const goal=Math.floor((cs-1)/100)*100;
+  if(s.opponent?.label)show('suggest','Gegen '+s.opponent.label+' · '+gapCS(cs-finishTime(s.opponent)));
+  else if(diff>0)show('suggest','Noch '+fmt(diff+1)+' s bis zum Rekord');
+  else $('suggest').innerHTML='Ziel <b>'+fmt(goal)+' s</b> · '+fmt(cs-goal)+' s fehlen';
+  scene();
+}
 function panel(){
   const s=world, won=s.phase==='won', paused=s.phase==='paused';
   $('panel').hidden=!won&&!paused;
@@ -1249,22 +1609,427 @@ function panel(){
   $('pause').title=paused?'Fortsetzen (Esc)':'Pause (Esc)';
   $('pause').setAttribute('aria-label',paused?'Fortsetzen':'Pause');
   $('pause').disabled=won;
-  if(!won&&!paused)return;
+  $('shell').classList.toggle('finished',won);
+  if(!won&&!paused){$('times').hidden=true;return}
   release();
+  $(won?'timingHome':'pauseTimes').append($('times'));
   timesheet(s);
   show('result',won?(s.opponent?'Ziel · '+gapCS(finishTime(s)-finishTime(s.opponent)):'Paket zugestellt!'):'Pause');
-  show('score',won?dial(finishTime(s),true)+' · '+stampCount(s)+'/3 Marken · '+s.dips+'× nass':'Paket zum Leuchtturm →');
-  const best=deliveries[routeIndex(routeOf(s))];
-  const other=s.high?'Ebbe':'Flut';
+  if(!won)show('score','Paket zum Leuchtturm →');
+  const best=deliveries[routeSlot(s)],other=s.high?'Ebbe':'Flut';
   const reward=bothTides()?'Beide Routen ◆ Goldschal!':s.cycle?'Ebbe + Flut → Goldschal':'Auch bei '+other+' → Goldschal';
-  show('logbook',won ? reward+
-    ' · '+(s.cycle?'Wechsel':s.high?'Flut':'Ebbe')+'-Bestzeit '+dial(finishTime(best),true) : 'Ebbe + Flut → Goldschal');
+  show('logbook',reward+(best?' · '+routeNames[routeSlot(s)]+'-Bestzeit '+dial(finishTime(best),true):''));
   show('resume',won?'Nochmal':'Weiter');
-  show('other',s.high?'Ebbe testen':'Flut testen');
+  show('other',other+' testen');
   $('race').hidden=!won&&!s.opponent;
-  show('race',won?'Gegen Schatten':'Solo weiter');
+  show('race',won?'Mein Geist':'Solo weiter');
+  if(won)resultCard(s);
 }
+
+function partChart(data,ref,labels){
+ const scale=ref?Math.max(1,...data.map((v,i)=>Math.abs(v-ref[i]))):Math.max(...data);
+ let res='<svg role="img" aria-label="Abschnittsdaten. Alle Werte stehen in der Tabelle." viewBox="0 0 408 189" class="chart">';
+ const zero=ref?229:123;
+ for(let i=0;i<4;i++){
+  const y=12+i*45,v=ref?data[i]-ref[i]:data[i],w=round((ref?98:194)*Math.abs(v)/scale),color=ref?(v>0?'#ff987f':v<0?'#76ebc7':'#ffe6b4'):'#72d9c0';
+  res+='<text x="0" y="'+(y+13)+'">'+labels[i]+'</text><rect x="123" y="'+y+'" width="208" height="18" fill="#15384c"/><rect x="'+(v<0?zero-w:zero)+'" y="'+y+'" width="'+Math.max(1,w)+'" height="18" fill="'+color+'"/><text x="406" y="'+(y+13)+'" text-anchor="end" style="fill:'+color+';font-weight:bold">'+(ref?sign(v):fmt(v))+'</text>';
+ }
+ return res+'<path stroke="#fff1d2" d="M'+zero+' 3v171"/></svg>';
+}
+function trend(list){
+ if(list.length<2)return '<p class="muted" style="padding:18px 0">Noch ein Lauf bis zur Verlaufskurve.</p>';
+ const arr=list.slice(-20),times=arr.map(r=>r.cs);
+ const firstPB=Math.min(...list.slice(0,list.length-arr.length+1).map(a=>a.cs));
+ const lo=Math.min(firstPB,...times),hi=Math.max(...times),dif=hi-lo||10;
+ const x=i=>round(57+i*324/(arr.length-1)),y=t=>round(148-(hi-t)*121/dif);
+ let z='<svg class="chart" viewBox="0 0 404 189" role="group" aria-label="Gesamtzeit in Sekunden. Je höher ein Punkt liegt, desto schneller.">';
+ for(const t of new Set([hi,lo,round((hi+lo)/2)])){
+  z+='<path d="M56 '+y(t)+'H390" stroke="#325367" stroke-dasharray="4 4"/><text x="0" y="'+(y(t)+4)+'">'+fmt(t)+'</text>';
+ }
+ let pb=firstPB,path='M'+x(0)+' '+y(pb),line='';
+ for(let i=0;i<arr.length;i++){
+  pb=Math.min(pb,times[i]);path+='H'+x(i)+'V'+y(pb);line+=(i?'L':'M')+x(i)+' '+y(times[i]);
+ }
+ z+='<path d="'+line+'" fill="none" stroke="#92bbcd" stroke-width="2.5"/><path d="'+path+'" stroke="#76ebc7" stroke-width="2.5" fill="none"/>';
+ arr.forEach((s,i)=>{
+  z+='<circle cx="'+x(i)+'" cy="'+y(s.cs)+'" r="'+(s.num===selected?.num?6:4)+'" fill="'+(s.num===selected?.num?'#ffbf65':'#cee3ec')+'" stroke="#081b29" stroke-width="1.5"/><circle class="point" data-index="'+(s.idx-1)+'" tabindex="0" role="button" aria-label="Lauf '+s.idx+' öffnen" cx="'+x(i)+'" cy="'+y(s.cs)+'" r="10" fill="transparent"><title>Lauf '+s.idx+' · '+dial(s.cs)+'</title></circle>';
+ });
+ return z+'<text x="56" y="179">Lauf '+arr[0].idx+'</text><text x="391" text-anchor="end" y="179">Lauf '+arr.at(-1).idx+'</text></svg><div class="legend"><span>● Zeit</span><span class="mint">━ Bestzeit</span><span class="gold">● Auswahl</span></div>';
+}
+
+// The statistics dialog is built on demand, outside the running game.
+const stats=$('insights');
+let tab='mine',category='open',selected=null,chosenWorld=null,cleanupBoard=null;
+let resumeTrial=false,sortRuns='rank',mode='part';
+const filterRuns=()=>logs[routeSlot(world)].runs.filter(r=>category==='open'||r.marks===3);
+const tabControls=()=>'<div class="subfilter">'+['open','all'].map((key,i)=>
+  '<button data-filter="'+key+'" aria-pressed="'+(key===category)+'">'+(i?'3/3 Marken':'Zeitjagd')+'</button>').join('')+'</div>';
+function clearBoard(){
+  if(cleanupBoard)cleanupBoard();
+  cleanupBoard=null;
+}
+function closeStats(){
+  clearBoard();
+  if(stats.open)stats.close();
+  if(resumeTrial&&world.phase==='paused'&&!document.hidden)pause();
+  else if(world.phase==='paused')panel();
+  resumeTrial=false;
+}
+function openStats(next){
+  if(stats.open||mix.open)return;
+  resumeTrial=world.phase==='run';
+  if(resumeTrial)pause();
+  category='open';mode='part';chosenWorld=null;
+  selected=world.phase==='won'?world.record:filterRuns().at(-1);
+  release();stats.showModal();viewStats(next);
+}
+function startSelected(r,name){
+  const rival=decodeRun(routeSlot(world),r);
+  if(!rival)return false;
+  rival.label=name;
+  resumeTrial=false;closeStats();start(routeOf(world),rival);
+  return true;
+}
+function viewStats(next){
+  clearBoard();
+  tab=next;
+  show('routeTitle',routeNames[routeSlot(world)]+' · Zeitfahren');
+  for(const b of stats.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
+  $('inspection').hidden=tab!=='analyse';
+  $('privateList').hidden=tab!=='mine';
+  $('publicList').hidden=tab!=='world';
+  $('statBody').scrollTop=0;
+  if(tab==='analyse')showAnalysis();
+  if(tab==='mine')showMine();
+  if(tab==='world'){
+    const list=filterRuns();
+    const r=chosenWorld||fastest(list.filter(eligible))||fastest(list);
+    cleanupBoard=worldBoard($('publicList'),{
+      route:routeIds[routeSlot(world)],category,run:r,
+      change:key=>{category=key;chosenWorld=null;viewStats('world')},
+      play:r=>startSelected(r,r.alias)
+    });
+  }
+}
+function showAnalysis(){
+  const s=selected;
+  const best=deliveries[routeSlot(world)];
+  const reward=bothTides()?'Beide Routen ◆ Goldschal!':world.cycle?'Ebbe + Flut → Goldschal':'Auch bei '+(world.high?'Ebbe':'Flut')+' → Goldschal';
+  show('logbook',reward+(best?' · '+routeNames[routeSlot(world)]+'-Bestzeit '+dial(finishTime(best),true):''));
+  $('timingHome').hidden=!s;
+  if(!s){
+    $('breakdown').innerHTML='<p>Stell das erste Paket zu, um deine Zeiten zu vergleichen.</p>';
+    $('extraTimes').textContent='';return;
+  }
+  const ref=category==='all'?s.compareAll:s.compare;
+  const data=mode==='part'?parts(s.gates):s.gates.map(toCS);
+  const old=ref?(mode==='part'?parts(ref):ref.map(toCS)):null;
+  const names=mode==='part'?sections:['Kai 1','Kai 2','Kai 3','Ziel'];
+  const loss=ref?parts(s.gates).map((v,i)=>v-parts(ref)[i]):[];
+  let tip='Beim nächsten Zieleinlauf siehst du den Abstand zu deiner Bestzeit.';
+  if(ref){
+    const worst=Math.max(...loss),delta=worst>0?worst:Math.min(...loss);
+    tip=delta===0?'Gleiche Zeiten in allen Abschnitten.':sections[loss.indexOf(delta)]+' · '+fmt(Math.abs(delta))+' s '+(delta>0?'verloren':'gewonnen');
+  }
+  const title='Lauf '+s.num+' · '+dial(toCS(s.steps),true);
+  $('breakdown').innerHTML='<h3>'+title+'</h3><div class="chartBox"><div>'+
+    partChart(data,old,names)+'<div class="legend">'+(ref?'<span class="fast">← schneller</span><span class="slow">langsamer →</span>':'Dauer in Sekunden')+'</div></div>'+
+    '<div><div class="subfilter"><button data-mode="part" aria-pressed="'+(mode==='part')+'">Teil</button><button data-mode="net" aria-pressed="'+(mode==='net')+'">Seit Start</button></div>'+
+    '<p class="recommend">'+tip+'</p><p class="muted">'+s.marks+'/3 Marken · '+s.dips+'× im Wasser</p></div></div>';
+  $('timingHome').append($('times'));
+  timesheet({line:{gates:s.gates},phase:'won',clock:s.steps/120,
+    reference:ref?{line:{gates:ref},time:ref[3]/120}:null});
+  $('extraTimes').innerHTML='<div class="statActions"><button data-tab="mine">Meine Läufe</button>'+
+    (s.tape?'<button data-track="'+s.num+'">Geist starten</button>':'')+
+    (eligible(s)?'<button data-upload="1" class="mint">Zur Weltliste</button>':'')+'</div>'+
+    (!eligible(s)?'<p class="muted">'+(s.delayed?'Bildpause über 80 ms.':'Länger als zwei Minuten.')+' Dieser Lauf bleibt lokal.</p>':'');
+}
+function showMine(){
+  const log=logs[routeSlot(world)];
+  const list=filterRuns().map(a=>({...a,cs:toCS(a.steps),idx:a.num}));
+  const best=fastest(list),ideal=sum(log.ideal[category==='all'?1:0]);
+  const ranked=[...list].sort((a,b)=>a.steps-b.steps||a.num-b.num);
+  const rows=(sortRuns==='rank'?ranked:[...list].reverse()).map(r=>
+   '<tr class="'+(r===best?'topRun':'')+'"><td>'+(ranked.findIndex(a=>a.steps===r.steps)+1)+'</td><td>'+r.num+'</td><td>'+dial(r.cs,true)+'</td><td>'+r.dips+'</td><td><button data-run="'+r.num+'">Details</button></td></tr>').join('');
+  $('privateList').innerHTML=tabControls()+(best?
+    '<div class="statMetrics"><div>Bestzeit<b>'+dial(best.cs,true)+'</b></div><div>Idealzeit<b>'+dial(ideal,true)+'</b></div><div>Potenzial<b>'+fmt(best.cs-ideal)+' s</b></div></div>'+
+    '<div class="chartBox"><div>'+trend(list)+'</div><div><h3>Dein Verlauf</h3><p class="muted">Schneller liegt höher. Tippe auf einen Lauf für die Analyse. Die Idealzeit kombiniert deine besten Abschnitte.</p>'+
+    (best.tape?'<button class="mint" data-track="'+best.num+'">Gegen Bestzeit</button>':'')+'</div></div>'+
+    '<div class="statActions"><div class="subfilter"><button data-sort="rank" aria-pressed="'+(sortRuns==='rank')+'">Schnellste</button><button data-sort="time" aria-pressed="'+(sortRuns==='time')+'">Neueste</button></div>'+
+    '<button data-tab="world">Welt</button></div>'+
+    '<table class="myRuns"><thead><tr><th>Pl.</th><th>Lauf</th><th>Zeit</th><th>Nass</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>':
+    '<p>'+(category==='all'?'Sammle alle drei Marken in einem Lauf.':'Noch kein Zieleinlauf auf dieser Route.')+'</p>')+
+    '<p class="muted">'+(localOnly?'Speicher gesperrt oder voll. Neue Zeiten bleiben eventuell nur bis zum Neuladen.':'Auf diesem Gerät · letzte 30 Läufe je Route und Bestläufe. Der Verlauf zeigt bis zu 20 Läufe.')+'</p>'+
+    (log.count?'<details><summary>Lokale Daten verwalten</summary><p class="muted">Löscht die lokalen Läufe aller drei Routen und startet die aktuelle Route neu. Öffentliche Einträge bleiben in der Weltliste separat löschbar.</p><button id="forgetRuns">Lokale Zeiten löschen und neu starten</button></details>':'');
+}
+function forgetLocal(){
+  const route=routeOf(world);
+  resumeTrial=false;closeStats();
+  for(let i=0;i<3;i++){logs[i]=blank();deliveries[i]=null;persist(i)}
+  start(route);
+}
+stats.addEventListener('click',event=>{
+  const b=event.target.closest('button,[data-index]');
+  if(!b||b.closest('#publicList'))return;
+  const d=b.dataset;
+  if(b.id==='forgetRuns'){forgetLocal();return}
+  if(d.tab){viewStats(d.tab);return}
+  if(d.filter){category=d.filter;selected=filterRuns().at(-1);chosenWorld=null;showMine()}
+  if(d.sort){sortRuns=d.sort;showMine()}
+  if(d.mode){mode=d.mode;showAnalysis()}
+  if(d.index!=null||d.run){
+    selected=filterRuns().find(a=>a.num===Number(d.run??(+d.index+1)));
+    mode='part';viewStats('analyse');
+  }
+  if(d.track){
+    const r=filterRuns().find(a=>a.num===+d.track);
+    if(!startSelected(r,'Lauf '+d.track))b.textContent='Spur fehlt';
+  }
+  if(d.upload){chosenWorld=selected;viewStats('world')}
+});
+stats.addEventListener('keydown',e=>{
+  if(e.target.matches('circle[data-index]')&&['Enter',' '].includes(e.key)){
+    e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  }
+});
+$('personal').onclick=()=>openStats('mine');
+$('worldBtn').onclick=()=>openStats('world');
+$('analyse').onclick=()=>openStats('analyse');
+$('closeStats').onclick=closeStats;
+stats.addEventListener('cancel',e=>{e.preventDefault();closeStats()});
+// The world tab is the only place that contacts the ranking service.
+// Only a confirmed submission creates a profile or sends replay data.
+function worldBoard(host,{route,category,run,play,change}){
+  const root=document.createElement('section');
+  root.className='gbWorld';
+  root.innerHTML=`
+    <div class="gbTools" role="group" aria-label="Wertung">
+      <button data-class="open">Zeitjagd</button><button data-class="all">3/3 Marken</button>
+      <button id="gbReload" title="Aktualisieren" aria-label="Weltrangliste aktualisieren">↻</button>
+    </div>
+    <div id="gbStatus" role="status"></div>
+    <div id="gbPersonal" hidden>
+      <div id="gbRank"></div><div id="gbGap" hidden></div><button id="gbNear" class="mint" hidden></button>
+    </div>
+    <details id="gbPublish" hidden>
+      <summary></summary>
+      <form id="gbForm" autocomplete="off">
+        <label for="gbAlias">Spielname</label>
+        <select id="gbAlias" required></select>
+        <p>Der Server prüft deine Spielzüge. Mit 3/3 Marken zählt dein Lauf für beide Wertungen.</p>
+        <p>Der Löschschlüssel wird in diesem Browser gespeichert. Entferne öffentliche Einträge vor dem Löschen deiner Browserdaten. <a href="/datenschutz#bestenlisten" rel="noopener noreferrer" target="_blank">Datenschutz</a></p>
+        <label class="gbAccept"><input id="gbConsent" type="checkbox" required>
+          Ich möchte Alias, Zeit und Marken 90 Tage öffentlich zeigen und meine Spielzüge als Geist für andere freigeben.</label>
+        <button id="gbSubmit" type="submit" class="mint">Lauf veröffentlichen</button>
+        <div id="gbFormMessage" role="status"></div>
+      </form>
+    </details>
+    <div id="gbTop"></div>
+    <div id="gbAccount" hidden>
+      <button id="gbRemove">Meine Einträge löschen</button>
+      <div id="gbQuestion" hidden>
+        <p>Alle deine veröffentlichten Gezeitenbruch-Läufe und Geister dieses Profils auf allen Routen löschen? Deine lokalen Zeiten bleiben erhalten.</p>
+        <div class="gbTools"><button id="gbCancel">Zurück</button><button id="gbConfirm">Ja, löschen</button></div>
+        <div id="gbDeleteMessage" role="status"></div>
+      </div>
+    </div>`;
+  host.replaceChildren(root);
+  const el=id=>root.querySelector('#'+id);
+  const slot='gb.profile.v1';
+  const colors='Amber Aqua Azure Coral Copper Crimson Flint Gold Indigo Jade Lilac Mint Pearl Ruby Silver Teal'.split(' ');
+  const animals='Alpaca Badger Bison Cobra Comet Dino Falcon Gecko Heron Koala Lynx Manta Otter Panda Raven Tiger'.split(' ');
+  const aliases=['SirCollins',...colors.flatMap(c=>animals.map(a=>c+' '+a))];
+  function fillAliases(){
+    const select=el('gbAlias');
+    if(select.length)return;
+    const saved=profile()?.alias;
+    for(const name of aliases)select.add(new Option(name,name));
+    select.value=aliases.includes(saved)?saved:aliases[1+Math.floor(Math.random()*256)];
+  }
+  el('gbPublish').ontoggle=()=>{if(el('gbPublish').open)fillAliases()};
+  function profile(){
+    try{
+      const data=JSON.parse(localStorage.getItem(slot));
+      if(typeof data?.key==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(data.key))return data;
+    }catch{}
+    return null;
+  }
+  const time=steps=>dial(Math.floor(steps*100/120),true);
+  const canShare=!!run?.tape&&!run.delayed&&(category==='open'||run.marks===3);
+  const summary=el('gbPublish').querySelector('summary');
+  const message=el('gbStatus');
+  let active=true,controller=null,busy=false;
+  for(const b of root.querySelectorAll('[data-class]')){
+    b.setAttribute('aria-pressed',String(b.dataset.class===category));
+    b.onclick=()=>{if(b.dataset.class!==category)change(b.dataset.class)};
+  }
+  function account(){
+    const p=profile();
+    el('gbAccount').hidden=!p;
+    el('gbRemove').hidden=false;
+    el('gbQuestion').hidden=true;
+  }
+  function lock(value){
+    busy=value;
+    for(const node of root.querySelectorAll('button,input,select'))node.disabled=value;
+  }
+  const online=location.protocol==='https:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  async function request(method,body,ghost){
+    const url=new URL('/api/gezeitenbruch',location.origin);
+    url.searchParams.set('v','1');
+    url.searchParams.set('route',route);
+    url.searchParams.set('class',category);
+    if(ghost)url.searchParams.set('ghost',ghost);
+    const headers={'Accept':'application/json'};
+    const p=profile();
+    if(body)headers['Content-Type']='application/json';
+    else if(p)headers['X-GB-Key']=p.key;
+    controller=new AbortController();
+    const ctrl=controller,timer=setTimeout(()=>ctrl.abort(),10000);
+    try{
+      // WebKit sends Origin: null on writes with a no-referrer policy.
+      const res=await fetch(url,{method,headers,body:body?JSON.stringify(body):undefined,
+        mode:'same-origin',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'origin',signal:ctrl.signal});
+      if(!res.ok)throw Object.assign(new Error(),{status:res.status});
+      return await res.json();
+    }finally{clearTimeout(timer)}
+  }
+  function errorText(error){
+    if(error.status===429)return 'Zu viele Anfragen. Versuche es in einer Minute erneut.';
+    if(error.status===422)return 'Dieser Lauf konnte nicht bestätigt werden. Deine lokalen Zeiten bleiben erhalten.';
+    if(error.status===404||error.status===409)return 'Rangliste geändert. Bitte mit ↻ aktualisieren.';
+    if(error.status===400||error.status===413)return 'Lauf ungültig oder zu lang. Spiele eine neue Runde.';
+    return 'Weltrangliste nicht erreichbar. Mit ↻ erneut laden oder lokal weiterspielen.';
+  }
+  function entry(r){
+    return r&&typeof r.id==='string'&&r.id.length>0&&aliases.includes(r.alias)&&
+      Number.isSafeInteger(r.steps)&&r.steps>0&&Number.isSafeInteger(r.rank)&&r.rank>0;
+  }
+  async function ghost(r,b){
+    if(busy||!active)return;
+    const label=b.textContent;
+    b.textContent='Lädt …';lock(true);
+    try{
+      const data=await request('GET',null,r.id);
+      if(!active)return;
+      if(data.id!==r.id||data.alias!==r.alias||data.steps!==r.steps||data.marks!==r.marks||
+         typeof data.tape!=='string'||!play(data)){
+        message.textContent='Geist nicht mehr verfügbar. Bitte mit ↻ aktualisieren.';
+      }
+    }catch(error){if(active)message.textContent=errorText(error)}
+    finally{if(active){b.textContent=label;lock(false)}}
+  }
+  function row(r,index,me){
+    const line=document.createElement('div');
+    line.className='gbLine';
+    if(me?.id===r.id)line.classList.add('gbSelf');
+    for(const value of [r.rank+'.',r.alias,time(r.steps)]){
+      const cell=document.createElement('span');
+      cell.textContent=value;line.append(cell);
+    }
+    if(index<5){
+      const b=document.createElement('button');
+      b.dataset.ghost=r.id;b.textContent='Geist ▶';
+      b.setAttribute('aria-label','Gegen '+r.alias+' starten');
+      b.onclick=()=>ghost(r,b);
+      line.append(b);
+    }
+    return line;
+  }
+  function drawList({rows,me,next,total}){
+    if(!Array.isArray(rows)||rows.length>20||!rows.every(entry)||!Number.isSafeInteger(total)||
+        total<rows.length||(me&&!entry(me))||(next&&!entry(next)))throw Error();
+    const top=el('gbTop'),near=el('gbNear');
+    el('gbPersonal').hidden=!me;near.hidden=true;el('gbGap').hidden=true;
+    if(me){
+      el('gbRank').textContent='Du · Platz '+me.rank+' von '+total+' · '+time(me.steps);
+      if(next&&next.steps<me.steps){
+        const dt=me.steps-next.steps;
+        const gap=dt===1?'unter 0,01':(dt/120).toFixed(2).replace('.',',');
+        el('gbGap').textContent='Nächster Gegner · '+gap+' s schneller';
+        el('gbGap').hidden=false;
+        near.textContent='Gegen '+next.alias+' starten ▶';
+        near.onclick=()=>ghost(next,near);near.hidden=false;
+      }
+    }
+    el('gbPublish').hidden=!canShare;
+    if(canShare)summary.textContent=time(run.steps)+' · Lauf teilen';
+    account();
+    top.replaceChildren();
+    const title=document.createElement('div');
+    title.className='gbCaption';
+    title.textContent=rows.length?'Top 5 · Geist antippen und starten':'Noch keine Zeiten. Wer legt vor?';
+    top.append(title);
+    let more;
+    rows.forEach((r,i)=>{
+      if(i===5){
+        more=document.createElement('details');
+        const s=document.createElement('summary');s.textContent='Weitere Plätze bis '+rows.length;
+        more.append(s);top.append(more);
+      }
+      (more||top).append(row(r,i,me));
+    });
+    if(!run&&!me)title.textContent+=' Beende einen Lauf, um mitzumachen.';
+    else if(run&&!canShare)title.textContent+=category==='all'&&run.marks!==3?' Sammle alle drei Marken.':run.delayed?' Bildaussetzer während der Fahrt. Dieser Lauf zählt nur lokal.':' Dieser Lauf zählt nur lokal.';
+  }
+  async function load(note=''){
+    const data=await request('GET');
+    if(!active)return;
+    drawList(data);
+    message.textContent=note;
+  }
+  async function refresh(){
+    if(!active||busy)return;
+    lock(true);message.textContent='Lade Zeiten …';
+    try{await load()}
+    catch(e){if(active)message.textContent=errorText(e)}
+    finally{if(active)lock(false)}
+  }
+  async function write(remove){
+    if(!active||busy)return;
+    const msg=remove?el('gbDeleteMessage'):el('gbFormMessage');
+    let p=profile();
+    if(!remove){
+      const alias=el('gbAlias').value.trim();
+      if(!canShare||!el('gbConsent').checked)return;
+      if(!aliases.includes(alias))return;
+      // Persist the removal key before sending anything, even if the response goes missing.
+      try{
+        p={key:p?.key||crypto.randomUUID(),alias};
+        localStorage.setItem(slot,JSON.stringify(p));
+        if(profile()?.key!==p.key)throw Error();
+      }catch{msg.textContent='Der Löschschlüssel konnte nicht gespeichert werden. Der Lauf bleibt lokal.';return}
+      account();
+    }else if(!p){account();return}
+    lock(true);msg.textContent=remove?'Lösche Einträge …':'Prüfe Lauf …';
+    try{
+      const body=remove?{key:p.key}:{key:p.key,alias:p.alias,tape:run.tape,consent:true};
+      const {status}=await request(remove?'DELETE':'POST',body);
+      if(remove?status!=='removed':!['saved','unchanged'].includes(status))throw Error();
+      if(remove&&profile()?.key===p.key){try{localStorage.removeItem(slot)}catch{}}
+      if(!active)return;
+      el('gbConsent').checked=false;el('gbPublish').open=false;msg.textContent='';
+      if(remove)el('gbAlias').replaceChildren();
+      account();
+      const note=remove?'Einträge gelöscht.':status==='saved'?'Lauf bestätigt.':'Deine veröffentlichte Bestzeit bleibt bestehen.';
+      message.textContent=note;
+      el('gbTop').replaceChildren();el('gbPersonal').hidden=true;
+      try{await load(note)}catch(e){if(active)message.textContent=note+' '+errorText(e)}
+    }catch(error){if(active)msg.textContent=errorText(error)}
+    finally{if(active)lock(false)}
+  }
+  el('gbReload').onclick=refresh;
+  el('gbForm').onsubmit=e=>{e.preventDefault();write(false)};
+  el('gbRemove').onclick=()=>{el('gbRemove').hidden=true;el('gbQuestion').hidden=false};
+  el('gbCancel').onclick=account;
+  el('gbConfirm').onclick=()=>write(true);
+  if(online){account();refresh()}
+  else{message.textContent='Die Weltrangliste ist nur online verfügbar.';el('gbReload').disabled=true}
+  return ()=>{active=false;controller?.abort()};
+}
+
 function deliver(s){
+  remember(s);
   const i=routeIndex(routeOf(s)),best=deliveries[i];
   if(!best||s.clock<best.time)deliveries[i]={time:s.clock,line:s.line};
   release();
@@ -1278,13 +2043,16 @@ function start(route,race=false){
   if(perfEnabled)perfReset(true);
   audio.reset();
   const reference=deliveries[routeIndex(route)];
-  release();world=harbour(route,race?reference:null);world.reference=reference;
+  release();
+  world=harbour(route,race===true?reference:race||null);world.reference=reference;
+  world.inputs=new Uint8Array(MAX_TICKS);
+  world.delayed=false;
   debt=0;last=0;camera=0;
   $('low').setAttribute('aria-pressed',String(route===false));
   $('high').setAttribute('aria-pressed',String(route===true));
   $('cycle').setAttribute('aria-pressed',String(world.cycle));
   $('level').hidden=!world.cycle;
-  panel();hud();draw(world);audio.update(world);
+  panel();resize();hud();draw(world);audio.update(world);
 }
 function pause(){
   if(world.phase==='won')return;
@@ -1319,7 +2087,7 @@ for(const b of controls){
   b.addEventListener('contextmenu',e=>e.preventDefault());
 }
 window.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||$('mix').open)return;
+  if(e.ctrlKey||e.altKey||e.metaKey||$('mix').open||$('insights').open)return;
   if(e.code==='Escape'&&!e.repeat){pause();return}
   if(e.code==='KeyR'&&!e.repeat){restart();return}
   if(world.phase==='paused'||world.phase==='won'||!keys[e.code])return;
@@ -1330,19 +2098,19 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{held.delete(e.code);paintButtons()});
 function interrupt(){
-  release();resumeAfterMix=false;
+  release();resumeAfterMix=false;resumeTrial=false;
   if(world.phase==='run')pause();
   audio.blur();
 }
 window.addEventListener('blur',interrupt);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
-$('resume').onclick=()=>world.phase==='won'?start(routeOf(world)):pause();
+$('resume').onclick=()=>world.phase==='won'?restart():pause();
 $('other').onclick=()=>start(!world.high);
 $('race').onclick=()=>{
   if(world.phase==='won')start(routeOf(world),true);
   else if(world.phase==='paused'){world.opponent=null;pause();view()}
 };
-function restart(){start(routeOf(world),!!world.opponent)}
+function restart(){start(routeOf(world),world.opponent?.label?world.opponent:!!world.opponent)}
 $('restart').onclick=restart;
 $('pause').onclick=pause;
 $('low').onclick=()=>start(false);
@@ -1354,11 +2122,15 @@ function view(){
 }
 function frame(now){
   if(perfEnabled)perfSample(now,world.phase==='run'&&!document.hidden);
-  if(world.phase!=='paused'&&world.phase!=='won'&&!mix.open){
+  if(world.phase!=='paused'&&world.phase!=='won'&&!mix.open&&!$('insights').open){
+    if(world.phase==='run'&&last&&now-last>80)world.delayed=true;
     debt+=last?Math.min(.08,(now-last)/1000):0;
     const axis=Number(pressed('right'))-Number(pressed('left'));
     while(debt>=STEP){
       const wasOn=world.p.on,velocity=world.p.vy,falling=world.fall;
+      // A shared start phase for all contenders, independent of idle wait.
+      if(world.phase==='ready'&&!axis&&!queued){debt=0;break}
+      if(world.line.steps<MAX_TICKS)world.inputs[world.line.steps]=(axis+1)|(queued?4:0);
       step(world,axis,queued);queued=false;debt-=STEP;
       if(world.phase==='run')audio.motion(world,wasOn,velocity,falling);
       if(world.phase==='won'){deliver(world);break}
@@ -1373,7 +2145,11 @@ function frame(now){
 }
 $('perf').hidden=!perfEnabled;
 resize();start(/(?:^|[?&])route=cycle(?:&|$)/.test(window.location?.search||'')?'cycle':false);
-new ResizeObserver(()=>{resize();view()}).observe($('game'));
+new ResizeObserver(()=>{
+  if(world.phase==='won'&&celebration===FINISH){scene();return}
+  resize();view();
+}).observe($('game'));
+new ResizeObserver(()=>{if(world.phase==='won')scene()}).observe($('landscape'));
 requestAnimationFrame(frame);
 </script>
 </html>

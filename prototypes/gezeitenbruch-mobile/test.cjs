@@ -7,8 +7,10 @@ const assert=require('node:assert/strict');
 const html=readFileSync(path.join(__dirname,'Gezeitenbruch.html'),'utf8');
 const scripts=Array.from(html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g),m=>m[1]);
 assert.equal(scripts.length,3);
-const {harbour,step:tick,shadow,gateStats,STEP,GOAL}=vm.runInNewContext(scripts[0]+';({harbour,step,shadow,gateStats,STEP,GOAL})');
+const {harbour,step:tick,shadow,gateStats,STEP,GOAL,replay,verify}=vm.runInNewContext(
+  scripts[0]+';({harbour,step,shadow,gateStats,STEP,GOAL,replay,verify})',{atob,btoa});
 const centre=b=>b.x+b.w/2;
+const flagX=[502,732,1200];
 function play(high,delay=0,hunt=false,best=null){
   const s=harbour(high,best),p=s.p;
   for(let i=0;i<delay;i++)tick(s,0,false);
@@ -18,6 +20,7 @@ function play(high,delay=0,hunt=false,best=null){
   const path=s.platforms.slice().sort((a,b)=>a.x-b.x);
   const seen=new Set(), boardings=[];
   let jumps=0,stopped=0;
+  const inputs=[];
   // Only steer, jump or wait. All landings, waves and ferry transfers are simulated.
   for(let i=0;i<120*90 && s.phase!=='won';i++){
     const b=p.on;
@@ -38,7 +41,14 @@ function play(high,delay=0,hunt=false,best=null){
       if(target && p.x>=centre(target)-1 && target.w<68)direction=0;
     }
     if(hunt&&!b&&s.path[4].travel>0&&s.path[4].travel<5)direction=0;
+    inputs.push(direction+1+(jump?4:0));
+    const from=p.x, gate=s.line.gates.length;
     tick(s,direction,jump);
+    if(gate<3){
+      const cross=from<flagX[gate]&&p.x>=flagX[gate];
+      assert.equal(s.line.gates.length,gate+Number(cross),'First forward crossing of flag '+(gate+1));
+      if(cross)assert.equal(s.line.gates[gate],s.line.steps);
+    }
     if(best&&s.phase!=='won'&&s.line.steps%best.line.stride===0){
       const ghost=shadow(s);
       assert.equal(ghost.x,Math.round(p.x));
@@ -67,6 +77,20 @@ function play(high,delay=0,hunt=false,best=null){
   assert.equal(p.parcel,true);
   assert.equal(s.checkpoint,4);
   if(s.high)assert.ok(stopped>700);
+  if(delay===0&&!best){
+    const route=s.cycle?'cycle':s.high?'high':'low';
+    const tape=Buffer.from(inputs).toString('base64');
+    const copy=replay(route,tape);
+    assert.ok(copy);
+    assert.deepEqual(copy.line.gates,s.line.gates);
+    assert.deepEqual(copy.line.xy,s.line.xy);
+    assert.deepEqual({...verify(route,tape)},
+      {steps:s.line.steps,marks:s.marks.filter(m=>m.got).length,gates:s.line.gates});
+    assert.equal(verify(route,Buffer.from([1,...inputs]).toString('base64')),null,'No idle lead-in');
+    assert.equal(verify(route,Buffer.from([...inputs,1]).toString('base64')),null,'No trailing time');
+    assert.equal(verify(route,tape.slice(0,-4)),null,'No early end');
+    assert.equal(verify('other',tape),null);
+  }
   const endTime=s.clock;
   tick(s,1,true);assert.equal(s.clock,endTime);
   return s;
@@ -76,13 +100,18 @@ for(const high of [false,true]){
     const s=play(high,delay);
     if(high&&!delay){
       assert.equal(s.marks[1].got,false);
-      assert.ok(s.line.gates[1]>0,'Ferry crosses the line even without collecting the stamp');
+      assert.ok(s.line.gates[2]>0,'The third flag counts even when the ferry stamp was missed');
     }
     if(!delay)console.log(high?'Flut':'Ebbe',s.clock.toFixed(2)+' s',s.marks.filter(m=>m.got).length,'marks');
   }
 }
 // All optional stamps are attainable on both routes using input alone.
-for(const high of [false,true])assert.ok(play(high,0,high).marks.every(m=>m.got));
+for(const high of [false,true]){
+  const s=play(high,0,high);
+  assert.ok(s.marks.every(m=>m.got));
+  const sectors=flagX.concat(GOAL).map((_,i)=>gateStats(s.line,null,i).sector);
+  assert.deepEqual(sectors,high?[950,273,1004,513]:[658,273,692,513]);
+}
 // Identical controls after different idle times must match the old trajectory,
 // including the moving crates. Neither route may modify the reference run.
 for(const high of [false,true]){
@@ -206,7 +235,9 @@ for(const index of [0,1]){
     const listeners={},classes=new Set();
     return {
       dataset:{key},style:{},clientWidth:375,clientHeight:512,
-      setPointerCapture(){},setAttribute(){},addEventListener(t,fn){listeners[t]=fn},
+      setPointerCapture(){},setAttribute(){},removeAttribute(){},addEventListener(t,fn){listeners[t]=fn},
+      focus(){},append(){},prepend(){},replaceChildren(){},querySelectorAll(){return []},
+      showModal(){this.open=true},close(){this.open=false},
       send(type,id,props){listeners[type]({pointerId:id,button:0,preventDefault(){},...props})},
       closest(){return this},
       classList:{toggle(name,on){if(on)classes.add(name);else classes.delete(name)}},
@@ -218,7 +249,7 @@ for(const index of [0,1]){
   const byId=id=>nodes[id]??=node();
   const ctx=vm.createContext({
     window:{...node(),location:{search:'?perf=1'}},document:{...node(),getElementById:byId,querySelector:()=>canvas,querySelectorAll:()=>controls},
-    matchMedia:()=>({matches:false}),ResizeObserver:class {observe(){}},requestAnimationFrame(){}
+    atob,btoa,matchMedia:()=>({matches:false}),ResizeObserver:class {observe(){}},requestAnimationFrame(){}
   });
   for(const src of scripts)vm.runInContext(src,ctx);
   const run=source=>vm.runInContext(source,ctx);
@@ -327,7 +358,8 @@ for(const index of [0,1]){
   // Finish fixtures isolate the result animation, session logbook and reduced motion.
   function arrive(time){
     run(`Object.assign(world.p,{x:GOAL,on:world.land[8],y:66,parcel:true});
-      world.clock=${time};frame(100);frame(120)`);
+      world.phase='run';world.clock=${time}-STEP;world.line.steps=${time}*120-1;
+      world.line.gates=[900,1300,2300];frame(100);frame(120)`);
     assert.equal(run('world.phase'),'won');
   }
   arrive(36.75);
@@ -365,6 +397,30 @@ for(const index of [0,1]){
   assert.match(byId('logbook').textContent,/Beide Routen.*00:31,00/);
   byId('other').onclick();assert.ok(run('bothTides()&&!world.high'));
   assert.ok(run('world.marks.every(m=>!m.got)'));
+  // Storage is absent in this fixture. The bounded in-memory log must retain
+  // both personal and shareable bests, in the open and all-stamps classes.
+  run(`for(let n=0;n<40;n++){
+    const lap=harbour('cycle');
+    lap.line.steps=2700+n*12;
+    lap.line.gates=[780,1110,1944,lap.line.steps];
+    lap.inputs=new Uint8Array(lap.line.steps);
+    lap.marks.forEach((m,i)=>m.got=i!==1||n>=2);
+    lap.delayed=n===0||n===2;
+    remember(lap);
+  }`);
+  assert.equal(run('logs[2].count'),40);
+  assert.equal(run('logs[2].runs.length'),34);
+  assert.deepEqual(Array.from(run('logs[2].runs'),a=>a.num),[1,2,3,4,...Array.from({length:30},(_,i)=>i+11)]);
+  assert.deepEqual(Array.from(run('logs[2].ideal[0]')),[650,275,695,630]);
+  assert.deepEqual(Array.from(run('logs[2].ideal[1]')),[650,275,695,650]);
+  assert.ok(run('localOnly'));
+  run(`{
+    const lap=harbour('cycle');
+    lap.line.steps=MAX_TICKS+1;lap.line.gates=[780,1110,1944,lap.line.steps];
+    remember(lap);
+  }`);
+  assert.ok(run('logs[2].runs.at(-1).tape===null&&!eligible(logs[2].runs.at(-1))'));
+
 }
 console.log('PASS: 26 crossings, 48 guided ferry jumps, both shadow races, splits, bounded memory, stamps, jump timing, load, respawn, thumb slide, finish, double delivery');
 // Start every quarter second across a full cycle, taking every landing and
@@ -374,6 +430,7 @@ console.log('PASS: 26 crossings, 48 guided ferry jumps, both shadow races, split
   for(let i=0;i<64;i++){
     const s=play('cycle',i*30);
     assert.ok(s.cycle&&!s.high&&s.marks.every(m=>m.got));
+    if(!i)assert.deepEqual([0,1,2,3].map(n=>gateStats(s.line,null,n).sector),[650,274,692,514]);
     if(i===29)best=s;
   }
   Object.freeze(best.line.gates);
@@ -426,8 +483,7 @@ console.log('PASS: 26 crossings, 48 guided ferry jumps, both shadow races, split
   assert.equal(reset.tide,0);assert.equal(reset.checkpoint,0);assert.equal(reset.dips,0);
 }
 console.log('PASS: 64 tidal crossings with all stamps, tidal shadow race, moving deck, pause and respawn');
-// A pickup within reach is not a crossing. Count the exact X even on a
-// non-sampled tick, then reverse, recross and respawn without overwriting it.
+// A stamp is optional and its X coordinate no longer acts as a timing line.
 {
   const s=harbour(false),b=s.path[2],m=s.marks[0];
   Object.assign(s.p,{on:b,x:m.x-.7,y:b.y});
@@ -435,18 +491,44 @@ console.log('PASS: 64 tidal crossings with all stamps, tidal shadow race, moving
   assert.ok(m.got);assert.equal(s.line.gates.length,0);
   s.p.vx=84;
   tick(s,1,false);
-  assert.equal(s.p.x,m.x);assert.equal(s.line.gates[0],1);
+  assert.equal(s.p.x,m.x);assert.equal(s.line.gates.length,0);
+}
+// Count the gate on its exact tick, even during a jump. Reverse, recross,
+// fall off the far edge and respawn without overwriting the first split.
+for(const airborne of [false,true]){
+  const s=harbour(false),dock=s.land[1],x=flagX[0];
+  Object.assign(s.p,{on:dock,x:x-.7,y:dock.y,vx:84});
+  tick(s,1,airborne);
+  assert.equal(s.p.x,x);assert.equal(s.line.gates[0],1);
+  assert.equal(s.p.on===null,airborne);
   s.phase='paused';
   for(let i=0;i<120;i++)tick(s,1,true);
   assert.equal(s.line.steps,1);
   s.phase='run';
   for(let i=0;i<27;i++)tick(s,-1,false);
-  assert.ok(s.p.x<m.x);
-  for(let i=0;i<120&&!s.fall;i++)tick(s,s.p.on?1:0,false);
-  assert.ok(s.p.x>m.x&&s.fall>0);
+  assert.ok(s.p.x<x);
+  for(let i=0;i<340&&!s.fall;i++)tick(s,s.p.on||s.p.x<x+2?1:0,false);
+  assert.ok(s.p.x>x&&s.fall>0);
   for(let i=0;i<80&&s.fall;i++)tick(s,0,false);
-  assert.equal(s.p.on,s.land[0]);assert.deepEqual([...s.line.gates],[1]);
+  assert.equal(s.p.on,dock);assert.deepEqual([...s.line.gates],[1]);
   assert.equal(harbour(false).line.gates.length,0);
+}
+// Landing and falling backwards before the flag is possible. Rescue places
+// the courier one pixel before it, so even this case has an authentic split.
+for(const [i,index] of [1,3,4].entries()){
+  const s=harbour('cycle'),dock=s.land[index];
+  s.phase='run';s.line.steps=120;s.line.gates=[23,75].slice(0,i);
+  Object.assign(s.p,{on:dock,x:dock.x+4,y:dock.y});
+  tick(s,-1,false);
+  assert.equal(s.checkpoint,index);
+  // Exercise an actual movement off the near edge, then fall vertically.
+  for(let j=0;j<120&&!s.fall;j++)tick(s,s.p.on?-1:0,false);
+  assert.equal(s.dips,1);
+  for(let j=0;j<80&&s.fall;j++)tick(s,0,false);
+  assert.equal(s.p.on,dock);assert.equal(s.p.x,flagX[i]-1);
+  assert.equal(s.line.gates.length,i);
+  for(let j=0;j<20&&s.p.x<flagX[i];j++)tick(s,1,false);
+  assert.equal(s.line.gates[i],s.line.steps);
 }
 // A forward teleport to a checkpoint or the finish never invents missed times.
 {
@@ -469,4 +551,7 @@ console.log('PASS: 64 tidal crossings with all stamps, tidal shadow race, moving
   assert.deepEqual({...gateStats(line,ref,3)},{total:400,sector:95,delta:-7,net:-5});
   assert.deepEqual({...gateStats(line,{},3)},{total:400,sector:95,delta:null,net:null});
 }
-console.log('PASS: stamp lines, exact sector sums and signed differences, backtracking and missing gates');
+console.log('PASS: quay flags, stamp independence, recovery before a split, exact sector sums and signed differences, backtracking and missing gates');
+
+// Run the isolated server checks in the same CI job as the game simulation.
+require('./ranking-test.cjs');
