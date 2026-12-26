@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const engine=process.argv[2]||'chromium';
 const file=process.argv[3]||path.join(__dirname,'Franken.html');
-const url='https://vfr.test/Franken.html?enter=board&lang=';
+const url='https://vfr.test/Franken.html?enter=legacy&lang=';
 function drive(mode){
  muted=true;
  for(let i=0;i<80;i++)update(step);
@@ -34,6 +34,7 @@ async function check(){
   let run=null,me=null,key=null,winner=null,bad=false;
   await p.route('**/*',async r=>{
    const req=r.request(),u=new URL(req.url());
+   if(u.pathname==='/reise.js')return r.fulfill({path:path.join(__dirname,'reise.js'),contentType:'application/javascript'});
    if(u.pathname==='/Franken.html')return r.fulfill({path:file,contentType:'text/html'});
    if(u.pathname!=='/api/gezeitenbruch-vfr')return r.abort();
    const verb=req.method();calls.push(verb);assert.equal(u.searchParams.get('v'),'1');
@@ -59,7 +60,7 @@ async function check(){
   await p.click('#vfrSolo');winner=await p.evaluate(drive,'fast');
   assert.equal(winner.v.steps,winner.steps);
   await p.evaluate(()=>{localStorage.removeItem('gb.vfr.run.v1');location.reload()});
-  await p.waitForSelector('#vfrBoardLink');await p.click('#vfrBoardLink');await p.waitForSelector('#vfrReload:enabled');await p.click('#vfrSolo');
+  await p.waitForSelector('#vfrBoardLink');await p.evaluate(()=>vfrLeague.open());await p.waitForSelector('#vfrReload:enabled');await p.click('#vfrSolo');
   run=await p.evaluate(drive,'normal');assert.equal(run.steps,run.v.steps);assert.ok(run.steps>winner.steps);
   assert.equal(await p.evaluate(()=>roadRecord.finish),winner.steps);
   await p.click('#vfrBoardResult');await p.waitForSelector('#vfrList .vfrRow');

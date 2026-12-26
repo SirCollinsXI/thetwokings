@@ -49,7 +49,8 @@ function valid(save) {
         uint(v.seen,127) && (v.seen & v.unlocked) === v.seen;
       case 'quay': return v === null || (exact(v,['dock','letters','dips']) &&
         [1,3,4].includes(v.dock) && uint(v.letters,7) && uint(v.dips));
-      case 'routes': case 'cards': return uint(v,7);
+      case 'awards': return uint(v,255);
+      case 'journey': case 'routes': case 'cards': return uint(v,7);
       case 'harbor': case 'done': case 'key': case 'dry': case 'mailAward': return uint(v,1);
       case 'letters': return uint(v,3);
       case 'clean': return uint(v,6);

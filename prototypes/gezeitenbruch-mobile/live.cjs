@@ -11,14 +11,15 @@ function matches(actual,expected){
   return clean.trimEnd()===expected.toString('utf8').trimEnd();
 }
 async function checkPage(name){
-  const address=base+name;
-  const expected=readFileSync(path.join(__dirname,name+'.html'));
+  const address=base+name.replace(/\.html$/,'');
+  const expected=readFileSync(path.join(__dirname,name));
   const deadline=Date.now()+240000;
   do{
     try{
       const response=await fetch(address,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
       if(response.status!==200)throw Error('HTTP '+response.status);
-      if(!matches(Buffer.from(await response.arrayBuffer()),expected))throw Error('HTML differs');
+      const body=Buffer.from(await response.arrayBuffer());
+      if(name.endsWith('.html')?!matches(body,expected):!body.equals(expected))throw Error(name+' differs');
       console.log('PASS',address,'matches checked-out game');
       return;
     }catch(error){console.log('Waiting for current deployment:',error.message)}
@@ -34,4 +35,7 @@ if(process.argv.includes('--self-test')){
   assert.ok(!matches(Buffer.from('<html>old</html>'),b));
   assert.ok(!matches(Buffer.from('<html>game<script src="https://example.com/other.js"></script></html>'),b));
   console.log('PASS: live comparison self-test');
-}else Promise.all(['Gezeitenbruch','Franken'].map(checkPage)).catch(error=>{console.error(error.message);process.exitCode=1});
+}else Promise.all(['Gezeitenbruch.html','Franken.html','reise.js',
+ 'VFR.html','vfr-audio.js','vfr-core.js','vfr-road.js','vfr-league.js','vfr-game.js',
+ 'Alpen.html','alpen-course.js','alpen-game.js','brenner.js','brenner-funk.mp3','brenner-werner.mp3',
+ 'Italia.html','italia-kulisse.js','italia-spiel.js'].map(checkPage)).catch(error=>{console.error(error.message);process.exitCode=1});

@@ -13,6 +13,7 @@ async function serveFixture(page,errors,allowFilm=()=>false){
   const body=readFileSync(path.join(__dirname,'Gezeitenbruch.html'));
   await page.route(/^https?:/,r=>{
     const req=r.request();
+    if(req.url()==='https://harbor.test/reise.js')return r.fulfill({path:path.join(__dirname,'reise.js'),contentType:'application/javascript'});
     if(req.method()==='GET'&&req.isNavigationRequest()&&req.url().split('?')[0]===url)
       return r.fulfill({body,status:200,contentType:'text/html; charset=utf-8'});
     if(allowFilm()&&req.method()==='GET'&&req.url()==='https://harbor.test/Die-letzte-Post.mp4')
@@ -36,7 +37,7 @@ function clock(){
   window.advanceMany=async count=>{
     for(let i=1;i<=count;i++){
       advance();
-      if(i%7===0)await nextPaint();
+      if(i%3===0)await nextPaint();
     }
   };
 }
@@ -156,7 +157,7 @@ function timingProbe(){
       inside(sector,banner);inside(net,banner);separate(sector,net);
       compare(i,sector,net);
       if(i===0&&world.cycle){
-        el('pause').click();window.checkSheet();
+        el('pause').click();el('gb-details').click();window.checkSheet();
         if(ref){
           // Inspect a previous lap, then recover the current pause table.
           el('personal').click();
@@ -205,7 +206,7 @@ async function cross(){
     }
     if(world.dips)throw Error('Missed landing at x='+p.x);
     if(gate?.())moving=false;
-    if(i%7===0)await nextPaint();
+    if(i%3===0)await nextPaint();
   }
   touch(right,'pointercancel',21);
   const end=world.clock;
@@ -239,6 +240,7 @@ async function preview(browser){
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.route('**/*',async route=>{
     const request=route.request();
+    if(request.url()===new URL('reise.js',address).href)return route.fulfill({path:path.join(__dirname,'reise.js'),contentType:'application/javascript'});
     if(request.url()!==address||request.resourceType()!=='document')return route.abort();
     for(let i=0;i<5;i++){
       if(i)await new Promise(resolve=>setTimeout(resolve,10000));
@@ -329,7 +331,7 @@ async function checkMix(browser){
   await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
   await state('suspended');
   assert.ok(await page.evaluate(()=>world.phase==='paused'));
-  await tap('#resume');await state('running');
+  await tap('#gb-resume');await state('running');
   await tap('#sound');
   assert.ok(await page.evaluate(()=>{
     const t=world.clock,w=world.water;
@@ -702,15 +704,19 @@ async function run(){
   const browser=await require('playwright-core')[engine].launch({headless:true});
   try{
     for(const [width,height,high] of [[390,844,false],[844,390,true]]){
-      const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
       const errors=[];
-      page.on('pageerror',err=>errors.push(err.message));
-      await serveFixture(page,errors);
-      await page.emulateMedia({reducedMotion:'no-preference'});
-      await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
-  await page.addInitScript(clock);
-      await page.addInitScript(timingProbe);
-      await page.goto(url+'?play=1');
+      async function harborPage(storageState){
+        const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,storageState});
+        page.on('pageerror',err=>errors.push(err.message));
+        await serveFixture(page,errors);
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
+        await page.addInitScript(clock);
+        await page.addInitScript(timingProbe);
+        await page.goto(url+'?play=1');
+        return page;
+      }
+      let page=await harborPage();
       assert.equal(await page.locator('#perf').isVisible(),false);
       const tap=async selector=>{
         const box=await page.locator(selector).boundingBox();
@@ -839,7 +845,7 @@ async function run(){
       await tap('#pause');
       assert.equal(await page.locator('#race').textContent(),'Solo weiter');
       assert.equal(await page.locator('#times').isVisible(),false);
-      await tap('#restart');
+      await tap('#gb-restart');
       assert.equal(await page.evaluate(()=>!!world.opponent&&world.phase==='ready'),true);
       const race=await page.evaluate(cross);
       assert.match(race.result,/^Ziel · /);
@@ -881,6 +887,13 @@ async function run(){
       }),'3/3 classes and local erase');
       await page.reload();
       assert.equal(await page.evaluate(()=>deliveries.every(d=>d===null)),true);
+      // The accelerated crossings queue thousands of canvas updates. Release
+      // the previous WebKit renderer before exercising the moving tide, and
+      // carry the actual saved state across the boundary.
+      const state=await page.context().storageState();
+      await page.close();
+      page=await harborPage(state);
+      assert.equal(await page.evaluate(()=>deliveries.every(d=>d===null)),true);
       await tap('#cycle');
       await page.evaluate(()=>checkHeader());
       assert.ok(await page.evaluate(()=>world.cycle&&!world.high&&!document.getElementById('level').hidden));
@@ -919,7 +932,7 @@ async function run(){
       assert.ok(await page.evaluate(()=>world.phase==='ready'&&world.opponent===deliveries[2]));
       // Opt out of the replay and keep the new record for a slower solo lap.
       await tap('#pause');
-      await tap('#race');
+      await tap('#gb-solo');
       assert.ok(await page.evaluate(()=>!world.opponent&&world.reference.time===deliveries[2].time));
       await tap('[data-key="jump"]');
       await page.evaluate(()=>advanceMany(90));
@@ -1035,4 +1048,11 @@ async function run(){
        process.env.GITHUB_REPOSITORY?.toLowerCase()==='sircollinsxi/thetwokings')await preview(browser);
   }finally{await browser.close()}
 }
-run().then(()=>require('./campaign.cjs')()).then(()=>require('./franken.cjs')()).then(()=>require('./cinema.cjs')()).then(()=>require('./mail.cjs')()).then(()=>require('./rides.cjs')()).then(()=>require('./mixer.cjs')()).then(()=>require('./vfr-browser.cjs')()).then(()=>require('./mill-flow.cjs')()).catch(err=>{console.error(err);process.exitCode=1});
+async function journey(){
+  await run();
+  for(const name of ['campaign','franken','cinema','mail','rides','mixer','vfr-browser','mill-flow',
+                     'vfr-pass-browser','alpen-test','italia-test','reise-test']){
+    await require('./'+name+'.cjs')();
+  }
+}
+journey().catch(err=>{console.error(err);process.exitCode=1});

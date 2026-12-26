@@ -22,6 +22,7 @@ async function suite(){
   p.setDefaultTimeout(7500);p.on('pageerror',e=>errors.push(e.message));
   await p.route('**/*',r=>{
    const u=new URL(r.request().url()),leaf=u.pathname.split('/').pop().replace(/\.html$/,'');
+   if(u.origin+'/'===origin&&leaf==='reise.js')return r.fulfill({path:path.join(__dirname,'reise.js'),contentType:'application/javascript'});
    if(u.protocol==='blob:')return r.continue();
    if(u.origin+'/'===origin&&['Gezeitenbruch','Franken'].includes(leaf))
     return r.fulfill({contentType:'text/html; charset=utf-8',body:read(leaf+'.html')});
@@ -69,11 +70,16 @@ async function suite(){
   await tap('skipIntro');
   await p.evaluate(()=>{level(4,8);finish()});await check(5);
   await p.evaluate(()=>$('introVideo').onended());
+  assert.equal(await p.evaluate(()=>garage.mode),'result');
+  assert.ok(await p.locator('#finish-levels').isVisible());
+  await tap('finish-levels');await tap('gb-back');
+  await tap('tour');
   assert.equal(await p.evaluate(()=>garage.mode),'release');
   await tap('stripGear');assert.equal(await p.evaluate(()=>garage.mode),'remove');
   await tap('stripGear');assert.equal(await p.evaluate(()=>garage.mode),'align');
   assert.equal(await p.evaluate(async()=>{await brassProp.decode();return brassProp.naturalWidth}),480);
-  await p.evaluate(()=>{turnBy(3);seatGear();turnKey()});await check(6);
+  // Keep the classic film reel test in this document. The new route is exercised in reise-test.cjs.
+  await p.evaluate(()=>{depart=()=>ride();turnBy(3);seatGear();turnKey()});await check(6);
   await tap('skipIntro');assert.equal(await p.evaluate(()=>phase),'ride');
   await p.evaluate(()=>{vfrMotion.started=true;vfrMotion.elapsed=7700;vfrMotion.splitTicks=[1,2,3,4,5,6];parkRide(false)});
   await check(7);await tap('skipIntro');

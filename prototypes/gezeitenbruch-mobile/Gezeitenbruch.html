@@ -810,7 +810,7 @@ html:lang(zh) body{font-family:monospace,"PingFang SC","Microsoft YaHei",sans-se
    </div>
     <div class="row"><button id="nextFranken"></button><button id="resume" class="mint"></button><button id="race" hidden></button>
     <button id="analyse" aria-haspopup="dialog">Analyse</button><button id="other"></button></div>
-  </article></div>
+  </article><div id="finishNav"></div></div>
  </div>
  <div id="track" aria-hidden="true"><div id="clockFlags" aria-hidden="true"><b style="left:29.68%"></b><b style="left:44.17%"></b><b style="left:73.66%"></b></div><div id="progress"></div><i id="m0"></i><i id="m1"></i><i id="m2"></i><b id="pace" hidden></b><b id="anchor" hidden></b></div>
  <div id="message"><span id="target">Paket → Leuchtturm</span><span id="hint" role="status"></span></div>
@@ -945,6 +945,7 @@ html:lang(zh) body{font-family:monospace,"PingFang SC","Microsoft YaHei",sans-se
   <div id="postNav"><div id="postBody"></div><div class="backLine"><span id="cardState" role="status"></span><span id="postFoot"></span></div></div>
  </div>
 </dialog>
+<script src="reise.js"></script>
 <script id="simulation">
 'use strict';
 // World coordinates are integer-scale artwork pixels. y is the character's feet.
@@ -1684,7 +1685,7 @@ function backdrop(t,surface,drift){
     const x=i*220-(camera*.34%220);
     tile('quay',x-2,61,220,49,quay,x);
     if(x+190>=0&&x+110<W)mooring(x+110,t);
-    if(x>-14&&x<W+24)chimney(x+12,t);
+    if((window.Reise?.quality()??2)>0&&x>-14&&x<W+24)chimney(x+12,t);
   }
   for(let i=0;i<3;i++)gull((W*.28+i*14+t*3-camera*.17+W*3)%W,40+i%2*6-sky*.35+Math.sin(t+i)*2,t+i,shade);
   box(0,110,W,surface-110,sea);box(0,110,W,5,'#72b7ae');
@@ -2252,7 +2253,7 @@ function afterSplash(s,hit,age){
   if(still)return;
   if(x>-118&&x<W+118){
     wakeRings(x,y,age,hit.power);
-    if(age<.65)spray(hit,x,y,age);
+    if(age<.65&&(window.Reise?.quality()??2)>0)spray(hit,x,y,age);
   }
   if(hit.rescued!==null){
     const p=s.p;
@@ -2358,7 +2359,7 @@ function draw(s){
   }
   contactShadow(s);
   drawShadow(s);
-  visitors(s,t);
+  if((window.Reise?.quality()??2)>0)visitors(s,t);
   if(camera<136){
     box(95,94,4,22,ink);box(85,86,24,16,ink);box(87,88,20,12,sand);
     box(90,93,13,3,ink);stroke(99,90,4,1,ink,2);stroke(99,97,4,-1,ink,2);
@@ -3082,7 +3083,7 @@ function panel(){
   show('resume',won?tr('Nochmal'):tr('Weiter'));
   show('other',s.high?tr('Ebbe testen'):tr('Flut testen'));
   $('race').hidden=!won&&!s.opponent;
-  show('race',won?tr('Mein Geist'):tr('Solo weiter'));
+  show('race',won?tr('Mit Geist fahren','Race ghost','挑战幽灵'):tr('Solo weiter'));
   if(won)resultCard(s);
 }
 
@@ -3944,7 +3945,7 @@ for(const b of controls){
 }
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||$('ageGate').open||$('postMenu').open||deck.open||$('mix').open||$('insights').open)return;
-  if(e.code==='Escape'&&!e.repeat){pause();return}
+  if(['Escape','KeyP'].includes(e.code)&&!e.repeat){e.preventDefault();pauseMenu();return}
   if(e.code==='KeyR'&&!e.repeat){restart();return}
   if(world.phase==='paused'||world.phase==='won'||!keys[e.code])return;
   e.preventDefault();if(e.repeat)return;
@@ -3956,7 +3957,7 @@ window.addEventListener('keyup',e=>{held.delete(e.code);paintButtons()});
 function interrupt(){
   if(window.reels?.busy){window.reels.suspend();return}
   release();resumeAfterMix=false;resumeTrial=false;resumeDeck=false;
-  if(world.phase==='run')pause();
+  if(world.phase==='run')pauseMenu();
   audio.blur();
 }
 window.addEventListener('blur',interrupt);
@@ -3980,7 +3981,23 @@ function restart(){
   else start(routeOf(world),world.opponent?.label?world.opponent:!!world.opponent);
 }
 $('restart').onclick=restart;
-$('pause').onclick=pause;
+function pauseMenu(){
+ if(world.phase==='won')return;
+ if(window.Reise)Reise.open();else pause();
+}
+$('pause').onclick=pauseMenu;
+window.Reise?.init({
+ id:'north',lang:()=>gameLang,
+ pause(){if(world.phase!=='paused')pause()},
+ resume(){if(world.phase==='paused')pause()},
+ restart,
+ race(){speedrunOn=true;start(world.story?'cycle':routeOf(world))},
+ extra(){
+  const more=[[ 'details',tr('Pausendetails','Pause details','暂停详情'),()=>$('resume').focus() ]];
+  if(world.opponent)more.push(['solo',tr('Solo weiter'),()=>$('race').click()]);
+  return more
+ }
+});
 $('low').onclick=()=>start(false);
 $('high').onclick=()=>start(true);
 $('cycle').onclick=()=>start('cycle');
@@ -3988,7 +4005,16 @@ function view(){
   camera=round(clamp(world.p.x-W*.33+(!still&&keyPrefs.lead?(world.lead||0)*Math.min(26,W*.069):0),0,Math.max(0,1750-W)));
   draw(world);hud();
 }
+function northPad(mask,edge){
+  for(const [i,key] of ['left','right','jump'].entries()){
+    if(mask&(1<<i))pointers.set(-1-i,key);else pointers.delete(-1-i)
+  }
+  if(edge&4)queued=true;
+  if(edge)audio.unlock();
+  paintButtons()
+}
 function frame(now){
+  window.Reise?.controls(['ready','run'].includes(world.phase)&&!document.hidden&&!$('postMenu').open&&!deck.open&&!mix.open&&!$('insights').open&&!window.reels?.busy&&!$('ageGate').open,northPad);
   if(window.reels?.busy){last=0;requestAnimationFrame(frame);return}
   if(perfEnabled)perfSample(now,world.phase==='run'&&!document.hidden);
   if(world.phase!=='paused'&&world.phase!=='won'&&!deck.open&&!mix.open&&!$('insights').open){
@@ -4031,7 +4057,7 @@ function frame(now){
     audio.update(world);
     // The start scene is static until the first input. start() and the resize
     // observer paint it explicitly; avoid repainting it at display refresh rate.
-    if(world.phase!=='ready')view();
+    if(world.phase!=='ready'&&(!window.Reise||Reise.frame(now)))view();
   }else if(world.phase==='won'&&celebration<FINISH){
     const previous=celebration;
     celebration=Math.min(FINISH,celebration+Math.max(0,(now-last)/1000));
@@ -4044,6 +4070,7 @@ function frame(now){
 $('perf').hidden=!perfEnabled;
 const launchQuery=window.location?.search||'';
 const cycleStart=/(?:^|[?&])route=cycle(?:&|$)/.test(launchQuery);
+if(window.Reise&&new URLSearchParams(launchQuery).has('play')&&new URLSearchParams(launchQuery).has('mode'))speedrunOn=Reise.speed();
 resize();
 if(unlocked&&cycleStart&&/(?:^|[?&])ghost=dlh(?:&|$)/.test(launchQuery)){
   const dlh=replay('cycle',dlhTape());
@@ -4091,206 +4118,7 @@ if(typeof location!=='undefined'&&document.createElement){
  window.addEventListener('keydown',e=>{if(gate.open)e.stopImmediatePropagation()},true);
 })();
 
-// Memory Card v1. Share only campaign progress. Racing profiles and tapes stay separate.
-window.postCard=(()=>{
- const P='WernerMuehlen02.',slot='gb.card.v1',meta='gb.trip.v1';
- let failed=false;
- const read=(key,d='')=>{try{return localStorage.getItem(key)??d}catch{failed=true;return d}};
- const write=(key,v)=>{try{localStorage.setItem(key,v);return true}catch{failed=true;return false}};
- const get=(k,d=null)=>{try{return JSON.parse(read(k))??d}catch{return d}};
- const put=(k,v)=>write(k,JSON.stringify(v)),int=(x,limit=2147483647)=>Number.isInteger(+x)&&+x>=0&&+x<=limit?+x:0;
- const token=()=>get(slot),safeKey=k=>typeof k==='string'&&/^[a-f0-9]{64}$/.test(k);
- let pending=false,alarm,status='local',retry=0;
- const tell=s=>{status=s;window.dispatchEvent(new Event('card-state'))};
- const routes=['low','high','cycle'];
- const history=()=>routes.map(r=>get('gb.tides.1.'+r,{}));
- // Film IDs 1–7 are bits 0–6. Progress grants access, never a viewing credit.
- const filmSlot='gb.films.v1';
- let sessionFilms={unlocked:1,seen:0},oldRace,restoring=false;
- function unionFilms(a,b){
-  const mask=n=>Number.isInteger(n)&&n>=0&&n<=127?n:0;
-  const seen=mask(a?.seen)|mask(b?.seen);
-  return {unlocked:1|seen|mask(a?.unlocked)|mask(b?.unlocked),seen}
- }
- function earned(progress){
-  const p=progress||{};
-  return unionFilms(p.films,{unlocked:
-   (p.harbor||p.routes||p.deliveries?6:0)|(p.done||p.book?.i>=3?8:0)|
-   (p.done?16:0)|(p.key?32:0)|(p.rides||p.vfr01?.finish?64:0)})
- }
- function films(){
-  // Avoid decoding the replay history on each visit to the gallery.
-  const harbor=int(read('gb.harbor.1.routes'),7)||['0','1'].includes(read('gb.harbor.1.speedrun'));
-  if(!harbor&&oldRace===undefined)oldRace=history().some(h=>Array.isArray(h?.runs)&&h.runs.length>0);
-  const m=get(meta,{});
-  const legacy=earned({harbor:harbor||oldRace,deliveries:int(m.deliveries),book:get(P+'bookmark'),
-   done:int(read(P+'done'),1),key:int(read(P+'key'),1),rides:int(m.rides),vfr01:get(P+'vfr01')});
-  return unionFilms(unionFilms(sessionFilms,get(filmSlot)),legacy)
- }
- function keepFilms(next){
-  const saved=get(filmSlot);
-  sessionFilms=unionFilms(unionFilms(sessionFilms,saved),next);
-  if(sessionFilms.unlocked!==(saved?.unlocked??1)||sessionFilms.seen!==(saved?.seen??0))
-   put(filmSlot,sessionFilms);
-  return {...sessionFilms}
- }
- function film(id,seen=false){
-  const current=films();
-  if(!Number.isInteger(id)||id<1||id>7)return current;
-  const bit=1<<(id-1);
-  const next=unionFilms(current,{unlocked:bit,seen:seen===true?bit:0});
-  if(next.unlocked!==current.unlocked||next.seen!==current.seen){
-   keepFilms(next);mark()
-  }
-  return next
- }
- function snapshot(){
-  const m=get(meta,{}),book=get(P+'bookmark');
-  const a=history(),runs=a.flatMap(h=>Array.isArray(h.runs)?h.runs:[]);
-  const marks=int(read('gb.harbor.1.routes'),7);
-  const harbor=+(!!marks||!!runs.length||['0','1'].includes(read('gb.harbor.1.speedrun')));
-  const totals=a.reduce((n,h)=>n+int(h.count),0),done=int(read(P+'done'),1);
-  const checkpoint=get('gb.quay.1');
-  const save={v:1,mailAward:int(read(P+'mailAward'),1),quay:checkpoint||null,harbor,routes:marks,done,key:int(read(P+'key'),1),cards:int(m.cards,7)|int(read(P+'cards'),7),
-    letters:Math.max(int(m.letters,3),...runs.map(r=>int(r?.marks,3))),
-    dry:+(!!int(m.dry,1)||runs.some(r=>r?.dips===0)),clean:int(m.clean,6),
-    deliveries:Math.max(int(m.deliveries),totals,harbor),tours:Math.max(int(m.tours),done),rides:Math.max(int(m.rides),+!!get(P+'vfr01')),
-    book:book?.revision===2?book:null,pbGate:int(read(P+'pbGate')),recordGate:get(P+'recordGate'),vfr01:get(P+'vfr01')};
-  save.films=unionFilms(unionFilms(sessionFilms,get(filmSlot)),earned(save));
-  return save
- }
- const saveMeta=m=>put(meta,Object.fromEntries(['cards','letters','dry','clean','deliveries','tours','rides'].map(k=>[k,m[k]])));
- function merge(row,key){
-  const a=snapshot(),b=row.save;
-  if(!b||b.v!==1)throw Error('version');
-  for(const k of ['letters','dry','clean','deliveries','tours','rides'])a[k]=Math.max(a[k],b[k]||0);
-  a.cards|=b.cards||0;saveMeta(a);
-  if(b.harbor&&!a.harbor)write('gb.harbor.1.speedrun','0');
-  if(b.routes)write('gb.harbor.1.routes',String(b.routes|a.routes));
-  if(b.done)write(P+'done','1');
-  if(b.mailAward)write(P+'mailAward','1');
-  if(b.key)write(P+'key','1');
-  write(P+'cards',String(a.cards));
-  if(b.pbGate&&(!a.pbGate||b.pbGate<a.pbGate)){write(P+'pbGate',String(b.pbGate));put(P+'recordGate',b.recordGate||null)}
-  if(b.vfr01&&(!a.vfr01||b.vfr01.finish<a.vfr01.finish))put(P+'vfr01',b.vfr01);
-  if('quay' in b)put('gb.quay.1',b.quay);
-  if('book' in b)write(P+'bookmark',b.book?JSON.stringify(b.book):'');
-  // Preserve films earned on either device. Re-save a union only when this
-  // device contributes extra bits. Older cards without films remain readable.
-  const remote=earned(b),gallery=keepFilms(unionFilms(a.films,remote));
-  const dirty=!!(a.mailAward&&!b.mailAward)||gallery.seen!==remote.seen||gallery.unlocked!==remote.unlocked;
-  if(failed||!put(slot,{key,revision:row.revision,updated:row.updated,dirty}))throw Error('storage');
-  // The new menu owns any pending write after this restore. The outgoing
-  // document's pagehide must not race it with a duplicate PUT.
-  restoring=true;
-  location.replace('./Gezeitenbruch.html?menu=1&lang='+document.documentElement.lang.slice(0,2))
- }
- async function request(key,method='GET',body){
-  const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),9000);
-  try{
-   const r=await fetch('/api/gezeitenbruch-save',{method,headers:{Authorization:'Bearer '+key,...(body?{'Content-Type':'application/json'}:{})},
-    signal:abort.signal,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',keepalive:method==='PUT',body:body?JSON.stringify(body):undefined});
-   if(!r.ok)throw Object.assign(Error('save'),{code:r.status});
-   return await r.json()
-  }finally{clearTimeout(timeout)}
- }
- function problem(e){
-  tell(failed?'memory':e.code===409?'conflict':e.code===404?'missing':'offline');
-  if(status==='offline'&&token()?.dirty&&retry++<3){clearTimeout(alarm);alarm=setTimeout(flush,15000*retry)}
- }
- async function flush(){
-  clearTimeout(alarm);
-  const c=token();if(restoring||!c||!c.dirty||pending||!safeKey(c.key))return;
-  pending=true;tell('sync');
-  try{
-   const save=snapshot(),prev=c.inflight||null;
-   // If a page closed before its response arrived, reconcile that exact write only.
-   put(slot,{...c,inflight:save});
-   let data;
-   try{data=await request(c.key,'PUT',{revision:c.revision,save})}
-   catch(e){
-    if(e.code!==409)throw e;
-    data=await request(c.key);
-    if(JSON.stringify(data.save)!==JSON.stringify(save)){
-     if(data.revision!==c.revision+1||!prev||JSON.stringify(data.save)!==JSON.stringify(prev))throw e;
-     data=await request(c.key,'PUT',{revision:data.revision,save})
-    }
-   }
-   const next=token();
-   if(next?.key!==c.key||next.revision>data.revision)return;
-   const dirty=JSON.stringify(snapshot())!==JSON.stringify(save);
-   if(data.save?.films)keepFilms(data.save.films);
-   put(slot,{key:c.key,revision:data.revision,updated:data.updated,dirty});
-   retry=0;tell(dirty?'sync':'saved');if(dirty)alarm=setTimeout(flush,450)
-  }catch(e){problem(e)}finally{pending=false}
- }
- function mark(kind,value,extra){
-  if(kind==='quay'){
-   put('gb.quay.1',value);kind=null
-  }
-  if(kind){
-   const m=get(meta,{});
-   if(kind==='deliveries'&&m.deliveries==null){
-    const sum=history().reduce((n,h)=>n+int(h.count),0);m.deliveries=Math.max(0,sum-(extra?.speed?1:0))
-   }
-   if(kind==='deliveries'){put('gb.quay.1',null);m.letters=Math.max(m.letters||0,value);if(extra.dips===0)m.dry=1}
-   if(kind==='tours')m.cards=(m.cards||0)|value;
-   if(kind==='rides')m.clean=Math.max(m.clean||0,value);
-   m[kind]=int(m[kind])+1;saveMeta(m)
-  }
-  // Remember milestones even when the next chapter replaces its checkpoint.
-  keepFilms(films());
-  const c=token();if(!c)return;
-  put(slot,{...c,dirty:true});clearTimeout(alarm);
-  if(status!=='conflict'&&status!=='missing'){tell('sync');alarm=setTimeout(flush,450)}
- }
- async function connect(key){
-  if(pending)return;
-  if(!key){
-    if(token())return;
-    const random=crypto.getRandomValues(new Uint8Array(32));
-    const key=Array.from(random,n=>n.toString(16).padStart(2,'0')).join('');
-    if(!put(slot,{key,revision:0,dirty:true}))return tell('memory');
-    return flush()
-  }
-  if(!safeKey(key))return tell('invalid');
-  pending=true;tell('sync');
-  try{const row=await request(key);merge(row,key)}catch(e){problem(e)}finally{pending=false}
- }
- async function refresh(){
-  const c=token();if(!c||pending)return;
-  if(c.dirty)return flush();
-  pending=true;tell('sync');
-  try{
-   const row=await request(c.key);
-   if(token()?.key!==c.key)return;
-   if(token()?.dirty){alarm=setTimeout(flush,100);return}
-   if(row.revision!==c.revision){
-    if(document.getElementById('postMenu')?.open)merge(row,c.key);
-    else tell('conflict')
-   }else tell('saved')
-  }catch(e){problem(e)}finally{pending=false}
- }
- async function remove(){
-  const c=token();if(!c||pending)return;
-  pending=true;tell('sync');
-  try{
-   await request(c.key,'DELETE',{revision:c.revision||1});
-   localStorage.removeItem(slot);tell('local')
-  }catch(e){problem(e)}finally{pending=false}
- }
- window.addEventListener('online',()=>{retry=0;flush()});
- window.addEventListener('pagehide',flush);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
- if(token()){
-   status=token().dirty?'sync':'last';
-   if(token().dirty)alarm=setTimeout(flush,800)
- }
- return {get state(){return failed?'memory':status},snapshot,token,mark,films,film,connect,remove,refresh,flush,
-  save(){mark();return flush()},local(){return write(meta,read(meta,'{}'))}}
-})();
-
-// Cinematic player. Keep both game documents standalone.
+// Cinematic player and fallback stills.
 // Stable chapter IDs are shared with the Memory Card. One file spans the wheel cut.
 const storyFilms=[
  null,
@@ -4543,6 +4371,8 @@ function departureScene(){
   })
  }
  function travel(to){
+  if(to==='ride')return Reise.go('vfr');
+  if(to==='board'){card.flush();location.href='./VFR.html?lang='+gameLang+'&enter=board';return}
   const u='./Franken.html?lang='+gameLang+'&enter='+to;
   if(to==='story')return window.toWerner(u,true);
   card.flush();location.href=u
@@ -4586,14 +4416,17 @@ function departureScene(){
   $('postSeal').onclick=()=>render(cinemaPage?'main':'gallery');
   area.classList.toggle('cinemaPage',cinemaPage);
   $('postHome').textContent='☰ '+title();$('postHome').title=title();
-  const a=card.snapshot(),book=a.book,has=unlocked||a.harbor||book||a.done;
+  const a=card.snapshot(),book=a.book,has=unlocked||a.harbor||book||a.done||a.journey||a.key||a.rides;
+  const alpine=a.rides>0||!!a.journey,coast=!!(a.journey&6);
+  const ahead=coast?'italia':alpine?'alpen':null;
+  const timesNew=id=>{let b;try{b=Number(localStorage.getItem('gb.best.1.'+id))}catch{}return b>0?fmt(Math.round(b*100))+' s':'—'};
   const labels=[copy('Levelwahl','Levels','选择关卡'),'Speedrun',copy('Statistik','Statistics','统计'),copy('Bestenlisten','Rankings','排行榜'),copy('Trophäen','Trophies','奖杯'),copy('Speichern','Save','保存')];
   const order=['levels','speed','stats','boards','awards','save'];
   const times=t=>t?fmt(Math.round(t*100/120))+' s':'—';
   if(page==='main'){
    const q=a.quay,resume=resumeHere||has||q;
    const dest=resumeHere?north():q?north()+' · '+copy('Kai ','Quay ','码头 ')+[0,1,0,2,3][q.dock]:book?frank()+' · '+['Steinbach','Gotzenmühle','Pflugsmühle','Alberndorf'][book.i-1]+' '+(book.j+1):
-    a.key?'VFR · '+lift():a.done?frank()+' · '+garage():has?frank()+' · Werner':north()+' · Fiete';
+    ahead?Reise.label(ahead):a.key?'VFR · '+lift():a.done?frank()+' · '+garage():has?frank()+' · Werner':north()+' · Fiete';
    const go=action('start',resume?copy('Fortsetzen','Continue','继续游戏'):copy('Spiel starten','Start game','开始游戏'),null,()=>{
     if(resumeHere)return away(()=>{if(world.phase==='paused')pause()});
     if(q&&[1,3,4].includes(q.dock)){
@@ -4601,6 +4434,7 @@ function departureScene(){
      world.marks.forEach((m,i)=>{if(q.letters&(1<<i)){m.got=true;m.at=-2}});view();return
     }
     if(!has)return sail(false);
+    if(!book&&ahead)return Reise.go(ahead);
     travel(book?'continue':a.key?'ride':a.done?'workshop':'story')
    },'mint span primaryGo');
    line(go.firstChild,'small',dest);go.insertAdjacentHTML('beforeend',svg('play',true));
@@ -4640,8 +4474,13 @@ function departureScene(){
       ['north','01',north()+' · Fiete',true,()=>sail(false)],
       ['frank','02',frank()+' · Werner',has,()=>travel('story')],
       ['workshop','02a',garage(),a.done,()=>travel('workshop')],
-      ['ride','02b','VFR · '+lift(),a.key,()=>travel('ride')]
+      ['ride','02b','VFR · '+lift(),a.key,()=>travel('ride')],
+      ['alpen','03',Reise.label('alpen'),alpine,()=>Reise.go('alpen')],
+      ['ski','03b',Reise.label('ski'),alpine,()=>Reise.go('ski')],
+      ['italia','04',Reise.label('italia'),coast,()=>Reise.go('italia')]
     ])action(id,n+'  '+label,open?'play':'lock',open?fn:null,'span');
+    if(!alpine&&has)note(copy('Erreiche mit der VFR den Brenner, um die Alpen zu öffnen.','Reach the Brenner Pass on the VFR to unlock the Alps.','骑 VFR 到达布伦纳山口即可解锁阿尔卑斯山。'));
+    if(alpine&&!coast)note(copy('Überquere den Pass und fahre das Skirennen für die Reise nach Fermo.','Cross the pass and finish the ski race to open the road to Fermo.','翻越山口并完成滑雪比赛，即可前往费尔莫。'));
     if(!has)note(copy('Nach der ersten Zustellung geht es nach Franken.','Deliver the first parcel to unlock Franconia.','首次投递后解锁弗兰肯。'));
     if(book)action('continue',copy('Zurück zum Speicherpunkt','Return to checkpoint','回到存档点'),'flag',()=>travel('continue'),'mint span')
    }else if(page==='awards'){
@@ -4653,6 +4492,8 @@ function departureScene(){
      [copy('Postkarten','Postcards','明信片'),count(a.cards)+'/3',a.cards===7],
      [copy('Schrauber','Mechanic','机械师'),'VFR',a.key],
      [copy('Kurvenkönig','Corner king','弯道之王'),a.clean+'/6',a.clean===6],
+     [Reise.label('alpen'),'03',a.journey&2],
+     [copy('Paket zugestellt · Fermo','Delivered · Fermo','已送达 · 费尔莫'),'04',a.journey&4],
      [copy('Werners Postrunde','Werner’s mail round','维尔纳的邮路'),a.mailAward?'8/8':frank(),a.mailAward]
     ];
     badges.forEach(([n,t,yes],i)=>row(n,t,i>=6?'trophy':'star',!!yes));
@@ -4660,18 +4501,23 @@ function departureScene(){
     const medals=[copy('Medaillen','Medals','奖牌'),copy('Bronze','Bronze','铜牌'),copy('Silber','Silver','银牌'),copy('Gold','Gold','金牌')];
     const rank=+(points>=2)+(points>=4)+(points>=7);
     row(medals[rank],points+' / '+badges.length,'trophy',rank>0,copy('Bronze ab 2 · Silber ab 4 · Gold ab 7','Bronze at 2 · Silver at 4 · Gold at 7','铜牌 2 · 银牌 4 · 金牌 7'));
-    area.lastChild.className+=' rank'+rank
+    area.lastChild.className+=' rank'+rank;
+    const set=Reise.trophies(),n=set.filter((_,i)=>a.awards&(1<<i)).length;
+    header('VFR  ·  '+n+' / 8');
+    set.forEach((name,i)=>row(name,a.awards&(1<<i)?'✓':'—','',!!(a.awards&(1<<i))))
    }else if(page==='stats'){
     row(north(),String(a.deliveries),'envelope',true,copy('Zustellungen','Deliveries','投递'));
     row(frank(),String(a.tours),'map',true,copy('Mühlenrunden','Tours','磨坊之旅'));
     row('VFR',String(a.rides),'flag',true,copy('Zielfahrten','Finished rides','到达终点'));
-    row(frank()+' · Speedrun',times(a.pbGate));row('VFR · '+lift(),times(a.vfr01?.finish));
+    row(frank()+' · Speedrun',times(a.pbGate));if(a.vfr01)row('VFR · Classic',times(a.vfr01.finish));
+    for(const id of ['vfr','alpen','italia'])row(Reise.label(id),timesNew(id));
     if(a.harbor)action('history',copy('Meine Hafenläufe','My harbor runs','港口个人记录'),'graph',()=>render('boards'),'span')
    }else if(!a.harbor)note(winLabel()+' · '+north());
    else if(page==='speed'){
     for(const i of [2,0,1])action('route'+i,north()+' · '+routeNames[i],'flag',()=>sail(true,i===2?'cycle':!!i),'span');
     action('raceF',frank()+' · Werner',a.done?'flag':'lock',a.done?()=>travel('speed'):null,'span');
-    action('raceV','VFR · '+lift(),a.key?'flag':'lock',a.key?()=>travel('ride'):null,'span')
+    action('raceV','VFR · '+lift(),a.key?'flag':'lock',a.key?()=>Reise.go('vfr',true):null,'span');
+    for(const [id,ok] of [['alpen',alpine],['italia',coast]])action('race-'+id,Reise.label(id),ok?'flag':'lock',ok?()=>Reise.go(id,true):null,'span')
    }else{
     for(const i of [2,0,1]){
      const r=i===2?'cycle':!!i,b=fastest(logs[i].runs);
@@ -4700,6 +4546,7 @@ function departureScene(){
  const q=new URLSearchParams(location.search);
  if(q.has('menu')||!['route','play','ghost','training'].some(k=>q.has(k)))open();
  if(q.get('menu')==='films')render('gallery');
+ if(q.get('menu')==='levels')render('levels');
  if(menu.open)window.askPipe()
 })();
 

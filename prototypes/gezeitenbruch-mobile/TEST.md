@@ -270,3 +270,33 @@ Die Fortschrittsleiste zeigt nach Erreichen eines Rettungskai einen kleinen tür
 ## Lokal integrierte Weltliste
 
 Der optionale Test `world-browser.cjs` braucht `playwright-core`, einen passenden Browser und `miniflare` im Modulpfad. Getestet mit Miniflare 4.20260730.0. Aus dem Repository `node prototypes/gezeitenbruch-mobile/world-browser.cjs chromium` und entsprechend mit `webkit` starten. Ein eigener lokaler Worker mit temporärem D1 prüft die komplette Kette mit acht Testgegnern, einem freiwillig geteilten Browserlauf, beiden Listen, Geistern für Platz 8 und 1, Neustart und Löschen. Keine Einsendung an TTK. Die Cloudflare-Branch-Vorschau ohne D1-Bindung antwortet erwartungsgemäß mit 503. Die Produktionsliste muss zusätzlich auf dem echten Host geprüft werden.
+
+## 26.12.2026 · Werners Passfahrt und die Post nach Fermo
+
+**Ziel.** Vom Werkstattschlüssel bis zur Zustellung soll ein kompletter Durchlauf auf einem Touchscreen möglich sein. Die Rennzeit ergibt sich aus 120 Simulationsschritten pro Sekunde. Das Grafikziel liegt bei 60 Bildern pro Sekunde auf geeigneten Geräten.
+
+**Umsetzung.** Die Passfahrt berechnet Motor, Schaltung, Bremskraft, Haftung, Schräglage, Nässe und Verkehr in einer gemeinsamen Simulation für Spiel und Rangliste. Die alte Wertung ist über das Archiv weiter erreichbar. Neue Fahrten und ihre Geister laufen getrennt unter v=2. Die Eingaben werden nur nach ausdrücklicher Freigabe online geteilt. Die optionale Memory Card übernimmt Kapitel und Trophäen, persönliche Geister bleiben lokal. Gold gibt es bis einschließlich 11.400 Schritten (1:35,00). Eine saubere Referenzfahrt benötigt 9.868 Schritte, durchgehendes Gas ohne Lenken 17.061.
+
+Nach der VFR folgt ein überspringbarer Brenner-Film mit deutschem Funkdialog. Der Alpenbote überquert den Pass, repariert die Gondel und fährt durch 16 Skitore. Elke und Horst übernehmen das Paket. Fünf Campingmotive und die Quellen zur [Route nach Fermo](italia-quellen.md) sind getrennt dokumentiert. Die vier Kapitel teilen Pausenmenü, Sprache, Spielstand und die Regelung der Bildrate. Bei weniger als 52 Bildern pro Sekunde sinkt die Detailstufe. Erst nach fünf stabilen Messfenstern ab 58 Bildern pro Sekunde steigt sie wieder.
+
+**Prüfung und Korrekturen.** Für kurze Browserstillstände und hohe Bildraten messen die Tests Physik und Bildausgabe getrennt. Der erste komplette Durchlauf zeigte mehrfache Seitenwechsel beim Ausklang der Zündung in Chromium. Die Werkstatt stoppt jetzt die Simulation beim Wechsel. Beide Browser durchliefen danach die gesamte Reise. Der WebKit-Test gab Anlass, Instrumententexte seltener zu aktualisieren und statische Elemente der Wohnmobilfahrt zwischenzuspeichern.
+
+| Test | Abdeckung |
+| --- | --- |
+| `node test.cjs` | Hafen, Replay, getrennte VFR-Wertungen, Trophäen, Speichergrenzen, D1 über lokale SQLite-Datenbanken |
+| `node browser.cjs chromium` und `node browser.cjs webkit` | Bisherige Kampagne, neue VFR, Alpen, Italien und die folgenden Einzeltests |
+| `node vfr-pass-browser.cjs chromium` | Beide Analogachsen, Loslassen, Fokusverlust, Gang 6, 225 km/h auf der Testgeraden, Leerlauf, persönlicher Geist |
+| `node alpen-test.cjs webkit` | Kurzer und vollständiger Film, Reparatur, Gondel, Abfahrt, getrenntes Training |
+| `node italia-test.cjs webkit` | 12 Ortsabschnitte, 5 Marken, identische Zeit bei simulierten 30, 60, 120 und 144 Hz |
+| `node reise-test.cjs chromium` | Alle fünf Pausenmenüs, Werkstatt bis Fermo, Freischaltungen, Anzeige der Trophäen und Grafikstufen |
+| `node live.cjs` | Nur lesender Abgleich aller 18 ausgelieferten Spielseiten, Module und Sprachdateien |
+
+**Gerätetest.** In Safari die Passfahrt mit zwei Daumen steuern, in der Kurve bremsen, drehen, pausieren und weiterfahren. Im Pausenmenü steht der letzte Bildtakt. Auf Regentropfen und Tunnel, Ton nach App-Wechsel, Funkdialog, Skitore und Zielfahrt achten. Die Browserläufe mit nachgebildetem Bildschirm und simulierten Controllern ersetzen keine Messung auf dem iPhone oder mit einem echten Gamepad.
+
+### Fahrzeit und Zielmenü
+
+Die Reisefahrt nach dem regulären Werkstattkapitel legt zwischen den Wegmarken mehr Strecke zurück. Die separate Passfahrt behält ihre eigene Zeitnahme und Wertung. Im Wipptal steht die Kurzstrecke mit Bremshinweisen bereit. Bei durchgehendem Gas ohne Lenkung ergaben sich in der 120-Hz-Simulation 4:24,44 auf der Reise und 1:00,70 im Wipptal. Eine geführte Passfahrt mit etwa 85 km/h benötigte 1:59,47. Die Referenz mit ca. 133 km/h benötigte 1:22,23. Die Zeiten sind Beispiele und hängen von Fahrstil, Nässe und Verkehr ab.
+
+Am Ziel führen die Kapitel weiter, bieten einen neuen Versuch, Speedrun, Levelwahl und Hauptmenü. Die VFR startet direkt mit einem persönlichen Geist oder, falls noch kein passender Lauf gespeichert ist, mit einem lokalen Trainingsgeist. Revanche behält den aktuellen Gegner. Die Weltrangliste bietet den nächstschnelleren veröffentlichten Gegner zur eigenen gewerteten Zeit an. Wer keine Zeit teilt, kann die verfügbaren Geister der Top 5 nutzen.
+
+Der Fahrvergleich richtet Geschwindigkeit, Gas, Bremse, Gang und Schräglage nach der zurückgelegten Strecke aus. Die theoretische Bestzeit setzt sich aus sieben persönlichen Sektorzeiten zusammen und bleibt lokal. Die Tests prüfen unter anderem das Ergebnis im Hoch- und Querformat, den Start einer Revanche, den Vergleich an fünf Streckenpositionen, die Bremshinweise im Training und die Trennung von Reise und Bestenliste.

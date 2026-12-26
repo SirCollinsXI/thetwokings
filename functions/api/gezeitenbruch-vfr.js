@@ -1,3 +1,4 @@
+import {replayPass} from '../../prototypes/gezeitenbruch-mobile/vfr-core.js';
 // Independent VFR board. A profile holds one best finish. Display names
 // are public presets, never credentials. A different game key and table
 // keep the replay separate from both campaign saves and harbour times.
@@ -189,13 +190,17 @@ export async function serveVfrRanking(request, db, now = Date.now()) {
   const ghost = p.get('ghost');
   if (!['GET','POST','DELETE'].includes(method))
     return json(405, {error:'method'}, {Allow:'GET, POST, DELETE'});
-  if (p.get('v') !== '1' || (ghost !== null && (method !== 'GET' || !uuid.test(ghost))) ||
+  const pass = p.get('v') === '2';
+  if ((!pass && p.get('v') !== '1') || (ghost !== null && (method !== 'GET' || !uuid.test(ghost))) ||
       [...p].length !== (ghost === null ? 1 : 2)) return failure(400, 'board');
   if (((method !== 'GET' || headers.has('Origin')) && headers.get('Origin') !== url.origin) ||
       (headers.has('Sec-Fetch-Site') && headers.get('Sec-Fetch-Site') !== 'same-origin'))
     return failure(403, 'origin');
 
-  const site = ['thetwokings.de','www.thetwokings.de'].includes(url.hostname) ? 'live' : url.hostname;
+  const host = ['thetwokings.de','www.thetwokings.de'].includes(url.hostname) ? 'live' : url.hostname;
+  // The host cannot contain a slash. Legacy rides stay accessible and
+  // deletable, but can never rank or play against this new course.
+  const site = pass ? host + '/pass-v2' : host;
   let data, result, key = headers.get('X-GB-Key');
   if (method !== 'GET') {
     if (headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json')
@@ -211,7 +216,7 @@ export async function serveVfrRanking(request, db, now = Date.now()) {
   if (!db) return failure(503, 'unavailable');
   if (method === 'POST') {
     if (data.consent !== true || !aliases.has(data.alias)) return failure(400, 'fields');
-    result = replayVFR(data.tape);
+    result = pass ? replayPass(data.tape) : replayVFR(data.tape);
     if (!result) return failure(422, 'run');
   }
 

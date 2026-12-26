@@ -19,6 +19,7 @@ async function suite(){
   await page.addInitScript(()=>localStorage.setItem('gb.films.v1','{"unlocked":7,"seen":7}'));
   await page.route('**/*',r=>{
    const u=new URL(r.request().url()),leaf=u.pathname.split('/').pop().replace(/\.html$/,'');
+   if(u.origin+'/'===origin&&leaf==='reise.js')return r.fulfill({path:path.join(__dirname,'reise.js'),contentType:'application/javascript'});
    if(u.protocol==='blob:')return r.continue();
    if(!['Gezeitenbruch','Franken'].includes(leaf)||u.origin+'/'!==origin||r.request().method()!=='GET'){
     errors.push(u.pathname);return r.abort()
@@ -46,7 +47,7 @@ async function suite(){
   assert.ok(await page.evaluate(()=>!postCard.snapshot().quay&&postCard.snapshot().harbor&&postCard.snapshot().deliveries===1));
   await enter('other',/Franken/);
   assert.ok(await page.evaluate(()=>phase==='play'&&!race&&stage===1));
-  await tap('pause');await tap('stop');await enter('tripHome',/Gezeitenbruch/);
+  await tap('pause');await enter('gb-home',/Gezeitenbruch/);
   assert.ok(await page.evaluate(()=>postCard.snapshot().book.i===1&&$('postMenu').open));
   await tap('go-speed');await tap('go-route0');
   assert.ok(await page.evaluate(()=>!world.story&&!world.cycle&&!world.high));
@@ -61,7 +62,7 @@ async function suite(){
   }
   await enter('nextFranken',/Franken/);
   assert.ok(await page.evaluate(()=>phase==='play'&&!race&&stage===1&&lang==='de'));
-  await tap('pause');await tap('stop');await enter('tripHome',/Gezeitenbruch/);
+  await tap('pause');await enter('gb-home',/Gezeitenbruch/);
   await tap('go-boards');await tap('go-mine0');
   assert.ok(await page.evaluate(()=>$('insights').open&&!!$('privateList').querySelector('.myRuns')));
   await tap('closeStats');await tap('fiete');await tap('jobTab');await tap('postHome');

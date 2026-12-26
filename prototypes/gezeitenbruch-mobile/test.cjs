@@ -5,7 +5,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const html=readFileSync(path.join(__dirname,'Gezeitenbruch.html'),'utf8');
-const scripts=Array.from(html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g),m=>m[1]);
+const scripts=Array.from(html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g),m=>m[1]).filter(x=>x.trim());
 assert.equal(scripts.length,3);
 const {harbour,step:tick,shadow,gateStats,STEP,GOAL,replay,verify}=vm.runInNewContext(
   scripts[0]+';({harbour,step,shadow,gateStats,STEP,GOAL,replay,verify})',{atob,btoa});
