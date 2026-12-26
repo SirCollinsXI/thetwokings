@@ -44,7 +44,8 @@ export function createLeague({lang,launchRace,chron,m}){
  };
  const t=k=>words[k][lang==='de'?0:lang==='en'?1:2];
  const aliases=['SirCollins',...'Amber Aqua Azure Coral Copper Crimson Flint Gold Indigo Jade Lilac Mint Pearl Ruby Silver Teal'.split(' ').flatMap(c=>'Alpaca Badger Bison Cobra Comet Dino Falcon Gecko Heron Koala Lynx Manta Otter Panda Raven Tiger'.split(' ').map(a=>c+' '+a))];
- const host=$('vfrBoard'),account='gb.vfr.profile.v2',slot='gb.vfr.run.v2';
+ const host=$('vfrBoard'),slot='gb.vfr.run.v3';
+ let archived=false,account='gb.vfr.profile.v3';
  const online=location.protocol==='https:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
  const inputs=new Uint16Array(maxSteps);
  let bestTape=null,rider=null,ctrl=null,serial=0,busy=false;
@@ -102,7 +103,7 @@ export function createLeague({lang,launchRace,chron,m}){
   else if(p)headers['X-GB-Key']=p.key;
   const active=ctrl=new AbortController(),timer=setTimeout(()=>active.abort(),10000);
   try{
-   const url='/api/gezeitenbruch-vfr?v=2'+(ghost?'&ghost='+encodeURIComponent(ghost):'');
+   const url='/api/gezeitenbruch-vfr?v='+(archived?'2':'3')+(ghost?'&ghost='+encodeURIComponent(ghost):'');
    const res=await fetch(url,{headers,method,body:body?JSON.stringify(body):undefined,signal:active.signal,mode:'same-origin',cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'origin'});
    if(!res.ok)throw {status:res.status};
    return await res.json()
@@ -113,7 +114,7 @@ export function createLeague({lang,launchRace,chron,m}){
   const rank=document.createElement('b'),alias=document.createElement('span'),count=document.createElement('small'),time=document.createElement('span');
   rank.textContent=r.rank+'.';alias.textContent=r.alias;count.textContent=r.clean+'/6 '+t('clean');alias.append(count);
   time.textContent=chron(r.steps);line.append(rank,alias,time);
-  if(canRace){
+  if(canRace&&!archived){
    const b=document.createElement('button');b.textContent=t('race');b.dataset.ghost=r.id;
    b.setAttribute('aria-label',t('race')+' '+r.alias+' '+chron(r.steps));
    b.onclick=()=>sync('ghost',r);line.append(b)
@@ -127,7 +128,7 @@ export function createLeague({lang,launchRace,chron,m}){
   // published result, only the visible top five have public replays.
   const limit=me?.steps||localBest()?.steps||Infinity;
   const challenger=next&&next.steps<limit?next:rows.slice(0,5).filter(r=>r.steps<limit).pop();
-  visible('vfrNext',!!challenger);
+  visible('vfrNext',!!challenger&&!archived);
   if(challenger){
    const msg=limit===Infinity?['Geist wählen','Race a ghost','挑战幽灵']:['Nächstschnellerer Geist','Next faster ghost','下一个更快的幽灵'];
    put('vfrNext',msg[lang==='de'?0:lang==='en'?1:2]+' · '+challenger.alias+' ▶ '+chron(challenger.steps));
@@ -148,7 +149,11 @@ export function createLeague({lang,launchRace,chron,m}){
   })
  }
  function actions(){
-  const run=localBest(),p=profile();
+  const run=!archived&&localBest(),p=profile();
+  visible('vfrSolo',!archived);visible('vfrArchive',online);
+  const title=archived?['Aktuelle Strecke','Current course','当前赛道']:['Archiv · VFR 2','Archive · VFR 2','归档 · VFR 2'];
+  put('vfrArchive',title[lang==='de'?0:lang==='en'?1:2]);
+  put('vfrHeading',t('heading')+(archived?' · V2':''));
   visible('vfrLocal',!!run);visible('vfrShare',online&&!!run);visible('vfrAccount',online&&!!p);
   if(run){
    put('vfrLocal',t('mine')+' ▶ '+chron(run.steps));put('vfrShareTitle',t('share')+' · '+chron(run.steps))
@@ -157,7 +162,7 @@ export function createLeague({lang,launchRace,chron,m}){
   $('vfrAlias').replaceChildren()
  }
  async function sync(kind='load',r){
-  if(!online||busy||!host.open)return;
+  if(!online||busy||!host.open||archived&&['check','ghost'].includes(kind))return;
   const stamp=++serial;
   const current=()=>stamp===serial&&host.open;
   let body,status='';
@@ -199,8 +204,15 @@ export function createLeague({lang,launchRace,chron,m}){
    }
   }finally{if(current())lock(false)}
  }
+ $('vfrArchive').onclick=()=>{
+  if(busy)return;
+  archived=!archived;account='gb.vfr.profile.v'+(archived?2:3);
+  $('vfrList').replaceChildren();visible('vfrNext',false);visible('vfrMe',false);
+  actions();host.scrollTop=0;sync()
+ };
  function open(){
   if(host.open)return;
+  archived=false;account='gb.vfr.profile.v3';
   for(const key of ['heading','solo','info','aliasLabel','privacy','policy','consent','submit','remove','question','cancel','delete'])put('vfr'+key[0].toUpperCase()+key.slice(1),t(key==='aliasLabel'?'alias':key));
   label('vfrClose',t('close'));label('vfrReload',t('reload'));
   visible('vfrReload',online);visible('vfrMe',false);$('vfrList').replaceChildren();

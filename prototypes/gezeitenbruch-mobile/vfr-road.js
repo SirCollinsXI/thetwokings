@@ -1,4 +1,5 @@
-import {leg,track,step} from './vfr-core.js';
+import {leg,step,corners,widths,district} from './vfr-core.js';
+import {createScenery} from './vfr-scenery.js';
 export function createRoad(canvas,ride){
  const {m,fleet}=ride,vfrMotion=m;
  let tourScene,meters,local,straightTest,quality=2;
@@ -6,6 +7,7 @@ export function createRoad(canvas,ride){
  const g=canvas.getContext('2d',{alpha:false}),ink='#201b22';
  g.imageSmoothingEnabled=false;
  const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(r(x),r(y),r(w),r(h))};
+ const scenery=createScenery();
  const traffic=(()=>{
  const order=[];
  const paint=[
@@ -17,6 +19,7 @@ export function createRoad(canvas,ride){
  // Each 2x2 logical pixel is drawn once per vehicle. The atlas is private to
  // this scene and stays cached between restarts.
  function sprite(a){
+  if(a.tractor)return scenery.tractor(a.front);
   const c=document.createElement('canvas'),s=a.bike?22:42,t=a.bike?36:29;
   c.width=s*2;c.height=t*2;
   const h=c.getContext('2d'),[deep,mid,base,glint]=paint[a.paint];
@@ -82,6 +85,10 @@ export function createRoad(canvas,ride){
     both(5,22,2,1,'#ffac34');bar(24,6,3,'#d2c49f');bar(25,4,1,trim);
     p(15,24,3,5,'#b3a5a2');p(16,25,2,3,ink)
    }
+   if(a.group){
+    both(2,12,4,2,'#ffb33e');both(3,14,2,1,'#ffeaa0');
+    bar(2,2,3,'#fff6db');both(3,20,3,2,'#fff1c1')
+   }
   }
   return c
  }
@@ -107,7 +114,7 @@ export function createRoad(canvas,ride){
   }
   g.restore()
  }
- return {draw}
+ return {draw,sprite}
 })();
 function paintRide(g,scene){
   g.save();
@@ -492,7 +499,7 @@ const vfrPose=(()=>{
  }
 })();
  const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
- const D=86,foot=189,half=146,entrance=-168,outlet=220;
+ const D=86,foot=189,half=146,entrance=5000-leg,outlet=5450-leg;
  const roadColour=['#393847','#43424c','#4f4b52','#514d54'];
  const stageArt=[null,null,null],props=[];
  function surface(w,h){
@@ -517,6 +524,7 @@ const vfrPose=(()=>{
   requestAnimationFrame(warm)
  }
  function prop(kind){
+  if(kind>=12)return scenery.prop(kind);
   if(props[kind])return props[kind];
   const c=surface(74,114),h=c.getContext('2d');
   function b(x,y,w,d,k){h.fillStyle=k;h.fillRect(r(x+37),r(113-y),w,d)}
@@ -597,7 +605,13 @@ const vfrPose=(()=>{
  }
  function heading(t,s){
   if(straightTest)return 0;
-  return (s===1?1:-1)*(-1.06*ramp(t-1170,247)+1.25*ramp(t-2100,271)-1.12*ramp(t-3010,222))
+  const d=t+(s-1)*leg;
+  let v=0;
+  for(let i=0;i<corners.length;i++){
+   if(d<corners[i]-widths[i])break;
+   v+=(i%2?1:-1)*(i%3===1?1.25:1.06)*ramp(d-corners[i],widths[i]);
+  }
+  return v
  }
  let straight,YH,yr,pivot,scale,sy,cy,origin,angle,height,front,sceneIndex,sway,tilt,transition,span;
  function location(z){
@@ -608,17 +622,17 @@ const vfrPose=(()=>{
   return 1.6*(1-straight)*(heading(meters+d,tourScene)-origin-d*angle)
  }
  function projector(chase){
-  sceneIndex=tourScene;
+  sceneIndex=!straightTest&&m.distance>=5000?2:1;
   front=chase||tourScene===2?1:smooth((meters-115)/390);
   sy=sin(front*PI*.5);cy=cos(front*PI*.5);
   scale=262-(262-D)*front;
   span=106+(half-106)*front;
-  yr=184+5*front;YH=96+front*(21+6*sin(meters*.0054)+2.25*sin(meters*.01));
+  yr=184+5*front;YH=96+front*(21+6*sin(m.distance*.0054)+2.25*sin(m.distance*.01));
   transition=straightTest?-10000+meters:tourScene===1?meters-leg:meters;
-  straight=straightTest?0:smooth((transition+597)/210)*smooth((589-transition)/272);
+  straight=straightTest?0:smooth((transition-entrance+245)/218)*smooth((outlet+200-transition)/172);
   YH=YH*(1-straight)+112*straight;
   height=yr-YH;
-  origin=heading(meters,sceneIndex);angle=(heading(meters+2,sceneIndex)-origin)*.5;
+  origin=heading(meters,tourScene);angle=(heading(meters+2,tourScene)-origin)*.5;
   sway=(location(186)*.26)*front;
   pivot=155+37*front-vfrMotion.lateral*.45*front;
 
@@ -633,8 +647,15 @@ const vfrPose=(()=>{
   return panoramas[i]
  }
  function back(){
-  const drift=r((1-front)*(35-meters*.126)-front*(1-straight)*(angle*21+8*sin(meters*.0024)));
-  g.drawImage(panorama(sceneIndex),-38+clamp(drift,-38,38),0)
+  const drift=r((1-front)*(35-meters*.126)-front*(1-straight)*(angle*21+8*sin(m.distance*.0024)));
+  const x=-38+clamp(drift,-38,38);
+  g.drawImage(panorama(sceneIndex),x,0);
+  if(!straightTest){
+   if(m.distance>4190&&sceneIndex===1){
+    g.save();g.globalAlpha=smooth((m.distance-4190)/240);g.drawImage(panorama(2),x,0);g.restore()
+   }
+   scenery.departure(g,m.distance,front)
+  }
  }
  let roadBuffer=null,roadBits;
  const nativeColour={};
@@ -655,10 +676,13 @@ const vfrPose=(()=>{
   }
   const warm=['#a37b39','#9c773a','#c79643'],cool=['#7c9347','#779349','#a0a64f'];
   const base=r(152+(YH-151)*front);
+  const oldTown=!straightTest&&m.distance<460;
   // Inverse projection, one strip for each row in the native 384×216 canvas.
   for(let y=base;y<216;y++){
    const p=Math.max(.012,(y-YH)/height),z=scale*(1/p-1),t=transition+z;
-   const al=t>=outlet&&transition>=entrance-350;
+   const d=m.distance+z,bridge=!straightTest&&d>=690&&d<990,
+    motorway=!straightTest&&d>=3400&&d<=4300;
+   const al=!straightTest&&m.distance>4280;
    const grass=al?cool:warm,shoulder=al?'#847469':'#b07448',line=al?'#f9ecd4':'#ffdfae';
    const bore=t>=entrance&&t<outlet&&transition>=entrance-350;
    const land=(Math.floor((transition+z)/48)&1),edge=Math.max(1,r(p*6));
@@ -668,8 +692,8 @@ const vfrPose=(()=>{
 
    if(y===base||start>0||end<384){
     // At the approach only the ground inside the opening changes colour.
-    rect(0,y,384,1,(transition<entrance?warm:grass)[y===base?2:land]);
-    if(transition<entrance&&al){
+    rect(0,y,384,1,bridge?(land?'#698f95':'#618588'):grass[y===base?2:land]);
+    if(transition<entrance&&transition>=entrance-350&&al){
      const reach=184*D/(D+outlet-transition);
      rect(pivot-reach,y,reach*2,1,grass[y===base?2:land])
     }
@@ -678,6 +702,17 @@ const vfrPose=(()=>{
    if(start<-1500)start=-1500;if(end>1800)end=1800;
    const shade=bore?0:al?1:2;
    rect(start,y,end-start+1,1,roadColour[shade+(land&&front>.7?1:0)]);
+   if(oldTown&&(front<.45||d<460)){
+    // Receding staggered pavers, aligned with the route, no per-pixel allocation.
+    const row=Math.floor((m.distance+z)/15),pitch=Math.max(7,r(23*p));
+    const a=Math.max(0,start),b=Math.min(384,end);
+    rect(a,y,b-a,1,(row&1)?'#7e6a60':'#8c7865');
+    if(Math.floor((m.distance+z)/15-.17)!==row)rect(a,y,b-a,1,'#594e4e');
+    else if(quality||y%2===0){
+     const x0=front<.45?-r(m.distance)%pitch:r(center)%pitch;
+     for(let j=x0+(row&1)*r(pitch/2);j<b;j+=pitch)if(j>a)rect(j,y,1,1,'#564a4a')
+    }
+   }
    if(start>-24){
     rect(start-edge*3,y,edge*3,1,bore?'#635358':shoulder);rect(start,y,edge+1,1,bore?'#f4c888':line);
     rect(start+edge+1,y,edge*2,1,roadColour[0]);
@@ -688,13 +723,34 @@ const vfrPose=(()=>{
     rect(end-3*edge,y,edge*2,1,roadColour[0]);
     if(!bore&&(Math.floor(t/24)&1)&&end<379)rect(end,y,edge*2,1,al?'#e98461':'#fcaa49')
    }
+   // Paint continuous bridge and motorway rails in the same perspective
+   // as the shoulder. The tops of the rails overlay the preceding scanlines.
+   if((motorway||bridge)&&p>.025){
+    const high=Math.max(2,r(p*(bridge?22:14))),wide=Math.max(3,r(10*p));
+    for(let side=-1;side<=1;side+=2){
+     const x=r(center+side*(width+edge*3+wide*.5))-r(wide/2);
+     if(bridge){
+      rect(x,y-high,wide,high,(Math.floor(d/20)&1)?'#9f7a5e':'#ac896c');
+      rect(x,y-high,wide,Math.max(1,r(p*3)),'#f4d8ac')
+     }else{
+      if(Math.floor(d/30)!==Math.floor((d-2)/30))rect(x,y-high,wide,high,'#434255');
+      rect(x,y-high,wide,Math.max(2,r(p*6)),'#646774');
+      rect(x,y-high,wide,Math.max(1,r(p*2)),'#dfdcd0')
+     }
+    }
+   }
    // The center line follows the same projection as the road edges.
-   if(sy>.2){
+   if(motorway){
+    if((Math.floor(d/36)&1)===1)for(let k=-1;k<=1;k+=2){
+     const xx=center+k*width/3;
+     rect(xx-p*2,y,Math.max(1,p*4),1,'#fff2d6')
+    }
+   }else if(sy>.2&&!oldTown){
     let shift=-0,xx=center+p*shift/sy;
     if((Math.floor((transition+(z+shift*cy)/sy)/28)&1)===1&&xx>-20&&xx<397)rect(xx-1.6*p/sy,y,Math.max(1,3.2*p/sy),1,'#f8deb4')
    }
   }
-  if(sy<=.2){
+  if(sy<=.2&&!oldTown){
    for(let i=-5;i<7;i++){
     const pos=i*86-(meters%86),z=pos*sy+0,d=scale/(scale+z);
     const x0=pivot+(pos*cy-0*sy)*d,y0=YH+height*d;
@@ -709,20 +765,28 @@ const vfrPose=(()=>{
   const list=[];
   function add(at,kind,side,offset,reach,size=1,flip=false){
    if(at<(cold?outlet:0)||at>=(long?7100:leg+(cold?0:entrance)))return;
+   if(!long&&kind<12){
+    const d=at+(cold?leg:0),zone=district(d);
+    if((zone===0||zone===4||d>=690&&d<=990)&&kind!==4)return;
+    if((zone===2||zone===5)&&kind!==4&&kind!==5)return;
+    if(zone===3&&kind!==5&&kind!==7)return
+   }
    list.push({at,kind,side,offset,reach,size,flip})
   }
-  for(let k=0;k*23<(long?7100:leg);k++){
+  const end=long?7100:cold?leg:leg+entrance;
+  if(!long)scenery.populate((d,...options)=>add(d-(cold?leg:0),...options),cold);
+  for(let k=0;k*23<end;k++){
    for(const side of [-1,1]){
     if(k%3!==0)add(k*23,cold?8:7,side,38+(k*37+side*23+70)%68,495);
     if((k+4*side)%17===0)add(k*23,cold?10:9,side,220,780,2);
     if(k>59&&k<85&&side===1||cold&&k>12&&k<40&&side===-1)add(k*23,11,side,24,495)
    }
   }
-  for(let k=0;k*39<(long?7100:leg);k++){
+  for(let k=0;k*39<end;k++){
    let tree=k%3===0?(cold?0:k%5?2:3):5,dir=0;
-   if(cold&&k===90)tree=6;
+   if(cold&&k===90)tree=5;
    if(k%3===0&&k>37&&k<53)tree=0;
-   for(let n=0;n<3;n++)if(Math.abs(track[n]-k*39)<110)dir=(n%2?1:-1)*(cold?-1:1);
+   for(let n=0;n<corners.length;n++)if(Math.abs(corners[n]-(cold?leg:0)-k*39)<110)dir=n%2?1:-1;
    if(!long&&dir&&tree!==6&&k%2===0)add(k*39,4,-dir,34,880,1,dir<0);
    else add(k*39,tree,k%2?-1:1,tree===5?14:38,880)
   }
@@ -910,23 +974,23 @@ const vfrPose=(()=>{
 
  // A narrow line through the safe corridor leaves room for both lanes of
  // traffic. Shift slightly outside on entry, then towards the apex.
- const ideal=document.getElementById('ideal'),radii=[247,271,222];
+ const ideal=document.getElementById('ideal');
  let brakeLabel='',urgent=false;
  function coach(training){
   if(front<.92)return;
-  const n=m.curve,k=n%3;
-  const apex=n<6?track[k]+Math.floor(n/3)*leg-m.distance:Infinity;
+  const n=m.curve;
+  const apex=n<6?corners[n]-m.distance:Infinity;
   const side=n%2?1:-1;
   const target=Math.max(0,m.limit)/3.6,speed=m.v/3.6;
   const decel=8.5*(1-.2*m.rain);
   // Physics uses 2.5 scene units per metre on this course.
-  const entry=apex-radii[k]*.62;
+  const entry=apex-(widths[n]||1)*.62;
   const brake=entry-2.5*(Math.max(0,speed*speed-target*target)/(2*decel)+.4*speed);
   const slow=training&&m.v>m.limit+3&&apex>0&&brake<165;
   if(ideal?.checked){
    for(let z=476-m.distance%28;z>7;z-=28){
     if(m.distance+z>2*leg)continue;
-    const d=Math.abs(z-apex)/radii[k];
+    const d=Math.abs(z-apex)/(widths[n]||1);
     const lane=4+side*(d<1?9-16*smooth(d):-7*(1-smooth(d-1)));
     const p=project(z,lane);
     if(!p)continue;
@@ -948,12 +1012,145 @@ const vfrPose=(()=>{
 
   }
  }
- function render(course,rider,chase,detail){
+ // Pixel instruments use a single cached face sheet. Only two needles,
+ // telltales and the gear indicator move at runtime.
+ let dash;
+ const dialAngle=v=>PI*(.76+1.48*v);
+ function dashboard(){
+  if(dash)return dash;
+  dash=surface(224,78);
+  const c=dash.getContext('2d');
+  const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(r(x),r(y),r(w),r(h))};
+  const circle=(x,y,d,col)=>{
+   for(let j=-d;j<=d;j++){
+    const a=Math.round(Math.sqrt(d*d-j*j));box(x-a,y+j,2*a+1,1,col)
+   }
+  };
+  // Layered fairing, instrument shroud and windscreen.
+  for(let i=0;i<78;i++){
+   const w=Math.min(110,r(Math.sqrt(i)*14));
+   box(112-w,i,2*w,1,i<3?'#dceaffba':i<9?'#39566966':i<11?'#7b8490':i<14?'#283543':'#161923');
+   if(i>34)for(const side of [-1,1]){
+    const x=112+side*(w-4);
+    box(x-6,i,12,1,'#801727');box(x-4,i,8,1,'#eb372d');box(x-2,i,3,1,'#ff8360')
+   }
+  }
+  c.textAlign='center';c.textBaseline='middle';
+  for(const [x,rpm] of [[78,false],[146,true]]){
+   for(const [radius,col] of [[34,'#0c0f1b'],[32,'#96a4ad'],[31,'#334254'],[30,'#0b111c'],[28,'#19202a']])circle(x,43,radius,col);
+   for(let i=0;i<=48;i++){
+    const a=dialAngle(i/48),red=rpm&&i>=44;
+    for(let d=(i%8===0?23:i%4===0?24:26);d<=27;d++)box(x+d*cos(a),43+d*sin(a),1,1,red?'#ff3e32':'#eaf1de');
+    if(i%8===0){
+     c.font='bold 6px monospace';c.fillStyle=red?'#ff5c3c':'#fdf7df';
+     c.fillText(String(i*(rpm?.25:5)),r(x+18*cos(a)),r(43+18*sin(a)))
+    }
+   }
+   c.fillStyle='#bad0d4';c.font='bold 6px monospace';
+   c.fillText(rpm?'×1000':'km/h',x,54);
+   if(rpm)c.fillText('rpm',x,61);
+   else{box(x-13,58,26,7,'#090d14');c.fillStyle='#efdec4';c.fillText('RC 36',x,62)}
+   box(x-8,20,16,1,'#c7e9f838');
+  }
+  for(const side of [-1,1]){
+   const x=112+side*82;
+   circle(x,51,13,'#0c111b');circle(x,51,11,'#3f505e');circle(x,51,10,'#161f2b');
+   for(let i=0;i<8;i++)box(x+8*cos(PI+i*PI/7),51+8*sin(PI+i*PI/7),1,2,i===7?'#e65339':'#e4f0e2');
+   c.fillStyle='#bbc9cd';c.fillText(side<0?'F':'T',x,55);
+   box(x-1,45,2,7,'#e67648');circle(x,51,2,'#9099a2');
+   box(x-1,68,4,4,'#8997a2');box(x-1,69,4,1,'#28303f')
+  }
+  return dash
+ }
+ function cockpit(helmet){
+  const motion=helmet?clamp(m.v/120,0,1):0;
+  const x=r(192-m.tilt*(helmet?17:4)+motion*1.6*sin(local*3.1));
+  const y=r((helmet?154:142)+3*m.pitch+motion*sin(local*6));
+  const zoom=helmet?.8:1;
+  g.save();g.translate(x,y);g.rotate(m.tilt*(helmet?.19:.09));g.scale(zoom,zoom);g.translate(-112,0);
+  // Brake and clutch reservoirs, black bars and polished lever pivots.
+  for(const side of [-1,1]){
+   g.save();g.translate(112,0);g.scale(side,1);
+   rect(83,48,55,7,'#151921');rect(92,49,45,2,'#9babb0');
+   rect(115,43,35,12,'#171922');rect(117,46,31,2,'#404a57');
+   for(let j=0;j<7;j++)rect(118+j*4,45,1,9,'#697581');
+   rect(102,34,17,14,'#2d3740');rect(101,33,19,3,'#151827');
+   rect(106,39,9,3,side===1?'#bd8b52':'#191f2a');
+   rect(107,46,3,3,'#c1cbd2');rect(109,51,5,4,'#df442e');
+   g.restore()
+  }
+  g.drawImage(dashboard(),0,0);
+  for(const [cx,p] of [[78,m.v/240],[146,m.rpm/12000]]){
+   const a=dialAngle(p);
+   for(let d=-5;d<=24;d++){
+    rect(cx+d*cos(a),43+d*sin(a),2,2,d<0?'#9c3224':'#ff623e')
+   }
+   rect(cx-3,40,7,7,'#070d17');rect(cx-2,41,5,5,'#859797');rect(cx-1,42,3,3,'#252938')
+  }
+  rect(106,51,12,13,'#020a11');g.fillStyle=m.neutral?'#7ef58c':'#ffba61';
+  g.font='bold 10px monospace';g.textAlign='center';g.fillText(m.neutral?'N':String(m.gear),112,61);
+  rect(108,20,8,4,m.rpm>10400?'#ff3524':'#551e23');
+  rect(108,25,8,3,m.neutral?'#6af291':'#193d2e');
+  g.restore();
+  if(helmet){
+   for(let i=0;i<96;i++){
+    const h=r(6+45*(1-i/96)**3);
+    for(const xx of [i,383-i]){
+     rect(xx,0,1,h,'#101722');rect(xx,h,1,2,'#587386');
+     rect(xx,216-h,1,h,'#111722')
+    }
+   }
+   rect(96,0,192,6,'#101722');rect(96,6,192,2,'#587386');
+   rect(96,210,192,6,'#111722');rect(0,8,384,13,'#267ea428')
+  }
+ }
+ const behind=[];
+ function mirror(){
+  // Mirror orientation keeps the adjacent lane on the same side. Passed
+  // vehicles leave the forward collision list but keep their actual pace.
+  back();
+  const time=m.trafficClock,horizon=105;
+  const centre=q=>192-m.lateral*q;
+  for(let y=horizon;y<216;y++){
+   const q=Math.max(.005,(y-horizon)/87),z=86*(1/q-1),u=m.distance-z;
+   const c=centre(q),w=146*q;
+   rect(0,y,384,1,(Math.floor(u/48)&1)?'#658248':'#769049');
+   rect(c-w,y,2*w,1,(Math.floor(u/48)&1)?'#454354':'#504c58');
+   for(const s of [-1,1])rect(c+s*w-2*q,y,Math.max(1,4*q),1,'#ffdbb6');
+   if(Math.floor(u/28)&1)rect(c-q,y,Math.max(1,3*q),1,'#ffdbb6')
+  }
+  behind.length=0;
+  if(!straightTest)for(const a of fleet){
+   const z=m.distance-(a.start+a.velocity*time);
+   if(z<0||z>860)continue;
+   a.rearGap=z;behind.push(a)
+  }
+  behind.sort((a,b)=>b.rearGap-a.rearGap);
+  for(const a of behind){
+   const q=86/(86+a.rearGap),x=centre(q)+a.lane*q,y=horizon+87*q;
+   const img=a.rearImage||(a.rearImage=traffic.sprite({...a,front:!a.front}));
+   const w=r(img.width*q),h=r(img.height*q);
+   g.drawImage(img,r(x-w/2),r(y-h),w,h)
+  }
+  rect(0,0,384,4,'#162333');rect(0,212,384,4,'#162333');
+ }
+ function render(course,rider,chase,detail,camera=0,rear=false){
   quality=detail;
   local=m.elapsed*step;straightTest=course==='straight';
   tourScene=!straightTest&&m.distance>=leg?2:1;
   meters=m.distance-(tourScene-1)*leg;
-  projector(chase);back();field();brakeLabel='';
+  projector(chase);
+  const first=camera===2||camera===3,near=camera===1;
+  if(rear){mirror();return}
+  if(first||near){
+   const head=camera===3?clamp(m.v/100,0,1):0;
+   pivot=192-m.lateral*(first?1:.73)-m.tilt*head*9+head*1.3*sin(local*3);
+   yr=near?199:208;
+   YH-=first?16+4*m.pitch+head*1.25*sin(local*6):5;
+   height=yr-YH;
+   scale*=near?1.12:camera===2?1.08:.96
+  }
+  back();field();brakeLabel='';
   if(!straightTest&&(ideal?.checked||course==='practice'))coach(course==='practice');
   if(sceneIndex===2)objects(true);
   if(!straightTest)tunnel();
@@ -983,10 +1180,11 @@ const vfrPose=(()=>{
    rect(256,89,61,17,'#391e21');rect(257,90,59,15,urgent?'#b53921':'#83431b');
    g.fillStyle='#fffbdb';g.fillText(brakeLabel,286,101);g.restore()
   }
+  if(first){cockpit(camera===3);return}
   const x=r(pivot+m.lateral*front),y=r(yr);
   const shadow=42-r(front*18);
   rect(x-shadow,y-2,shadow*2,5,'#18142666');rect(x-shadow+6,y-1,shadow*2-12,3,'#15132688');
-  const factor=1.09-.22*front;
+  const factor=near?1.16:1.09-.22*front;
   g.save();g.translate(x,y);
   g.rotate(tilt);g.scale(factor,factor);
   const pitch=m.pitch,pose=vfrPose(r(front*24),m.tilt,pitch);

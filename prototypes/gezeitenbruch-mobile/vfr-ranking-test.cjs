@@ -136,7 +136,7 @@ async function validatePass(send,post,remove,empty){
     const input=[],path=[];let wet=false;
     while(!m.finished&&input.length<maxSteps){
       const n=m.curve,turn=n%2?1:-1;
-      const q=m.distance-([1170,2100,3010,4770,5700,6610][n]||9000),k=[247,271,222][n%3];
+      const q=m.distance-([965,1570,1990,4595,5790,6610][n]||9000),k=[182,175,166,224,220,222][n];
       const p=m.v<target-3?1:m.v>target+3?-1:.3;
       const lean=turn*(Math.abs(q)<k?.5*(1+Math.cos(Math.PI*q/k)):0)*(m.v/m.limit)**2*.67/m.grip;
       const word=target?pack(lean-(m.lateral-6)*.034-m.dx*.003,p,0):gas;
@@ -173,25 +173,33 @@ async function validatePass(send,post,remove,empty){
   assert.ok(earned(best.m,'tour',ghost,pb,true)&64);
   assert.equal(earned(best.m,'tour',ghost,pb,false)&64,0);
   const archive=data(mainKey,cleanRide.tape);
-  const valid=data(mainKey,best.tape),v2={board:'2'};
+  const valid=data(mainKey,best.tape),v3={board:'3'};
   await post(archive);
-  assert.deepEqual(await send(v2),empty);
-  await post(archive,{...v2,status:422});
+  const classic=createRide(false),old=[];
+  while(!classic.m.finished&&old.length<maxSteps){classic.tick(gas);old.push(gas)}
+  assert.equal(old.length,17061);
+  const earlier=data(mainKey,encode(old,old.length));
+  assert.equal((await post(earlier,{board:'2'})).status,'saved');
+  await post(earlier,{board:'3',status:422});
+  assert.equal((await send({board:'2',key:mainKey})).me.steps,old.length);
+  await remove(mainKey,{board:'2'});
+  assert.deepEqual(await send(v3),empty);
+  await post(archive,{...v3,status:422});
   await post(valid,{status:422});
   for(const tape of [null,{},'A'.repeat(57601),best.tape+'AAAA',best.tape.slice(4),'#'+best.tape.slice(1),
     best.tape.slice(0,-4),test.tape,'////'+best.tape.slice(4)])
-    await post({...valid,tape},{...v2,status:422});
-  assert.equal((await post(data(mainKey,full.tape),v2)).status,'saved');
-  assert.equal((await post(valid,v2)).status,'saved');
-  const row=(await send({...v2,key:mainKey})).me;
+    await post({...valid,tape},{...v3,status:422});
+  assert.equal((await post(data(mainKey,full.tape),v3)).status,'saved');
+  assert.equal((await post(valid,v3)).status,'saved');
+  const row=(await send({...v3,key:mainKey})).me;
   assert.equal(row.clean,6);assert.equal(row.steps,best.m.elapsed);
-  assert.equal((await send({...v2,ghost:row.id})).tape,best.tape);
+  assert.equal((await send({...v3,ghost:row.id})).tape,best.tape);
   await send({ghost:row.id,status:404});
-  await remove(mainKey,v2);
-  assert.deepEqual(await send(v2),empty);
+  await remove(mainKey,v3);
+  assert.deepEqual(await send(v3),empty);
   assert.equal((await send({key:mainKey})).me.steps,cleanRide.steps);
   await remove(mainKey);
-  console.log('PASS VFR pass v2, 6 gears, braking, traction, ghosts, 6 clean bends, v1/v2 isolation, validation, deletion',full.m.elapsed,best.m.elapsed);
+  console.log('PASS VFR pass v3, 6 gears, braking, traction, ghosts, 6 clean bends, v1/v2/v3 isolation, validation, deletion',full.m.elapsed,best.m.elapsed);
 }
 
 async function run() {
