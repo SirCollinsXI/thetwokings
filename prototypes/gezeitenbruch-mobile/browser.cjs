@@ -6,7 +6,18 @@ const {pathToFileURL}=require('node:url');
 const {readFileSync}=require('node:fs');
 const engine=process.argv[2];
 assert.ok(['chromium','webkit'].includes(engine));
-const url=pathToFileURL(path.join(__dirname,'Gezeitenbruch.html')).href;
+// Use the same HTTPS origin for all launch queries, as on Pages. file: storage
+// isolation varies by browser build. Only the checked-out document is fulfilled.
+const url='https://harbor.test/Gezeitenbruch';
+async function serveFixture(page,errors){
+  const body=readFileSync(path.join(__dirname,'Gezeitenbruch.html'));
+  await page.route(/^https?:/,r=>{
+    const req=r.request();
+    if(req.method()==='GET'&&req.isNavigationRequest()&&req.url().split('?')[0]===url)
+      return r.fulfill({body,status:200,contentType:'text/html; charset=utf-8'});
+    errors.push('Unexpected request '+req.url());return r.abort();
+  });
+}
 
 // Keep the real simulation, painting and input handlers. Supply only the frame clock.
 function clock(){
@@ -274,7 +285,7 @@ async function checkMix(browser){
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
-  await page.route(/^https?:/,r=>{errors.push('Unexpected request');return r.abort()});
+  await serveFixture(page,errors);
   await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
   await page.addInitScript(clock);await page.addInitScript(listen);
   await page.goto(url+'?route=cycle&perf=1');
@@ -449,7 +460,7 @@ async function checkFiete(browser){
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  page.on('request',r=>{if(r.url().includes('/api/'))errors.push(r.method())});
+  await serveFixture(page,errors);
   await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
   await page.addInitScript(clock);await page.addInitScript(listen);
   await page.goto(url+'?route=cycle');
@@ -565,7 +576,7 @@ async function checkStory(browser){
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
-  await page.route(/^https?:/,r=>{errors.push('Unexpected request');return r.abort()});
+  await serveFixture(page,errors);
   await page.addInitScript(clock);await page.addInitScript(listen);
   await page.goto(url+'?route=cycle&ghost=dlh&training=3');
   assert.ok(await page.evaluate(()=>world.story&&world.cycle&&!world.practice&&!world.opponent));
@@ -691,7 +702,7 @@ async function run(){
       const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
       const errors=[];
       page.on('pageerror',err=>errors.push(err.message));
-      await page.route(/^https?:/,r=>{errors.push('Unexpected request');return r.abort()});
+      await serveFixture(page,errors);
       await page.emulateMedia({reducedMotion:'no-preference'});
       await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
   await page.addInitScript(clock);
@@ -841,6 +852,7 @@ async function run(){
       await page.setViewportSize(high?{width:568,height:320}:{width:320,height:568});
       // A fresh device history is empty. A normal reload must keep the personal bests.
       const saved=await page.evaluate(()=>deliveries.map(s=>s?.line.steps??null));
+      assert.ok(await page.evaluate(()=>['low','high'].every(route=>JSON.parse(localStorage.getItem('gb.tides.1.'+route))?.runs.length>0)),'Both recordings must be persisted before navigation');
       assert.ok(saved[0]>0&&saved[1]>0&&saved[2]===null);
       await page.evaluate(()=>checkHeader());
       await page.goto(url+'?perf=1');
@@ -950,6 +962,7 @@ async function run(){
     await checkMix(browser);
     await checkFiete(browser);
     const perf=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+    const unexpected=[];await serveFixture(perf,unexpected);
     await perf.addInitScript(clock);
     await perf.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
     await perf.goto(url+'?perf=1');
@@ -1011,6 +1024,7 @@ async function run(){
     assert.ok(await perf.evaluate(()=>!world.cycle&&!world.opponent));
     assert.deepEqual(calls,[]);
     console.log(engine,'DLH direct duel PASS · verified time, restart, route isolation, no API requests');
+    assert.deepEqual(unexpected,[]);
     await perf.close();
     if(engine==='chromium'&&process.env.GITHUB_HEAD_REF==='prototype/gezeitenbruch-mobile'&&
        process.env.GITHUB_REPOSITORY?.toLowerCase()==='sircollinsxi/thetwokings')await preview(browser);
