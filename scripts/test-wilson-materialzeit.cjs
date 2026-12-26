@@ -54,6 +54,28 @@ function checkLesson() {
     equal(el('balance').rows[2].cells[1].textContent, '< 0,0001', 'positive time below display precision');
     change('seek','100');
     equal(read('stage-clock'), '0,04 s', 'sub-second residence time remains visible');
+    // Changing the site preference must not restart a partially completed lesson.
+    const root = document.documentElement;
+    const state = () => ['stage-title','stage-clock','total','verdict'].map(read)
+      .concat(el('seek').value,el('runner').value,el('pair').value).join('|');
+    el('answers').firstElementChild.click();
+    const before = state();
+    const key = 'ttk-home-theme';
+    const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    equal(getComputedStyle(root).colorScheme, system, 'system on first visit');
+    const surfaces = new Set();
+    for (const theme of ['dark','light']) {
+      localStorage.setItem(key,theme);
+      window.dispatchEvent(new StorageEvent('storage',{key,newValue:theme}));
+      equal(getComputedStyle(root).colorScheme,theme,'shared appearance');
+      surfaces.add(getComputedStyle(document.querySelector('.settings')).backgroundColor);
+      equal(state(),before,'lesson state on theme change');
+    }
+    equal(surfaces.size,2,'settings adapt to both palettes');
+    localStorage.removeItem(key);
+    window.dispatchEvent(new Event('pageshow'));
+    equal(getComputedStyle(root).colorScheme,system,'system on return');
+    equal(localStorage.getItem(key),null,'no new preference written');
     click('defaults');
     equal(read('total'), '3 h 5 min 18 s', 'restore defaults and route');
 

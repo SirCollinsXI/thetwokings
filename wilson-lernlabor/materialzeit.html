@@ -7,7 +7,25 @@
   <meta name="description" content="Verfolge einen schwarzen Materialmarker durch Trockner, Plastifizierzylinder und Heißkanal. Berechne Verweilzeiten und übe die Fachsprache der Qualitätsprüfung.">
   <title>Materialzeit · Wilsons Lernlabor</title>
   <link rel="icon" href="/crown.svg">
-  <link rel="stylesheet" href="materialzeit.css">
+  <script>
+    // Apply the shared preference before first paint. The lesson never stores a choice.
+    (() => {
+      const system = matchMedia('(prefers-color-scheme: dark)');
+      function syncTheme() {
+        let choice;
+        try { choice = localStorage.getItem('ttk-home-theme'); } catch { /* Storage is optional. */ }
+        document.documentElement.dataset.theme = choice === 'light' || choice === 'dark'
+          ? choice : system.matches ? 'dark' : 'light';
+      }
+      syncTheme();
+      system.addEventListener('change', syncTheme);
+      window.addEventListener('pageshow', syncTheme);
+      window.addEventListener('storage', event => {
+        if (event.key === 'ttk-home-theme' || event.key === null) syncTheme();
+      });
+    })();
+  </script>
+  <link rel="stylesheet" href="materialzeit.css?v=ansicht-1">
   <script defer src="materialzeit.js"></script>
 </head>
 <body>
