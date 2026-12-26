@@ -264,10 +264,25 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
  #summary #logger canvas{max-width:560px;margin:6px auto}
 }
 @media (max-width:360px){#summary{padding:10px}#summary dl{gap:5px}}
+#cameraChoice{font:inherit;color:var(--ice);background:var(--panel);border:1px solid var(--rule);border-radius:8px;min-height:44px;padding:4px 8px;max-width:70%}
+#lookBack{touch-action:none;-webkit-touch-callout:none}
+#lookBack[aria-pressed=true]{color:var(--panel);background:var(--mint)}
+#view:is([data-camera=cockpit],[data-camera=helmet],[data-camera=rear]) ~ #status{bottom:auto;top:15%}
+#view[data-camera=rear] ~ :is(#split,#rival,#bend),#view[data-camera]:not([data-camera=chase],[data-camera=near]) ~ #split:not([hidden]) ~ #status{display:none}
+#view[data-camera][data-mirror] ~ :is(#status,#split){left:auto;right:2%;transform:none;max-width:27%;top:16%;bottom:auto;white-space:normal;padding:3px 4px;font-size:11px}
+#view[data-mirror] ~ #split:not([hidden]) ~ #status{display:none}
+@media(max-width:415px) and (orientation:portrait){.brand small{display:none}.icons button{min-width:36px;padding:0 6px}}
+@media(max-width:345px) and (orientation:portrait){.brand{display:none}.icons{width:100%}.icons button{flex:1}}
+@media(max-height:360px) and (orientation:landscape){
+ #view:is([data-camera=cockpit],[data-camera=helmet],[data-camera=rear]) ~ #status{top:26%}
+ #view[data-mirror] ~ #bend{left:26%;transform:translateX(-50%)}
+}
 </style></head>
 <body><main>
 <header><div class="brand">VFR <b>750 F</b><small>Werners Passfahrt</small></div>
 <div class="icons">
+<button id="camera" aria-keyshortcuts="C" aria-label="Kamera wechseln"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<button id="lookBack" aria-keyshortcuts="B" aria-pressed="false" aria-label="Rückblick"><svg viewBox="0 0 24 24"><path d="M2 5h20l-2 9H4ZM12 10v11m-4-4 4 4 4-4"/></svg></button>
 <button id="sound" title="Motor an oder aus" aria-label="Ton"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
 <button id="again" aria-label="Neustart" title="Neustart"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M5 10a8 8 0 1 1 1 7"/></svg></button>
 <button id="pause" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24"><path id="pauseIcon" d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
@@ -296,6 +311,7 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
  <div class="stack"><button id="tour"></button><button id="vfrBoardLink"></button><button id="straight"></button><button id="practice"></button></div>
  <button id="scenic"></button>
  <label class="toggle"><input type="checkbox" id="ideal"> <span id="idealLabel"></span></label>
+ <label class="row"><span id="cameraLabel"></span><select id="cameraChoice"></select></label>
  <label class="toggle"><input type="checkbox" id="chase"> <span id="chaseLabel"></span></label>
  <details><summary id="awardsTitle"></summary><div id="awards"></div></details>
  <details><summary id="controlsTitle"></summary><div id="instructions"></div></details>

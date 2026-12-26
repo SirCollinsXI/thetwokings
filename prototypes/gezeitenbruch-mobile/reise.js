@@ -347,7 +347,7 @@ window.Reise=(()=>{
    button('back',t('Zurück','Back','返回'),back);
    const p=postCard.snapshot();
    const unlocked={north:true,frank:p.harbor||p.done||p.book,workshop:p.done,vfr:p.key,alpen:p.rides||p.journey,ski:p.rides||p.journey,italia:p.journey&6};
-   for(const k of Object.keys(names))button(k,label(k),unlocked[k]||id===k?()=>go(k):null,'levels');
+   for(const k of Object.keys(names))button(k,label(k),unlocked[k]||id===k?()=>go(k,false,k==='vfr'):null,'levels');
   }
   line(dialog,'div','gbFoot',page==='main'?t('Speedrun startet einen neuen Lauf.','Speedrun starts a new attempt.','计时挑战将开始新一轮。'):t('Weitere Etappen öffnest du in der Geschichte.','Continue the story to unlock stages.','继续故事即可解锁新关卡。'));
   if(!active())dialog.showModal();

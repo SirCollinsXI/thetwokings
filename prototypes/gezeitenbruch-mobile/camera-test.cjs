@@ -1,0 +1,116 @@
+'use strict';
+// Offline, against the production game. No score uploads, no fake ride state.
+// node camera-test.cjs chromium|webkit
+const assert=require('node:assert/strict'),path=require('node:path');
+const engine=process.argv[2]||'chromium';
+async function run(){
+ const browser=await require('playwright-core')[engine].launch();
+ try{
+  const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:393,height:852}});
+  const failures=[];
+  p.setDefaultTimeout(5000);
+  p.on('pageerror',err=>{failures.push(err.message);console.error(err.message)});
+  await p.route('**/*',route=>{
+   const name=new URL(route.request().url()).pathname.slice(1);
+   if(!/^(?:VFR\.html|reise\.js|vfr-[a-z-]+\.js)$/.test(name))return route.abort();
+   return route.fulfill({path:path.join(__dirname,name)})
+  });
+  await p.addInitScript(()=>{
+   let frames=[],time=0;
+   window.requestAnimationFrame=f=>frames.push(f);
+   window.advance=(n=1,dt=1000/60)=>{
+    for(let i=0;i<n;i++){
+     time+=dt;const batch=frames;frames=[];for(const f of batch)f(time)
+    }
+   };
+   localStorage.setItem('gb.mix.v1',JSON.stringify({muted:true}));
+   window.gamepad={mapping:'standard',connected:true,axes:[0,0],buttons:Array.from({length:17},()=>({value:0}))};
+   Object.defineProperty(navigator,'getGamepads',{value:()=>[window.gamepad]});
+  });
+  const scene=p.locator('#view');
+  const advance=(n=1,dt)=>p.evaluate(([n,dt])=>advance(n,dt),[n,dt]);
+  const check=async camera=>{await advance();assert.equal(await scene.getAttribute('data-camera'),camera)};
+  const snap=async name=>{if(process.env.VFR_SHOTS)await p.screenshot({path:path.join(process.env.VFR_SHOTS,name+'.png')})};
+  const pixels=()=>scene.evaluate(el=>el.toDataURL());
+  const timer=()=>p.locator('#timer').innerText();
+  const go=lang=>p.goto('https://vfr.test/VFR.html?lang='+lang);
+  const position=()=>scene.evaluate(el=>{
+   const g=el.getContext('2d'),d=g.getImageData(0,0,384,216).data;
+   // Count needle highlights and average their direction on each dial.
+   return [147,237].map(x=>{
+    let n=0,a=0,b=0;
+    for(let y=-29;y<=29;y++)for(let u=-29;u<=29;u++){
+     const i=((172+y)*384+x+u)*4;
+     if(d[i]===255&&d[i+1]===190&&d[i+2]===114){n++;a+=u;b+=y}
+    }
+    return [n,Math.sign(a),Math.sign(b)]
+   })
+  });
+  await go('de');await advance(5);
+  await check('chase');
+  const views=new Set([await pixels()]);await snap('chase');
+  await p.tap('#camera');await check('near');views.add(await pixels());await snap('near');
+  await p.keyboard.press('c');await check('cockpit');views.add(await pixels());await snap('cockpit');
+  const needles=await position();
+  assert.ok(needles.every(([n,x])=>n>15&&x<0),JSON.stringify(needles));
+  await p.keyboard.press('c');await check('helmet');views.add(await pixels());await snap('helmet');
+  await p.keyboard.down('b');await check('rear');views.add(await pixels());await snap('rear');
+  assert.equal(views.size,5);
+  await p.keyboard.up('b');await check('helmet');assert.equal(await timer(),'0:00,00');
+  await p.reload();await check('helmet');
+  await p.evaluate(()=>{gamepad.buttons[2].value=1;advance();gamepad.buttons[2].value=0});
+  await check('chase');
+  await p.evaluate(()=>{gamepad.buttons[1].value=1;advance()});await check('rear');
+  await p.evaluate(()=>{gamepad.buttons[1].value=0;advance()});await check('chase');
+  await p.click('#help');await p.selectOption('#cameraChoice','cockpit');
+  await p.click('#straight');await check('cockpit');
+  await p.keyboard.press('q');await advance(2);await p.keyboard.down('w');await advance(14,100);
+  const neutral=await position();
+  assert.equal(await p.locator('#gear').innerText(),'N');assert.equal(await p.locator('#speed').innerText(),'0');
+  assert.deepEqual(neutral[0],needles[0]);assert.equal(neutral[1][1],1);
+  await p.keyboard.up('w');await p.click('#again');await p.click('#switchGear');
+  await p.keyboard.down('w');await advance(231,100);
+  const speed=await position();
+  assert.ok(+await p.locator('#speed').innerText()>180);
+  assert.equal(speed[0][1],1);assert.equal(speed[1][1],1);await snap('cockpitFast');
+  await p.keyboard.down('b');await check('rear');await p.keyboard.press('p');await check('cockpit');
+  const stop=await timer();await advance(40);assert.equal(stop,await timer());
+  await p.keyboard.up('w');await p.keyboard.up('b');await p.click('#gb-resume');await check('cockpit');
+  // Follow a real overtake and verify the automatic mirror's appearance
+  // and expiry without releasing the throttle or changing the saved lens.
+  await p.setViewportSize({width:844,height:390});await go('de&enter=scenic');await advance(4);
+  await p.keyboard.down('w');
+  const passes=await p.evaluate(()=>{
+   const count=()=>parseInt(document.getElementById('passes').textContent,10);
+   for(let i=0;i<300&&!count();i++)advance(5,100);
+   return count()
+  });
+  assert.ok(passes>0,'Expected a clean pass');
+  const mirror=()=>scene.evaluate(el=>Array.from(el.getContext('2d').getImageData(134,42,1,1).data).slice(0,3));
+  assert.deepEqual(await mirror(),[11,23,37]);await snap('passed');
+  await p.keyboard.down('b');await check('rear');await snap('overtake');await p.keyboard.up('b');
+  await advance(80,100);await p.keyboard.up('w');await check('cockpit');
+  assert.notDeepEqual(await mirror(),[11,23,37]);
+  for(const [width,height,lang] of [[320,568,'de'],[360,640,'en'],[390,844,'zh'],[568,320,'en'],[844,390,'de'],[1024,768,'zh']]){
+   await p.setViewportSize({width,height});await go(lang);await check('cockpit');await snap('camera'+width);
+   assert.ok(await p.evaluate(()=>['camera','lookBack','pause','help','steer','power'].every(id=>{
+    const el=document.getElementById(id),b=el.getBoundingClientRect();
+    return b.width>=32&&b.height>=34&&b.left>=0&&b.top>=0&&b.bottom<=innerHeight+.1&&b.right<=innerWidth+.1&&el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
+   })),width+'×'+height);
+   await p.evaluate(()=>{
+    const el=document.getElementById('lookBack');el.setPointerCapture=()=>{};
+    el.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',pointerId:6}))
+   });
+   await check('rear');
+   await p.evaluate(()=>document.getElementById('lookBack').dispatchEvent(new PointerEvent('pointercancel',{pointerType:'touch',pointerId:6})));
+   await check('cockpit');
+   await p.tap('#help');
+   assert.equal(await p.locator('#cameraChoice option').count(),4);
+   assert.ok(await p.locator('#menu').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  }
+  assert.deepEqual(failures,[]);
+  console.log(engine,'PASS VFR chase, near, cockpit, helmet, rear, automatic pass mirror, idle/neutral/speed needles, touch, keyboard, controller, pause, persistence, DE/EN/ZH')
+ }finally{await browser.close()}
+}
+module.exports=run;
+if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1});

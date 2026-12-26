@@ -1,4 +1,4 @@
-import {createRide,step,leg,pack,earned,gold,encode,maxSteps} from './vfr-core.js';
+import {createRide,scenicScale,step,leg,track,pack,earned,gold,encode,maxSteps,scenicStages,scenicBends} from './vfr-core.js';
 import {createLeague} from './vfr-league.js';
 import {createMotor} from './vfr-audio.js';
 import {createRoad} from './vfr-road.js';
@@ -22,6 +22,26 @@ const ride=createRide(),m=ride.m,canvas=$('view'),road=createRoad(canvas,ride);
 let ghostAhead=false,course='tour',mode='ready',auto=true,command=0,dirty=true,last=0,bank=0;
 const queue=new URLSearchParams(location.search);
 const scenic=queue.get('enter')==='scenic'&&!speedrun;
+const stages=[
+ tr('Thann','Thann','坦恩'),
+ tr('Altmühltal','Altmühl Valley','阿尔特米尔河谷'),
+ tr('Fränkische Schweiz','Franconian Switzerland','弗兰肯瑞士'),
+ tr('Landstraße','Country road','乡间公路'),
+ tr('Autobahn','Autobahn','高速公路'),
+ tr('Alpenvorland','Alpine foothills','阿尔卑斯山麓'),
+ tr('Tunnel','Tunnel','隧道'),
+ tr('Brenner','Brenner Pass','布伦纳山口')
+];
+const stageHints=[
+ tr('Kopfsteinpflaster','Cobbles','石板路'),
+ tr('Enge Brücke','Narrow bridge','窄桥'),
+ tr('Wechselkurven','S-bends','连续弯道'),
+ tr('6. Gang','6th gear','六挡'),
+ tr('Spurwechsel','Lane changes','变道'),
+ tr('Steigung und Regen','Climb and rain','上坡与降雨'),
+ tr('Gegenverkehr','Oncoming traffic','对向来车'),
+ tr('Vor der Kehre bremsen','Brake before the turn','入弯前刹车')
+];
 let paced=scenic,idealPreference=get('gb.vfr.ideal.v2',null);
 const league=createLeague({lang,m,chron,launchRace:rival=>{paced=false;select('tour',rival)}});
 const names={
@@ -37,7 +57,50 @@ const tips={
  hit:tr('Kontakt · Tempoverlust','Contact · Speed loss','碰撞减速'),
  pass:tr('Überholt +1','Overtake +1','超车 +1'),
 };
+// Views never change the input tape, simulation or ghost. Only the four
+// forward cameras are preferences. The mirror is momentary on all devices.
+const cameras={
+ chase:tr('Verfolgung','Chase','跟车视角'),
+ near:tr('Verfolgung nah','Close chase','近距跟车'),
+ cockpit:tr('Cockpit','Cockpit','仪表视角'),
+ helmet:tr('Helm','Helmet','头盔')
+};
+const rearName=tr('Rückblick','Rear view','后视');
+const viewNames=Object.keys(cameras),cameraChoice=$('cameraChoice'),backButton=$('lookBack');
+const savedCamera=get('gb.vfr.camera.v1','chase');
+let camera=viewNames.includes(savedCamera)?savedCamera:'chase',rear=false,rearPointer=null,rearPad=false;
+let passed=0,mirrorUntil=0,viewNotice='',noticeTimer;
+function selectView(next,remember=true){
+ camera=next;
+ cameraChoice.value=camera;
+ $('chase').parentElement.hidden=camera!=='chase';
+ label('camera',tr('Kamera wechseln','Switch camera','切换视角')+' (C) · '+cameras[camera]);
+ if(remember){
+  set('gb.vfr.camera.v1',camera);
+  viewNotice=cameras[camera];clearTimeout(noticeTimer);
+  noticeTimer=setTimeout(()=>{viewNotice='';dirty=true},1150)
+ }
+ dirty=true
+}
+function cycleCamera(){selectView(viewNames[(viewNames.indexOf(camera)+1)%viewNames.length])}
+function lookBack(){
+ const active=rearPointer!==null||held.has('KeyB')||held.has('backSpace')||held.has('backEnter')||rearPad;
+ if(active===rear)return;
+ rear=active;backButton.setAttribute('aria-pressed',String(rear));dirty=true
+}
+cameraChoice.onchange=()=>selectView(cameraChoice.value);
+$('camera').onclick=cycleCamera;
+backButton.onpointerdown=e=>{
+ if(e.button!==0||rearPointer!==null)return;
+ e.preventDefault();backButton.setPointerCapture(e.pointerId);rearPointer=e.pointerId;lookBack()
+};
+backButton.onpointerup=backButton.onpointercancel=backButton.onlostpointercapture=e=>{
+ if(rearPointer===e.pointerId){rearPointer=null;lookBack()}
+};
+backButton.oncontextmenu=e=>e.preventDefault();
 const lines=[
+ tr('Kamerasymbol oder C · Ansicht wechseln. Halte den Spiegel oder B für den Rückblick. Nach dem Überholen erscheint kurz ein Spiegel.','Tap the camera or press C to switch views. Hold the mirror or B to look back. A mirror appears briefly after passing.','点相机或按 C 切换视角。按住后视镜或 B 向后看。超车后会短暂显示后视镜。'),
+ tr('Gamepad · X / □ wechselt die Kamera. Halte B / ○ für den Rückblick.','Controller · X / □ switches camera. Hold B / ○ to look back.','手柄 · X / □ 切换视角，按住 B / ○ 向后看。'),
  tr('Lenke links. Rechts ziehst du nach oben für Gas und nach unten zum Bremsen. Loslassen lässt die VFR rollen.','Steer on the left. On the right, slide up for throttle and down to brake. Release to coast.','左侧转向。右侧上推加速，下拉刹车，松开滑行。'),
  tr('Peile das Tempo neben dem Pfeil an. Bremse vor der Kurve und lenke sanft ein. Bei Regen bleibt weniger Grip. Bleib innerhalb der Linien und überhole vier Fahrzeuge ohne Kontakt.','Aim for the speed by the arrow. Brake before a bend and ease into the turn. Rain reduces grip. Stay inside the lines and pass four vehicles without contact.','按箭头旁的建议速度行驶。入弯前减速，平稳转向。雨天抓地力减弱。保持在路内，安全超越四辆车。'),
  tr('Tippe auf Automatik zum Schalten von Hand. Im Stand bringt − dich von 1 auf N. Aus N geht es mit − in den ersten oder mit + in den zweiten Gang.','Tap Auto for manual shifting. At rest, press − to go from 1 to N. From N, press − to select first gear or + for second.','点击自动切换为手动。停车后按 − 从一挡进入空挡。空挡时按 − 进一挡，按 + 进二挡。'),
@@ -78,7 +141,8 @@ function localize(){
   idealLabel:tr('Ideallinie · Bremspunkte im Training','Racing line · Brake markers in practice','理想路线 · 训练时显示刹车点'),
   scenic:tr('Reisefahrt · 3–5 min','Scenic ride · 3–5 min','观光骑行 · 3–5 分钟'),
   withGhost:tr('Mit Geist fahren','Race a ghost','挑战幽灵'),
-  chaseLabel:tr('Direkt mit Verfolgerkamera starten','Start in chase view','直接使用追尾视角'),
+  cameraLabel:tr('Kamera','Camera','视角'),
+  chaseLabel:tr('Verfolgung ohne seitliche Kamerafahrt starten','Skip the side view at the start','跳过开场侧面视角'),
   awardsTitle:tr('Trophäen','Trophies','奖杯'),controlsTitle:tr('Fahrhilfen & Steuerung','Riding tips & controls','驾驶技巧与操作'),
   continue:tr('Weiterfahren','Resume','继续'),how:tr('Steuerung ≡','Controls ≡','操作 ≡'),
   start:tr('Strecke','Route','赛道'),retry:tr('Neustart','Restart','重新开始'),
@@ -92,14 +156,17 @@ function localize(){
   again:$('retry').textContent,sound:tr('Motor an oder aus','Toggle sound','开关声音'),view:tr('VFR auf der Straße','VFR on the road','公路上的 VFR'),
   pause:tr('Pause','Pause','暂停'),help:$('menuTitle').textContent,close:tr('Schließen','Close','关闭'),
   minus:tr('Herunterschalten','Shift down','降挡'),plus:tr('Hochschalten','Shift up','升挡'),steer:tr('Lenken','Steering','转向'),
-  power:tr('Gas und Bremse','Throttle and brake','油门和刹车')
+  power:tr('Gas und Bremse','Throttle and brake','油门和刹车'),
+  lookBack:rearName+' · '+tr('Halten','Hold','按住')+' (B)'
  }))label(id,title);
  $('legacy').href='./Franken.html?enter=legacy&lang='+lang;
  const archive=!!get('gb.vfr.profile.v1',null)||!!get('WernerMuehlen02.key',0);
  $('legacy').hidden=!archive;
  $('scenic').onclick=()=>location.href='./VFR.html?lang='+lang+'&enter=scenic';
  $('ideal').onchange=()=>{idealPreference=$('ideal').checked;set('gb.vfr.ideal.v2',idealPreference);dirty=true};
- $('chase').checked=get('gb.vfr.chase.v2',false)===true;
+ for(const key of viewNames)cameraChoice.add(new Option(cameras[key],key));
+ selectView(camera,false);
+ $('chase').checked=get('gb.vfr.chase.v2',true)===true;
  $('chase').onchange=()=>{set('gb.vfr.chase.v2',$('chase').checked);dirty=true};
  for(const value of lines){const p=document.createElement('p');p.textContent=value;$('instructions').append(p)}
  awards()
@@ -249,6 +316,7 @@ const held=new Set(),pads=[0,0],touch=[null,null],knobs=[...document.querySelect
 let gamepad=false,blockPad=false,oldBtns=[],gpX=0,gpP=0,mouseX=0,mouseP=0,mouseID=null,device='',previousMode='ready';
 function clearInputs(){
  command=0;dirty=true;held.clear();pads.fill(0);touch.fill(null);mouseX=mouseP=gpX=gpP=0;mouseID=null;blockPad=true;
+ rearPointer=null;rearPad=false;lookBack();viewNotice='';clearTimeout(noticeTimer);
  for(const p of padElements)p.classList.remove('active')
 }
 function mute(){soundV4.mute(mode!=='run'||silent)}
@@ -272,7 +340,15 @@ function resume(){
 function select(which,rival=null){
  for(const id of ['vfrBoard','summary','menu'])if($(id).open)$(id).close();
  course=which;ghostAhead=false;clearInputs();last=bank=0;
- ride.reset(course);m.scenic=paced&&which==='tour';
+ passed=mirrorUntil=0;
+ soundV4.reset();ride.reset(paced&&which==='tour'?'scenic':course);
+ // Move all six bend markers when switching between the two layouts.
+ const marks=$('zones');
+ marks.querySelectorAll('b').forEach((el,i)=>{
+  const pos=m.scenic?scenicBends[i]:track[i%3]+(i<3?0:leg);
+  el.style.left=100*pos/(2*leg)+'%'
+ });
+ marks.style.background=m.scenic?'linear-gradient(to right,#b69265 0 34.58%,#e5ad6d 34.58% 53.06%,#4489ba 53.06% 65.56%,#adc7e6 65.56% 75.72%,#76808a 75.72% 81.11%,#7dc68c 81.11% 100%)':'';
  $('ideal').checked=idealPreference??(which==='practice');
  league.begin(rival);
  baseline=rival||(!m.scenic&&which==='tour'?league.localBest():null);reference=null;
@@ -342,6 +418,10 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)Reise.open();e.preventDefault();return}
  if(e.code==='KeyR'){if(!e.repeat)restart();return}
  if(mode==='paused')return;
+ if(e.code==='KeyC'){e.preventDefault();if(!e.repeat)cycleCamera();return}
+ if(e.code==='KeyB'||(e.target===backButton&&(e.code==='Space'||e.code==='Enter'))){
+  e.preventDefault();if(!e.repeat){held.add(e.code==='KeyB'?e.code:'back'+e.code);lookBack()}return
+ }
  if(mainKeys.includes(e.code)){
   e.preventDefault();if(e.repeat)return;activate();held.add(e.code);steerMode('Tastatur')
  }else if(!e.repeat){
@@ -349,7 +429,10 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyM')shiftMode(!auto);if(e.code==='KeyT')$('sound').click()
  }
 });
-window.addEventListener('keyup',e=>held.delete(e.code));
+window.addEventListener('keyup',e=>{
+ held.delete(e.code);
+ if(e.code==='KeyB'||held.delete('back'+e.code))lookBack()
+});
 function mouse(e){
  if(e.pointerType!=='mouse'||mode!=='run')return;
  const b=canvas.getBoundingClientRect();
@@ -375,7 +458,7 @@ function gamePad(){
  let pad;
  try{for(const p of navigator.getGamepads())if(p&&p.connected!==false&&p.mapping==='standard'){pad=p;break}}catch{pollDisabled=true;return}
  if(!pad){if(gamepad){interrupt();gamepad=false;oldBtns=[]}return}
- const btn=i=>pad.buttons[i]?.value||0,btns=[btn(9),btn(3),btn(4),btn(5),btn(0)];
+ const btn=i=>pad.buttons[i]?.value||0,btns=[btn(9),btn(3),btn(4),btn(5),btn(0),btn(2)];
  const X=shape(pad.axes[0]||0,.11)||btn(15)-btn(14),P=btn(7)-btn(6);
  const tap=i=>btns[i]>.4&&!(oldBtns[i]>.4);
  if(!$('menu').open&&!$('vfrBoard').open&&!Reise.active()){
@@ -384,9 +467,12 @@ function gamePad(){
 
   if(tap(1))shiftMode(!auto);if(tap(2))shiftKey(-1);if(tap(3))shiftKey(1)
  }
+ const tapCamera=tap(5);
  oldBtns=btns;
  if(Math.abs(P)<.03&&Math.abs(X)<.04)blockPad=false;
  if(mode==='paused'||mode==='finish'||blockPad||$('vfrBoard').open||Reise.active())return;
+ if(tapCamera)cycleCamera();
+ if(rearPad!==(btn(1)>.4)){rearPad=btn(1)>.4;gamepad=true;lookBack()}
  gpP=Math.abs(P)>.03?P:0;gpX=X;
  if(gpP||gpX){gamepad=true;steerMode('Gamepad');if(mode==='ready'&&gpP>0)activate()}
 }
@@ -403,7 +489,12 @@ function draw(){
  dirty=false;
  const straight=course==='straight',rider=league.rider;
  const u=read();
- road.render(course,rider,$('chase').checked,Reise.quality());
+ if(m.passed>passed)mirrorUntil=m.elapsed+192;
+ passed=m.passed;
+ const lens=rear?'rear':camera,mirror=!rear&&m.elapsed<mirrorUntil;
+ if(canvas.dataset.camera!==lens)canvas.dataset.camera=lens;
+ if(canvas.hasAttribute('data-mirror')!==mirror)canvas.toggleAttribute('data-mirror',mirror);
+ road.render(course,rider,$('chase').checked,Reise.quality(),lens,mirror);
  knobs[0].style.transform='translate(-50%,-50%) translateX('+r(34*u[0]*padBoxes[0]/100)+'px)';
  knobs[1].style.transform='translate(-50%,-50%) translateY('+r(-(wide.matches?30:34)*u[1]*padBoxes[1]/100)+'px)';
  knobs[1].style.background=u[1]<-.05?'var(--red)':'var(--gold)';
@@ -420,7 +511,7 @@ function draw(){
  $('mask').style.transform='translateX('+(m.rpm/115)+'%)';
  $('progress').style.transform='scaleX('+m.distance/(straight?6200:7200)+')';
  text('angle',r(60*Math.abs(m.tilt))+'° '+tr('Schräglage','lean','侧倾'));
- text('zone',m.scenic?$('scenic').textContent:straight?names.straight:m.distance<leg?'Wiesenttal':'Wipptal');
+ text('zone',m.scenic?(m.started?(m.stage+1)+'/8 · '+stages[m.stage]:$('scenic').textContent):straight?names.straight:m.distance<leg?'Wiesenttal':'Wipptal');
  text('route',m.scenic?tr('Reisefahrt','Scenic','观光'):course==='tour'&&speedrun?'Speedrun':names[course]);
  text('score',straight?'0–100  '+(m.time100?decimal(m.time100.toFixed(2))+' s':'—'):m.clean+'/'+(course==='practice'?3:6)+' '+tr('Kurven','bends','弯道'));
  text('passes',straight?'0–200  '+(m.time200?decimal(m.time200.toFixed(2))+' s':'—'):m.passed+' '+tr('überholt','passed','超车'));
@@ -428,7 +519,7 @@ function draw(){
  if(!wide.matches){
   $('zones').style.visibility=straight?'hidden':'visible';
   $('locator').style.transform='translateX('+r(m.distance*padBoxes[2]/7200)+'px)';
-  $('axle').style.transform='translateX('+r((.5+m.lateral/292)*padBoxes[3])+'px)';
+  $('axle').style.transform='translateX('+r((.5+m.lateral/(292-72*m.bridge))*padBoxes[3])+'px)';
  }
  $('bend').hidden=!m.curveDir;
  if(m.curveDir){text('bend',(m.curveDir<0?'← ':'→ ')+m.limit);$('bend').classList.toggle('warn',m.v>m.limit+4)}
@@ -443,8 +534,9 @@ function draw(){
  }
  const direction=m.lateral>0?'← ':'→ ';
  const hit=tips[m.feedback]+(m.feedback==='clean'?' '+m.clean+'/'+(course==='practice'?3:6):m.feedback==='gear'?' '+m.gear:'');
- const hint=m.neutral?tips.neutral:!m.started?tr('Gas ↑  ·  W / RT','Throttle ↑  ·  W / RT','油门 ↑  ·  W / RT'):
+ const hint=rear?rearName:viewNotice?viewNotice:m.neutral?tips.neutral:!m.started?tr('Gas ↑  ·  W / RT','Throttle ↑  ·  W / RT','油门 ↑  ·  W / RT'):
   m.edge?direction+tr('Zurück auf die Straße','Back to the road','返回公路'):m.noteTime>0?hit:
+  m.scenic&&m.distance-scenicStages[m.stage]<155?(wide.matches?stages[m.stage]+' · ':'')+stageHints[m.stage]:
   m.pitch>.45?'Wheelie':m.pitch<-.45?'Stoppie':m.spark?tr('Funkenflug','Sparks','火花'):
   m.shift<0?tr('↓ Zwischengas','↓ Throttle blip','↓ 补油'):m.rain>.05&&m.rain<.66&&m.distance<4800?tr('Regen · weniger Grip','Rain · less grip','下雨 · 抓地力降低'):'';
  $('status').hidden=!hint;text('status',hint)
@@ -472,7 +564,8 @@ function loop(t){
    }
    if(m.finished)finish()
   }
-  soundV4.update(m.rpm,Math.max(0,m.pedal),Math.max(0,-m.pedal),m.gear,m.v,course==='straight'?0:clamp((320-Math.abs(m.distance-3600))/152,0,1),m.shift,m.rain)
+  soundV4.update(m.rpm,Math.max(0,m.pedal),Math.max(0,-m.pedal),m.gear,m.v,m.tunnel,m.shift,m.rain,
+   m,course==='straight'?null:ride.fleet,m.scenic?scenicScale:1)
  }
  last=t;
  if((paint&&mode==='run')||dirty)draw();
