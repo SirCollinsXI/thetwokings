@@ -401,8 +401,16 @@ async function run(){
       assert.ok(await page.evaluate(()=>{advance();advance();return world.p.vy<0}));
       assert.ok(await page.evaluate(()=>{
         if(world.delayed)return false;
-        const before=world.line.steps;advance(135);
-        return world.delayed&&world.line.steps>before&&world.line.steps-before<=10;
+        const before=world.line.steps,partial=debt;
+        advance(135);
+        if(world.delayed||world.line.steps-before!==10)return false;
+        // A manual pause must not discard the remainder of a slow frame.
+        pause();advance(530);pause();advance();advance(17);
+        const used=(world.line.steps-before)*STEP+debt-partial;
+        if(world.delayed||Math.abs(used-.152)>1e-8||debt>=STEP)return false;
+        const caughtUp=world.line.steps;
+        advance(345);
+        return world.delayed&&world.line.steps>caughtUp&&world.line.steps-caughtUp<=10;
       }),'A stall over the catch-up budget must remove public eligibility');
       await tap('#restart');
       assert.ok(await page.evaluate(()=>{

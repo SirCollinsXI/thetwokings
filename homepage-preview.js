@@ -139,7 +139,7 @@ Object.assign(copy, {
   topic_ai: ["KI", "AI", "人工智能"],
   topic_kitchen: ["Rezepte", "Recipes", "食谱"],
   kitchen: ["Emmas Küche", "Emma’s Kitchen", "艾玛的厨房"],
-  kitchenIntro: ["Fränkische Baggers, Gartenspaghetti und dein Rezept", "Franconian potato pancakes, garden spaghetti and your recipe", "法兰克尼亚土豆饼、鲜番茄意面和你的拿手菜"],
+  kitchenIntro: ["Baggers, Gartenspaghetti und Rinderbraten mit Klößen", "Potato pancakes, garden spaghetti and pot roast with dumplings", "法兰克尼亚土豆饼、鲜番茄意面和炖牛肉配土豆团子"],
   topic_lounge: ["Lounge", "Lounge", "闲聊"],
   labName: ['Wilsons Lernlabor', 'Wilson’s Learning Lab', 'Wilson 的学习实验室'],
   headline: ['Spritzguss in 3D.', 'Injection moulding in 3D.', '三维探索注塑成型'],

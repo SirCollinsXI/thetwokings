@@ -1749,7 +1749,7 @@ function showAnalysis(){
   $('extraTimes').innerHTML='<div class="statActions"><button data-tab="mine">Meine Läufe</button>'+
     (s.tape?'<button data-track="'+s.num+'">Geist starten</button>':'')+
     (eligible(s)?'<button data-upload="1" class="mint">Zur Weltliste</button>':'')+'</div>'+
-    (!eligible(s)?'<p class="muted">'+(s.delayed?'Bildpause über 80 ms.':'Länger als zwei Minuten.')+' Dieser Lauf bleibt lokal.</p>':'');
+    (!eligible(s)?'<p class="muted">'+(s.delayed?'Längere Bildpause.':'Länger als zwei Minuten.')+' Dieser Lauf bleibt lokal.</p>':'');
 }
 function showMine(){
   const log=logs[routeSlot(world)];
@@ -2068,7 +2068,7 @@ function pause(){
     if(world.phase==='run')audio.unlock();
   }
   else{world.savedPhase=world.phase;world.phase='paused'}
-  last=0;debt=0;if(perfEnabled)perfReset();panel();hud();audio.update(world);
+  last=0;if(perfEnabled)perfReset();panel();hud();audio.update(world);
 }
 for(const b of controls){
   b.addEventListener('pointerdown',e=>{
@@ -2130,10 +2130,15 @@ function view(){
 function frame(now){
   if(perfEnabled)perfSample(now,world.phase==='run'&&!document.hidden);
   if(world.phase!=='paused'&&world.phase!=='won'&&!mix.open&&!$('insights').open){
-    if(world.phase==='run'&&last&&now-last>80)world.delayed=true;
-    debt+=last?Math.min(.08,(now-last)/1000):0;
+    // Carry short mobile stalls across frames without dropping race time.
+    // Bound the work to ten ticks per paint. If the backlog is over a quarter
+    // second, cap it for responsiveness and keep this attempt local.
+    const elapsed=last?Math.max(0,now-last)/1000:0;
+    debt+=world.phase==='run'?elapsed:Math.min(.08,elapsed);
+    if(debt>.25+STEP){world.delayed=true;debt=10*STEP}
     const axis=Number(pressed('right'))-Number(pressed('left'));
-    while(debt>=STEP){
+    let budget=10;
+    while(debt>=STEP&&budget-->0){
       const wasOn=world.p.on,velocity=world.p.vy,falling=world.fall;
       // A shared start phase for all contenders, independent of idle wait.
       if(world.phase==='ready'&&!axis&&!queued){debt=0;break}
