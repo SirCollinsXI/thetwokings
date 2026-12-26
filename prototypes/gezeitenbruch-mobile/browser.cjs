@@ -17,7 +17,96 @@ function clock(){
     for(const f of callbacks)f(time);
   };
 }
+// Installed only on the local game pages. Compute expected hundredths directly
+// from ticks rather than using the game's formatting or comparison helpers.
+function timingProbe(){
+  const el=id=>document.getElementById(id);
+  const visible=node=>node.getClientRects().length>0&&getComputedStyle(node).visibility!=='hidden';
+  const rect=node=>node.getBoundingClientRect();
+  function inside(node,parent){
+    const r=rect(node),p=rect(parent);
+    if(!visible(node)||r.left<p.left-1||r.right>p.right+1||r.top<p.top-1||r.bottom>p.bottom+1||
+       node.scrollWidth>node.clientWidth+1||node.scrollHeight>node.clientHeight+1)
+      throw Error('Clipped '+(node.id||node.textContent)+' at '+innerWidth+'×'+innerHeight);
+  }
+  function separate(a,b){
+    if(!visible(a)||!visible(b))return;
+    const x=rect(a),y=rect(b);
+    if(Math.min(x.right,y.right)>Math.max(x.left,y.left)+1&&Math.min(x.bottom,y.bottom)>Math.max(x.top,y.top)+1)
+      throw Error('Overlap '+a.id+' / '+(b.id||b.textContent)+' at '+innerWidth+'×'+innerHeight);
+  }
+  function value(node,hundredths,signed){
+    const label=node.textContent.trim().replace(/\s*s$/,'');
+    let expected='—';
+    if(hundredths!==null){
+      const sign=hundredths<0?'−':signed&&hundredths>0?'+':'';
+      expected=sign+(Math.abs(hundredths)/100).toFixed(2).replace('.',',');
+    }
+    if(label!==expected)throw Error((node.id||'Times cell')+' expected '+expected+', found '+label);
+  }
+  const elapsed=(ticks,i)=>i<0?0:Math.floor(ticks[i]*100/120);
+  window.watchGates=()=>{
+    const route=world.cycle?2:Number(world.high),best=deliveries[route];
+    const ref=best?[...best.line.gates]:null,bestTime=best?.time;
+    const gates=world.line.gates,banner=el('splitBanner');
+    if(visible(banner)||visible(el('times'))||gates.length)throw Error('Stale split at start');
+    function checkReference(){
+      const run=world.reference;
+      if(ref?(!run||run.time!==bestTime||String(run.line.gates)!==String(ref)):run!==null)
+        throw Error('Route reference changed during run');
+    }
+    checkReference();
+    function compare(i,sectorCell,netCell,row){
+      const total=elapsed(gates,i),part=total-elapsed(gates,i-1);
+      const net=ref?total-elapsed(ref,i):null;
+      value(sectorCell,ref?part-(elapsed(ref,i)-elapsed(ref,i-1)):null,true);
+      value(netCell,net,true);
+      if(row){value(row.cells[1],part,false);value(row.cells[3],total,false)}
+    }
+    window.checkSheet=()=>{
+      checkReference();
+      const table=el('times'),panel=el('panel'),rows=table.querySelectorAll('tbody tr');
+      if(visible(banner)||rows.length!==4)throw Error('Split panel');
+      inside(table,panel);
+      for(const id of ['result','score','logbook'])separate(table,el(id));
+      rows.forEach((row,i)=>{
+        if(row.cells.length!==5)throw Error('Timing columns');
+        for(const cell of row.cells)inside(cell,table);
+        if(i<gates.length)compare(i,row.cells[2],row.cells[4],row);
+      });
+      for(const b of panel.querySelectorAll('button'))if(visible(b)){
+        inside(b,panel);separate(table,b);
+      }
+    };
+    let seen=0,expired=false;
+    return ()=>{
+      if(world.phase==='won'){
+        if(seen!==3||gates.length!==4||gates[3]!==world.line.steps)throw Error('Missing finish split');
+        return;
+      }
+      if(gates.length===seen){
+        if(seen&&!expired&&world.line.steps-gates[seen-1]>320){
+          if(visible(banner))throw Error('Stale split banner');
+          expired=true;
+        }
+        return;
+      }
+      const i=seen++;expired=false;
+      if(!Number.isInteger(gates[i])||gates[i]<world.line.steps-2)throw Error('Gate tick');
+      inside(banner,el('game'));
+      for(const id of ['message','perf','level'])separate(banner,el(id));
+      const sector=el('splitSector'),net=el('splitNet');
+      inside(sector,banner);inside(net,banner);separate(sector,net);
+      compare(i,sector,net);
+      if(i===0&&world.cycle){
+        el('pause').click();window.checkSheet();el('resume').click();
+        return true; // Pausing releases the movement pointer.
+      }
+    };
+  };
+}
 async function cross(){
+  const gate=window.watchGates?.();
   const right=document.querySelector('[data-key="right"]');
   const jump=document.querySelector('[data-key="jump"]');
   function touch(button,type,pointerId){
@@ -48,6 +137,7 @@ async function cross(){
       touch(jump,'pointerup',22);
     }
     if(world.dips)throw Error('Missed landing at x='+p.x);
+    if(gate?.())moving=false;
     if(i%75===0)await new Promise(resolve=>setTimeout(resolve,0));
   }
   touch(right,'pointercancel',21);
@@ -56,8 +146,11 @@ async function cross(){
   let frames=0;
   while(panel.hidden&&frames<70){advance();frames++}
   if(frames===0||frames===70||end!==world.clock)throw Error('Finish animation or clock');
+  window.checkSheet?.();
   if(document.querySelectorAll('#track .collected').length!==world.marks.filter(m=>m.got).length)
     throw Error('Stamp track');
+  if(document.getElementById('stamps').textContent!==world.marks.map(m=>m.got?'◆':'◇').join(''))
+    throw Error('Stamp order');
   const anchor=document.getElementById('anchor');
   if(anchor.hidden||anchor.style.left!==((world.land[4].x+23-START)/(GOAL-START)*100).toFixed(1)+'%')
     throw Error('Checkpoint track');
@@ -104,9 +197,17 @@ async function preview(browser){
 // Watch the actual Web Audio sources without replacing decoding or playback.
 function listen(){
   window.sounds=[];
+  const outputs=new WeakMap(),connect=AudioNode.prototype.connect;
+  AudioNode.prototype.connect=function(destination,...args){
+    outputs.set(this,destination);
+    return connect.call(this,destination,...args);
+  };
   const play=AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start=function(...args){
     window.soundContext=this.context;
+    if(this.loop&&this.buffer.duration>30)window.scoreBus=outputs.get(this);
+    if(this.loop&&this.buffer.duration>5&&this.buffer.duration<10)
+      window.fxBus=outputs.get(outputs.get(this));
     sounds.push({duration:this.buffer.duration,loop:this.loop,start:args[1]||0,
       from:this.loopStart,to:this.loopEnd});
     return play.apply(this,args);
@@ -165,6 +266,56 @@ async function checkMix(browser){
     sounds.some(s=>!s.loop&&s.duration>.55)),'step and splash');
   await tap('#restart');await state('suspended');
   assert.ok(await page.evaluate(()=>world.cycle&&world.clock===0&&sounds.filter(s=>s.loop).length===2));
+  // The channels share one master. Muting either leaves the other running.
+  const waitFor=fn=>page.waitForFunction(fn,null,{polling:35,timeout:6000});
+  await tap('#sound');
+  assert.equal(await page.locator('#musicToggle').getAttribute('aria-pressed'),'false');
+  await tap('#musicToggle');
+  await waitFor(()=>window.scoreBus?.gain.value>.01&&window.fxBus?.gain.value>.95);
+  assert.ok(await page.evaluate(()=>{
+    const track=sounds.find(s=>s.loop&&s.duration>30);
+    return track&&track.from>=.125&&track.from===track.start&&Math.abs(track.to-track.from-32)<.001;
+  }),'Guarded 32 s soundtrack loop');
+  await page.locator('#musicVolume').fill('42');
+  await page.locator('#sfxVolume').fill('68');
+  await waitFor(()=>Math.abs(scoreBus.gain.value-.42*.58)<.002&&Math.abs(fxBus.gain.value-.68)<.002);
+  await tap('#sfxToggle');
+  await waitFor(()=>fxBus.gain.value<.001&&scoreBus.gain.value>.2);
+  assert.ok(await page.locator('#timeClick').isDisabled());
+  await tap('#mute');await state('suspended');
+  await tap('#sfxToggle');await state('suspended');
+  await tap('#mute');await state('running');
+  await tap('#musicToggle');
+  await waitFor(()=>scoreBus.gain.value<.001&&fxBus.gain.value>.65);
+  await tap('#timeClick');
+  const before=await page.evaluate(()=>sounds.length);
+  await tap('#timeClick');
+  assert.ok(await page.evaluate(n=>sounds.length===n+1&&!sounds[n].loop,before));
+  await tap('#musicToggle');
+  await tap('#sfxToggle');
+  await tap('#done');
+  await state('suspended');
+  await tap('[data-key="jump"]');
+  await page.evaluate(()=>{advance();advance()});
+  await state('running');
+  const count=await page.evaluate(()=>sounds.length);
+  await page.evaluate(()=>{for(let i=0;i<60;i++)advance()});
+  assert.equal(await page.evaluate(()=>sounds.length),count,'Muted SFX must not play at landing');
+  await tap('#restart');
+  await page.setViewportSize({width:568,height:320});
+  await tap('#sound');
+  await waitFor(()=>scoreBus.gain.value>.2&&fxBus.gain.value<.001);
+  assert.ok(await page.evaluate(()=>{
+    const box=document.getElementById('mix');
+    return box.scrollHeight<=box.clientHeight+1&&box.scrollWidth<=box.clientWidth+1&&
+      document.getElementById('musicVolume').value==='42'&&
+      document.getElementById('sfxVolume').value==='68'&&
+      sounds.filter(s=>s.loop).length===3;
+  }),'One music source, no mixer clipping and levels kept on restart');
+  await tap('#musicToggle');await state('suspended');
+  await tap('#sfxToggle');await state('running');
+  await tap('#done');
+  console.log(engine,'Mixer PASS · independent levels, watch, master mute, 32 s loop, restart');
   assert.deepEqual(errors,[]);
   console.log(engine,'Hafenton PASS · both loops, steps, landing, splash, mute, volume, pause, blur, restart');
   await page.close();
@@ -179,6 +330,7 @@ async function run(){
       await page.route(/^https?:/,r=>{errors.push('Unexpected request');return r.abort()});
       await page.emulateMedia({reducedMotion:'no-preference'});
       await page.addInitScript(clock);
+      await page.addInitScript(timingProbe);
       await page.goto(url);
       assert.equal(await page.locator('#perf').isVisible(),false);
       const tap=async selector=>{
@@ -252,6 +404,7 @@ async function run(){
       assert.match(await page.locator('#logbook').textContent(),high?/Ebbe.*Goldschal/:/Flut.*Goldschal/);
       // Check the optional race UI even on short screens before a rematch.
       await page.setViewportSize(high?{width:568,height:320}:{width:320,height:568});
+      await page.evaluate(()=>window.checkSheet());
       assert.ok(await page.evaluate(()=>{
         const panel=document.getElementById('panel').getBoundingClientRect();
         return [...document.querySelectorAll('article button')].every(b=>{
@@ -275,6 +428,7 @@ async function run(){
       }));
       await tap('#pause');
       assert.equal(await page.locator('#race').textContent(),'Solo weiter');
+      assert.equal(await page.locator('#times').isVisible(),false);
       await tap('#restart');
       assert.equal(await page.evaluate(()=>!!world.opponent&&world.phase==='ready'),true);
       const race=await page.evaluate(cross);
@@ -290,7 +444,8 @@ async function run(){
       assert.equal(await page.evaluate(()=>world.phase==='ready'&&world.clock===0&&
         !world.p.parcel&&world.dips===0&&document.getElementById('panel').hidden),true);
       assert.deepEqual(errors,[]);
-      await page.reload();
+      await page.setViewportSize(high?{width:568,height:320}:{width:320,height:568});
+      await page.goto(url+'?perf=1');
       assert.equal(await page.evaluate(()=>deliveries.every(d=>d===null)),true);
       await tap('#cycle');
       assert.ok(await page.evaluate(()=>world.cycle&&!world.high&&!document.getElementById('level').hidden));
@@ -298,6 +453,9 @@ async function run(){
         for(let i=0;i<540;i++)advance();
         return world.tide>.9&&document.getElementById('levelText').textContent==='Wasser ↓';
       }));
+      // Spend the first 1.5 s jumping in place so the rematch sets a new PB.
+      await tap('[data-key="jump"]');
+      await page.evaluate(()=>{for(let i=0;i<90;i++)advance()});
       assert.deepEqual(await page.evaluate(cross),result);
       assert.match(await page.locator('#logbook').textContent(),/Wechsel-Bestzeit/);
       assert.ok(await page.evaluate(()=>deliveries[2]&&!bothTides()&&!deliveries[0]&&!deliveries[1]));
@@ -308,9 +466,19 @@ async function run(){
       assert.match(repeat.result,/^Ziel · /);
       assert.ok(await page.evaluate(()=>world.line.start.t===world.opponent.line.start.t));
       assert.deepEqual({...repeat,result:result.result},result);
+      assert.ok(await page.evaluate(()=>world.reference.time>world.clock&&
+        deliveries[2].line===world.line),'Record must keep the previous reference');
+      // Slower solo lap uses the new record, without requiring the ghost.
+      await tap('#resume');
+      assert.ok(await page.evaluate(()=>!world.opponent&&world.reference.time===deliveries[2].time));
+      await tap('[data-key="jump"]');
+      await page.evaluate(()=>{for(let i=0;i<90;i++)advance()});
+      assert.deepEqual(await page.evaluate(cross),result);
+      assert.ok(await page.evaluate(()=>world.reference.time<world.clock),'Positive total delta');
       await tap('#other');
       assert.ok(await page.evaluate(()=>!world.cycle&&world.high&&!world.opponent&&document.getElementById('level').hidden));
       assert.deepEqual(errors,[]);
+      console.log(engine,width+'x'+height,'Sector and total times PASS · first lap, new PB, solo, pause, compact layout');
       console.log(engine,width+'x'+height,'Wechsel + shadow PASS');
       console.log(engine,width+'x'+height,high?'Flut → Ebbe':'Ebbe → Flut','PASS');
       await page.close();

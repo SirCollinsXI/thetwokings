@@ -7,12 +7,13 @@ const assert=require('node:assert/strict');
 const html=readFileSync(path.join(__dirname,'Gezeitenbruch.html'),'utf8');
 const scripts=Array.from(html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g),m=>m[1]);
 assert.equal(scripts.length,3);
-const {harbour,step:tick,shadow,STEP,GOAL}=vm.runInNewContext(scripts[0]+';({harbour,step,shadow,STEP,GOAL})');
+const {harbour,step:tick,shadow,gateStats,STEP,GOAL}=vm.runInNewContext(scripts[0]+';({harbour,step,shadow,gateStats,STEP,GOAL})');
 const centre=b=>b.x+b.w/2;
 function play(high,delay=0,hunt=false,best=null){
   const s=harbour(high,best),p=s.p;
   for(let i=0;i<delay;i++)tick(s,0,false);
   assert.equal(s.line.steps,0);
+  assert.equal(s.line.gates.length,0);
   if(best&&high)assert.equal(s.t,best.line.start.t);
   const path=s.platforms.slice().sort((a,b)=>a.x-b.x);
   const seen=new Set(), boardings=[];
@@ -47,6 +48,18 @@ function play(high,delay=0,hunt=false,best=null){
     assert.equal(s.dips,0,'Missed landing at x='+p.x+' delay='+delay+' high='+high);
   }
   assert.equal(s.phase,'won');
+  assert.equal(s.line.gates.length,4);
+  assert.equal(s.line.gates[3],s.line.steps);
+  let sum=0;
+  for(let i=0;i<4;i++){
+    assert.ok(s.line.gates[i]>(s.line.gates[i-1]??0));
+    const stats=gateStats(s.line,best?.line,i);
+    sum+=stats.sector;
+    assert.equal(stats.total,sum);
+    assert.equal(stats.delta,best?0:null);
+    assert.equal(stats.net,best?0:null);
+  }
+  assert.equal(sum,Math.floor(s.line.steps*100/120));
   for(const m of s.marks)if(m.got)assert.ok(m.at>0&&m.at<s.t);
   assert.equal(seen.size,path.length);
   assert.equal(jumps,path.length-1);
@@ -61,6 +74,10 @@ function play(high,delay=0,hunt=false,best=null){
 for(const high of [false,true]){
   for(const delay of [0,27,83,147,245,308,470,610,1000,1203]){
     const s=play(high,delay);
+    if(high&&!delay){
+      assert.equal(s.marks[1].got,false);
+      assert.ok(s.line.gates[1]>0,'Ferry crosses the line even without collecting the stamp');
+    }
     if(!delay)console.log(high?'Flut':'Ebbe',s.clock.toFixed(2)+' s',s.marks.filter(m=>m.got).length,'marks');
   }
 }
@@ -71,7 +88,9 @@ for(const high of [false,true])assert.ok(play(high,0,high).marks.every(m=>m.got)
 for(const high of [false,true]){
   const best=play(high,147);
   const original=Array.from(best.line.xy);
+  Object.freeze(best.line.gates);
   const race=play(high,503,false,best);
+  assert.deepEqual(race.line.gates,best.line.gates);
   assert.equal(race.clock,best.clock);
   for(const flag of [1,3,4]){
     assert.ok(race.line.splits[flag]>0);
@@ -357,7 +376,9 @@ console.log('PASS: 26 crossings, 48 guided ferry jumps, both shadow races, split
     assert.ok(s.cycle&&!s.high&&s.marks.every(m=>m.got));
     if(i===29)best=s;
   }
+  Object.freeze(best.line.gates);
   const race=play('cycle',503,false,best);
+  assert.deepEqual(race.line.gates,best.line.gates);
   assert.equal(race.clock,best.clock);
   assert.deepEqual(race.line.xy,best.line.xy);
   assert.equal(race.water,best.water);
@@ -405,3 +426,47 @@ console.log('PASS: 26 crossings, 48 guided ferry jumps, both shadow races, split
   assert.equal(reset.tide,0);assert.equal(reset.checkpoint,0);assert.equal(reset.dips,0);
 }
 console.log('PASS: 64 tidal crossings with all stamps, tidal shadow race, moving deck, pause and respawn');
+// A pickup within reach is not a crossing. Count the exact X even on a
+// non-sampled tick, then reverse, recross and respawn without overwriting it.
+{
+  const s=harbour(false),b=s.path[2],m=s.marks[0];
+  Object.assign(s.p,{on:b,x:m.x-.7,y:b.y});
+  tick(s,0,false);
+  assert.ok(m.got);assert.equal(s.line.gates.length,0);
+  s.p.vx=84;
+  tick(s,1,false);
+  assert.equal(s.p.x,m.x);assert.equal(s.line.gates[0],1);
+  s.phase='paused';
+  for(let i=0;i<120;i++)tick(s,1,true);
+  assert.equal(s.line.steps,1);
+  s.phase='run';
+  for(let i=0;i<27;i++)tick(s,-1,false);
+  assert.ok(s.p.x<m.x);
+  for(let i=0;i<120&&!s.fall;i++)tick(s,s.p.on?1:0,false);
+  assert.ok(s.p.x>m.x&&s.fall>0);
+  for(let i=0;i<80&&s.fall;i++)tick(s,0,false);
+  assert.equal(s.p.on,s.land[0]);assert.deepEqual([...s.line.gates],[1]);
+  assert.equal(harbour(false).line.gates.length,0);
+}
+// A forward teleport to a checkpoint or the finish never invents missed times.
+{
+  const s=harbour(false);
+  s.phase='run';s.checkpoint=4;s.fall=STEP;
+  tick(s,0,false);
+  assert.equal(s.line.gates.length,0);
+  Object.assign(s.p,{x:GOAL,on:s.land[8],y:s.land[8].y,parcel:true});
+  tick(s,0,false);
+  assert.equal(s.phase,'won');
+  for(let i=0;i<3;i++)assert.equal(gateStats(s.line,null,i).total,null);
+  assert.deepEqual({...gateStats(s.line,null,3)},{total:1,sector:null,delta:null,net:null});
+}
+// Positive = slower. A faster sector can still leave the runner behind.
+{
+  const line={gates:[121,243,366,480]}, ref={gates:[127,236,364,486]};
+  assert.deepEqual({...gateStats(line,ref,0)},{total:100,sector:100,delta:-5,net:-5});
+  assert.deepEqual({...gateStats(line,ref,1)},{total:202,sector:102,delta:11,net:6});
+  assert.deepEqual({...gateStats(line,ref,2)},{total:305,sector:103,delta:-4,net:2});
+  assert.deepEqual({...gateStats(line,ref,3)},{total:400,sector:95,delta:-7,net:-5});
+  assert.deepEqual({...gateStats(line,{},3)},{total:400,sector:95,delta:null,net:null});
+}
+console.log('PASS: stamp lines, exact sector sums and signed differences, backtracking and missing gates');
