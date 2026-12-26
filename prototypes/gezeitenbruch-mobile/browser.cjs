@@ -7,14 +7,16 @@ const {readFileSync}=require('node:fs');
 const engine=process.argv[2];
 assert.ok(['chromium','webkit'].includes(engine));
 // Use the same HTTPS origin for all launch queries, as on Pages. file: storage
-// isolation varies by browser build. Only the checked-out document is fulfilled.
+// isolation varies by browser build. Only the checked-out game and its optional intro can load.
 const url='https://harbor.test/Gezeitenbruch';
-async function serveFixture(page,errors){
+async function serveFixture(page,errors,allowFilm=()=>false){
   const body=readFileSync(path.join(__dirname,'Gezeitenbruch.html'));
   await page.route(/^https?:/,r=>{
     const req=r.request();
     if(req.method()==='GET'&&req.isNavigationRequest()&&req.url().split('?')[0]===url)
       return r.fulfill({body,status:200,contentType:'text/html; charset=utf-8'});
+    if(allowFilm()&&req.method()==='GET'&&req.url()==='https://harbor.test/Die-letzte-Post.mp4')
+      return r.fulfill({path:path.join(__dirname,'Die-letzte-Post.mp4'),contentType:'video/mp4'});
     errors.push('Unexpected request '+req.url());return r.abort();
   });
 }
@@ -576,7 +578,7 @@ async function checkStory(browser){
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
-  await serveFixture(page,errors);
+  let requestedFilm=false;await serveFixture(page,errors,()=>requestedFilm);
   await page.addInitScript(clock);await page.addInitScript(listen);
   await page.goto(url+'?route=cycle&ghost=dlh&training=3');
   assert.ok(await page.evaluate(()=>world.story&&world.cycle&&!world.practice&&!world.opponent));
@@ -589,7 +591,7 @@ async function checkStory(browser){
   await page.locator('#gameLanguage').selectOption('zh');
   assert.match(await page.locator('#travel').getAttribute('href'),/Reisepost.html\?lang=zh$/);
   assert.ok(await page.evaluate(()=>!$('introVideo').getAttribute('src')));
-  await page.locator('#introButton').tap();
+  requestedFilm=true;await page.locator('#introButton').tap();
   assert.ok(await page.evaluate(()=>$('introDialog').open&&world.line.steps===0));
   await page.locator('#skipIntro').tap();
   assert.ok(await page.evaluate(()=>$('deck').open&&!$('introDialog').open&&!$('introVideo').getAttribute('src')));
