@@ -648,6 +648,27 @@ async function run(){
       return value==='59 FPS · max 17.0 ms · >33 ms 0'&&perfElapsed===50&&perfSlow===1;
     }));
     assert.equal(await perf.locator('#perf').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+    const calls=[];
+    perf.on('request',req=>{if(req.url().includes('/api/'))calls.push(req.url())});
+    await perf.goto(url+'?route=cycle&ghost=dlh');
+    assert.ok(await perf.evaluate(()=>{
+      const ai=world.opponent;
+      return world.cycle&&ai?.ai&&ai.line.steps===2273&&world.phase==='ready'&&
+        $('target').textContent==='DLH · AI 18,94 s'&&!world.reference&&!logs[2].runs.length;
+    }));
+    await perf.locator('[data-key="right"]').tap();
+    assert.ok(await perf.evaluate(()=>{
+      queued=true;advance();advance();
+      const active=world.phase==='run'&&world.line.steps>0;
+      restart();
+      return active&&world.phase==='ready'&&world.opponent.ai&&world.line.steps===0;
+    }));
+    await perf.locator('#low').tap();
+    assert.ok(await perf.evaluate(()=>!world.opponent&&!$('target').classList.contains('ai')));
+    await perf.goto(url+'?ghost=dlh');
+    assert.ok(await perf.evaluate(()=>!world.cycle&&!world.opponent));
+    assert.deepEqual(calls,[]);
+    console.log(engine,'DLH direct duel PASS · verified time, restart, route isolation, no API requests');
     await perf.close();
     if(engine==='chromium'&&process.env.GITHUB_HEAD_REF==='prototype/gezeitenbruch-mobile'&&
        process.env.GITHUB_REPOSITORY?.toLowerCase()==='sircollinsxi/thetwokings')await preview(browser);

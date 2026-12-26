@@ -1,4 +1,17 @@
-import { verify } from '../../prototypes/gezeitenbruch-mobile/verify.mjs';
+import { verify, dlhTape } from '../../prototypes/gezeitenbruch-mobile/verify.mjs';
+
+// Publish one versioned, read-only AI entry in both Wechsel standings.
+// Keep player ranks, visibility limits, consent and expiry independent of it.
+const aiId = 'dlh-cycle-1';
+let reference;
+function aiEntry() {
+  if (reference === undefined) {
+    const result = verify('cycle', dlhTape());
+    reference = result?.marks === 3 && result.steps === 2273 ?
+      {id:aiId, alias:'DLH', kind:'ai', steps:result.steps, marks:result.marks} : null;
+  }
+  return reference;
+}
 
 // Each version has a fixed tide and simulation. The generic game rankings
 // have no replay verifier, so keep their schema and routes completely separate.
@@ -125,7 +138,8 @@ async function read(db, purge, params, owner, ghost) {
   for (let i=0; i<rows.length; i++) {
     rows[i].rank = i && rows[i].steps === rows[i-1].steps ? rows[i-1].rank : i+1;
   }
-  return json(200, {rows, total:size.results[0].n, me:own?.results[0] ?? null, next:rival?.results[0] ?? null});
+  const ai = params[1] === 'cycle' ? aiEntry() : undefined;
+  return json(200, {rows, total:size.results[0].n, me:own?.results[0] ?? null, next:rival?.results[0] ?? null, ai});
 }
 
 async function publish(db, purge, site, route, owner, data, result, now) {
@@ -162,7 +176,7 @@ export async function serveRanking(request, db, now = Date.now()) {
   }
   if (p.get('v') !== '1' || !['cycle','low','high'].includes(route) ||
       !['open','all'].includes(category) ||
-      (ghost !== null && (method !== 'GET' || !uuid.test(ghost))) ||
+      (ghost !== null && (method !== 'GET' || (ghost !== aiId && !uuid.test(ghost)))) ||
       [...p].length !== (ghost === null ? 3 : 4)) return failure(400, 'board');
   const site = ['thetwokings.de','www.thetwokings.de'].includes(url.hostname) ? 'live' : 'preview';
   let data, result, key = headers.get('X-GB-Key');
@@ -178,6 +192,10 @@ export async function serveRanking(request, db, now = Date.now()) {
     key = data.key;
   }
   if (key !== null && !uuid.test(key)) return failure(400, 'key');
+  if (ghost === aiId) {
+    const ai = route === 'cycle' && aiEntry();
+    return ai ? json(200, {...ai, tape:dlhTape()}) : failure(404, 'ghost');
+  }
   if (!db) return failure(503, 'unavailable');
   if (method === 'POST') {
     if (data.consent !== true || !aliases.has(data.alias)) return failure(400, 'fields');

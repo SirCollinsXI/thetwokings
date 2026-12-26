@@ -65,7 +65,7 @@ const data = (key = mainKey, tape = cycle) => ({key, alias, consent:true, tape:t
 
 async function run() {
   const {serveRanking} = await import('../../functions/api/gezeitenbruch.js');
-  const {verify} = await import('./verify.mjs');
+  const {verify,dlhTape} = await import('./verify.mjs');
   const live = 'https://thetwokings.de';
   const preview = 'https://preview.example';
   let time = Date.UTC(2026,11,26);
@@ -85,8 +85,25 @@ async function run() {
   }
   const post = (value,opts) => send({method:'POST',value,...opts});
   const remove = (key,opts) => send({method:'DELETE',value:{key},...opts});
-  const noRows = {rows:[],me:null,next:null,total:0};
+  const empty = {rows:[],me:null,next:null,total:0};
+  const ai = {id:'dlh-cycle-1',alias:'DLH',kind:'ai',steps:2273,marks:3};
+  const noRows = {...empty,ai};
   assert.deepEqual(await send(),noRows);
+  for (const category of ['open','all']) {
+    const board = await send({category});
+    assert.deepEqual(board.ai,ai);
+    const race = await send({category,ghost:ai.id});
+    assert.deepEqual(race,{...ai,tape:dlhTape()});
+    assert.deepEqual(verify('cycle',race.tape),{steps:2273,marks:3,gates:[679,1007,1676,2273]});
+  }
+  for (const route of ['low','high']) {
+    await send({route,ghost:ai.id,status:404});
+    assert.deepEqual(await send({route}),empty);
+  }
+  await post({...data(),alias:'DLH',tape:dlhTape()},{status:400});
+  await post({...data(),kind:'ai'},{status:400});
+  await post(data(),{ghost:ai.id,status:400});
+  await send({method:'DELETE',value:{key:mainKey},ghost:ai.id,status:400});
   await send({binding:null,status:503});
   await send({method:'PUT',status:405});
   await send({route:'other',status:400});
@@ -177,8 +194,8 @@ async function run() {
   await remove(keys[22]);
   await send({ghost:target,key:keys[23],status:404});
   await remove(mainKey);
-  assert.deepEqual(await send({route:'high'}),noRows);
-  assert.deepEqual(await send({route:'high',category:'all'}),noRows);
+  assert.deepEqual(await send({route:'high'}),empty);
+  assert.deepEqual(await send({route:'high',category:'all'}),empty);
   assert.equal((await send({key:mainKey})).me,null);
   assert.equal((await send()).total,22);
 

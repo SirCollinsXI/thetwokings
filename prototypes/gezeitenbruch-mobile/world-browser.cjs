@@ -40,12 +40,16 @@ let mf,br;
  assert.equal(req.length,0);
  await click('#worldBtn');
  await wait("!document.getElementById('gbPublish').hidden && !document.getElementById('gbReload').disabled");
- assert.equal(await page.locator('#gbTop button').count(),5);
+ assert.equal(await page.locator('#gbTop .gbLine:not(.gbAI) button').count(),5);
+ assert.equal(await page.locator('#gbTop .gbAI .gbBy').textContent(),'AI');
+ assert.match(await page.locator('#gbTop .gbAI').textContent(),/DLH.*00:18,94/);
  await click('#gbPublish summary');
  await wait("$('gbAlias').options.length===257");
  await page.locator('#gbAlias').evaluate(e=>e.value='SirCollins');
  assert.ok(!req.includes('POST'));await click('#gbConsent');await click('#gbSubmit');
  await wait("$('gbRank').textContent.includes('Platz 9 von 9')&&!$('gbNear').disabled");
+ assert.equal(await page.locator('.gbSelf .gbBy').textContent(),'Mensch');
+ assert.equal(await page.locator('#gbAlias option[value="DLH"]').count(),0);
 
  await click('[data-class="all"]');await wait("$('gbRank').textContent.includes('Platz 9 von 9')&&!$('gbNear').disabled");
  await click('#gbNear');await wait("!stats.open && world.opponent?.label==='Mint Raven'");
@@ -53,11 +57,34 @@ let mf,br;
  await click('#restart');assert.equal(await page.evaluate(()=>world.opponent.line.steps),delayed(34).length);
  const before=req.length;assert.equal((await page.evaluate(cross)).won,true);assert.equal(req.length,before);
  await click('#worldBtn');await wait("!$('gbReload').disabled&&!!document.querySelector('[data-ghost]')");
- await click('[data-ghost]');await wait("!stats.open&&world.opponent?.line.steps===2556");
+ await click('.gbLine:not(.gbAI) [data-ghost]');await wait("!stats.open&&world.opponent?.line.steps===2556");
+ await click('#worldBtn');await wait("!$('gbReload').disabled&&!!document.querySelector('.gbAI [data-ghost]')");
+ await click('.gbAI [data-ghost]');await wait("!stats.open&&world.opponent?.ai");
+ assert.equal(await page.evaluate(()=>world.opponent.line.steps),2273);
+ assert.equal(await page.locator('#target').textContent(),'DLH · AI 18,94 s');
+ const beforeDuel=req.length;
+ assert.ok((await page.evaluate(cross)).won);
+ assert.equal(req.length,beforeDuel);
+ assert.match(await page.locator('#suggest').textContent(),/DLH · AI · 00:18,94/);
+ await click('#resume');assert.ok(await page.evaluate(()=>world.opponent.ai&&world.phase==='ready'));
  await click('#worldBtn');await wait("!$('gbReload').disabled&&!!document.querySelector('[data-ghost]')");
  await click('#gbRemove');await click('#gbConfirm');
  await wait("$('gbAccount').hidden&&$('gbStatus').textContent.includes('gelöscht')&&!$('gbReload').disabled");
  for(const u of [api,api.replace('open','all')])assert.equal((await(await fetch(u)).json()).total,8);
+ // A first-place human still has a strictly faster opponent. Retain the
+ // public player ranks and use the same gap as the two displayed times.
+ const leader=crypto.randomUUID();
+ const demo=Buffer.alloc(2335,2);
+ Buffer.from((await import('./verify.mjs')).dlhTape(),'base64').copy(demo);
+ demo.fill(1,2200,2260);
+ const score=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},
+   body:JSON.stringify({alias:'SirCollins',key:leader,consent:true,tape:demo.toString('base64')})});
+ assert.equal(score.status,200);
+ await page.evaluate(key=>localStorage.setItem('gb.profile.v1',JSON.stringify({key,alias:'SirCollins'})),leader);
+ await click('#gbReload');
+ await wait("!$('gbReload').disabled&&$('gbRank').textContent.includes('Platz 1 von 9')");
+ assert.equal(await page.locator('#gbGap').textContent(),'DLH · 0,51 s schneller');
+ await click('#gbNear');await wait("!stats.open&&world.opponent?.ai");
  assert.deepEqual(errors,[]);
  console.log('PASS',engine,'Integrated Cloudflare runtime + local D1 + production game, upload, open/3 marks, 9 vs 8 duel + rematch, top 1, deletion, no midgame fetches',req);
 })().catch(err=>{console.log(String(err.stack||err).slice(0,1100));process.exitCode=1}).finally(async()=>{if(br)await br.close();if(mf)await mf.dispose()})
