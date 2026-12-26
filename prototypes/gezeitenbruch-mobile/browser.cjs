@@ -502,6 +502,9 @@ async function checkFiete(browser){
   }),'Dynamik tap and hold must produce distinct heights');
   await page.locator('#leave').tap();
   assert.ok(await page.evaluate(()=>world.cycle&&!world.practice&&!world.opponent&&world.inputs.length===MAX_TICKS&&world.line.steps===0));
+  await page.goto(url+'?route=cycle&ghost=dlh&training=3');
+  assert.ok(await page.evaluate(()=>world.practice?.from===1007&&world.practice.gate===2&&
+    world.opponent.ai&&world.phase==='ready'&&$('hint').textContent==='DLH · 5,57 s'));
   assert.deepEqual(errors,[]);
   await page.close();
   console.log(engine,'Fiete PASS · letters, controls after reload, touch, practice, exact splits, no writes, variable jump');

@@ -459,6 +459,11 @@ main.finished{display:flex;gap:10px;padding-bottom:max(10px,env(safe-area-inset-
 #shell.drill #hint{white-space:nowrap}
 #shell.drill #message{max-width:100%}
 
+#rivals{display:flex;align-items:center;gap:12px;min-width:0}
+#pacerChoice{font:700 14px monospace;min-width:0;flex:1;background:#0b2233;color:var(--sea);min-height:40px;border:1px solid #47708a;padding:0 6px;border-radius:4px}
+#pacerChoice:disabled{opacity:1;border:none;background:none;appearance:none;text-align:right;-webkit-text-fill-color:var(--sea)}
+@media(max-height:540px) and (orientation:landscape){#rivals{grid-column:2;gap:5px}}
+
 #shell footer button{font-size:clamp(15px,4vw,22px)}
 #shell footer .gold{white-space:nowrap;padding-inline:3px;font-size:clamp(13px,3.8vw,22px)}
 #shell footer .gold b{font-size:1.2em}
@@ -564,7 +569,10 @@ main.finished{display:flex;gap:10px;padding-bottom:max(10px,env(safe-area-inset-
     <button id="classic">Klassik</button><button id="dynamic">Dynamik</button>
    </div>
    <p id="method"></p>
-   <label><input id="showPacer" type="checkbox" checked><span id="pacerName"></span></label>
+   <div id="rivals">
+    <label><input id="showPacer" type="checkbox" checked>Geist</label>
+    <select id="pacerChoice" aria-label="Startposition und Vergleichsgeist"></select>
+   </div>
    <button class="mint" id="beginPractice">Training starten</button>
    <p class="fine">Ersetzt den aktuellen Versuch. Keine Wertung, kein Upload. Mit ↻ wiederholst du den Abschnitt.</p>
   </section>
@@ -1978,7 +1986,7 @@ function target(s){
 }
 function checkpointNumber(s){return s.checkpoint===4?3:s.checkpoint===3?2:s.checkpoint===1?1:0}
 function hint(s){
-  if(s.practice&&s.phase==='ready')return s.practice.mode;
+  if(s.practice&&s.phase==='ready')return s.opponent?(s.opponent.ai?'DLH':s.practice.mode)+' · '+dial(durationCS(s.opponent.line.gates[s.practice.gate],s.practice))+' s':s.practice.mode;
   if(s.phase==='won')return s.practice?'Geschafft!':'Zugestellt!';
   if(s.phase==='paused')return 'Pause';
   if(s.fall)return s.checkpoint?'Rettung: Kai '+checkpointNumber(s)+'/3':'Rettung: Start';
@@ -2027,7 +2035,7 @@ function hud(){
   if(s.displayed!==n){
     s.displayed=n;
     show('mailCount',n+'/3');
-    $('stamps').setAttribute('aria-label',n+' von 3 Briefe gesammelt');
+    $('stamps').setAttribute('aria-label',n+' von 3 Briefen gesammelt');
     s.marks.forEach((m,i)=>{
       const dot=$('m'+i);
       dot.style.left=100*(m.x-START)/(GOAL-START)+'%';
@@ -2217,7 +2225,7 @@ function nextChallenge(slot,r,history){
   const why=choice.capped?'Die schnellste hier belegte Gesamtzeit begrenzt das Ziel.':
     source==='repeat'?'Dieses Tempo hast du dort schon mindestens zweimal geschafft.':
     source==='single'?'Hol etwa die Hälfte des Abstands zu deinem schnelleren Abschnitt auf.':
-    'Die Hälfte des Abstands zu einem geprüften Lauf mit 3/3 Briefe dient als Richtwert.';
+    'Die Hälfte des Abstands zu einem geprüften Lauf mit allen drei Briefen dient als Richtwert.';
   choice.detail='Ziel '+fmt(target)+' s · '+sections[index]+' um '+fmt(gain)+' s verbessern. '+why;
   return choice;
 }
@@ -2320,7 +2328,7 @@ function openStats(next){
 function startSelected(r,name){
   const rival=decodeRun(routeSlot(world),r);
   if(!rival)return false;
-  rival.ai=r.kind==='ai';
+  rival.ai=r.kind==='ai';rival.tape=r.tape;
   rival.label=rival.ai?'DLH · AI':name;
   resumeTrial=false;closeStats();start(routeOf(world),rival);
   return true;
@@ -2453,10 +2461,10 @@ function worldBoard(host,{route,category,run,play,change}){
       <form id="gbForm" autocomplete="off">
         <label for="gbAlias">Spielname</label>
         <select id="gbAlias" required></select>
-        <p>Der Server prüft deine Spielzüge. Mit 3/3 Briefe zählt dein Lauf für beide Wertungen.</p>
+        <p>Der Server prüft deine Spielzüge. Mit allen drei Briefen zählt dein Lauf für beide Wertungen.</p>
         <p>Der Löschschlüssel wird in diesem Browser gespeichert. Entferne öffentliche Einträge vor dem Löschen deiner Browserdaten. <a href="/datenschutz#bestenlisten" rel="noopener noreferrer" target="_blank">Datenschutz</a></p>
         <label class="gbAccept"><input id="gbConsent" type="checkbox" required>
-          Ich möchte Alias, Zeit und Briefe 90 Tage öffentlich zeigen und meine Spielzüge als Geist für andere freigeben.</label>
+          Ich möchte Alias, Zeit und Anzahl der Briefe 90 Tage öffentlich zeigen und meine Spielzüge als Geist für andere freigeben.</label>
         <button id="gbSubmit" type="submit" class="mint">Lauf veröffentlichen</button>
         <div id="gbFormMessage" role="status"></div>
       </form>
@@ -2774,9 +2782,9 @@ deck.addEventListener('cancel',e=>{e.preventDefault();closeDeck()});
 
 // Use the player's quickest reproducible input recording. Without one,
 // these fixed teaching runs use the same validated commands as our race tests.
-function practiceSource(slot){
+function practiceSource(slot,demo=false){
   const best=fastest(logs[slot].runs.filter(eligible));
-  const own=decodeRun(slot,best);
+  const own=!demo&&decodeRun(slot,best);
   if(own)return {...own,tape:best.tape,name:'Mein Geist'};
   let tape=dlhTape();
   if(slot!==2){
@@ -2789,14 +2797,27 @@ function practiceSource(slot){
     tape=btoa(String.fromCharCode(...keys));
   }
   const sample=replay(routeIds[slot],tape);
-  return {tape,line:sample.line,time:sample.clock,name:slot===2?'DLH · AI':'Übungsgeist'};
+  return {tape,line:sample.line,time:sample.clock,ai:slot===2,name:slot===2?'DLH · AI':'Übungsgeist'};
 }
 function trainingMenu(){
   const slot=routeSlot(world);
-  referenceRun=practiceSource(slot);
-  const line=referenceRun.line;
+  const mine=practiceSource(slot),list=[mine];
+  const active=world.practice?.options.rival||world.opponent;
+  if(active?.tape&&active.tape!==mine.tape)list.push({...active,name:active.label||active.name});
+  if(slot===2&&!list.some(r=>r.ai))list.push(practiceSource(slot,true));
+  const select=$('pacerChoice');
+  select.replaceChildren(...list.map((r,i)=>new Option(r.name,String(i))));
+  const initial=world.practice?.options.source||active;
+  select.selectedIndex=Math.max(0,list.findIndex(r=>r.tape===initial?.tape));
+  select.disabled=list.length===1;
+  select.onchange=()=>{
+    referenceRun=list[select.selectedIndex];
+    listCourses(referenceRun.line);
+  };
+  select.onchange();
   show('practiceRoute',routeNames[slot]+' · Abschnitt wählen');
-  show('pacerName',referenceRun.name+' als Vergleich');
+}
+function listCourses(line){
   $('courses').innerHTML=[...sections,'Ganze Strecke'].map((name,i)=>{
     const goal=i===4?toCS(line.steps):parts(line.gates)[i];
     return '<button data-sector="'+i+'" aria-pressed="'+(segmentChoice===i)+'">'+name+' <small>'+dial(goal)+' s</small></button>';
@@ -2819,7 +2840,8 @@ $('courses').onclick=e=>{
 };
 $('beginPractice').onclick=()=>{
   resumeDeck=false;closeDeck();
-  start(routeOf(world),false,{index:segmentChoice,flex:flexible,ghost:$('showPacer').checked,source:referenceRun});
+  start(routeOf(world),false,{index:segmentChoice,flex:flexible,ghost:$('showPacer').checked,
+    source:referenceRun,rival:world.practice?.options.rival||world.opponent});
 };
 $('leave').onclick=()=>start(routeOf(world));
 const drillBests=new Map(),sessionSources=[];
@@ -3050,6 +3072,12 @@ if(cycleStart&&/(?:^|[?&])ghost=dlh(?:&|$)/.test(launchQuery)){
   start('cycle',dlh?.line.steps===shoreGates[3]&&!dlh.dips&&stampCount(dlh)===3?
     {label:'DLH · AI',ai:true,time:dlh.clock,line:dlh.line}:false);
 }else start(cycleStart?'cycle':false);
+// A shared link can open a specific rehearsal against the public DLH tape.
+const drillLink=launchQuery.match(/(?:^|[?&])training=([1-4])(?:&|$)/);
+if(drillLink&&world.opponent?.ai){
+  segmentChoice=Number(drillLink[1])-1;
+  start('cycle',false,{index:segmentChoice,flex:false,ghost:true,source:practiceSource(2,true)});
+}
 new ResizeObserver(()=>{
   if(world.phase==='won'&&!world.practice&&celebration===FINISH){scene();return}
   resize();view();
