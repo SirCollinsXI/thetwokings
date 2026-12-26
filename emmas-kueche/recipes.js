@@ -10,19 +10,19 @@ export const recipes = {
     title: ['Fränkische Baggers', 'Franconian potato pancakes', '法兰克尼亚土豆饼'],
     label: ['Aus der Pfanne', 'From the skillet', '平底锅美味'],
     time: ['ca. 1 Std. Vorbereitung', 'about 1 hr prep', '准备约 1 小时'],
-    note: ['3 Min. je Seite', '3 min per side', '每面约 3 分钟'],
+    note: ['ca. 3–4 Min. je Seite', 'about 3–4 min per side', '每面约 3–4 分钟'],
     intro: [
       'Am Rand knusprig, in der Mitte saftig. Zum ersten Baggers gibt’s kühlen Kräuterquark, zum zweiten einen Löffel Apfelmus.',
       'Crisp edges and a tender centre. Try the first one with chilled herb quark and the next with a spoonful of apple sauce.',
       '边缘酥脆，内里软嫩。第一块配冰凉的香草夸克乳酪，第二块再加一勺苹果酱。'
     ],
     tip: [
-      'Kartoffeln geben unterschiedlich viel Wasser ab. Sobald die feuchten Krümel beim Zusammendrücken zusammenhalten, kannst du aufhören. Die Gewichte dienen zur Orientierung.',
-      'Potatoes release different amounts of water. Stop when the moist crumbs hold together in your hand. The weights are a guide.',
-      '土豆的含水量各不相同。微湿的碎屑用手一捏能成团就可以了，重量仅供参考。'
+      'Kartoffeln geben unterschiedlich viel Wasser ab. Hör auf zu drücken, sobald nur noch wenig Flüssigkeit austritt. Unsere 550 g nach dem Auswringen und 680 g mit Ei waren Messwerte der ursprünglichen Menge, keine Zielgewichte.',
+      'Potatoes release different amounts of water. Stop squeezing when only a little liquid comes out. Our 550 g after squeezing and 680 g with egg were measurements of the original batch, not target weights.',
+      '土豆的含水量各不相同。挤到只有少量液体流出就可以了。挤水后 550 克、加蛋后 680 克是当时那一盆的实测值，不是目标重量。'
     ],
     ingredients: [
-      [1500, 'g mehligkochende Kartoffeln', 'g floury potatoes', '克粉质土豆'],
+      [1500, 'g mehligkochende Kartoffeln (vor dem Schälen)', 'g floury potatoes (before peeling)', '克粉质土豆（去皮前称重）'],
       [[2,3], 'kleine rote Zwiebeln', 'small red onions', '个小红洋葱'],
       [2, 'Eier', 'eggs', '个鸡蛋'],
       [2, 'gehäufte EL Pizzamehl oder Weizenmehl Type 405', 'heaped tbsp pizza flour or German type 405 flour', '满汤匙披萨面粉或德国 405 型小麦粉'],
@@ -47,17 +47,17 @@ export const recipes = {
         ['Grate finely', 'Grate the potatoes and onions on the fine side of the grater. Finely dice the small ends with a knife.'],
         ['擦细丝', '用细孔面把土豆和洋葱擦成细丝，最后剩下的小块用刀切成细丁。']
       ], [
-        ['Kräftig auswringen', 'Kartoffeln und Zwiebeln portionsweise im Tuch auswringen, bis es kaum noch tropft. Die Masse soll feucht und krümelig sein und beim Zusammendrücken zusammenhalten.'],
-        ['Squeeze well', 'Twist the grated potatoes and onions in a tea towel a handful at a time until they barely drip. The mixture should be moist and crumbly but hold together when squeezed.'],
-        ['挤去水分', '把土豆洋葱丝分次用厨房布包好，拧到几乎不再滴水。混合物应微湿松散，用手一捏就能成团。']
+        ['Kräftig auswringen', 'Kartoffeln und Zwiebeln portionsweise im Tuch auswringen, bis nur noch wenig Flüssigkeit austritt. Die Masse darf feucht und krümelig bleiben. Nicht auf ein bestimmtes Gewicht auspressen.'],
+        ['Squeeze well', 'Twist the grated potatoes and onions in a tea towel in small batches until only a little liquid comes out. The mixture can stay moist and crumbly. Do not squeeze to reach a particular weight.'],
+        ['挤去水分', '把土豆洋葱丝分次用厨房布包好，拧到只有少量液体流出即可。混合物可以保持微湿松散，不要为了达到某个重量而继续挤压。']
       ], [
         ['Teig mischen', 'Die Kartoffel-Zwiebel-Masse zuerst mit Ei verrühren. Anschließend Mehl, Salz, Pfeffer und Muskat gleichmäßig untermischen.'],
         ['Mix the batter', 'Combine the potato and onion mixture with the beaten egg. Then mix in the flour, salt, pepper and nutmeg until evenly combined.'],
         ['拌匀', '先把鸡蛋拌入挤过水的土豆洋葱丝中，再加入面粉、盐、黑胡椒和肉豆蔻粉，搅拌均匀。']
       ], [
-        ['Goldbraun ausbacken', 'Reichlich Rapsöl in der Pfanne erhitzen. Den Teig esslöffelweise hineingeben und flach drücken. Pro Seite etwa 3 Minuten braten, bis die Baggers goldbraun und durchgegart sind. Auf Küchenpapier abtropfen lassen und heiß mit Kräuterquark und Apfelmus servieren.'],
-        ['Fry until golden', 'Heat a generous layer of rapeseed oil in a frying pan. Add spoonfuls of batter and flatten each one. Fry for about 3 minutes per side until golden and cooked through. Drain on kitchen paper and serve hot with herb quark and apple sauce.'],
-        ['煎至金黄', '锅里倒入足量菜籽油加热。把混合物一勺勺放入锅中压平，每面煎约 3 分钟，直至两面金黄且中心熟透。用厨房纸吸去多余的油，趁热配香草乳酪和苹果酱享用。']
+        ['Goldbraun ausbacken', 'Den Pfannenboden mit Rapsöl bedecken und erhitzen. Erst einen kleinen Probebagger flach drücken und braten. Nach etwa 3 Minuten die Unterseite prüfen; erst goldbraun und stabil wenden. Die zweite Seite etwa 3–4 Minuten braten, bis auch die Mitte gar ist. Bräunt er zu schnell, Hitze reduzieren. Dann die übrigen esslöffelweise ausbacken, kurz auf Küchenpapier abtropfen lassen und heiß mit Kräuterquark und Apfelmus servieren.'],
+        ['Fry until golden', 'Cover the bottom of the pan with rapeseed oil and heat it. First flatten and fry one small test pancake. Check underneath after about 3 minutes; turn only when golden and firm. Fry the second side for about 3–4 minutes, until the centre is cooked through. Lower the heat if it browns too quickly. Fry the remaining spoonfuls, drain briefly on kitchen paper and serve hot with herb quark and apple sauce.'],
+        ['煎至金黄', '锅底铺一层菜籽油并加热。先放少量面糊压平，试煎一小块。约 3 分钟后查看底面，待金黄且定型再翻面。另一面再煎约 3–4 分钟，直到中心熟透；若上色太快就调低火力。再把剩余面糊逐勺煎好，用厨房纸稍微沥油，趁热配香草乳酪和苹果酱享用。']
       ]
     ]
   },

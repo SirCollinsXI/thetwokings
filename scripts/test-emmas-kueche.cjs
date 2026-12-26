@@ -35,6 +35,7 @@ async function checkRoast(page) {
 
 async function prepare(page) {
   await page.addInitScript(() => { sessionStorage.setItem('ttk.music.autostart','off'); });
+  await page.emulateMedia({reducedMotion:'reduce'});
   page.setDefaultTimeout(7500);
   await page.route('**/*', async route => {
     const req = route.request();
@@ -76,6 +77,52 @@ async function checkPhoto(img, dish) {
   return {path:url.pathname, alt};
 }
 
+async function checkUprightTuch(button, scale=1) {
+  const image = button.locator('img.scene-photo');
+  const view = await image.evaluate(async el => {
+    await el.decode();
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+    const frame = el.parentElement.getBoundingClientRect();
+    const photo = el.getBoundingClientRect();
+    return {
+      natural:[el.naturalWidth,el.naturalHeight],
+      matrix:[matrix.a,matrix.b,matrix.c,matrix.d],
+      frame:[frame.x,frame.y,frame.width,frame.height],
+      photo:[photo.x,photo.y,photo.width,photo.height]
+    };
+  });
+  assert.deepEqual(view.natural,[540,720],'Keep the original documentary photo');
+  assert.ok(Math.abs(view.frame[2]/view.frame[3]-4/3) < .01,'Upright photo uses its complete 4:3 frame');
+  for (const [i,value] of [0,-scale,scale,0].entries())
+    assert.ok(Math.abs(view.matrix[i]-value) < .001,'Keep the quarter-turn when zoom changes');
+  for (const dimension of [2,3])
+    assert.ok(Math.abs(view.photo[dimension]-view.frame[dimension]*scale) < 1,'Photo fills the frame without stretching');
+  for (const axis of [0,1])
+    assert.ok(Math.abs(view.photo[axis]+view.photo[axis+2]/2-view.frame[axis]-view.frame[axis+2]/2) < 1,'Photo stays centred');
+}
+
+async function checkPhotoZoom(button, language, press) {
+  const labels = {
+    de:['Detail ansehen','Ganzes Bild ansehen'],
+    en:['Zoom in','Show whole photo'],
+    zh:['查看细节','查看完整照片']
+  }[language];
+  const original = await button.getAttribute('aria-label');
+  assert.ok(original.endsWith(' · ' + labels[0]));
+  const name = original.slice(0,-(' · ' + labels[0]).length);
+  assert.ok(name.trim(),'Name the photo as well as the zoom action');
+  const upright = (await button.locator('img').getAttribute('src')).endsWith('/tuch.webp');
+  if (upright) await checkUprightTuch(button);
+  await press(button);
+  assert.equal(await button.getAttribute('aria-pressed'),'true');
+  assert.equal(await button.getAttribute('aria-label'),name + ' · ' + labels[1]);
+  if (upright) await checkUprightTuch(button,1.8);
+  await press(button);
+  assert.equal(await button.getAttribute('aria-pressed'),'false');
+  assert.equal(await button.getAttribute('aria-label'),original);
+  if (upright) await checkUprightTuch(button);
+}
+
 async function checkMoments(page, dish, lang, touch) {
   const steps = dishes[dish].scenes;
   const press = button => touch ? button.tap() : button.press('Enter');
@@ -95,6 +142,7 @@ async function checkMoments(page, dish, lang, touch) {
       assert.equal(await photo.evaluate(el=>getComputedStyle(el).objectFit),'contain');
     }
     scenes.add(scene.path);
+    await checkPhotoZoom(panel.locator('.detail'),lang,press);
     const choices = panel.locator('button[data-choice]');
     assert.equal(await choices.count(),3);
     await fits(page);
@@ -104,9 +152,13 @@ async function checkMoments(page, dish, lang, touch) {
     await page.locator('dialog[open] #step-help').waitFor();
     assert.ok((await page.textContent('#counter')).endsWith(step + ' / ' + dishes[dish].steps));
     assert.equal(await page.textContent('#step-title'),await page.locator('.method h3').nth(step-1).textContent());
+    const help = page.locator('#step-help');
+    if (!await help.evaluate(el=>el.open)) await press(help.locator('summary'));
+    const magnifiers = help.locator('.detail');
+    const photoLabels = await magnifiers.evaluateAll(elements=>elements.map(el=>el.getAttribute('aria-label')));
+    assert.equal(new Set(photoLabels).size,photoLabels.length,'Cooking photos have distinct accessible names');
+    for (const magnifier of await magnifiers.all()) await checkPhotoZoom(magnifier,lang,press);
     if (!i) {
-      const help = page.locator('#step-help');
-      if (!await help.evaluate(el=>el.open)) await press(help.locator('summary'));
       const advice = help.locator('[role=status]').first();
       const before = await advice.isVisible() ? await advice.innerText() : '';
       await press(help.locator('button[data-choice]').first());
@@ -155,11 +207,7 @@ async function checkSecondPass(page,dish,lang,touch) {
   assert.equal(await page.locator('.method [data-show]').count(),3);
   await press(page.locator('.method [data-show="0"]'));
   assert.ok(await page.locator('#moment-title').evaluate(el=>el === document.activeElement));
-  const magnifier = page.locator('#moments .detail');
-  await press(magnifier);
-  assert.equal(await magnifier.getAttribute('aria-pressed'),'true');
-  await press(magnifier);
-  assert.equal(await magnifier.getAttribute('aria-pressed'),'false');
+  await checkPhotoZoom(page.locator('#moments .detail'),lang,press);
   if (dish === 'spaghetti') {
     const heading = {de:'Lange Nudeln, langes Leben!',en:'Long noodles, long life!',zh:'面条长，寿命长！'}[lang];
     assert.equal(await page.locator('.method .long-life strong').innerText(),heading);
@@ -214,17 +262,18 @@ async function checkSecondPass(page,dish,lang,touch) {
 }
 
 async function checkBaggers(page, scale, language) {
-  const [squeezed, withEgg] = {'.5':[275,340], '1':[550,680], '2':[1100,1360]}[scale];
   const labels = {
-    de:['gewogen','hochgerechnet','feucht und krümelig','vor dem Mehl'],
-    en:['measured','scaled estimate','moist and crumbly','before adding flour'],
-    zh:['实测','按比例估算','微湿松散','加面粉前']
+    de:['gewogen','Originalmenge','kein Zielgewicht','feucht und krümelig','vor dem Mehl'],
+    en:['measured','original batch','not a target weight','moist and crumbly','before adding flour'],
+    zh:['实测','原始份量','并非目标重量','微湿松散','加面粉前']
   }[language];
   const steps = await page.locator('.method li p').allTextContents();
-  for (const [i, grams] of [[3,squeezed],[4,withEgg]]) {
-    assert.ok(steps[i].includes(labels[i-1]));
+  for (const [i, grams] of [[3,550],[4,680]]) {
+    assert.ok(steps[i].includes(labels[i]));
     assert.ok(steps[i].includes(grams + (language === 'zh' ? ' 克' : ' g')));
-    assert.ok(steps[i].includes(labels[scale === '1' ? 0 : 1]));
+    for (const label of labels.slice(0,3))
+      assert.ok(steps[i].includes(label),'Historical measurement is clear at recipe multiplier ' + scale);
+    assert.doesNotMatch(steps[i],/\b(?:275|340|1100|1360)\s*(?:g|克)/,'Do not scale an observed weight into a target');
   }
 }
 
