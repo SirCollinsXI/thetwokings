@@ -81,7 +81,7 @@ export function createLeague({lang,launchRace,chron,m}){
    const path=new Float64Array(run.steps+1),line=new Float32Array(run.steps+1),tilt=new Float32Array(run.steps+1);
    const v=replayPass(run.tape,(i,z,x,a)=>{path[i]=z;line[i]=x;tilt[i]=a});
    if(!v||v.steps!==run.steps||v.clean!==run.clean)throw {status:409};
-   rival={path,line,tilt,at:v.at,finish:v.steps,alias:run.alias}
+   rival={path,line,tilt,at:v.at,finish:v.steps,alias:run.alias,tape:run.tape}
   }
   host.close();launchRace(rival)
  }
@@ -123,6 +123,16 @@ export function createLeague({lang,launchRace,chron,m}){
  function render({rows,me,next,total}){
   const valid=r=>r&&typeof r.id==='string'&&r.id&&aliases.includes(r.alias)&&Number.isSafeInteger(r.steps)&&r.steps>0&&r.steps<=21600&&Number.isSafeInteger(r.rank)&&r.rank>0&&Number.isInteger(r.clean)&&r.clean>=0&&r.clean<=6;
   if(!Array.isArray(rows)||rows.length>20||!rows.every(valid)||!Number.isSafeInteger(total)||total<rows.length||me&&!valid(me)||next&&!valid(next))throw Error();
+  // The server exposes the closest faster published run. Without a
+  // published result, only the visible top five have public replays.
+  const limit=me?.steps||localBest()?.steps||Infinity;
+  const challenger=next&&next.steps<limit?next:rows.slice(0,5).filter(r=>r.steps<limit).pop();
+  visible('vfrNext',!!challenger);
+  if(challenger){
+   const msg=limit===Infinity?['Geist wählen','Race a ghost','挑战幽灵']:['Nächstschnellerer Geist','Next faster ghost','下一个更快的幽灵'];
+   put('vfrNext',msg[lang==='de'?0:lang==='en'?1:2]+' · '+challenger.alias+' ▶ '+chron(challenger.steps));
+   $('vfrNext').onclick=()=>sync('ghost',challenger)
+  }
   const top=$('vfrList'),you=$('vfrMe');top.replaceChildren();you.replaceChildren();you.hidden=!me;
   if(me){
    you.textContent=t('rank')+' '+me.rank+' / '+total+' · '+chron(me.steps);
@@ -178,7 +188,7 @@ export function createLeague({lang,launchRace,chron,m}){
     if(remove?result.status!=='removed':!['saved','unchanged'].includes(result.status))throw Error();
     if(remove&&profile()?.key===body.key){try{localStorage.removeItem(account)}catch{}}
     if(!current())return;
-    status=result.status;actions();note(status);$('vfrList').replaceChildren();visible('vfrMe',false)
+    status=result.status;visible('vfrNext',false);actions();note(status);$('vfrList').replaceChildren();visible('vfrMe',false)
    }
    const data=await request('GET');
    if(current()){render(data);note(status)}
@@ -194,7 +204,7 @@ export function createLeague({lang,launchRace,chron,m}){
   for(const key of ['heading','solo','info','aliasLabel','privacy','policy','consent','submit','remove','question','cancel','delete'])put('vfr'+key[0].toUpperCase()+key.slice(1),t(key==='aliasLabel'?'alias':key));
   label('vfrClose',t('close'));label('vfrReload',t('reload'));
   visible('vfrReload',online);visible('vfrMe',false);$('vfrList').replaceChildren();
-  actions();lock(false);host.showModal();host.scrollTop=0;
+  visible('vfrNext',false);actions();lock(false);host.showModal();host.scrollTop=0;
   if(online)sync();else note('offline')
  }
  host.onclose=()=>{if(host.open)return;serial++;ctrl?.abort();lock(false)};
@@ -211,5 +221,5 @@ export function createLeague({lang,launchRace,chron,m}){
  $('vfrForm').onsubmit=e=>{e.preventDefault();sync('check')};
  $('vfrCancel').onclick=()=>{$('vfrAccount').open=false};
  $('vfrDelete').onclick=()=>sync('deleting');
- return {record,finish,open,delta,name,begin(r){rider=r},get rider(){return rider}}
+ return {record,finish,open,delta,name,localBest,launch,begin(r){rider=r},get rider(){return rider}}
 }

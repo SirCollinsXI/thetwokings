@@ -397,6 +397,7 @@ function display(name){
   document.body.className=name==='play'?'play':name;
   $('scene').classList.toggle('card',name!=='play');
   $('sheet').hidden=name!=='intro'&&name!=='result';
+  $('finishNav').hidden=name!=='result';
   for(const id of ['play','hud','progress'])$(id).hidden=name!=='play';
   $('notice').hidden=true;clear();resetClock();
   view.width=384;view.height=216;main.imageSmoothingEnabled=false;
@@ -471,10 +472,10 @@ function result(){
   display('result');
   put('tag',text('Zielzeit','Finish','完赛时间')+' '+time(score)+(pb>0?' · '+text('Bestzeit','Best','最佳')+' '+time(pb):''));
   put('title',practice?text('Training geschafft','Practice complete','练习完成'):text('Elke und Horst warten!','Elke and Horst are here!','埃尔克和霍斯特在等你！'));
-  put('radio',(practice?'':'✿ '+count(s.flowers)+'/4 · ')+s.hits+'/'+C.gates.length+' '+text('Tore','gates','旗门')+' · '+skiTitle+' '+time(ski)+' (+'+2*(s.gate-s.hits)+' s)');
+  put('radio',(practice?'':'✿ '+count(s.flowers)+'/4 · ')+s.hits+'/'+C.gates.length+' '+text('Tore','gates','旗门')+' · '+skiTitle+' '+time(ski)+' (+'+2*(s.gate-s.hits)+'\u00a0s)');
   put('copy',practice?text('Im Training zählt nur die Abfahrt.','Practice only times your descent.','练习只记录速降时间。'):
-    text('„Gut, dass du da bist! Wir nehmen das Paket im Wohnmobil mit nach Fermo.“',
-      '“You made it! We’ll take the parcel to Fermo in the camper.”','“你到啦！我们开房车把包裹送到费尔莫。”'));
+    text('„Borsti, mach den Kofferraum auf! Das Paket muss mit nach Fermo.“',
+      '“Borsti, open the boot! This parcel is going to Fermo.”','“博尔斯蒂，打开后备厢！这个包裹要送到费尔莫。”'));
   put('go',practice?text('Noch einmal','Retry','再来一次'):text('Paket übergeben','Hand over parcel','交出包裹'));
   put('other',practice?title:text('Noch einmal','Retry','再来一次'));
   handoff()

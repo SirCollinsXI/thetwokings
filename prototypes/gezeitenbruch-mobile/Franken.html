@@ -34,7 +34,14 @@ aside,footer{font:13px/1.55 var(--mono);color:var(--muted);margin:14px 0 0}foote
 .keypad{gap:8px;touch-action:none;padding:3px 0 4px;user-select:none;-webkit-touch-callout:none}
 .keypad button{font-size:clamp(16px,2vw,21px);height:clamp(54px,9vh,76px);flex:1;touch-action:none;padding:6px 6px;min-width:0}
 .keypad button[data-k=up]{flex:1.55}.keypad #cup{font-size:clamp(13px,1.5vw,16px);background:#294449;box-shadow:0 3px #081519;color:var(--cream)}.keypad #cup:disabled{color:#819891;background:#223236}
-#finish{margin-top:14px}#finish .actions{margin-top:15px}#finish h2{font-size:clamp(24px,4vw,36px);margin-top:5px}
+#finish{margin-top:14px;display:flex;flex-direction:column}
+#finish[hidden]{display:none}
+#finish #memories,#finish #curveSheet,#finish #splits{order:2}
+#finish #finishNav{order:1}
+#finish #back{display:none}
+#finish .actions{display:flex;flex-wrap:wrap}
+#finish .actions button{flex:1 1 124px;min-height:44px}
+#finish #tour,#finish #toAlps{flex-basis:100%}#finish .actions{margin-top:15px}#finish h2{font-size:clamp(24px,4vw,36px);margin-top:5px}
 #caption{color:var(--sea);font:700 14px/1.45 var(--mono);margin:0 0 8px}#memories{font-size:14px;line-height:1.4;color:#e4c990}
 #progress{height:4px;position:absolute;left:0;bottom:0;background:var(--gold);width:0}
 #pb{font-size:13px;color:var(--sea)}#roadStop{min-height:48px;font-size:13px}
@@ -361,7 +368,8 @@ body:not(.playing) .poster{width:46%;align-self:center;border-radius:7px}body:no
 <section id="finish" hidden>
 <div class="kicker" id="endTag"></div><h2 id="endTitle"></h2>
 <div id="caption"></div><p id="finalLine"></p><details id="curveSheet" hidden></details><div id="memories"></div><details id="splits" hidden></details>
-<div class="actions"><button class="primary" id="tour"></button><button id="playAgain"></button><button id="vfrBoardResult" hidden></button><button id="back"></button></div>
+<div class="actions"><button class="primary" id="toAlps" hidden></button><button class="primary" id="tour"></button><button id="classicGhost" hidden></button><button id="playAgain"></button><button id="vfrBoardResult" hidden></button><button id="back"></button></div>
+<div id="finishNav"></div>
 </section>
 </section>
 <footer id="foot"></footer>
@@ -3134,11 +3142,11 @@ function fall(){
 }
 function finish(){
  if(mailMask===255)prefs.set('mailAward','1');
- stage=0;phase='yard';benchReset();if(!race)prefs.set('cards',String(stamps));unlocked=true;prefs.set('done','1');
+ stage=0;phase='yard';benchReset();garage.mode='result';if(!race)prefs.set('cards',String(stamps));unlocked=true;prefs.set('done','1');
  if(race&&(!best||ticks<best)){best=ticks;prefs.set('pbGate',best)}
  window.postCard?.mark('tours',stamps)
  thann(v);sound(780,.5,327,'triangle',.07);syncUI();draw();
- if(!race)chapter(5,()=>{garage.mode='release';local=2.95;syncUI();draw()})
+ if(!race)chapter(5,()=>{syncUI();draw()})
 }
 function update(dt){
  if(paused||mix.open||window.reels?.busy)return;
@@ -3985,6 +3993,8 @@ const vfrLeague=(()=>{
   const show=allowed();
   visible('vfrBoardLink',show);visible('vfrBoardResult',show&&phase==='pass');
   put('vfrBoardLink',t('title'));put('vfrBoardResult',t('title'));
+  visible('classicGhost',phase==='pass'&&!!(rider||localBest()));
+  put('classicGhost',({de:'Mit Geist fahren',en:'Race ghost',zh:'挑战幽灵'})[lang]);
   visible('rivalName',phase==='ride'&&!!rider);
   if(rider)put('rivalName',name())
  }
@@ -4141,6 +4151,7 @@ const vfrLeague=(()=>{
  }
  host.onclose=()=>{if(host.open)return;serial++;ctrl?.abort();lock(false)};
  $('vfrClose').onclick=()=>host.close();$('vfrReload').onclick=()=>sync();
+ $('classicGhost').onclick=()=>rider?ride(rider):launch(localBest());
  $('vfrBoardResult').onclick=open;
  $('vfrBoardLink').onclick=()=>{window.postCard.flush();location.href='./VFR.html?lang='+lang+'&enter=board'};
  $('vfrSolo').onclick=()=>launch(null);$('vfrLocal').onclick=()=>{if(bestTape)launch(bestTape)};
@@ -5485,7 +5496,7 @@ function seatGear(){
 // navigation only, even when the network takes longer than the ignition.
 function depart(){
  if(phase==='yard'){paused=true;garage.mode='key';local=0;syncUI()}
- hush();motorOff();clear();Reise.go('vfr')
+ hush();motorOff();clear();Reise.go('vfr',false,phase==='yard'&&!garage.solo)
 }
 function turnKey(){
  if(phase!=='yard'||garage.mode!=='key')return;
@@ -6206,7 +6217,8 @@ function syncUI(){
  const fast=unlocked&&$('race').checked;put('start',T(fast?'speed':'start'));put('how',T(fast?'raceHow':'how'));
  put('pb',best?T('best')+' '+sec(best):'');
  benchUI();screenUI();if(intro||way)spriteLayer.hide();
- visible('legbar',walk);visible('playAgain',yard);put('playAgain',race?T('againRace'):T('practice'));
+ visible('legbar',walk);visible('playAgain',yard);put('playAgain',race?T('againRace'):({de:'Nochmal',en:'Retry',zh:'再来一次'})[lang]);
+ visible('toAlps',end);put('toAlps','03 · '+({de:'Die letzte Gondel',en:'The last gondola',zh:'最后一班缆车'})[lang]);
  if(intro){
   const can=book&&!fast;
   visible('continue',!!can);visible('carry',!!can);put('continue',T('keep')+' →');
@@ -6268,7 +6280,7 @@ function holdJourney(){
  if(!mix.open&&!$('vfrBoard').open&&['play','ride','yard'].includes(phase)&&!(phase==='yard'&&garage.mode==='result'))Reise.open()
 }
 Reise.init({
- id:'frank',lang:()=>lang,current:()=>phase==='ride'?'vfr':phase==='yard'?'workshop':'frank',
+ id:'frank',lang:()=>lang,current:()=>phase==='ride'||phase==='pass'?'vfr':phase==='yard'&&garage.mode!=='result'?'workshop':'frank',
  pause(){pauseIt(true);if(phase==='yard')hush()},
  resume(){pauseIt(false);if(phase==='yard'&&garage.mode==='rev')ignition()},
  restart(){if(phase==='yard'){benchReset(garage.solo);syncUI();draw()}else restart()},
@@ -6278,7 +6290,12 @@ Reise.init({
  phase==='ride'?[['skip',T('skip'),skipRide]]:[]}
 });
 $('pause').onclick=holdJourney;$('stop').onclick=$('back').onclick=home;
-$('restart').onclick=resetRoute;$('cup').onclick=sip;$('tour').onclick=()=>phase==='yard'?soloBench():ride();
+$('restart').onclick=resetRoute;$('cup').onclick=sip;$('toAlps').onclick=()=>Reise.go('alpen');
+$('tour').onclick=()=>{
+ if(phase!=='yard')return ride(vfrLeague.rider);
+ if(race)return soloBench();
+ garage.mode='release';local=2.95;syncUI();draw();window.scrollTo(0,0)
+};
 $('wehr').onclick=toggleWehr;$('roadAgain').onclick=depart;
 $('stripGear').onclick=stripBank;$('workAgain').onclick=soloBench;$('turnGear').onclick=()=>turnBy(1);$('fitGear').onclick=seatGear;$('keyStart').onclick=turnKey;$('toMenu').onclick=home;
 canvas.addEventListener('click',e=>{

@@ -76,7 +76,7 @@ const vfrMotion={},m=vfrMotion;
 function reset(course='tour'){
  straightTest=course==='straight';
  tourScene=1;meters=local=0;traffic.reset();
- Object.assign(m,{elapsed:0,splitTicks:[],gears:0,wetError:false,finished:false,rain:0,grip:1,braking:0,maxTilt:0,maxBrake:0,peakRpm:0,v:0,peak:0,time100:null,time200:null,dir:0,pedal:0,tilt:0,lateral:54,dx:0,pitch:0,rpm:1350,neutral:false,gear:1,shift:0,wait:0,old:1350,blip:0,bump:0,hits:0,passed:0,clean:0,edge:false,spark:false,curve:0,dirty:false,started:false,feedback:'',noteTime:0,curveDir:0,limit:0,distance:0,skid:0})
+ Object.assign(m,{scenic:course==='scenic',elapsed:0,splitTicks:[],gears:0,wetError:false,finished:false,rain:0,grip:1,braking:0,maxTilt:0,maxBrake:0,peakRpm:0,v:0,peak:0,time100:null,time200:null,dir:0,pedal:0,tilt:0,lateral:54,dx:0,pitch:0,rpm:1350,neutral:false,gear:1,shift:0,wait:0,old:1350,blip:0,bump:0,hits:0,passed:0,clean:0,edge:false,spark:false,curve:0,dirty:false,started:false,feedback:'',noteTime:0,curveDir:0,limit:0,distance:0,skid:0})
  if(course==='practice'){
   tourScene=2;meters=510;
   Object.assign(m,{curve:3,gear:2,v:88,rpm:rpmFor(88,2),distance:meters+leg})
@@ -111,6 +111,10 @@ function tick(word){
  // A brief, position-dependent shower after the tunnel. All riders meet
  // the same conditions. Load transfer and wet asphalt reduce lateral grip.
  m.rain=straightTest?0:clamp(Math.min((d-3920)/360,(6220-d)/520),0,1);
+ // Story covers a longer distance for each landmark. Vehicles, steering
+ // displacement and the route all use the same scale. The simulation rate,
+ // engine, gear ratios and ranked course are unchanged.
+ const compression=m.scenic?.54:1;
  const mps=m.v/3.6;
  m.dir+=(u-m.dir)*(1-Math.exp(-dt*13));
  m.pedal+=(p-m.pedal)*(1-Math.exp(-dt*(p<0?22:14)));
@@ -128,7 +132,7 @@ function tick(word){
  m.maxTilt=Math.max(m.maxTilt,Math.abs(m.tilt)*60);
  const turnRate=(m.tilt*grip-banking)*clamp(m.v*2,0,168);
  m.dx+=(turnRate-m.dx)*(1-Math.exp(-dt*7));
- if(d>120)m.lateral=clamp(m.lateral+dt*m.dx*clamp((d-120)/200,0,1),-139,139);
+ if(d>120)m.lateral=clamp(m.lateral+dt*m.dx*compression*clamp((d-120)/200,0,1),-139,139);
  if(Math.abs(m.lateral)>=139&&m.dx*m.lateral>0)m.dx=0;
  m.edge=Math.abs(m.lateral)>130&&m.v>3;
  m.spark=Math.abs(m.tilt)>.945&&m.v>76&&!m.edge&&d>490;
@@ -169,9 +173,9 @@ function tick(word){
  m.peak=Math.max(m.peak,m.v);
  if(m.v>=100&&m.time100===null)m.time100=local;
  if(m.v>=200&&m.time200===null)m.time200=local;
- meters+=m.v/1.44*dt;
+ meters+=m.v/1.44*dt*compression;
  if(!straightTest){
-  const ev=traffic.step(dt,meters+(tourScene-1)*leg,m.lateral,m.v);
+  const ev=traffic.step(dt*compression,meters+(tourScene-1)*leg,m.lateral,m.v);
   if(ev.hit){m.bump=.52;m.hits++;m.dirty=true;message('hit',.92)}
   if(m.rain>0&&(m.edge||ev.hit))m.wetError=true;
   if(ev.pass){m.passed++;message('pass',1)}

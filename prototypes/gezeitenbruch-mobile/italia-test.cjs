@@ -41,6 +41,8 @@ async function suite(){
   for(const lang of ['en','zh','de']){
    await page.goto(mode(lang));
    assert.equal(await page.evaluate(()=>document.documentElement.lang),lang);
+   assert.ok(!await visible('finishNav'));
+   assert.match(await read('story'),lang==='zh'?/博尔斯蒂/:/Borsti/);
    for(const [width,height] of [[320,568],[568,320],[844,390],[390,844],[1024,768]]){
     await page.setViewportSize({width,height});
     const layout=await page.evaluate(()=>{
@@ -103,6 +105,10 @@ async function suite(){
   });
   assert.equal(result[0],'5/5 Marken');assert.equal(result[1],12);assert.ok(result[2]>10);assert.ok(result[3]&4);
   assert.ok(await visible('home'));
+  assert.ok(await visible('finish-speed'));assert.ok(await visible('finish-levels'));
+  assert.equal(await visible('finish-home'),false);
+  await tap('finish-levels');assert.ok(await visible('gb-back'));
+  await tap('gb-back');assert.ok(await visible('action'));
   const storyTime=await read('timer');
   const times=[];
   for(const hz of [30,60,120,144]){

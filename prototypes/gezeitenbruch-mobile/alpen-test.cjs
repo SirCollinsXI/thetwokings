@@ -118,6 +118,16 @@ async function browserRun(name){
       return [document.body.className,+localStorage.getItem('gb.journey.1'),+localStorage.getItem('gb.best.1.alpen')]
     });
     assert.equal(result[0],'result');assert.ok(result[1]&2);assert.ok(result[2]>35);
+    assert.ok(await page.evaluate(()=>{
+      if(document.getElementById('finishNav').hidden)return false;
+      button('finish-levels');pump(2);
+      if(!Reise.active()||document.getElementById('gb-italia').disabled)return false;
+      button('gb-back');pump(2);
+      return !Reise.active()&&document.body.className==='result'
+    }));
+    assert.match(await page.locator('#copy').textContent(),/Borsti/);
+    await page.evaluate(()=>button('other'));
+    assert.ok(await page.evaluate(()=>document.getElementById('finishNav').hidden));
     await page.goto(origin+'part=ski&lang=en');
     const run=await page.evaluate(()=>{
       const previous=localStorage.getItem('gb.best.1.alpen');

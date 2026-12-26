@@ -94,18 +94,19 @@
     clear();s.phase=phase;dirty=true;toast('',0);
     const ride=phase==='play',finish=phase==='finish';
     $('post').hidden=ride;$('controls').hidden=!ride;$('dial').hidden=!ride;
-    $('home').hidden=!finish;
+    $('home').hidden=!finish;$('finishNav').hidden=!finish;
+    $('trip').classList.toggle('finished',finish);
     $('label').textContent=finish?('Fermo · '+count(s.stamps)):'Brennero → Fermo';
     $('headline').textContent=finish?
-      t('Angekommen auf der Piazza del Popolo!','Delivery on Piazza del Popolo!','包裹送达人民广场！'):
+      t('Paket zugestellt!','Parcel delivered!','包裹已送达！'):
       t('„Horst, klapp die Karte auf!“','“Horst, unfold that map!”','“霍斯特，打开地图！”');
     $('story').textContent=finish?
-      t('Elke und Horst tragen das Paket durch die Arkaden. In Fermo, Ansbachs Partnerstadt, wartet schon der Empfänger.',
-        'Elke and Horst carry the parcel through the arcades. The recipient is waiting in Fermo, Ansbach’s twin town.',
-        '埃尔克和霍斯特带着包裹穿过拱廊。收件人已在安斯巴赫的友好城市费尔莫等候。'):
-      t('Am Ende der Skipiste übernehmen Elke und Horst aus Neuendettelsau das Paket. Halte Gas, wechsle mit ↑ ↓ die Spur und umfahre Baustellen. Fünf Campingplätze, fünf goldene Briefmarken für einen Temposchub.',
-        'At the foot of the ski slope, Elke and Horst from Neuendettelsau take the parcel. Hold Gas and use ↑ ↓ to avoid roadworks. Pick up a golden stamp at each of five campsites for a speed boost.',
-        '来自诺因德特尔绍的埃尔克和霍斯特在雪道尽头接过包裹。按住油门，用 ↑ ↓ 变道避开施工路障。沿途五个露营地各有一枚金色邮票，可用来加速。');
+      t('Elke und Horst übergeben das Paket auf der Piazza del Popolo in Fermo, Ansbachs Partnerstadt.',
+        'Elke and Horst deliver the parcel on Piazza del Popolo in Fermo, Ansbach’s twin town.',
+        '埃尔克和霍斯特在安斯巴赫的友好城市费尔莫的人民广场交付了包裹。'):
+      t('Im Tal übernehmen Elke und Horst „Borsti“ aus Neuendettelsau das Paket. Halte Gas, wechsle mit ↑ ↓ die Spur und umfahre Baustellen. Fünf Campingplätze, fünf goldene Briefmarken für einen Temposchub.',
+        'Elke and Horst “Borsti” from Neuendettelsau collect the parcel in the valley. Hold Gas and use ↑ ↓ to avoid roadworks. Pick up a golden stamp at each of five campsites for a speed boost.',
+        '来自诺因德特尔绍的埃尔克和霍斯特（昵称“博尔斯蒂”）在山谷里接过包裹。按住油门，用 ↑ ↓ 变道避开施工路障。沿途五个露营地各有一枚金色邮票，可用来加速。');
     $('action').textContent=finish?t('Nochmal','Again','再来一次'):t('Losfahren →','Set off →','出发 →');
     $('record').textContent=pb?('★ '+clock(pb)):speedrun?t('Speedrun','Speedrun','竞速'):t('Reise','Story','故事');
     if(ride)toast(t('Gas halten · ↑ ↓ Spur','Hold Gas · ↑ ↓ lanes','按住油门 · ↑ ↓ 变道'),2.6);
@@ -201,7 +202,7 @@
   }
   function hasTouch(id){for(const key of pointers.values())if(key===id)return true;return false}
   let swipe;
-  $('view').onpointerdown=e=>{swipe={y:e.clientY,id:e.pointerId};$('view').setPointerCapture(e.pointerId)};
+  $('view').onpointerdown=e=>{if(s.phase!=='play')return;swipe={y:e.clientY,id:e.pointerId};$('view').setPointerCapture(e.pointerId)};
   $('view').onpointermove=e=>{
     if(swipe?.id!==e.pointerId||Math.abs(e.clientY-swipe.y)<36)return;
     lane(Math.sign(e.clientY-swipe.y));swipe.y=e.clientY;
@@ -232,7 +233,7 @@
     const up=!!(pad&&(pad.axes[1]<-.55||pad.buttons[12]?.pressed)),
       down=!!(pad&&(pad.axes[1]>.55||pad.buttons[13]?.pressed)),
       start=!!pad?.buttons[9]?.pressed,a=!!pad?.buttons[0]?.pressed;
-    if(!paused){
+    if(!paused&&!Reise.active()){
       if(start&&!oldStart)pause();
       else if(s.phase!=='play'){if(a&&!oldA)reset()}
       else if(up&&!oldUp)lane(-1);

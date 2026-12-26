@@ -810,7 +810,7 @@ html:lang(zh) body{font-family:monospace,"PingFang SC","Microsoft YaHei",sans-se
    </div>
     <div class="row"><button id="nextFranken"></button><button id="resume" class="mint"></button><button id="race" hidden></button>
     <button id="analyse" aria-haspopup="dialog">Analyse</button><button id="other"></button></div>
-  </article></div>
+  </article><div id="finishNav"></div></div>
  </div>
  <div id="track" aria-hidden="true"><div id="clockFlags" aria-hidden="true"><b style="left:29.68%"></b><b style="left:44.17%"></b><b style="left:73.66%"></b></div><div id="progress"></div><i id="m0"></i><i id="m1"></i><i id="m2"></i><b id="pace" hidden></b><b id="anchor" hidden></b></div>
  <div id="message"><span id="target">Paket → Leuchtturm</span><span id="hint" role="status"></span></div>
@@ -3083,7 +3083,7 @@ function panel(){
   show('resume',won?tr('Nochmal'):tr('Weiter'));
   show('other',s.high?tr('Ebbe testen'):tr('Flut testen'));
   $('race').hidden=!won&&!s.opponent;
-  show('race',won?tr('Mein Geist'):tr('Solo weiter'));
+  show('race',won?tr('Mit Geist fahren','Race ghost','挑战幽灵'):tr('Solo weiter'));
   if(won)resultCard(s);
 }
 

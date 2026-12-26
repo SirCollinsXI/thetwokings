@@ -70,6 +70,10 @@ async function suite(){
   await tap('skipIntro');
   await p.evaluate(()=>{level(4,8);finish()});await check(5);
   await p.evaluate(()=>$('introVideo').onended());
+  assert.equal(await p.evaluate(()=>garage.mode),'result');
+  assert.ok(await p.locator('#finish-levels').isVisible());
+  await tap('finish-levels');await tap('gb-back');
+  await tap('tour');
   assert.equal(await p.evaluate(()=>garage.mode),'release');
   await tap('stripGear');assert.equal(await p.evaluate(()=>garage.mode),'remove');
   await tap('stripGear');assert.equal(await p.evaluate(()=>garage.mode),'align');

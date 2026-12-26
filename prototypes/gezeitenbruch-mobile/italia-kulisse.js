@@ -231,9 +231,80 @@ function italiaArt(canvas, stops, length) {
     rect(x,y,14,11,navy);rect(x+1,y+1,12,9,'#e99c49');
     rect(x+1,y+1,12,2,gold);rect(x+4,y+1,2,9,'#ab5436');rect(x+8,y+5,4,3,cream);
   }
+  // The same portraits appear at both ends of the handover and on arrival.
+  // Three-quarter faces keep both pairs of glasses legible even when mirrored.
+  function traveller(elke) {
+    const ink='#182332',silver='#d6d8d1',shine='#fff3d9',strand='#9dabb1',
+      shadow='#636f7b',peach='#ffc48f',light='#ffdab0',skin='#de8e65',blush='#ec986f',
+      cloth=elke?'#181c28':'#434955',fold=elke?'#323344':'#626977',leg=elke?'#858899':'#333844';
+    // Shoes, trouser seams and bent sleeves.
+    rect(4,28,12,5,ink);
+    for(const x of [4,11]){
+      rect(x,31,5,9,ink);rect(x+1,31,3,7,leg);
+      rect(x+1,32,1,4,elke?'#aab0b9':'#555965');
+      rect(x,38,7,2,ink);rect(x+3,38,3,1,'#655252');
+    }
+    rect(3,20,14,12,ink);rect(2,22,16,6,ink);rect(4,19,12,12,cloth);
+    rect(5,20,10,1,fold);rect(3,22,3,6,fold);rect(3,27,3,3,cloth);
+    rect(3,29,3,3,skin);rect(4,29,2,2,peach);
+    rect(7,23,1,7,ink);rect(8,29,7,1,fold);
+    rect(14,22,4,6,ink);rect(15,23,2,4,fold);rect(17,24,4,4,ink);
+    rect(17,24,4,3,peach);rect(17,24,3,1,light);
+    if(elke){
+      rect(2,27,5,2,'#b17b35');rect(2,27,5,1,'#ffdb68');rect(3,27,1,1,shine);
+      rect(7,17,8,4,ink);rect(8,19,6,1,fold);
+      // Shoulder-length side locks overlap the shoulders.
+      rect(1,6,18,14,ink);rect(0,10,20,8,ink);rect(2,6,16,13,strand);
+      rect(1,10,2,7,silver);rect(17,9,2,8,silver);rect(17,15,1,3,shine);
+    }else{
+      rect(8,17,6,4,skin);rect(9,18,4,2,peach);
+      rect(6,18,3,3,fold);rect(8,20,2,2,fold);rect(13,18,3,3,fold);rect(12,20,2,2,fold);
+      rect(10,21,2,7,'#313845');rect(11,22,1,1,silver);rect(11,26,1,1,silver);
+    }
+    // A warm cheek, a highlight on the nose and a separate jawline.
+    rect(3,4,15,11,ink);rect(5,14,12,3,ink);rect(7,16,9,2,ink);
+    rect(4,5,13,9,skin);rect(6,4,11,12,peach);rect(8,14,8,3,peach);
+    rect(9,5,7,7,light);rect(3,9,2,4,blush);rect(6,11,3,2,blush);
+    rect(15,11,2,2,blush);rect(11,10,1,3,skin);rect(12,11,2,1,light);
+    if(elke){
+      rect(2,3,16,3,ink);rect(4,1,12,4,ink);rect(6,0,8,2,ink);
+      rect(2,5,5,3,silver);rect(3,4,6,3,silver);rect(4,3,7,3,silver);
+      rect(5,2,11,2,silver);rect(7,1,7,1,shine);rect(6,2,5,1,shine);
+      rect(3,5,2,6,strand);rect(2,7,2,8,silver);rect(3,7,1,4,shine);
+      rect(4,6,2,2,shine);rect(6,4,2,2,shine);rect(9,3,2,1,shine);
+      rect(12,3,4,2,strand);rect(15,4,2,2,silver);rect(16,5,2,3,strand);
+      rect(3,14,2,5,strand);rect(2,15,2,4,silver);rect(1,17,2,2,shine);
+    }else{
+      // Silver crew cut with a fine, broken hairline and salt-and-pepper stubble.
+      rect(3,3,15,3,ink);rect(5,1,11,2,ink);rect(7,0,7,1,ink);
+      rect(4,3,13,2,strand);rect(5,2,11,2,silver);rect(7,1,7,1,shine);
+      rect(3,4,3,5,strand);rect(4,4,1,4,silver);rect(6,4,2,2,silver);
+      rect(9,3,1,2,shine);rect(11,4,4,1,peach);rect(15,3,2,1,silver);
+      rect(5,12,2,3,shadow);rect(6,14,3,2,strand);rect(8,16,8,2,strand);
+      rect(15,14,2,2,shadow);rect(7,15,1,1,silver);rect(9,16,1,1,shadow);
+      rect(12,16,1,1,silver);rect(14,15,1,2,shadow);rect(5,13,1,1,silver);
+      rect(8,13,2,1,shadow);rect(10,12,4,1,shadow);rect(14,13,2,1,shadow);
+    }
+    // Distinct rounded and square frames. Both use a one-pixel glint.
+    rect(3,8,3,1,ink);rect(10,8,3,1,ink);
+    for(const x of [5,12]){
+      if(elke){
+        rect(x+1,7,4,5,'#352837');rect(x,8,6,3,'#352837');
+      }else rect(x,7,6,5,'#19222e');
+      rect(x+1,8,4,3,'#f3d9b8');rect(x+1,8,1,1,'#fffdfa');
+      rect(x+3,9,1,2,ink);rect(x+4,10,1,1,'#c39679');
+    }
+    rect(9,13,1,1,'#8e4236');rect(14,13,1,1,'#8e4236');
+    rect(10,14,4,2,'#8e3b36');rect(10,14,4,1,shine);
+  }
   function person(x,y,id,face=1){
-    const shirt=[teal,'#c35037','#748141','#27658a'][id];
     c.save();c.translate(round(x),round(y));c.scale(face,1);
+    if(id===1||id===2){
+      c.imageSmoothingEnabled=false;
+      sprite(id===1?'elke':'borsti',-10,-40,21,40,()=>traveller(id===1));
+      c.restore();return;
+    }
+    const shirt=id===0?teal:'#27658a';
     rect(-5,-27,10,11,navy);rect(-4,-26,9,9,'#efa56e');rect(4,-22,3,2,'#ffcd90');
     rect(-4,-25,7,5,'#ffcd90');rect(2,-23,1,2,navy);
     rect(-5,-18,10,12,navy);rect(-4,-17,8,10,shirt);
@@ -245,10 +316,7 @@ function italiaArt(canvas, stops, length) {
       rect(-6,-18,12,3,gold);rect(-9,-16,4,10,'#995334');rect(-10,-16,6,3,'#c98749');
       rect(-13,-36,2,36,navy);rect(-17,-34,2,34,rust);
     }else{
-      rect(-5,-26,3,8,id===3?navy:'#c7c9bd');
-      if(id===1){disk(-6,-24,3,'#b2b9b4');rect(-5,-28,10,4,'#ece8d1')}
-      if(id===2)rect(0,-20,5,2,'#e9dfc8');
-      if(id===3){rect(-6,-28,12,4,navy);rect(-4,-25,11,2,teal)}
+      rect(-5,-26,3,8,navy);rect(-6,-28,12,4,navy);rect(-4,-25,11,2,teal);
     }
     c.restore();
   }
@@ -276,8 +344,15 @@ function italiaArt(canvas, stops, length) {
     rect(12,-29,1,20,navy);rect(14,-28,12,13,navy);
     rect(15,-27,9,10,'#598996');
     if(people){
-      rect(17,-24,5,6,'#efaa75');rect(16,-24,2,5,'#dfdfcd');rect(21,-22,1,1,navy);
-      rect(16,-19,7,3,'#a9b656');rect(19,-20,3,1,cream);
+      // A tiny second set of portraits keeps the silhouettes distinct in motion.
+      rect(0,-29,11,12,navy);rect(1,-28,9,10,'#528296');
+      rect(2,-26,7,8,'#b6c1ca');rect(3,-27,5,2,'#fff1d2');rect(2,-25,2,6,'#e7e5d7');
+      rect(4,-25,5,5,'#ffca91');rect(4,-24,6,2,navy);rect(5,-23,1,1,cream);
+      rect(8,-23,1,1,cream);rect(6,-21,2,1,'#ae513b');rect(4,-20,5,2,'#202032');
+      rect(16,-25,7,7,'#e4ad85');rect(16,-25,2,4,'#bac2c2');rect(17,-26,5,1,cream);
+      rect(17,-24,7,2,'#1b2432');rect(18,-23,1,1,cream);rect(22,-23,1,1,cream);
+      rect(17,-20,6,2,'#a5a9a5');rect(19,-20,3,1,'#a24d35');rect(16,-18,8,2,'#3f4050');
+      rect(18,-18,2,1,'#899492');rect(21,-18,2,1,'#899492');
     }
     rect(25,-25,4,11,navy);
     for(let i=0;i<10;i++)rect(26+floor(i*.65),-25+i,3,1,'#8dcbd1');
@@ -379,10 +454,12 @@ function italiaArt(canvas, stops, length) {
       for(let j=0;j<6;j++)rect(w*.74-2+j,verge-29-j,55-2*j,2,'#fffbdd');
       tree(w*.27,verge,'pine');
     }
-    const k=min(w/220,h/116,2.4);
+    const k=min(w/204,h/103,2.65);
     c.save();c.translate(round(w/2),y);c.scale(k,k);
     van(-58,0,0,false,false,false);
-    person(3,0,2,1);person(25,-2,1,1);person(57,0,finish?3:0,-1);
+    person(0,0,2,1);person(24,-1,1,1);
+    c.save();c.translate(59,0);c.scale(1.24,1.24);
+    person(0,0,finish?3:0,-1);c.restore();
     parcel(34,-18);
     c.restore();
   }

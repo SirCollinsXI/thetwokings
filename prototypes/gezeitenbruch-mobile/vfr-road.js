@@ -908,12 +908,53 @@ const vfrPose=(()=>{
   g.restore()
  }
 
+ // A narrow line through the safe corridor leaves room for both lanes of
+ // traffic. Shift slightly outside on entry, then towards the apex.
+ const ideal=document.getElementById('ideal'),radii=[247,271,222];
+ let brakeLabel='',urgent=false;
+ function coach(training){
+  if(front<.92)return;
+  const n=m.curve,k=n%3;
+  const apex=n<6?track[k]+Math.floor(n/3)*leg-m.distance:Infinity;
+  const side=n%2?1:-1;
+  const target=Math.max(0,m.limit)/3.6,speed=m.v/3.6;
+  const decel=8.5*(1-.2*m.rain);
+  // Physics uses 2.5 scene units per metre on this course.
+  const entry=apex-radii[k]*.62;
+  const brake=entry-2.5*(Math.max(0,speed*speed-target*target)/(2*decel)+.4*speed);
+  const slow=training&&m.v>m.limit+3&&apex>0&&brake<165;
+  if(ideal?.checked){
+   for(let z=476-m.distance%28;z>7;z-=28){
+    if(m.distance+z>2*leg)continue;
+    const d=Math.abs(z-apex)/radii[k];
+    const lane=4+side*(d<1?9-16*smooth(d):-7*(1-smooth(d-1)));
+    const p=project(z,lane);
+    if(!p)continue;
+    const w=Math.max(2,r(8*p.q)),h=Math.max(1,r(w*.38));
+    const stopping=slow&&z>=brake&&z<apex;
+    rect(p.x-w-1,p.y-1,w*2+2,h+2,'#14283d');
+    rect(p.x-w,p.y,w*2,h,stopping?'#ff7858':'#69ffe3')
+   }
+  }
+  if(slow){
+   // The red line is the last safe braking position, shown independently
+   // of the optional line. Clamp it in view if the rider has passed it.
+   const p=project(Math.max(8,brake),0);
+   if(p){
+    for(let i=-6;i<6;i++)rect(p.x+i*19*p.q,p.y,15*p.q,Math.max(2,4*p.q),'#ff7848')
+   }
+   urgent=brake<4;
+   brakeLabel=urgent?(document.documentElement.lang==='de'?'BREMSEN':document.documentElement.lang==='en'?'BRAKE':'刹车'):Math.ceil(brake/2.5)+' m';
+
+  }
+ }
  function render(course,rider,chase,detail){
   quality=detail;
   local=m.elapsed*step;straightTest=course==='straight';
   tourScene=!straightTest&&m.distance>=leg?2:1;
   meters=m.distance-(tourScene-1)*leg;
-  projector(chase);back();field();
+  projector(chase);back();field();brakeLabel='';
+  if(!straightTest&&(ideal?.checked||course==='practice'))coach(course==='practice');
   if(sceneIndex===2)objects(true);
   if(!straightTest)tunnel();
   if(sceneIndex===1)objects(false);
@@ -936,6 +977,11 @@ const vfrPose=(()=>{
     rect(x,y,1,4,'#c6ebffad');rect(x+1,y+4,1,3,'#cde9ff66')
    }
    g.restore()
+  }
+  if(brakeLabel){
+   g.save();g.font='bold 10px monospace';g.textAlign='center';
+   rect(256,89,61,17,'#391e21');rect(257,90,59,15,urgent?'#b53921':'#83431b');
+   g.fillStyle='#fffbdb';g.fillText(brakeLabel,286,101);g.restore()
   }
   const x=r(pivot+m.lateral*front),y=r(yr);
   const shadow=42-r(front*18);

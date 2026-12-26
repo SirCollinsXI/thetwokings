@@ -292,3 +292,11 @@ Nach der VFR folgt ein überspringbarer Brenner-Film mit deutschem Funkdialog. D
 | `node live.cjs` | Nur lesender Abgleich aller 18 ausgelieferten Spielseiten, Module und Sprachdateien |
 
 **Gerätetest.** In Safari die Passfahrt mit zwei Daumen steuern, in der Kurve bremsen, drehen, pausieren und weiterfahren. Im Pausenmenü steht der letzte Bildtakt. Auf Regentropfen und Tunnel, Ton nach App-Wechsel, Funkdialog, Skitore und Zielfahrt achten. Die Browserläufe mit nachgebildetem Bildschirm und simulierten Controllern ersetzen keine Messung auf dem iPhone oder mit einem echten Gamepad.
+
+### Fahrzeit und Zielmenü
+
+Die Reisefahrt nach dem regulären Werkstattkapitel legt zwischen den Wegmarken mehr Strecke zurück. Die separate Passfahrt behält ihre eigene Zeitnahme und Wertung. Im Wipptal steht die Kurzstrecke mit Bremshinweisen bereit. Bei durchgehendem Gas ohne Lenkung ergaben sich in der 120-Hz-Simulation 4:24,44 auf der Reise und 1:00,70 im Wipptal. Eine geführte Passfahrt mit etwa 85 km/h benötigte 1:59,47. Die Referenz mit ca. 133 km/h benötigte 1:22,23. Die Zeiten sind Beispiele und hängen von Fahrstil, Nässe und Verkehr ab.
+
+Am Ziel führen die Kapitel weiter, bieten einen neuen Versuch, Speedrun, Levelwahl und Hauptmenü. Die VFR startet direkt mit einem persönlichen Geist oder, falls noch kein passender Lauf gespeichert ist, mit einem lokalen Trainingsgeist. Revanche behält den aktuellen Gegner. Die Weltrangliste bietet den nächstschnelleren veröffentlichten Gegner zur eigenen gewerteten Zeit an. Wer keine Zeit teilt, kann die verfügbaren Geister der Top 5 nutzen.
+
+Der Fahrvergleich richtet Geschwindigkeit, Gas, Bremse, Gang und Schräglage nach der zurückgelegten Strecke aus. Die theoretische Bestzeit setzt sich aus sieben persönlichen Sektorzeiten zusammen und bleibt lokal. Die Tests prüfen unter anderem das Ergebnis im Hoch- und Querformat, den Start einer Revanche, den Vergleich an fünf Streckenpositionen, die Bremshinweise im Training und die Trennung von Reise und Bestenliste.

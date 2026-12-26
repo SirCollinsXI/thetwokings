@@ -233,6 +233,37 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
 #view,#axle,#locator,#progress,.knob{will-change:transform}
 #axle{left:0}
 #timer{display:block;min-width:8ch}
+#split{position:absolute;top:17%;left:50%;transform:translateX(-50%);background:#091c28ed;color:var(--mint);padding:5px 8px;font-size:12px;white-space:nowrap;pointer-events:none}
+#split.behind{color:var(--gold)}
+#withGhost,#scenic,#seek{width:100%;margin-top:7px;min-height:44px}
+#withGhost{color:var(--mint);border-color:var(--mint)}
+#logger canvas{touch-action:pan-y}
+#logger #probe{border-bottom:1px solid var(--rule);padding-bottom:10px}
+#logger dd{font-variant-numeric:tabular-nums}
+#logger #seek{accent-color:var(--mint);margin:0;touch-action:pan-y}
+#logger #legend{color:var(--mint);font-size:13px}
+#vfrNext{width:100%;margin-top:10px;color:var(--gold)}
+@media(orientation:landscape) and (max-height:620px){#split{top:31%;font-size:11px}}
+#summary .stack button:only-child,#summary .stack button:first-child:has(+ [hidden]){grid-column:1/-1}
+#summary dt{overflow-wrap:anywhere}
+#summary #withGhost{border-color:var(--mint);color:var(--mint)}
+@media(orientation:landscape) and (min-width:500px){
+ #summary{max-width:min(94vw,805px);max-height:94dvh;padding:14px}
+ #summary .finalGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+ #summary .finalActions{min-width:0}
+ #summary .finalActions button{font-size:clamp(12px,1.8vw,15px);padding:6px;min-height:44px}
+ #summary .finalActions .mainbtn{margin-top:0}
+ #summary .finalScore{min-width:0}
+ #summary .finalScore dl{gap:4px 7px;grid-template-columns:1fr auto;font-size:clamp(12px,1.7vw,14px)}
+ #summary .finalScore #badges{line-height:1.35;margin-bottom:8px}
+ #summary #logger{margin-top:4px}
+ #summary .finalLinks{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:stretch}
+ #summary .finalLinks .stack,#summary .finalLinks #finishNav{margin:0}
+ #summary .finalLinks .stack button{font-size:clamp(12px,1.9vw,14px);padding:3px;overflow-wrap:anywhere}
+ #summary .stack{margin:7px 0}
+ #summary #logger canvas{max-width:560px;margin:6px auto}
+}
+@media (max-width:360px){#summary{padding:10px}#summary dl{gap:5px}}
 </style></head>
 <body><main>
 <header><div class="brand">VFR <b>750 F</b><small>Werners Passfahrt</small></div>
@@ -249,7 +280,7 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
 <canvas width="384" height="216" id="view" aria-label="Werners VFR auf der Straße"></canvas>
 <div class="stage" id="zone">Wiesenttal</div><div id="bend" hidden></div><div id="zones" aria-hidden="true"><b style="left:16.25%"></b><b style="left:29.17%"></b><b style="left:41.81%"></b><b style="left:66.25%"></b><b style="left:79.17%"></b><b style="left:91.81%"></b><i id="locator"></i></div>
 <div id="lineMeter" aria-hidden="true"><i id="axle"></i></div>
-<span id="rival" hidden></span><span id="status">Gas nach oben ziehen</span><div id="progress"></div></div>
+<span id="split" hidden></span><span id="rival" hidden></span><span id="status">Gas nach oben ziehen</span><div id="progress"></div></div>
 <div class="band"><span id="weather" hidden>☂</span><span id="angle">0° Schräglage</span><span id="score">0/6 Kurven</span><span id="passes">0 überholt</span></div>
 <div class="pads">
 <div class="pad" id="steer" role="slider" aria-label="Lenken" aria-orientation="horizontal" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0"><span class="upper">LENKEN</span><div class="track"></div><div class="knob"></div><span class="lower" id="leftRead">Links · Rechts</span></div>
@@ -263,19 +294,31 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
  <div class="row"><h2 id="menuTitle"></h2><button id="close" autofocus>✕</button></div>
  <p id="menuTip"></p>
  <div class="stack"><button id="tour"></button><button id="vfrBoardLink"></button><button id="straight"></button><button id="practice"></button></div>
+ <button id="scenic"></button>
+ <label class="toggle"><input type="checkbox" id="ideal"> <span id="idealLabel"></span></label>
  <label class="toggle"><input type="checkbox" id="chase"> <span id="chaseLabel"></span></label>
  <details><summary id="awardsTitle"></summary><div id="awards"></div></details>
  <details><summary id="controlsTitle"></summary><div id="instructions"></div></details>
  <button class="mainbtn" id="continue"></button>
 </dialog>
 <dialog id="summary" aria-labelledby="finishTitle">
+ <div class="finalGrid"><div class="finalScore">
  <h2 id="finishTitle"></h2>
  <div id="result"></div><div id="badges"></div>
+ </div><div class="finalActions">
  <button class="mainbtn" id="next"></button>
- <div class="stack"><button id="retry"></button><button id="vfrBoardResult"></button><button id="swapTrack"></button><button id="home"></button></div>
+ <button id="withGhost"></button>
+ <div class="stack"><button id="retry"></button><button id="vfrBoardResult"></button></div>
+ </div></div>
  <details id="logger"><summary id="logTitle"></summary>
- <canvas id="chart" width="384" height="100"></canvas>
- <span id="legend"></span><dl id="splits"></dl></details>
+ <p id="legend"></p>
+ <canvas id="chart" width="640" height="500"></canvas>
+ <label id="distanceLabel" for="seek"></label>
+ <input type="range" min="0" max="1440" id="seek" value="720">
+ <dl id="probe"></dl><dl id="splits"></dl>
+ </details>
+ <div class="finalLinks"><div id="finishNav"></div>
+ <div class="stack"><button id="swapTrack"></button><button id="home"></button></div></div>
 </dialog>
 <dialog id="vfrBoard" aria-labelledby="vfrHeading">
  <div class="vfrBar">
@@ -284,6 +327,7 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
  </div>
  <div class="vfrBody">
   <div class="vfrControls"><button id="vfrSolo" class="primary"></button><button id="vfrLocal" hidden></button></div>
+  <button id="vfrNext" hidden></button>
   <div id="vfrInfo"></div>
   <details id="vfrShare" hidden>
    <summary id="vfrShareTitle"></summary>

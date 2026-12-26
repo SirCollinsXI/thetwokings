@@ -1,4 +1,4 @@
-import {createRide,step,leg,pack,earned,gold} from './vfr-core.js';
+import {createRide,step,leg,pack,earned,gold,encode,maxSteps} from './vfr-core.js';
 import {createLeague} from './vfr-league.js';
 import {createMotor} from './vfr-audio.js';
 import {createRoad} from './vfr-road.js';
@@ -21,7 +21,9 @@ let silent=mix.muted||mix.sfx?.enabled===false||mixVolume===0;
 const ride=createRide(),m=ride.m,canvas=$('view'),road=createRoad(canvas,ride);
 let ghostAhead=false,course='tour',mode='ready',auto=true,command=0,dirty=true,last=0,bank=0;
 const queue=new URLSearchParams(location.search);
-const league=createLeague({lang,m,chron,launchRace:rival=>select('tour',rival)});
+const scenic=queue.get('enter')==='scenic'&&!speedrun;
+let paced=scenic,idealPreference=get('gb.vfr.ideal.v2',null);
+const league=createLeague({lang,m,chron,launchRace:rival=>{paced=false;select('tour',rival)}});
 const names={
  tour:tr('Passfahrt','Pass ride','山路赛'),
  straight:tr('Testgerade','Test straight','直道测试'),
@@ -70,8 +72,12 @@ function localize(){
  document.querySelector('#power .upper').textContent=tr('GAS','THROTTLE','油门');
  document.querySelector('#power .lower').textContent=tr('BREMSE','BRAKE','刹车');
  for(const [id,value] of Object.entries({
-  ...names,menuTitle:tr('Strecken','Routes','赛道'),
+  ...names,tour:names.tour+' · ~2 min',practice:'Wipptal · 45–90 s',
+  menuTitle:tr('Strecken','Routes','赛道'),
   menuTip:tr('Streckenwechsel startet neu. Nur die komplette Passfahrt zählt für die Rangliste.','Switching routes restarts the ride. Only the complete pass counts for rankings.','切换赛道将重新开始。只有完整山路赛计入排行。'),
+  idealLabel:tr('Ideallinie · Bremspunkte im Training','Racing line · Brake markers in practice','理想路线 · 训练时显示刹车点'),
+  scenic:tr('Reisefahrt · 3–5 min','Scenic ride · 3–5 min','观光骑行 · 3–5 分钟'),
+  withGhost:tr('Mit Geist fahren','Race a ghost','挑战幽灵'),
   chaseLabel:tr('Direkt mit Verfolgerkamera starten','Start in chase view','直接使用追尾视角'),
   awardsTitle:tr('Trophäen','Trophies','奖杯'),controlsTitle:tr('Fahrhilfen & Steuerung','Riding tips & controls','驾驶技巧与操作'),
   continue:tr('Weiterfahren','Resume','继续'),how:tr('Steuerung ≡','Controls ≡','操作 ≡'),
@@ -89,32 +95,115 @@ function localize(){
   power:tr('Gas und Bremse','Throttle and brake','油门和刹车')
  }))label(id,title);
  $('legacy').href='./Franken.html?enter=legacy&lang='+lang;
- let archive=!!get('gb.vfr.profile.v1',null)||!!get('WernerMuehlen02.key',0);
+ const archive=!!get('gb.vfr.profile.v1',null)||!!get('WernerMuehlen02.key',0);
  $('legacy').hidden=!archive;
+ $('scenic').onclick=()=>location.href='./VFR.html?lang='+lang+'&enter=scenic';
+ $('ideal').onchange=()=>{idealPreference=$('ideal').checked;set('gb.vfr.ideal.v2',idealPreference);dirty=true};
  $('chase').checked=get('gb.vfr.chase.v2',false)===true;
  $('chase').onchange=()=>{set('gb.vfr.chase.v2',$('chase').checked);dirty=true};
  for(const value of lines){const p=document.createElement('p');p.textContent=value;$('instructions').append(p)}
  awards()
 }
 
-// Three byte channels at 4 Hz. Long rides roll over instead of accumulating
-// an unbounded array of samples.
-const samples=new Uint8Array(3*720);
-let points=0;
-function sample(){
- const i=(points++%720)*3;
- samples[i]=r(m.v);samples[i+1]=r(m.braking*19);samples[i+2]=r(Math.abs(m.tilt)*225)
+// Five distance-aligned channels and a time cursor. The same 1,441 buckets
+// cover a clean sprint and a slow ride with stops, with no rolling cutoff.
+const end=1440;
+let chartCache=null;
+const channels=[
+ [tr('Tempo','Speed','速度'),' km/h',0,225],
+ [tr('Gas','Throttle','油门'),' %',0,100],
+ [tr('Bremse','Brake','刹车'),' %',0,100],
+ [tr('Gang','Gear','挡位'),'',0,6],
+ [tr('Schräglage','Lean','侧倾'),'°',-60,60]
+];
+function trace(start=0,finish=7200){
+ return {start,scale:end/(finish-start),cursor:0,values:new Int16Array((end+1)*5),ticks:new Uint32Array(end+1)}
 }
-function graph(){
- const g=$('chart').getContext('2d'),n=Math.min(points,720);
- g.fillStyle='#061522';g.fillRect(0,0,384,100);
- for(let j=0;j<=4;j++){g.fillStyle='#284253';g.fillRect(0,4+23*j,384,1)}
- for(let j=2;j>=0;j--){
-  g.beginPath();g.strokeStyle=['#73e8cc','#ffbf61','#79afff'][j];g.lineWidth=1.5;
-  for(let i=0;i<n;i++)g.lineTo(383*i/(n-1),96-92*samples[((points-n+i)%720)*3+j]/225);
-  g.stroke()
+let current,reference,baseline,referenceName;
+function sample(out,state){
+ const last=Math.min(end,Math.floor((state.distance-out.start)*out.scale+1e-6));
+ while(out.cursor<=last){
+  const n=out.cursor++,i=n*5,d=out.values;
+  out.ticks[n]=state.elapsed;
+  d[i]=r(state.v);d[i+1]=r(100*Math.max(0,state.pedal));d[i+2]=r(100*Math.max(0,-state.pedal));
+  d[i+3]=state.neutral?0:state.gear;d[i+4]=r(60*state.tilt)
  }
 }
+// Decode the already validated input stream only if the chart is opened.
+function referenceTrace(tape){
+ const raw=atob(tape),sim=createRide(),out=trace();
+ sample(out,sim.m);
+ for(let i=0;i<raw.length;i+=2){
+  sim.tick((raw.charCodeAt(i)<<8)|raw.charCodeAt(i+1));
+  sample(out,sim.m)
+ }
+ return out
+}
+function graph(){
+ if(!reference&&baseline?.tape)reference=referenceTrace(baseline.tape);
+ const n=+$('seek').value;
+ if(!chartCache){
+  chartCache=document.createElement('canvas');chartCache.width=640;chartCache.height=500;
+  const g=chartCache.getContext('2d');
+  g.fillStyle='#061522';g.fillRect(0,0,640,500);
+  g.font='bold 20px monospace';
+  for(let j=0;j<channels.length;j++){
+   const [name,unit,min,max]=channels[j],base=100*j+94;
+   g.fillStyle='#284253';
+   for(let k=0;k<=4;k++)g.fillRect(k*159,base-60,1,60);
+   g.fillRect(0,j===4?base-30:base,640,1);
+   g.fillStyle='#c2dfe8';g.fillText(name+'  ·  '+min+'–'+max+unit,10,base-70);
+   for(const src of [current,reference]){
+    if(!src)continue;
+    g.beginPath();g.strokeStyle=src===current?'#73e8cc':'#ffbf61';
+    g.lineWidth=src===current?3:2;g.setLineDash(src===current?[]:[8,5]);
+    for(let i=0;i<=end;i++){
+     const v=src.values[5*i+j];
+     g.lineTo(639*i/end,base-60*(v-min)/(max-min))
+    }
+    g.stroke()
+   }
+  }
+ }
+ const g=$('chart').getContext('2d'),rows=[];
+ g.drawImage(chartCache,0,0);
+ for(const [j,[name,unit]] of channels.entries()){
+  const value=src=>src.values[5*n+j]+unit;
+  rows.push([name,value(current)+(reference?' / '+value(reference):'')])
+ }
+ g.fillStyle='#fffbec';g.fillRect(r(n*637/end),0,3,500);
+ text('legend',tr('Mint · Deine Fahrt','Mint · Your ride','薄荷绿 · 本次骑行')+(reference?'   /   '+tr('Gold · ','Gold · ','金色 · ')+referenceName:''));
+ text('distanceLabel',tr('Strecke','Route','赛道')+' '+decimal((100*n/end).toFixed(1))+' %  ·  '+chron(current.ticks[n])+(reference?'  '+gap(current.ticks[n]-reference.ticks[n]):''));
+ stats($('probe'),rows)
+}
+$('logger').ontoggle=()=>{if($('logger').open)graph()};
+$('seek').oninput=graph;
+$('chart').onclick=e=>{
+ const b=$('chart').getBoundingClientRect();
+ $('seek').value=r((e.clientX-b.left)/b.width*end);graph()
+};
+function sectorBest(run){
+ const key='gb.vfr.sectors.v2',saved=get(key,[]);
+ const sectors=Array.from({length:7},(_,i)=>Array.isArray(saved)&&Number.isSafeInteger(saved[i])&&saved[i]>0?saved[i]:Infinity);
+ for(const lap of [run,{at:m.splitTicks,steps:m.elapsed}]){
+  if(!lap)continue;
+  [...lap.at,lap.steps].forEach((tick,i)=>{sectors[i]=Math.min(sectors[i],tick-(lap.at[i-1]||0))})
+ }
+ set(key,sectors);
+ return sectors.reduce((total,t)=>total+t,0)
+}
+// A local pace rider for the first unranked finish. No score or server call.
+function guide(){
+ const sim=createRide(),inputs=new Uint16Array(maxSteps),gas=pack(0,1,0);
+ inputs.fill(gas);
+ while(!sim.m.finished&&sim.m.elapsed<maxSteps)sim.tick(gas);
+ return {steps:sim.m.elapsed,clean:sim.m.clean,tape:encode(inputs,sim.m.elapsed),alias:tr('Trainingsgeist','Pace rider','训练幽灵')}
+}
+$('withGhost').onclick=()=>{
+ const best=league.localBest();
+ if(!best&&league.rider)return restart();
+ league.launch(best||guide())
+};
 function stats(host,rows){
  host.replaceChildren();
  for(const [name,value] of rows){
@@ -125,7 +214,8 @@ function stats(host,rows){
 function finish(){
  mode='finish';clearInputs();mute();
  const tour=course==='tour',straight=course==='straight';
- const previous=tour?league.finish():null;
+ const ranked=tour&&!m.scenic;
+ const previous=ranked?league.finish():null;
  text('finishTitle',tour?tr('Am Brenner','Brenner Pass','布伦纳山口'):names[course]);
  const fresh=earned(m,course,league.rider,previous,ghostAhead)&~medals;
  const badges=awardInfo.filter((_,i)=>fresh>>i&1).map(a=>a[0]);
@@ -134,15 +224,22 @@ function finish(){
  if(tour)Reise.complete('vfr',m.elapsed*step,m.clean);
  else if(fresh)window.postCard?.mark();
  const target=league.rider||previous;
+ baseline=target;reference=chartCache=null;
+ referenceName=league.rider?league.name():tr('Bisherige Bestzeit','Previous best','之前的最佳成绩');
+ text('retry',league.rider?tr('Revanche','Rematch','再战'):tr('Neustart','Restart','重新开始'));
+ text('withGhost',tr('Mit Geist fahren','Race a ghost','挑战幽灵')+(league.rider&&league.localBest()?' · '+tr('Bestzeit','PB','最佳') :''));
+ $('vfrBoardResult').hidden=!!m.scenic;
  const lines=[[tr('Fahrzeit','Time','用时'),chron(m.elapsed)],[tr('Spitze','Top speed','最高速度'),r(m.peak)+' km/h']];
- if(tour)lines.push([tr('Goldzeit','Gold time','金牌时间'),chron(gold)]);
+ if(ranked)lines.push([tr('Theoretische Bestzeit','Theoretical best','理论最快时间'),chron(sectorBest(previous))]);
+ if(ranked)lines.push([tr('Goldzeit','Gold time','金牌时间'),chron(gold)]);
  if(target)lines.push([league.rider?league.name():tr('Zur Bestzeit','To best','与最佳差值'),gap(m.elapsed-(target.finish||target.steps))]);
  if(straight)lines.push(['0 – 100 km/h',m.time100?decimal(m.time100.toFixed(2))+' s':'—'],['0 – 200 km/h',m.time200?decimal(m.time200.toFixed(2))+' s':'—']);
  else lines.push([tr('Saubere Kurven','Clean bends','完美过弯'),m.clean+(tour?' / 6':' / 3')],[tr('Überholt','Overtakes','超车'),m.passed],[tr('Kontakte','Contacts','碰撞'),m.hits]);
  const list=document.createElement('dl');stats(list,lines);$('result').replaceChildren(list);
  const telemetry=[[tr('Max. Schräglage','Peak lean','最大倾角'),r(m.maxTilt)+'°'],[tr('Max. Drehzahl','Peak RPM','最高转速'),r(m.peakRpm)+' rpm'],[tr('Max. Bremse','Peak braking','最大减速度'),decimal(m.maxBrake.toFixed(1))+' m/s²']];
- m.splitTicks.forEach((tick,i)=>telemetry.push([tr('Kurve','Bend','弯道')+' '+(i+1),chron(tick)+(target?'  '+gap(tick-target.at[i]):'')]));
- stats($('splits'),telemetry);graph();$('logger').open=false;
+ m.splitTicks.forEach((tick,i)=>telemetry.push([tr('Kurve','Bend','弯道')+' '+(i+(course==='practice'?4:1)),chron(tick)+(target?'  '+gap(tick-target.at[i]):'')]));
+ if(ranked)telemetry.push([tr('Ziel','Finish','终点'),chron(m.elapsed)+(target?'  '+gap(m.elapsed-(target.steps||target.finish)):'')]);
+ stats($('splits'),telemetry);$('logger').open=false;$('seek').value=end/2;
  $('next').hidden=!tour;
  text('swapTrack',tour?names.practice:names.tour);
  $('summary').showModal();$('summary').scrollTop=0
@@ -174,8 +271,13 @@ function resume(){
 }
 function select(which,rival=null){
  for(const id of ['vfrBoard','summary','menu'])if($(id).open)$(id).close();
- course=which;ghostAhead=false;clearInputs();points=0;last=bank=0;
- ride.reset(course);league.begin(rival);mode='ready';mute();draw()
+ course=which;ghostAhead=false;clearInputs();last=bank=0;
+ ride.reset(course);m.scenic=paced&&which==='tour';
+ $('ideal').checked=idealPreference??(which==='practice');
+ league.begin(rival);
+ baseline=rival||(!m.scenic&&which==='tour'?league.localBest():null);reference=null;
+ current=trace(m.distance,course==='straight'?6200:7200);sample(current,m);
+ mode='ready';mute();draw()
 }
 const restart=()=>select(course,league.rider);
 function closeMenu(){if($('menu').open)$('menu').close();resume()}
@@ -186,10 +288,10 @@ $('continue').onclick=$('close').onclick=closeMenu;
 $('menu').oncancel=e=>{e.preventDefault();closeMenu()};
 $('pause').onclick=()=>Reise.open();$('again').onclick=$('retry').onclick=restart;
 $('summary').oncancel=e=>{e.preventDefault();restart()};
-$('swapTrack').onclick=()=>select(course==='tour'?'practice':'tour');
+$('swapTrack').onclick=()=>{paced=false;select(course==='tour'?'practice':'tour')};
 $('next').onclick=()=>Reise.go('alpen');
 $('home').onclick=()=>Reise.go('home');
-for(const id of Object.keys(names))$(id).onclick=()=>select(id);
+for(const id of Object.keys(names))$(id).onclick=()=>{paced=false;select(id)};
 function shiftMode(value){
  auto=value;
  if(auto)command=0;
@@ -318,8 +420,8 @@ function draw(){
  $('mask').style.transform='translateX('+(m.rpm/115)+'%)';
  $('progress').style.transform='scaleX('+m.distance/(straight?6200:7200)+')';
  text('angle',r(60*Math.abs(m.tilt))+'° '+tr('Schräglage','lean','侧倾'));
- text('zone',straight?names.straight:m.distance<leg?'Wiesenttal':'Wipptal');
- text('route',course==='tour'&&speedrun?'Speedrun':names[course]);
+ text('zone',m.scenic?$('scenic').textContent:straight?names.straight:m.distance<leg?'Wiesenttal':'Wipptal');
+ text('route',m.scenic?tr('Reisefahrt','Scenic','观光'):course==='tour'&&speedrun?'Speedrun':names[course]);
  text('score',straight?'0–100  '+(m.time100?decimal(m.time100.toFixed(2))+' s':'—'):m.clean+'/'+(course==='practice'?3:6)+' '+tr('Kurven','bends','弯道'));
  text('passes',straight?'0–200  '+(m.time200?decimal(m.time200.toFixed(2))+' s':'—'):m.passed+' '+tr('überholt','passed','超车'));
  $('weather').hidden=m.rain<.08;
@@ -332,6 +434,13 @@ function draw(){
  if(m.curveDir){text('bend',(m.curveDir<0?'← ':'→ ')+m.limit);$('bend').classList.toggle('warn',m.v>m.limit+4)}
  $('rival').hidden=!rider;
  if(rider){const delta=league.delta();text('rival',league.name()+'  '+gap(delta));$('rival').classList.toggle('behind',delta>0)}
+ const idx=m.splitTicks.length-1,split=m.splitTicks[idx];
+ $('split').hidden=idx<0||m.elapsed-split>288;
+ if(!$('split').hidden){
+  const diff=baseline?split-baseline.at[idx]:0;
+  text('split',tr('K','B','弯')+(idx+(course==='practice'?4:1))+' · '+chron(split)+(baseline?'  '+gap(diff):''));
+  $('split').classList.toggle('behind',diff>0)
+ }
  const direction=m.lateral>0?'← ':'→ ';
  const hit=tips[m.feedback]+(m.feedback==='clean'?' '+m.clean+'/'+(course==='practice'?3:6):m.feedback==='gear'?' '+m.gear:'');
  const hint=m.neutral?tips.neutral:!m.started?tr('Gas ↑  ·  W / RT','Throttle ↑  ·  W / RT','油门 ↑  ·  W / RT'):
@@ -357,9 +466,9 @@ function loop(t){
    const word=pack(u,p,command||(auto?0:1));command=0;
    ride.tick(word);bank-=step;
    if(m.started){
-    if(course==='tour')league.record(m.elapsed,word);
+    if(course==='tour'&&!m.scenic)league.record(m.elapsed,word);
     if(league.rider&&league.rider.path[m.elapsed]>m.distance+.01)ghostAhead=true;
-    if(m.elapsed%30===0)sample()
+    sample(current,m)
    }
    if(m.finished)finish()
   }

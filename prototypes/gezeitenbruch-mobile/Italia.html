@@ -92,6 +92,21 @@ body{margin:0;color:var(--sand);font:600 16px/1.35 system-ui,sans-serif;overscro
  #trip .road{top:6px;left:6px;right:6px;font-size:13px}
  #trip #toast{top:7px;max-width:37%;white-space:normal;text-align:center;padding:5px;font-size:12px}
 }
+#trip.finished{height:auto;min-height:min(100vh,920px);min-height:min(100dvh,920px);grid-template-rows:auto minmax(150px,1fr) auto;touch-action:pan-y}
+#trip.finished canvas,#trip.finished button{touch-action:manipulation}
+#trip.finished #post{grid-template-columns:minmax(0,1fr) minmax(310px,41%)}
+#trip.finished .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#trip.finished #action,#trip.finished #home{padding:8px;line-height:1.15}
+#trip.finished .tools{min-width:0}
+@media(max-width:680px) and (orientation:portrait){
+ #trip.finished #post{grid-template-columns:1fr}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #trip.finished{grid-template-rows:auto minmax(118px,1fr) auto}
+ #trip.finished #post{grid-template-columns:minmax(0,1fr) minmax(279px,42%);column-gap:8px}
+ #trip.finished #post h2{font-size:18px}
+ #trip.finished #action,#trip.finished #home{font-size:13px;padding:5px 8px;min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -114,7 +129,7 @@ body{margin:0;color:var(--sand);font:600 16px/1.35 system-ui,sans-serif;overscro
  </section>
  <section id="post">
   <div><div id="label" class="label"></div><h2 id="headline"></h2><p id="story"></p></div>
-  <div class="actions"><button id="action"></button><button id="home" hidden></button></div>
+  <div class="tools"><div class="actions"><button id="action"></button><button id="home" hidden></button></div><div id="finishNav" hidden></div></div>
  </section>
  <section id="controls" hidden>
   <div class="route"><span id="destination"></span><div id="track"><span id="distance"></span></div><span id="count"></span></div>

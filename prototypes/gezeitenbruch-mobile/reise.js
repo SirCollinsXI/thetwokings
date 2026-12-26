@@ -241,7 +241,7 @@ window.Reise=(()=>{
   if(id==='vfr')postCard.mark('rides',Math.max(0,Math.min(6,clean|0)));
   else postCard.mark();
  }
- function go(id,quick=false){
+ function go(id,quick=false,scenic=false){
   const paths={home:'Gezeitenbruch',north:'Gezeitenbruch',frank:'Franken',workshop:'Franken',vfr:'VFR',alpen:'Alpen',ski:'Alpen',italia:'Italia'};
   if(!Object.hasOwn(paths,id))return;
   const url=new URL('./'+paths[id]+'.html',location.href);
@@ -252,6 +252,7 @@ window.Reise=(()=>{
   if(id==='north')p.set('play','1');
   if(id==='frank')p.set('enter',quick?'speed':'story');
   if(id==='workshop')p.set('enter','workshop');
+  if(id==='vfr'&&scenic&&!quick)p.set('enter','scenic');
   if(id==='ski')p.set('part','ski');
   postCard.flush();location.href=url.href;
  }
@@ -319,7 +320,7 @@ window.Reise=(()=>{
   if(anchor?.isConnected)anchor.focus({preventScroll:true});
   fn();
  }
- const back=()=>page==='main'?close(hooks.resume):show('main');
+ const back=()=>page==='finishLevels'?close(()=>{}):page==='main'?close(hooks.resume):show('main');
  function show(next){
   page=next;dialog.replaceChildren();
   function line(parent,tag,cls,text){
@@ -403,5 +404,46 @@ window.Reise=(()=>{
   if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();if(!e.repeat)back()}
   if(e.code.startsWith('Arrow')){e.preventDefault();move(['ArrowDown','ArrowRight'].includes(e.code)?1:-1)}
  },true);
- return {init:h=>{hooks=h},open,go,lang,label,speed,active,complete,trophies,controls,frame,quality:()=>quality,fps:()=>fps};
+ // Keep the level's own result, rematch and continuation. The same three
+ // secondary destinations are available on every finish screen.
+ function init(h){
+  hooks=h;
+  const nav=document.getElementById('finishNav');
+  if(!nav||!document.head)return;
+  const style=document.createElement('style');
+  style.textContent=`
+#finishNav:not([hidden]){display:flex;flex-flow:row wrap;gap:6px;margin-top:8px;align-items:stretch;width:100%;box-sizing:border-box}
+body #finishNav button{flex:1 1 77px;min-height:44px;min-width:0;width:auto;height:auto;position:static;font:700 clamp(12px,1.9vw,14px)/1.16 ui-monospace,monospace;white-space:normal;overflow-wrap:anywhere;letter-spacing:-.3px;box-shadow:none;padding:6px 3px;border:1px solid #47707f;background:#12313e;color:#cdf2ed;border-radius:7px;cursor:pointer;touch-action:manipulation}
+body #finishNav button:focus-visible,body #finishNav button:active{color:#082232;background:#7de5c6}
+#shell:not(.finished) #panel #finishNav{display:none}
+#shell.finished #panel #finishNav{position:absolute;z-index:2;margin:0}
+#shell.finished #panel #finishNav button{background:#102e41f5;font-size:clamp(12px,2vw,14px);padding-inline:3px;min-height:44px}
+@media (orientation:portrait) and (max-width:720px){#shell.finished #panel #finishNav{top:12px;left:4%;width:92%}}
+@media (orientation:landscape),(min-width:721px){#shell.finished #panel #finishNav{bottom:calc(5% + clamp(44px,9dvh,56px) + 10px);right:3.5%;width:38%;max-width:370px}}
+`;
+  document.head.append(style);
+  const bind=(id,fn)=>{
+   const b=document.createElement('button');b.id='finish-'+id;b.type='button';b.onclick=fn;nav.append(b);return b
+  };
+  const again=bind('speed',()=>{
+   const level=hooks.current?.()||hooks.id;
+   go(level==='ski'?'alpen':level==='workshop'?'frank':level,true)
+  });
+  const levels=bind('levels',()=>{
+   if(active())return;
+   anchor=levels;
+   if(!dialog)create();
+   show('finishLevels');pressed=[];gamepadFrame=requestAnimationFrame(poll)
+  });
+  const home=document.getElementById('home')||bind('home',()=>go('home'));
+  function labels(){
+   again.textContent=t('Speedrun','Speedrun','计时挑战');
+   levels.textContent=t('Levelwahl','Levels','选择关卡');
+   home.textContent=t('Hauptmenü','Main menu','主菜单')
+  }
+  labels();
+  document.addEventListener('gb-language',labels);
+  document.getElementById('lang')?.addEventListener?.('change',()=>queueMicrotask(labels));
+ }
+ return {init,open,go,lang,label,speed,active,complete,trophies,controls,frame,quality:()=>quality,fps:()=>fps};
 })();

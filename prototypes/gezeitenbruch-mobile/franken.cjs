@@ -89,6 +89,8 @@ function replay({route,fast}) {
   if(fast){
     check(phase==='yard'&&garage.mode==='result'&&visible('playAgain')&&!visible('turnGear'),'speedrun should end at delivery');
   }else{
+    check(garage.mode==='result'&&visible('tour')&&visible('finish-levels'),'story summary missing');
+    ui('tour').click();
     check(garage.mode==='release'&&visible('stripGear')&&!visible('turnGear'),'cassette plate missing');
     seatGear();turnKey();turnBy(1);
     check(garage.mode==='release'&&garage.n===0,'skipped plate');

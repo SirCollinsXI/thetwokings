@@ -72,6 +72,24 @@ p{font:500 clamp(15px,2vw,17px)/1.45 system-ui,sans-serif;margin:0 0 14px}
  #hint{font-size:12px;text-align:center;margin:5px 0 0;min-height:0}
 }
 .cinema .sheet,.cinema header{display:none}.cinema main{width:min(100%,calc((100dvh - 26px)*1.77),1080px);padding-top:2px}.cinema .card .screen{width:100%}.cinema{display:grid;place-items:center}
+.result .sheet{min-width:0;flex:1}
+.result #tag{letter-spacing:.65px}
+.result #radio{text-wrap:balance}
+.result .row{display:grid;grid-template-columns:1.55fr 1fr}
+.result .row button{min-width:0;padding:7px;line-height:1.15;height:100%}
+.result #finishNav{min-width:0}
+@media(min-width:660px) and (min-height:571px){
+ .result main{width:min(96%,max(620px,calc((100dvh - 398px)*1.77)),920px)}
+ .result .sheet{padding:16px 21px}.result h1{font-size:clamp(25px,3.8vw,33px)}
+}
+@media(max-height:570px) and (orientation:landscape){
+ .result .card .screen{width:44%}.result .sheet{padding:9px}
+ .result #copy{margin:4px 0 7px}.result .row button{padding:5px;min-height:44px}
+ .result h1{font-size:20px}.result #tag{font-size:10px}
+}
+@media(max-height:590px) and (orientation:portrait){
+ .result #radio{font-size:12px}.result #tag{letter-spacing:0;font-size:10px}
+}
 </style>
 </head>
 <body>
@@ -83,7 +101,7 @@ p{font:500 clamp(15px,2vw,17px)/1.45 system-ui,sans-serif;margin:0 0 14px}
 <div id="hud" class="hud" hidden><span id="sector"></span><span id="split"></span><span id="time"></span></div>
 <section id="scene" class="card">
  <div class="screen"><canvas id="view" width="384" height="216"></canvas><div id="progress" hidden></div><div id="notice" role="status" hidden></div></div>
- <div class="sheet" id="sheet"><div id="tag"></div><h1 id="title"></h1><div id="radio"></div><p id="copy"></p><div class="row"><button id="go"></button><button id="other"></button></div></div>
+ <div class="sheet" id="sheet"><div id="tag"></div><h1 id="title"></h1><div id="radio"></div><p id="copy"></p><div class="row"><button id="go"></button><button id="other"></button></div><div id="finishNav" hidden></div></div>
 </section>
 <section id="play" hidden>
  <div id="hint"></div>

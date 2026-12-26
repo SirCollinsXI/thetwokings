@@ -43,6 +43,7 @@ async function check(){
   const label=id=>el(id).textContent();
   const url='https://vfr.test/VFR.html?lang=';
   await p.goto(url+'de');await a(5);
+  assert.equal(await el('ideal').isChecked(),false);
   assert.equal(await label('timer'),'0:00,00');
   // Simultaneous absolute touch zones, pointer loss, no stuck throttle.
   await p.evaluate(()=>{
@@ -73,6 +74,34 @@ async function check(){
   const tape=await p.evaluate(()=>localStorage.getItem('gb.vfr.run.v2'));
   assert.equal(replayPass(tape).steps,17061);
   assert.deepEqual(calls,[]);
+  assert.equal(await label('withGhost'),'Mit Geist fahren');
+  for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
+   await p.setViewportSize({width,height});
+   assert.ok(await el('withGhost').evaluate(b=>{
+    const a=b.getBoundingClientRect(),host=b.closest('dialog').getBoundingClientRect();
+    return a.top>=host.top&&a.bottom<=host.bottom&&a.height>=44
+   }),'direct ghost rematch clipped at '+width);
+  }
+  await click('finish-levels');await click('gb-back');
+  assert.ok(await el('summary').isVisible());
+  assert.match(await label('result'),/Theoretische Bestzeit2:22,17/);
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('gb.vfr.sectors.v2')).reduce((a,b)=>a+b)),17061);
+  await click('withGhost');await a(1);
+  await p.keyboard.down('w');await a(185,100);
+  assert.match(await label('split'),/K1.*0,00/);
+  await a(1260,100);await p.keyboard.up('w');
+  assert.match(await label('retry'),/Revanche/);
+  await click('logTitle');await p.waitForSelector('#probe dd');
+  assert.match(await label('legend'),/Mein Geist/);
+  assert.deepEqual(await p.locator('#probe dt').allTextContents(),['Tempo','Gas','Bremse','Gang','Schräglage']);
+  for(const n of [0,370,750,1110,1440]){
+   await p.evaluate(n=>{const el=document.getElementById('seek');el.value=n;el.dispatchEvent(new Event('input'))},n);
+   for(const line of await p.locator('#probe dd').allTextContents()){
+    const [mine,other]=line.split(' / ');assert.equal(mine,other)
+   }
+  }
+  assert.match(await label('distanceLabel'),/100,0 %.*2:22,17.*0,00 s/);
+  assert.deepEqual(calls,[]);
   await click('vfrBoardResult');await p.waitForSelector('#vfrReload:enabled');
   assert.deepEqual(calls,['GET ?v=2']);
   await click('vfrLocal');await a(1);await p.keyboard.down('w');await a(95,100);await p.keyboard.up('w');
@@ -90,6 +119,7 @@ async function check(){
   for(const [width,height,l] of [[320,568,'de'],[568,320,'en'],[844,390,'zh'],[1024,768,'en']]){
    await p.setViewportSize({width,height});await p.goto(url+l+'&enter=practice');await a(1);
    assert.equal(await label('zone'),'Wipptal');
+   assert.equal(await el('ideal').isChecked(),true);
    assert.equal(await label('speed'),'88');
    assert.ok(await p.evaluate(()=>['steer','power','pause','help','gear'].every(id=>{
     const b=document.getElementById(id).getBoundingClientRect();
@@ -99,8 +129,33 @@ async function check(){
    await click('vfrBoardLink');await p.waitForSelector('#vfrReload:enabled');
    assert.ok(await p.evaluate(()=>document.getElementById('vfrBoard').scrollWidth<=document.getElementById('vfrBoard').clientWidth))
   }
+  await p.goto(url+'de&enter=practice');await a(1);
+  await p.evaluate(()=>{
+   const c=document.querySelector('#view').getContext('2d'),f=c.fillText;
+   window.brakeCues=[];
+   c.fillText=function(msg,...args){if(msg==='BREMSEN')window.brakeCues.push(msg);return f.call(this,msg,...args)}
+  });
+  await p.keyboard.down('w');await a(60,100);await p.keyboard.up('w');
+  assert.ok(await p.evaluate(()=>brakeCues.length>0),'training brake signal');
+  await p.goto(url+'de&enter=scenic');await a(1);
+  assert.match(await label('zone'),/Reisefahrt/);
+  await click('help');assert.match(await label('tour'),/~2 min/);
+  assert.match(await label('practice'),/45–90 s/);
+  await click('tour');await a(1);
+  assert.equal(await label('zone'),'Wiesenttal');
+  await p.evaluate(()=>{localStorage.removeItem('gb.vfr.run.v2');localStorage.removeItem('gb.vfr.sectors.v2')});
+  await p.goto(url+'de&enter=scenic');await a(1);
+  await p.keyboard.down('w');await a(3010,100);await p.keyboard.up('w');
+  assert.ok(await el('summary').isVisible());
+  assert.equal(await el('vfrBoardResult').isVisible(),false);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('gb.vfr.run.v2')),null);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('gb.vfr.sectors.v2')),null);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('gb.journey.1')),'1');
+  await click('withGhost');await a(1);
+  assert.match(await label('rival'),/Trainingsgeist/);
+  assert.equal(await label('zone'),'Wiesenttal');
   assert.ok(calls.every(s=>s==='GET ?v=2'));assert.deepEqual(errors,[]);
-  console.log(engine,'PASS VFR pass v2, analog touch, gamepad, keyboard, pause, 17,061 ticks, PB ghost, training, 6 gears, 225, neutral, DE/EN/ZH')
+  console.log(engine,'PASS VFR pass v2, analog touch, gamepad, keyboard, pause, 17,061 ticks, PB ghost, splits, theoretical best, 5-channel comparison, scenic, training, 6 gears, 225, neutral, DE/EN/ZH')
  }finally{await browser.close()}
 }
 if(require.main===module)check().catch(e=>{console.error(e);process.exitCode=1});
