@@ -42,7 +42,7 @@ function replay({route,fast}) {
   check(field.width>645&&field.height>360,'landscape field too small');
   check(walkRect('left').top<walkRect('right').top&&walkRect('left').x<field.left,'thumb control order');
   for(const swapped of [true,false]){
-    ui('pause').click();ui('flip').click();ui('resume').click();
+    ui('pause').click();ui('gb-swap').click();
     check(!paused&&((walkRect('left').x>field.right)===swapped),'thumb control swap failed');
   }
   const native=[],splits=[],acquired=[],rooms=[0,0,0,0];
@@ -103,7 +103,8 @@ function replay({route,fast}) {
     advance(45);
     ui('fitGear').click();
     check(garage.mode==='key'&&visible('keyStart')&&!ui('keyStart').disabled,'ignition unavailable');
-    ui('keyStart').click();
+    // Exercise the archived v1 replay after checking the common workshop.
+    depart=()=>ride();ui('keyStart').click();
     check(garage.mode==='rev','ignition failed');
     let startDelay=0;
     while(phase!=='ride'&&startDelay<720){update(step);if(startDelay++%25===0)draw()}

@@ -34,7 +34,7 @@ const db = {
 const key = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('hex');
 const a = key(), b = key();
 const save = {
-  v:1, routes:4, harbor:1, done:1, key:1, cards:7, letters:3, dry:1, clean:6,
+  v:1, journey:7, awards:255, routes:4, harbor:1, done:1, key:1, cards:7, letters:3, dry:1, clean:6,
   deliveries:4, tours:2, rides:1, pbGate:15141, recordGate:[3440,7217,11399,15141],
   book:{revision:2,i:3,j:9,ow:true,dm:8,coffee:0,stamps:3,ticks:9000,drops:1,time:[3440,7217],cp:1},
   vfr01:{finish:5893,at:[830,1700,2200,3200,4100,5400]}
@@ -79,6 +79,7 @@ async function run() {
     ...[{unlocked:128,seen:1},{unlocked:127,seen:128},{unlocked:1,seen:2},
         {unlocked:0,seen:-1},{unlocked:3,seen:0.5},{unlocked:'1',seen:0},
         {unlocked:1,seen:0,url:'unexpected'}].map(films=>({v:1,films})),
+    {v:1,awards:256},{v:1,awards:-1},{v:1,journey:8},{v:1,journey:2.5},
     {v:1,clean:7},{v:1,deliveries:2147483648},{v:1,recordGate:[1,2,3,4,5]},
     ...[-1,2,0.5,'1',true,null,{}].map(mailAward=>({v:1,mailAward})),
     ...[-1,256,1.5,'7',false,null,[]].map(mail=>({v:1,book:{...save.book,mail}})),

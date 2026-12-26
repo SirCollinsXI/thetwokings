@@ -32,6 +32,7 @@ let mf,br;
  const errors=[],req=[];page.setDefaultTimeout(6000);page.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,200))});
  page.on('request',r=>{if(r.url().includes('api/gezeitenbruch'))req.push(r.method())});
  const url=origin+'/play?route=cycle';
+ await page.route(origin+'/reise.js',r=>r.fulfill({body:read(dir+'reise.js'),contentType:'application/javascript'}));
  await page.route(url,r=>r.fulfill({body:read(dir+'Gezeitenbruch.html'),contentType:'text/html; charset=utf-8'}));
  await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
   await page.addInitScript(clock);await page.goto(url);

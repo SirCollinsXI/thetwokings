@@ -101,6 +101,99 @@ function delayed(n) {
 const mainKey = crypto.randomUUID();
 const alias = 'Amber Manta';
 const data = (key = mainKey, tape = cleanRide.tape) => ({key, alias, consent:true, tape});
+async function validatePass(send,post,remove,empty){
+  const {createRide,pack,replayPass,encode,maxSteps,earned,gold}=await import('./vfr-core.js');
+  const straight=createRide(),m=straight.m;
+  straight.reset('straight');
+  const gas=pack(0,1,0),brake=pack(0,-1,0),down=pack(0,0,2);
+  straight.tick(down);
+  assert.ok(m.neutral);
+  for(let i=0;i<300;i++)straight.tick(pack(0,1,1));
+  assert.ok(m.rpm>11490&&m.rpm<=11500);
+  assert.equal(m.v,0);
+  straight.tick(down);
+  assert.ok(!m.neutral&&m.gear===1);
+  straight.reset('straight');
+  for(let i=0;i<60;i++)straight.tick(pack(.6,0,0));
+  assert.equal(m.elapsed,0);
+  const gears=new Set();let wheelie=false,stoppie=false,blip=false;
+  for(let i=0;i<4400;i++){
+    straight.tick(gas);gears.add(m.gear);
+    wheelie||=m.pitch>.45;
+    assert.ok(m.rpm<=11500);
+  }
+  assert.equal(m.gears,63);assert.equal(gears.size,6);assert.ok(wheelie);
+  assert.equal(m.peak,225);
+  assert.ok(m.time200>m.time100&&m.time100>0);
+  straight.tick(down);assert.equal(m.gear,6,'unsafe downshift');
+  for(let i=0;i<840;i++){
+    straight.tick(brake);stoppie||=m.pitch<-.45;blip||=m.blip>0;
+  }
+  assert.ok(stoppie&&blip&&m.v<1);
+
+  const simulate=(target,course='tour')=>{
+    const {m,tick,reset}=createRide();reset(course);
+    const input=[],path=[];let wet=false;
+    while(!m.finished&&input.length<maxSteps){
+      const n=m.curve,turn=n%2?1:-1;
+      const q=m.distance-([1170,2100,3010,4770,5700,6610][n]||9000),k=[247,271,222][n%3];
+      const p=m.v<target-3?1:m.v>target+3?-1:.3;
+      const lean=turn*(Math.abs(q)<k?.5*(1+Math.cos(Math.PI*q/k)):0)*(m.v/m.limit)**2*.67/m.grip;
+      const word=target?pack(lean-(m.lateral-6)*.034-m.dx*.003,p,0):gas;
+      input.push(word);tick(word);
+      wet||=m.rain>.9&&m.grip<.9;
+      assert.ok(m.v>0,'unintended hard stop');
+      path.push([m.distance,m.lateral,m.tilt]);
+    }
+    assert.ok(m.finished&&wet);
+    const tape=encode(input,input.length);
+    return {m,path,tape}
+  };
+  const full=simulate(0),best=simulate(133),test=simulate(100,'practice');
+  assert.equal(best.m.clean,6);assert.equal(best.m.hits,0);assert.ok(best.m.elapsed<full.m.elapsed);
+  assert.equal(replayPass(test.tape),null);
+  const replay=replayPass(best.tape,(i,z,x,lean)=>{
+    if(i)assert.deepEqual([z,x,lean],best.path[i-1])
+  });
+  assert.deepEqual(replay,{steps:best.m.elapsed,clean:6,at:best.m.splitTicks});
+  // Exact trophy mask, positive and negative boundaries including both
+  // public and personal ghosts and finish-only anti-farming conditions.
+  const results=earned(best.m,'tour',null,null,false);
+  assert.equal(results&(1|4|8|16|32|128),1|4|8|16|32|128);
+  assert.equal(earned(full.m,'tour')&(8|32|64|128),0);
+  assert.ok(earned({...best.m,gears:63},'straight')&2);
+  assert.equal(earned({...best.m,gears:0,maxTilt:20},'straight'),0);
+  assert.equal(earned({...best.m,hits:1,wetError:true,clean:5,elapsed:gold+1},'tour')&(8|16|32|128),0);
+  assert.equal(earned({...best.m,elapsed:gold},'tour')&128,128);
+  assert.equal(earned({...best.m,finished:false},'tour'),0);
+  const pb={steps:best.m.elapsed+100},ghost={finish:best.m.elapsed+3,alias:'Gold Tiger'};
+  assert.ok(earned(best.m,'tour',ghost,pb,false)&64);
+  assert.equal(earned(best.m,'tour',ghost,{steps:ghost.finish},true)&64,0);
+  delete ghost.alias;
+  assert.ok(earned(best.m,'tour',ghost,pb,true)&64);
+  assert.equal(earned(best.m,'tour',ghost,pb,false)&64,0);
+  const archive=data(mainKey,cleanRide.tape);
+  const valid=data(mainKey,best.tape),v2={board:'2'};
+  await post(archive);
+  assert.deepEqual(await send(v2),empty);
+  await post(archive,{...v2,status:422});
+  await post(valid,{status:422});
+  for(const tape of [null,{},'A'.repeat(57601),best.tape+'AAAA',best.tape.slice(4),'#'+best.tape.slice(1),
+    best.tape.slice(0,-4),test.tape,'////'+best.tape.slice(4)])
+    await post({...valid,tape},{...v2,status:422});
+  assert.equal((await post(data(mainKey,full.tape),v2)).status,'saved');
+  assert.equal((await post(valid,v2)).status,'saved');
+  const row=(await send({...v2,key:mainKey})).me;
+  assert.equal(row.clean,6);assert.equal(row.steps,best.m.elapsed);
+  assert.equal((await send({...v2,ghost:row.id})).tape,best.tape);
+  await send({ghost:row.id,status:404});
+  await remove(mainKey,v2);
+  assert.deepEqual(await send(v2),empty);
+  assert.equal((await send({key:mainKey})).me.steps,cleanRide.steps);
+  await remove(mainKey);
+  console.log('PASS VFR pass v2, 6 gears, braking, traction, ghosts, 6 clean bends, v1/v2 isolation, validation, deletion',full.m.elapsed,best.m.elapsed);
+}
+
 async function run() {
   const {serveVfrRanking,replayVFR} = await import('../../functions/api/gezeitenbruch-vfr.js');
   assert.ok(game.includes(replayVFR.toString()),'Client and server must use identical replay code');
@@ -124,8 +217,8 @@ async function run() {
   const preview = 'https://preview.example';
   let time = Date.UTC(2026,11,26);
   async function send({method='GET', value, key, site=live, ghost,
-    extra='', origin=site, status=200, binding=db, override={}} = {}) {
-    const url = site + '/api/gezeitenbruch-vfr?v=1' + (ghost ? '&ghost='+ghost : '') + extra;
+    board='1',extra='', origin=site, status=200, binding=db, override={}} = {}) {
+    const url = site + '/api/gezeitenbruch-vfr?v='+board + (ghost ? '&ghost='+ghost : '') + extra;
     const headers = {origin,'content-type':'application/json',...override};
     if (key) headers['X-GB-Key'] = key;
     const request = new Request(url, {method,headers,body:JSON.stringify(value)});
@@ -141,6 +234,7 @@ async function run() {
   const remove = (key,opts) => send({method:'DELETE',value:{key},...opts});
   const empty = {rows:[],me:null,next:null,total:0};
   assert.deepEqual(await send(),empty);
+  await validatePass(send,post,remove,empty);
   await send({binding:null,status:503});
   await send({method:'PUT',status:405});
   await send({extra:'&v=1',status:400});

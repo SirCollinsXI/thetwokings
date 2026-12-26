@@ -13,6 +13,7 @@ async function serveFixture(page,errors,allowFilm=()=>false){
   const body=readFileSync(path.join(__dirname,'Gezeitenbruch.html'));
   await page.route(/^https?:/,r=>{
     const req=r.request();
+    if(req.url()==='https://harbor.test/reise.js')return r.fulfill({path:path.join(__dirname,'reise.js'),contentType:'application/javascript'});
     if(req.method()==='GET'&&req.isNavigationRequest()&&req.url().split('?')[0]===url)
       return r.fulfill({body,status:200,contentType:'text/html; charset=utf-8'});
     if(allowFilm()&&req.method()==='GET'&&req.url()==='https://harbor.test/Die-letzte-Post.mp4')
@@ -156,7 +157,7 @@ function timingProbe(){
       inside(sector,banner);inside(net,banner);separate(sector,net);
       compare(i,sector,net);
       if(i===0&&world.cycle){
-        el('pause').click();window.checkSheet();
+        el('pause').click();el('gb-details').click();window.checkSheet();
         if(ref){
           // Inspect a previous lap, then recover the current pause table.
           el('personal').click();
@@ -239,6 +240,7 @@ async function preview(browser){
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.route('**/*',async route=>{
     const request=route.request();
+    if(request.url()===new URL('reise.js',address).href)return route.fulfill({path:path.join(__dirname,'reise.js'),contentType:'application/javascript'});
     if(request.url()!==address||request.resourceType()!=='document')return route.abort();
     for(let i=0;i<5;i++){
       if(i)await new Promise(resolve=>setTimeout(resolve,10000));
@@ -329,7 +331,7 @@ async function checkMix(browser){
   await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
   await state('suspended');
   assert.ok(await page.evaluate(()=>world.phase==='paused'));
-  await tap('#resume');await state('running');
+  await tap('#gb-resume');await state('running');
   await tap('#sound');
   assert.ok(await page.evaluate(()=>{
     const t=world.clock,w=world.water;
@@ -839,7 +841,7 @@ async function run(){
       await tap('#pause');
       assert.equal(await page.locator('#race').textContent(),'Solo weiter');
       assert.equal(await page.locator('#times').isVisible(),false);
-      await tap('#restart');
+      await tap('#gb-restart');
       assert.equal(await page.evaluate(()=>!!world.opponent&&world.phase==='ready'),true);
       const race=await page.evaluate(cross);
       assert.match(race.result,/^Ziel · /);
@@ -919,7 +921,7 @@ async function run(){
       assert.ok(await page.evaluate(()=>world.phase==='ready'&&world.opponent===deliveries[2]));
       // Opt out of the replay and keep the new record for a slower solo lap.
       await tap('#pause');
-      await tap('#race');
+      await tap('#gb-solo');
       assert.ok(await page.evaluate(()=>!world.opponent&&world.reference.time===deliveries[2].time));
       await tap('[data-key="jump"]');
       await page.evaluate(()=>advanceMany(90));
@@ -1035,4 +1037,11 @@ async function run(){
        process.env.GITHUB_REPOSITORY?.toLowerCase()==='sircollinsxi/thetwokings')await preview(browser);
   }finally{await browser.close()}
 }
-run().then(()=>require('./campaign.cjs')()).then(()=>require('./franken.cjs')()).then(()=>require('./cinema.cjs')()).then(()=>require('./mail.cjs')()).then(()=>require('./rides.cjs')()).then(()=>require('./mixer.cjs')()).then(()=>require('./vfr-browser.cjs')()).then(()=>require('./mill-flow.cjs')()).catch(err=>{console.error(err);process.exitCode=1});
+async function journey(){
+  await run();
+  for(const name of ['campaign','franken','cinema','mail','rides','mixer','vfr-browser','mill-flow',
+                     'vfr-pass-browser','alpen-test','italia-test','reise-test']){
+    await require('./'+name+'.cjs')();
+  }
+}
+journey().catch(err=>{console.error(err);process.exitCode=1});

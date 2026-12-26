@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Werner • VFR 750 F | Gezeitenbruch</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--ice:#fff2cf;--mint:#73e8cc;--gold:#ffbf61;--panel:#142e3c;--rule:#345566;--muted:#a3c4cf;--red:#ff887a}
+body{margin:0;color:var(--ice);background:repeating-linear-gradient(124deg,#071620,#071620 6px,#081821 6px,#081821 8px);height:100vh;height:100dvh;font:700 14px/1.2 'Courier New',monospace;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none;display:grid;place-items:center;overflow:hidden;padding:max(7px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+main{width:min(100%,1080px);height:min(100%,980px);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto minmax(154px,23%) auto;gap:8px;min-width:0;min-height:0}
+header,footer,.instruments,.band,.icons,.group,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button{color:inherit;background:#173847;border:1px solid #416271;font:inherit;border-radius:8px;min-height:39px;padding:0 12px;box-shadow:inset 0 -3px #0003;cursor:pointer;touch-action:manipulation}
+button:hover,button:focus-visible{border-color:var(--mint)}
+button:active{transform:translateY(1px)}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.brand{font-size:clamp(17px,3vw,26px);font-weight:900;letter-spacing:-1px;font-style:italic;white-space:nowrap;line-height:1}
+.brand b{color:var(--gold)}
+.brand small,.micro{display:block;color:var(--muted);font:700 10px/1.4 monospace;text-transform:uppercase;letter-spacing:1.55px}
+.brand small{margin-top:3px;letter-spacing:1.8px;font-size:10px}
+.icons{gap:6px}
+.icons button{padding:0 9px;min-width:40px}
+.instruments{background:#102735;border:1px solid var(--rule);border-radius:8px;padding:7px 12px;gap:clamp(9px,2vw,24px)}
+#speed,#gear{font-size:clamp(29px,4.7vw,46px);letter-spacing:-2px;line-height:1}
+#speed{display:inline-block;min-width:3ch;text-align:right}
+#gear{color:#102534;display:grid;place-items:center;font-size:26px;height:37px;width:34px;background:var(--gold);border-radius:5px}
+.rev{flex:1}
+.rev .row{font-size:12px;margin-bottom:4px;gap:2px;font-variant-numeric:tabular-nums;color:var(--muted)}
+#revNum{color:var(--ice)}
+.bar{background:linear-gradient(to right,var(--mint) 0% 71%,var(--gold) 71% 88%,#ff6656 88%);mask:repeating-linear-gradient(90deg,black 0 3.2%,transparent 3.2% 4%);-webkit-mask:repeating-linear-gradient(90deg,black 0 3.2%,transparent 3.2% 4%);height:12px;transform:skewX(-11deg);overflow:hidden}
+#mask{width:100%;height:100%;background:#223f4c;will-change:transform}
+#timer{font-size:clamp(14px,2.4vw,23px)}
+.clock{text-align:right}
+.scene{position:relative;overflow:hidden;height:100%;min-height:0;border-radius:8px;background:#0b1c28;border:1px solid #37515a;display:grid;place-items:center;container-type:size}
+#view{display:block;width:min(100cqw,177.777cqh);height:auto;max-height:100%;image-rendering:pixelated;cursor:crosshair}
+.stage{position:absolute;top:10px;left:10px;color:#fff4d6;background:#0b1f2de8;border-left:3px solid var(--gold);font-size:12px;padding:6px 9px;text-transform:uppercase;letter-spacing:.8px}
+#bend{position:absolute;top:10px;right:10px;background:#091c28ed;color:var(--mint);padding:5px 9px;font-size:15px}
+#bend.warn{color:var(--gold)}
+#status{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(12px,2vw,17px);background:#091c28e0;color:var(--ice);padding:6px 11px;border-radius:5px;pointer-events:none}
+#progress{height:4px;background:var(--mint);position:absolute;bottom:0;left:0;width:100%;transform-origin:left;transform:scaleX(0)}
+.band{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;padding:1px 5px}
+#angle{color:var(--mint)}
+.pads{position:relative;display:grid;grid-template-columns:1.6fr 1fr .85fr;align-items:stretch;gap:12px}
+.pad{position:relative;background:#112c3bd9;border:1px solid #305564;border-radius:15px;overflow:hidden;touch-action:none;cursor:pointer;box-shadow:inset 0 -4px 0 #020c1233;outline-offset:-3px}
+.pad.active{border-color:#a6d9cd}
+#steer{--accent:var(--mint)}
+#power{--accent:var(--gold)}
+.track{position:absolute;left:16%;width:68%;top:50%;height:5px;border-radius:4px;background:#476878;transform:translateY(-50%)}
+#power .track{height:68%;width:5px;left:50%;top:16%;transform:translateX(-50%);background:linear-gradient(to bottom,#ffbf61,#476878 48%,#476878 52%,#ff887a)}
+.track:before,.track:after{content:'';position:absolute;top:-6px;background:var(--accent);height:17px;width:3px;border-radius:1px}
+.track:after{right:0}
+#power .track:before,#power .track:after{height:3px;width:17px;left:-6px;top:0}
+#power .track:after{top:auto;bottom:0;background:var(--red)}
+.knob{position:absolute;width:clamp(42px,6.3vw,62px);aspect-ratio:1;border-radius:50%;box-shadow:0 2px 6px #0007,inset 0 -5px #0002,inset 0 0 0 3px #ffffff42;transform:translate(-50%,-50%);background:var(--accent);display:grid;place-items:center;top:50%;left:50%;color:#0a2b33;pointer-events:none;font-size:19px}
+.knob:before{content:'↔'}
+#power .knob:before{content:'↕'}
+.upper,.lower{font-size:11px;letter-spacing:1.2px;text-align:center;position:absolute;left:0;right:0;top:9px;color:var(--accent);pointer-events:none}
+.lower{top:auto;bottom:9px;color:var(--muted)}
+#power .lower{color:var(--red)}
+.choices{display:flex;flex-direction:column;gap:7px;align-items:stretch;justify-content:center;text-align:center}
+.choices button{min-height:41px;padding:0 5px;font-size:13px}
+#start,.mainbtn{background:var(--mint);color:#082a32;border-color:var(--mint)}
+#manual{display:flex;gap:5px}#manual button{flex:1;font-size:20px}
+footer{padding:0 2px;font-size:12px;color:var(--muted)}
+footer button{border:0;box-shadow:none;background:none;min-height:30px;color:var(--gold);padding:2px}
+[hidden]{display:none!important}
+dialog{background:#102837;color:var(--ice);border:1px solid #4d7a80;border-radius:14px;max-width:min(445px,94vw);width:100%;max-height:90dvh;overflow:auto;touch-action:pan-y;padding:20px;box-shadow:0 20px 60px #0008}
+dialog::backdrop{background:#061421b8}
+dialog h2{color:var(--gold);margin:0 0 8px;letter-spacing:-1px}
+dialog p,dialog li{font-family:system-ui,sans-serif;font-weight:450;font-size:14px;line-height:1.42}
+dialog p{margin:10px 0}dialog b{color:var(--mint)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px;font-size:13px}dt{color:var(--gold)}dd{margin:0;text-align:right}
+dialog .mainbtn{width:100%;margin-top:8px}
+#result{font-size:16px}
+@media (orientation:portrait){
+main{max-height:min(100%,135vw + 275px);grid-template-rows:auto auto minmax(0,1fr) auto minmax(162px,min(32%,60vw)) auto;}
+.pads{grid-template-columns:1.6fr .92fr;gap:8px;grid-template-rows:1fr 44px}
+#power{grid-row:1/3;grid-column:2}
+.choices{grid-row:2;flex-direction:row;align-items:center} .choices button{flex:1}
+#manual{flex:1}#switchGear{min-width:61px}
+#view{width:max(100cqw,min(152cqh,130cqw));max-height:none;position:absolute;max-width:none;transform:translate(-50%,-50%);top:50%;left:50%}
+}
+@media (max-width:535px){main{gap:6px}.instruments{padding:7px 8px}.micro{font-size:9px;letter-spacing:.35px}.band{font-size:11px}.icons{gap:4px}.icons button{min-width:36px;padding:0 6px}.brand small{font-size:9px}#speed{font-size:28px}.group{gap:5px}#gear{width:27px;height:31px;font-size:22px}.clock strong{font-size:13px}.stage,#bend{font-size:11px;padding:5px 7px;top:7px}.stage{left:6px}#bend{right:6px}.rev .row{font-size:10px}.bar{height:10px}footer{font-size:11px}}
+@media (max-width:372px){.unit,.brand small,.rev .unitrpm{display:none}.icons button{padding:0 4px;min-width:33px}.band{font-size:10px}.choices button{font-size:12px}.choices{gap:4px}.stage{font-size:10px}}
+@media (orientation:landscape) and (max-height:620px), (orientation:landscape) and (pointer:coarse){
+main{position:relative;display:block;width:100%;max-width:1420px;height:100%;min-height:0}
+.scene{position:absolute;inset:0;z-index:0;height:100%;border:0}
+#view{position:absolute;width:100%;height:100%;max-height:none;object-fit:contain}
+header,.instruments,.band,.pads,footer{position:absolute;z-index:1}
+header{right:5px;top:4px}
+.brand,footer,.band #passes,.band #angle,.unitrpm,#zone{display:none}
+.instruments{top:5px;left:4px;padding:3px 8px;gap:8px;background:#0b2132e6;width:min(45%,344px);height:39px;border:0}
+#speed{font-size:22px}#gear{height:25px;font-size:17px;width:22px}.rev .row{font-size:10px;margin-bottom:1px}.bar{height:7px}.micro{font-size:9px}.group{gap:4px}
+#timer{font-size:13px}.icons{gap:4px}.icons button{min-width:36px;min-height:38px;padding:0 6px;background:#0c2936e3}
+.band{bottom:2px;left:50%;transform:translateX(-50%);font-size:11px;background:#0b2132cc;padding:3px 8px;border-radius:4px}
+.pads{inset:auto 0 0;height:65%;pointer-events:none;display:block}
+.pad,.choices{position:absolute;pointer-events:auto}
+.pad{background:#0b2433bb}
+#steer{left:0;bottom:1%;width:27%;height:54%;max-height:192px}#power{right:0;bottom:1%;width:14%;height:100%;max-height:330px}
+.choices{bottom:1%;right:15%;width:12.5%;gap:3px}
+.choices button{font-size:11px;min-height:35px;padding:0 4px;background:#102d3bd9}
+#start{display:none}#switchGear{color:var(--mint)}
+#status{bottom:12%;max-width:42%;font-size:11px}
+#bend{right:auto;left:50%;transform:translateX(-25%);top:8px}
+}
+@media(max-height:360px) and (orientation:landscape){.upper,.lower{top:5px;font-size:9px}.lower{bottom:5px;top:auto}#steer{height:66%;width:29%}.unit,.micro,.rev .unitrpm{display:none}#power{width:15%}.knob{width:36px}#bend{top:48px;transform:translateX(-50%)}.choices{right:16%}}
+
+@media(orientation:portrait){
+  #view{width:min(142cqw,177.778cqh);min-width:100%}
+  #status{bottom:4%;font-size:12px}
+  .stage{font-size:11px}
+  #manual button{padding:0 6px}
+}
+@media (orientation:landscape) and (max-height:620px), (orientation:landscape) and (pointer:coarse){
+ #status{bottom:auto;top:15%;font-size:11px}
+ #view{object-fit:cover}
+ .scene{max-width:205cqh;margin:auto}
+ #power .track{height:60%;top:20%}
+ #power .knob{width:clamp(36px,10dvh,52px)}
+ #bend{top:6px;left:48%;font-size:12px}
+ .icons button{min-width:34px}
+}
+@media (min-aspect-ratio:20/9) and (orientation:landscape){#view{object-fit:contain}}
+@media (max-aspect-ratio:15/10) and (orientation:landscape) and (pointer:coarse){#view{object-fit:contain}}
+@media(max-height:360px) and (orientation:landscape){
+ #bend{left:50%;top:45px}#status{top:25%;padding:4px 7px}
+}
+@media(hover:hover) and (pointer:fine) and (min-height:621px){
+ main{grid-template-rows:auto auto minmax(0,1fr) auto 122px auto}
+ .knob{width:37px}.pads{max-width:900px;width:100%;margin:auto}
+}
+.mainbtn{cursor:pointer}
+
+@media(orientation:landscape) and (max-height:620px), (orientation:landscape) and (pointer:coarse){
+ .band{bottom:auto;top:15%;left:2px;transform:none}
+ #view{object-fit:contain}
+ #steer{width:24%}
+ #gear{min-width:22px}
+ #manual button{padding:0 6px}
+}
+@media(min-aspect-ratio:16/9) and (max-aspect-ratio:23/10) and (orientation:landscape) and (max-height:620px){
+ .scene{max-width:193dvh;}
+ #view{object-fit:cover}
+}
+@media(max-height:360px) and (orientation:landscape){.band{top:46px}#steer{width:27%}}
+@media(max-width:365px) and (orientation:portrait){#manual button{padding:0 5px}}
+@media(orientation:portrait){.upper,.lower{font-size:10px}}
+
+:root{--sea:var(--mint);--line:var(--rule);--cream:var(--ice);--mono:'Courier New',monospace}
+dialog,dialog *{overscroll-behavior:contain}
+dialog .stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+dialog .stack button{padding:7px;line-height:1.35;min-height:44px}
+dialog summary,.toggle{cursor:pointer;padding:11px 0;display:block;color:var(--gold);line-height:1.4}
+dialog summary::before{content:'▸ '}
+dialog [open] summary::before{content:'▾ '}
+dialog details{border-top:1px solid var(--rule)}
+dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
+#awards,#badges,#logger{font-size:13px;color:var(--gold);line-height:1.6}
+#summary #finishTitle{margin:0 0 2px}
+#result dl{margin:10px 0}
+#logger canvas{width:100%;height:auto;display:block;margin:10px 0}
+#logger dd{color:var(--ice)}
+#status{max-width:95%;text-align:center;white-space:normal}
+#rival{position:absolute;top:44px;left:8px;font-size:12px;padding:4px;background:#0b2132df;color:var(--mint)}
+#rival.behind{color:var(--gold)}
+#weather{color:#bcdaff}
+@media (orientation:landscape) and (max-height:620px), (orientation:landscape) and (pointer:coarse){
+ #rival{top:26%;left:4px;font-size:11px}
+ #status{max-width:43%}
+ #bend{left:50%;transform:translateX(-20%)}
+}
+@media(orientation:portrait){#view{max-width:120cqw}}
+@media(max-width:365px) and (orientation:portrait){
+ #start{font-size:11px}
+ .choices{gap:4px}
+ .choices button,#switchGear{min-width:0}
+ #manual button{padding:0 2px}
+ .knob{width:38px}
+}
+#vfrBoard{width:min(96vw,540px);max-width:96vw;max-height:92vh;max-height:calc(96dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));background:#12272d;border:1px solid #618985;border-radius:12px;padding:0;color:var(--cream);overflow:auto;overscroll-behavior:contain}
+#vfrBoard::backdrop{background:#041216e8}
+#vfrBoard .vfrBar,#vfrBoard .vfrControls,.vfrCheck{display:flex;align-items:center;gap:7px}
+#vfrBoard .vfrBar{position:sticky;top:0;z-index:2;background:#20383b;border-bottom:1px solid var(--line);padding:11px 14px}
+#vfrBoard .vfrBar>div{flex:1}
+#vfrBoard .kicker{font-size:11px;letter-spacing:1px}
+#vfrBoard h2{margin:2px 0 0;font-size:clamp(20px,5vw,25px)}
+#vfrBoard .vfrBody{padding:12px 14px 14px;font:14px/1.45 system-ui,sans-serif}
+#vfrBoard button,#vfrBoard select{font:700 13px/1.2 var(--mono);padding:6px 9px;min-height:44px}
+#vfrBoard .vfrBar button{font-size:22px;min-width:44px}
+#vfrBoard button:disabled{opacity:.55}
+#vfrBoard .vfrControls button{flex:1}
+#vfrBoard #vfrLocal,#vfrBoard a,#vfrShare>summary,#rivalName{color:#9df6e9}
+#vfrBoard p,#vfrInfo,#vfrStatus{font-size:13px;margin:9px 0 1px;color:var(--muted)}
+#vfrBoard #vfrStatus{color:var(--gold);font-weight:bold;position:sticky;bottom:0;background:#12272d}
+#vfrBoard #vfrStatus:empty{display:none}
+#vfrBoard summary{font:700 14px/1.4 var(--mono);padding:13px 0;cursor:pointer}
+#vfrBoard details{border-top:1px solid var(--line);margin-top:9px}
+#vfrBoard details[open]{padding-bottom:8px}
+#vfrBoard #vfrDelete,#vfrAccount>summary{color:#ffb49a}
+#vfrBoard .vfrCheck{align-items:flex-start;margin:11px 0}
+#vfrBoard .vfrCheck input{margin:0 3px 0 0;flex-shrink:0}
+#vfrBoard #vfrMe{background:#234147;color:var(--sea);padding:9px 10px 6px;border-radius:5px;font:700 13px/1.5 var(--mono);margin:7px auto}
+#vfrBoard .vfrRow{display:grid;grid-template-columns:minmax(2.4em,max-content) 1fr auto minmax(74px,18%);gap:5px;align-items:center;border-top:1px solid var(--line);padding:5px 0;font:700 14px/1.3 var(--mono)}
+#vfrBoard #vfrMe .vfrRow{margin-top:5px;border:none;padding-bottom:0}
+#vfrBoard .vfrRow small{display:block;color:var(--muted);font:500 12px/1.3 system-ui}
+#vfrBoard .vfrRow button{color:#9df6e9;border-color:#487e7a}
+#vfrBoard .vfrRow b{color:var(--gold)}
+#vfrBoard .vfrRow:first-of-type b,#vfrBoard .vfrRow.self{color:#9df6e9}
+#vfrBoard #vfrList>h3{margin:12px auto 6px;font-size:14px}
+#rivalName{font-size:.77em;max-width:min(14ch,26vw);text-overflow:ellipsis;overflow:hidden;white-space:nowrap;justify-self:end}
+@media(max-width:375px){
+ #vfrBoard .vfrBar,#vfrBoard .vfrBody{padding:9px}
+ #vfrBoard .vfrRow{grid-template-columns:minmax(2em,max-content) 1fr auto 65px;font-size:12px;gap:3px}
+ #vfrBoard button{font-size:12px;padding:5px}
+}
+
+#zone,#bend{font-size:clamp(12px,1.3vw,16px);background:#0b2132df}
+#bend{font-size:clamp(15px,1.85vw,22px)}
+#zones,#lineMeter{display:none}
+#status{width:max-content}
+@container(max-aspect-ratio:11/10){
+ #zones,#lineMeter{display:block;position:absolute;pointer-events:none}
+ #zones{top:calc(25cqh - 16.875cqw + 11px);left:6%;right:6%;height:4px;background:linear-gradient(to right,#b69265 0 47%,#76808a 47% 53%,#adc7e6 53% 86%,#7dc68c 86% 100%);border-radius:1px}
+ #zones b{position:absolute;top:-2px;height:8px;width:8px;margin-left:-4px;transform:rotate(45deg);background:#354256;border:1px solid #fff0c2}
+ #locator{position:absolute;top:-4px;left:0;width:12px;height:12px;margin-left:-6px;background:var(--gold);border:2px solid #fffad1;border-radius:50%;box-shadow:0 0 0 2px #162633}
+ #lineMeter{left:16%;right:16%;bottom:calc(50cqh - 33.75cqw - 19px);height:6px;border-radius:3px;background:linear-gradient(to right,#f1966d 0 5%,#345566 5% 49.5%,#a7c7d6 49.5% 50.5%,#345566 50.5% 95%,#f1966d 95% 100%)}
+ #axle{position:absolute;height:12px;width:6px;top:-3px;margin-left:-3px;border-radius:2px;background:var(--mint);box-shadow:0 0 0 1px #0f2a35}
+ #rival{left:auto;top:10px;right:25%;transform:translateX(10%);font-size:11px}
+}
+@media(max-width:390px){#zone,#bend{font-size:11px}}
+@media (orientation:landscape) and (max-height:620px), (orientation:landscape) and (pointer:coarse){
+ #bend{font-size:13px}
+}
+.instruments,.band,.scene{contain:layout paint}
+#view,#axle,#locator,#progress,.knob{will-change:transform}
+#axle{left:0}
+#timer{display:block;min-width:8ch}
+</style></head>
+<body><main>
+<header><div class="brand">VFR <b>750 F</b><small>Werners Passfahrt</small></div>
+<div class="icons">
+<button id="sound" title="Motor an oder aus" aria-label="Ton"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
+<button id="again" aria-label="Neustart" title="Neustart"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M5 10a8 8 0 1 1 1 7"/></svg></button>
+<button id="pause" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24"><path id="pauseIcon" d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+<button id="help" aria-label="Steuerung und Strecken" title="Steuerung und Strecken"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+</div></header>
+<div class="instruments"><div class="group"><strong id="speed">0</strong><small class="micro unit">km/h</small></div><b id="gear">1</b>
+<div class="rev"><div class="row"><span id="revNum">1.350</span><span class="unitrpm">U/min</span></div><div class="bar"><div id="mask"></div></div></div>
+<div class="clock"><strong id="timer">0:00,00</strong><span class="micro" id="route">Passfahrt</span></div></div>
+<div class="scene">
+<canvas width="384" height="216" id="view" aria-label="Werners VFR auf der Straße"></canvas>
+<div class="stage" id="zone">Wiesenttal</div><div id="bend" hidden></div><div id="zones" aria-hidden="true"><b style="left:16.25%"></b><b style="left:29.17%"></b><b style="left:41.81%"></b><b style="left:66.25%"></b><b style="left:79.17%"></b><b style="left:91.81%"></b><i id="locator"></i></div>
+<div id="lineMeter" aria-hidden="true"><i id="axle"></i></div>
+<span id="rival" hidden></span><span id="status">Gas nach oben ziehen</span><div id="progress"></div></div>
+<div class="band"><span id="weather" hidden>☂</span><span id="angle">0° Schräglage</span><span id="score">0/6 Kurven</span><span id="passes">0 überholt</span></div>
+<div class="pads">
+<div class="pad" id="steer" role="slider" aria-label="Lenken" aria-orientation="horizontal" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0"><span class="upper">LENKEN</span><div class="track"></div><div class="knob"></div><span class="lower" id="leftRead">Links · Rechts</span></div>
+<div class="choices"><button id="start">Strecke</button><button id="switchGear">Automatik</button><div id="manual" hidden><button id="minus" aria-label="Herunterschalten">−</button><button id="plus" aria-label="Hochschalten">+</button></div></div>
+<div class="pad" id="power" role="slider" aria-label="Gas und Bremse" aria-orientation="vertical" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0"><span class="upper">GAS</span><div class="track"></div><div class="knob"></div><span class="lower">BREMSE</span></div>
+</div>
+<footer><span id="device">Zwei Daumen · Tastatur · Pad</span><button id="how">Steuerung ≡</button></footer>
+</main>
+
+<dialog id="menu" aria-labelledby="menuTitle">
+ <div class="row"><h2 id="menuTitle"></h2><button id="close" autofocus>✕</button></div>
+ <p id="menuTip"></p>
+ <div class="stack"><button id="tour"></button><button id="vfrBoardLink"></button><button id="straight"></button><button id="practice"></button></div>
+ <label class="toggle"><input type="checkbox" id="chase"> <span id="chaseLabel"></span></label>
+ <details><summary id="awardsTitle"></summary><div id="awards"></div></details>
+ <details><summary id="controlsTitle"></summary><div id="instructions"></div></details>
+ <button class="mainbtn" id="continue"></button>
+</dialog>
+<dialog id="summary" aria-labelledby="finishTitle">
+ <h2 id="finishTitle"></h2>
+ <div id="result"></div><div id="badges"></div>
+ <button class="mainbtn" id="next"></button>
+ <div class="stack"><button id="retry"></button><button id="vfrBoardResult"></button><button id="swapTrack"></button><button id="home"></button></div>
+ <details id="logger"><summary id="logTitle"></summary>
+ <canvas id="chart" width="384" height="100"></canvas>
+ <span id="legend"></span><dl id="splits"></dl></details>
+</dialog>
+<dialog id="vfrBoard" aria-labelledby="vfrHeading">
+ <div class="vfrBar">
+  <div><div class="kicker">VFR 750 F · BRENNER</div><h2 id="vfrHeading"></h2></div>
+  <button id="vfrReload">↻</button><button id="vfrClose" autofocus>×</button>
+ </div>
+ <div class="vfrBody">
+  <div class="vfrControls"><button id="vfrSolo" class="primary"></button><button id="vfrLocal" hidden></button></div>
+  <div id="vfrInfo"></div>
+  <details id="vfrShare" hidden>
+   <summary id="vfrShareTitle"></summary>
+   <form id="vfrForm" autocomplete="off">
+    <label for="vfrAlias" id="vfrAliasLabel"></label> <select id="vfrAlias" required></select>
+    <p><span id="vfrPrivacy"></span> <a id="vfrPolicy" href="/datenschutz#bestenlisten" target="_blank" rel="noopener noreferrer"></a></p>
+    <label class="vfrCheck"><input id="vfrAccept" type="checkbox" required><span id="vfrConsent"></span></label>
+    <button id="vfrSubmit" class="green" type="submit"></button>
+   </form>
+  </details>
+  <div id="vfrStatus" role="status"></div>
+  <div id="vfrMe" hidden></div>
+  <div id="vfrList"></div>
+  <details id="vfrAccount" hidden>
+   <summary id="vfrRemove"></summary>
+   <p id="vfrQuestion"></p>
+   <div class="vfrControls"><button id="vfrCancel"></button><button id="vfrDelete"></button></div>
+  </details>
+  <a id="legacy"></a>
+ </div>
+</dialog>
+
+<script src="reise.js"></script>
+<script type="module" src="vfr-game.js"></script>
+</body></html>

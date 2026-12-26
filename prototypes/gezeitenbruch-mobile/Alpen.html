@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#122637">
+<title>Die letzte Gondel · Gezeitenbruch</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--sky:#162c3a;--ice:#a8e7dd;--paper:#fff1cf;--gold:#ffbf62;--stroke:#4a6772;--mono:ui-monospace,Menlo,'Courier New',monospace}
+body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 42% 0%,#284453,#101f2c 53%,#0a161e);color:var(--paper);font:700 15px/1.35 var(--mono);overscroll-behavior:contain}
+main{width:min(96%,950px);margin:auto;padding:max(9px,env(safe-area-inset-top)) max(1px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(1px,env(safe-area-inset-left));user-select:none;-webkit-user-select:none}
+header,.row,.keys,.nav,.hud{display:flex;align-items:center;gap:8px;justify-content:space-between}
+header{margin-bottom:10px}
+.brand{display:flex;align-items:center;gap:8px;letter-spacing:1px;font-size:14px}
+.brand svg{height:28px;width:40px}
+.brand b{color:var(--gold)}
+button{appearance:none;min-height:44px;min-width:44px;border-radius:8px;font:inherit;cursor:pointer;background:#213e4d;border:1px solid var(--stroke);color:var(--paper);box-shadow:inset 0 -3px #0003;padding:8px 12px;touch-action:manipulation}
+button:active,button.down{background:#386171;transform:translateY(2px);box-shadow:none}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.nav button{display:grid;place-items:center;padding:5px}
+.nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2}
+.screen{position:relative;overflow:hidden;border-radius:9px;box-shadow:0 10px 24px #040e1477,0 0 0 1px var(--stroke)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pixelated}
+.card{background:linear-gradient(145deg,#203f4b,#162b38);border:1px solid var(--stroke);border-radius:11px;overflow:hidden}
+.card .screen{border-radius:0;box-shadow:none}
+.sheet{padding:clamp(14px,2.4vw,25px)}
+#tag{font-size:13px;color:var(--gold);letter-spacing:1.55px;text-transform:uppercase}
+h1{font:bold clamp(28px,4.5vw,41px)/1.07 Georgia,serif;letter-spacing:-.03em;margin:8px 0 11px;text-wrap:balance}
+p{font:500 clamp(15px,2vw,17px)/1.45 system-ui,sans-serif;margin:0 0 14px}
+#radio{color:var(--ice);margin-bottom:7px}
+.row{flex-wrap:wrap;justify-content:flex-start}
+#go{background:var(--gold);color:#15292e;border-color:transparent;min-height:48px}
+.hud{margin:0 0 9px;font-size:clamp(13px,1.9vw,18px)}
+#split{color:var(--ice)}
+#time{color:var(--gold);white-space:nowrap}
+#progress{position:absolute;height:4px;background:var(--gold);bottom:0;left:0;transform-origin:left;width:100%}
+#notice{position:absolute;top:6px;left:50%;transform:translateX(-50%);background:#10232fec;color:var(--paper);padding:4px 8px;font:700 clamp(12px,1.8vw,15px) var(--mono);border-radius:5px;text-align:center;width:max-content;max-width:96%}
+#hint{margin-top:12px;min-height:2.8em;font-size:clamp(13px,1.7vw,16px);text-wrap:balance}
+.keys{margin-top:8px}
+.keys button{font-size:clamp(15px,2.1vw,20px);padding:2px;flex:1;height:clamp(60px,11vh,90px);touch-action:none;-webkit-touch-callout:none}
+.keys #act{flex:1.5;color:var(--gold)}
+.keys #left,.keys #right{font-size:24px}
+#help{color:#aac9cf;font:600 12px/1.4 var(--mono);margin-top:14px}
+.play main{touch-action:none}
+@media(min-width:660px){main{width:min(96%,max(620px,calc((100dvh - 350px)*1.77)),950px)}.play main{width:min(96%,max(620px,calc((100dvh - 290px)*1.77)),950px)}}
+@media(max-width:410px){.brand{font-size:12px;gap:4px}.brand svg{width:32px}.nav{gap:4px}.hud{font-size:12px;gap:2px}.keys{gap:5px}.keys button{font-size:13px}}
+@media(max-width:340px){.brand svg{display:none}.hud{font-size:11px}.sheet{padding:12px}.row button{font-size:13px}}
+@media(orientation:portrait) and (min-height:650px){
+ body.play,body.intro,body.result{display:flex;align-items:center}
+ .play main{padding-bottom:max(4vh,env(safe-area-inset-bottom))}
+ .play .hud{margin:18px 0 12px}.keys{margin-top:22px}
+ #hint{margin-top:19px}
+}
+@media(orientation:portrait) and (max-height:590px){
+ main{padding-block:3px}header{margin-bottom:5px}.sheet{padding:10px 12px}
+ #tag{font-size:11px}h1{font-size:24px;margin:6px 0}.row button{font-size:13px}
+ p{margin-bottom:8px;font-size:14px}
+}
+@media(orientation:landscape) and (max-height:570px){
+ main{width:99%;padding-top:4px;padding-bottom:4px}header{margin:0 0 5px}
+ .card{display:flex;align-items:center}.card .screen{width:48%;flex-shrink:0}.sheet{padding:9px 12px}h1{font-size:23px;margin:6px 0}#tag,#radio{font-size:11px}p{font-size:13px;margin:6px 0}.row button{font-size:12px;padding:5px 10px}
+ .play main{position:relative;width:min(99%,calc((100dvh - 75px - env(safe-area-inset-bottom) - env(safe-area-inset-top))*1.77 + 178px))}
+ .play .brand,#help{display:none}.play header{position:absolute;right:max(1px,env(safe-area-inset-right));top:3px}
+ .play .hud{height:40px;margin:0 115px 6px 0;font-size:14px;gap:3px}
+ .play .screen{width:calc(100% - 176px);margin:auto}
+ .keys{position:absolute;inset:49px max(1px,env(safe-area-inset-right)) 32px max(1px,env(safe-area-inset-left));display:grid;grid-template-columns:81px 1fr 81px;grid-template-rows:1fr 1fr;pointer-events:none;margin:0}
+ .keys button{height:100%;pointer-events:auto;font-size:14px}
+ #left{grid-area:1/1}#right{grid-area:2/1}#act{grid-area:1/3/3/4}#brake{grid-area:2/3}
+ .ski #act{grid-area:1/3}
+ #hint{font-size:12px;text-align:center;margin:5px 0 0;min-height:0}
+}
+.cinema .sheet,.cinema header{display:none}.cinema main{width:min(100%,calc((100dvh - 26px)*1.77),1080px);padding-top:2px}.cinema .card .screen{width:100%}.cinema{display:grid;place-items:center}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand"><svg viewBox="0 0 40 28" aria-hidden="true"><path fill="#87cbd1" d="M0 25 12 7l5 8L25 1l15 24Z"/><path fill="#fff1d2" d="M6 17 12 7l5 8-5-3-1 4Zm11-2 8-14 8 13-7-4-1 5-3-4Z"/><path fill="#ffbf62" d="M2 25h36v2H2z"/></svg>GEZEITENBRUCH <b>03</b></div>
+ <div class="nav"><button id="sfx"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button><button id="pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button></div>
+</header>
+<div id="hud" class="hud" hidden><span id="sector"></span><span id="split"></span><span id="time"></span></div>
+<section id="scene" class="card">
+ <div class="screen"><canvas id="view" width="384" height="216"></canvas><div id="progress" hidden></div><div id="notice" role="status" hidden></div></div>
+ <div class="sheet" id="sheet"><div id="tag"></div><h1 id="title"></h1><div id="radio"></div><p id="copy"></p><div class="row"><button id="go"></button><button id="other"></button></div></div>
+</section>
+<section id="play" hidden>
+ <div id="hint"></div>
+ <div class="keys"><button id="left" data-action="left">◀</button><button id="right" data-action="right">▶</button><button id="brake" data-action="brake" hidden></button><button id="act" data-action="jump"></button></div>
+ <div id="help"></div>
+</section>
+</main>
+<script src="reise.js"></script>
+<script src="brenner.js"></script>
+<script src="italia-kulisse.js"></script>
+<script src="alpen-course.js"></script>
+<script src="alpen-game.js"></script>
+</body></html>

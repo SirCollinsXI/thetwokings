@@ -12,6 +12,7 @@ async function test(){
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
   await page.route('**/*',r=>{
    const name=new URL(r.request().url()).pathname.slice(1);
+   if(name==='reise.js')return r.fulfill({path:path.join(__dirname,'reise.js'),contentType:'application/javascript'});
    if(!['Franken','Gezeitenbruch'].includes(name))return r.abort();
    return r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(path.join(__dirname,name+'.html'))})
   });
@@ -24,7 +25,7 @@ async function test(){
    localStorage.setItem('gb.mix.v1',JSON.stringify({volume:.62,muted:false,sfx:{level:.91,enabled:true},music:{level:.25,enabled:false},click:false}));
    localStorage.setItem('WernerMuehlen02.key','1');
   });
-  await page.goto(base+'Franken?enter=ride&lang=zh');
+  await page.goto(base+'Franken?lang=zh');await page.evaluate(()=>ride());
   assert.ok(await page.evaluate(()=>cherryPipe()&&!$('ageGate').open&&phase==='ride'&&scoreLevel()===0&&fxLevel()===.62*.91));
   await tap('audio');
   assert.ok(await page.evaluate(()=>mix.open&&!engine&&$('mixTitle').innerText==='声音'));
