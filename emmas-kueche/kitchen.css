@@ -339,3 +339,12 @@ dialog::backdrop { background:#182c22bf }
 @media print {
   #roast-gallery,#roast-viewer { display:none!important }
 }
+
+#family-table { margin:1.15rem 0; padding-block:1rem; border-block:1px solid #d5c6a9; font-size:.96rem }
+#family-table strong { color:#753722 }
+#family-table p { margin-top:.4rem }
+#family-table p:last-child { color:var(--muted) }
+@media print {
+  #family-table { break-inside:avoid; margin:4pt 0; padding:4pt 0; color:black }
+  #family-table p { margin-top:1pt }
+}

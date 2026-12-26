@@ -327,6 +327,19 @@ async function checkGallery(page, dish, language) {
     assert.equal(await gallery.count(),0);
     return;
   }
+  const memory = page.locator('#family-table');
+  const family = await memory.innerText();
+  assert.match(family, {de:/sieben Erwachsene und ein Kind/,en:/Seven adults and one child/,zh:/七位大人和一个孩子/}[language]);
+  assert.match(family, /3[,.]92/);
+  assert.match(family, /30/);
+  if (language === 'de') {
+    assert.match(family, /Drei Männer/);
+    assert.match(family, /alle Gäste.*nächsten Tag/);
+    assert.match(family, /Auch für uns/);
+  }
+  await page.click('[data-scale=".5"]');
+  assert.equal(await memory.innerText(), family, 'Family experience stays tied to the original batch');
+  await page.click('[data-scale="1"]');
   const summary = gallery.locator('summary');
   const photos = gallery.locator('figure button[data-photo]');
   const viewer = page.locator('dialog#roast-viewer[open]');
@@ -367,6 +380,7 @@ async function checkGallery(page, dish, language) {
   assert.equal(await firstTitle.innerText(),entries[0].caption);
   await page.emulateMedia({media:'print'});
   assert.ok(!await gallery.isVisible());
+  assert.ok(await memory.isVisible());
   await page.emulateMedia({media:'screen'});
 
   let arrowTop;

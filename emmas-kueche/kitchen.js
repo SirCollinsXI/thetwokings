@@ -472,6 +472,19 @@ function showBook() {
     </a>`).join('');
   useFallbacks($('dishes'));
 }
+function familyTable() {
+  // A report of one family meal, independent of the selected ingredient multiplier.
+  return `<div id="family-table">
+    <strong>${t(['Unsere Weihnachtsrunde · Originalmenge', 'Our Christmas table · Original batch', '我们的圣诞家宴 · 原配方用量'])}</strong>
+    <p>${t([
+      'Bei uns saßen sieben Erwachsene und ein Kind am Tisch. Drei Männer hatten ordentlich Appetit. Von den 3,92 kg Rind und 30 Klößen blieb trotzdem so viel übrig, dass alle Gäste etwas für den nächsten Tag mitnehmen konnten. Auch für uns war noch reichlich da.',
+      'Seven adults and one child sat down to dinner. Three men had hearty appetites. Even so, with 3.92 kg of beef and 30 dumplings, every guest could take some home for the next day. We had plenty left too.',
+      '我们家有七位大人和一个孩子一起吃圣诞大餐，其中三位男士胃口特别好。用了 3.92 千克牛肉，做了 30 个土豆团子，吃完还剩下不少。客人们都能带一份回去第二天吃，我们自己也留了不少。'
+    ])}</p>
+    <p>${t(['Reste gleich auf flache Behälter verteilen und wie in Schritt 5 zügig kühlen.', 'Divide leftovers into shallow containers straight away and chill promptly as in step 5.', '剩菜应立即分装到浅盒中，按第 5 步迅速冷却并冷藏。'])}</p>
+  </div>`;
+}
+
 function galleryHeader() {
   return `<details id="roast-gallery">
     <summary>
@@ -542,6 +555,7 @@ function showRecipe() {
       <section class="pantry">
         <h2 tabindex="-1" id="list-title">${say('ingredients')} <small id="count" aria-live="polite"></small></h2>
         ${gardenStory()}
+        ${selected === 'rinderbraten' ? familyTable() : ''}
         <div id="amounts" role="group" aria-label="${say('batch')}">
           <span>${say('batch')}</span>
           <button data-scale=".5">½×</button><button data-scale="1">1×</button><button data-scale="2">2×</button>
