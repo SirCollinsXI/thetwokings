@@ -89,6 +89,13 @@ function replay({route,fast}) {
   if(fast){
     check(phase==='yard'&&garage.mode==='result'&&visible('playAgain')&&!visible('turnGear'),'speedrun should end at delivery');
   }else{
+    check(garage.mode==='release'&&visible('stripGear')&&!visible('turnGear'),'cassette plate missing');
+    seatGear();turnKey();turnBy(1);
+    check(garage.mode==='release'&&garage.n===0,'skipped plate');
+    ui('stripGear').click();advance(12);
+    check(garage.mode==='remove'&&visible('stripGear')&&!visible('fitGear'),'old gear missing');
+    seatGear();turnKey();check(garage.mode==='remove','skipped removal');
+    ui('stripGear').click();advance(55);
     check(garage.mode==='align'&&visible('turnGear')&&visible('fitGear'),'missing cam gear');
     ui('fitGear').click();
     check(garage.mode==='align'&&garage.wrong>0&&visible('benchHelp')&&ui('benchHelp').classList.contains('bad'),'missing misalignment warning');
