@@ -235,7 +235,7 @@ window.Reise=(()=>{
  const bits={vfr:1,alpen:2,italia:4};
  function complete(id,seconds,clean=0){
   if(!bits[id]||!(seconds>0&&Number.isFinite(seconds)))return;
-  const key='gb.best.1.'+id;
+  const key=id==='vfr'?'gb.best.3.vfr':'gb.best.1.'+id;
   if(speed()&&(+read(key)<=0||seconds<+read(key)))write(key,String(seconds));
   write('gb.journey.1',String((Number(read('gb.journey.1'))&7)|bits[id]));
   if(id==='vfr')postCard.mark('rides',Math.max(0,Math.min(6,clean|0)));

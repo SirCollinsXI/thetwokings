@@ -190,7 +190,8 @@ export async function serveVfrRanking(request, db, now = Date.now()) {
   const ghost = p.get('ghost');
   if (!['GET','POST','DELETE'].includes(method))
     return json(405, {error:'method'}, {Allow:'GET, POST, DELETE'});
-  const pass = p.get('v') === '2';
+  const version = p.get('v');
+  const pass = version === '2' || version === '3';
   if ((!pass && p.get('v') !== '1') || (ghost !== null && (method !== 'GET' || !uuid.test(ghost))) ||
       [...p].length !== (ghost === null ? 1 : 2)) return failure(400, 'board');
   if (((method !== 'GET' || headers.has('Origin')) && headers.get('Origin') !== url.origin) ||
@@ -200,7 +201,7 @@ export async function serveVfrRanking(request, db, now = Date.now()) {
   const host = ['thetwokings.de','www.thetwokings.de'].includes(url.hostname) ? 'live' : url.hostname;
   // The host cannot contain a slash. Legacy rides stay accessible and
   // deletable, but can never rank or play against this new course.
-  const site = pass ? host + '/pass-v2' : host;
+  const site = pass ? host + '/pass-v' + version : host;
   let data, result, key = headers.get('X-GB-Key');
   if (method !== 'GET') {
     if (headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json')
@@ -216,7 +217,7 @@ export async function serveVfrRanking(request, db, now = Date.now()) {
   if (!db) return failure(503, 'unavailable');
   if (method === 'POST') {
     if (data.consent !== true || !aliases.has(data.alias)) return failure(400, 'fields');
-    result = pass ? replayPass(data.tape) : replayVFR(data.tape);
+    result = pass ? replayPass(data.tape, null, version === '3') : replayVFR(data.tape);
     if (!result) return failure(422, 'run');
   }
 

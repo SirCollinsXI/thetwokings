@@ -18,7 +18,7 @@ async function check(){
     calls.push(req.method()+' '+url.search);
     return r.fulfill({json:{rows:[],total:0,me:null,next:null}})
    }
-   if(!/^(?:VFR\.html|reise\.js|vfr-(?:game|audio|core|road|league)\.js)$/.test(name))return r.abort();
+   if(!/^(?:VFR\.html|reise\.js|vfr-(?:game|audio|core|road|league|scenery)\.js)$/.test(name))return r.abort();
    return r.fulfill({path:path.join(__dirname,name)})
   });
   await p.addInitScript(()=>{
@@ -70,9 +70,9 @@ async function check(){
   await click('again');await a(1);
   await p.keyboard.down('w');await a(1460,100);await p.keyboard.up('w');
   assert.ok(await el('summary').isVisible());
-  assert.match(await label('badges'),/Kaffeefahrt/);
-  const tape=await p.evaluate(()=>localStorage.getItem('gb.vfr.run.v2'));
-  assert.equal(replayPass(tape).steps,17061);
+  assert.match(await label('badges'),/Kaffeefahrt.*Zahnradmeister/);
+  const tape=await p.evaluate(()=>localStorage.getItem('gb.vfr.run.v3'));
+  assert.equal(replayPass(tape).steps,11856);
   assert.deepEqual(calls,[]);
   assert.equal(await label('withGhost'),'Mit Geist fahren');
   for(const [width,height] of [[320,568],[568,320],[844,390],[390,844]]){
@@ -84,10 +84,10 @@ async function check(){
   }
   await click('finish-levels');await click('gb-back');
   assert.ok(await el('summary').isVisible());
-  assert.match(await label('result'),/Theoretische Bestzeit2:22,17/);
-  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('gb.vfr.sectors.v2')).reduce((a,b)=>a+b)),17061);
+  assert.match(await label('result'),/Theoretische Bestzeit1:38,80/);
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('gb.vfr.sectors.v3')).reduce((a,b)=>a+b)),11856);
   await click('withGhost');await a(1);
-  await p.keyboard.down('w');await a(185,100);
+  await p.keyboard.down('w');await a(153,100);
   assert.match(await label('split'),/K1.*0,00/);
   await a(1260,100);await p.keyboard.up('w');
   assert.match(await label('retry'),/Revanche/);
@@ -100,10 +100,13 @@ async function check(){
     const [mine,other]=line.split(' / ');assert.equal(mine,other)
    }
   }
-  assert.match(await label('distanceLabel'),/100,0 %.*2:22,17.*0,00 s/);
+  assert.match(await label('distanceLabel'),/100,0 %.*1:38,80.*0,00 s/);
   assert.deepEqual(calls,[]);
   await click('vfrBoardResult');await p.waitForSelector('#vfrReload:enabled');
-  assert.deepEqual(calls,['GET ?v=2']);
+  assert.deepEqual(calls,['GET ?v=3']);
+  await click('vfrArchive');await p.waitForSelector('#vfrReload:enabled');
+  assert.equal(await el('vfrLocal').isVisible(),false);assert.equal(calls.pop(),'GET ?v=2');
+  await click('vfrArchive');await p.waitForSelector('#vfrReload:enabled');
   await click('vfrLocal');await a(1);await p.keyboard.down('w');await a(95,100);await p.keyboard.up('w');
   assert.match(await label('rival'),/Mein Geist.*0,00/);
   await p.evaluate(()=>window.dispatchEvent(new Event('blur')));
@@ -114,8 +117,8 @@ async function check(){
   await p.keyboard.press('q');await a(2);assert.equal(await label('gear'),'1');
   await click('switchGear');await p.keyboard.down('w');await a(487,100);await p.keyboard.up('w');
   assert.equal(await label('speed'),'225');assert.equal(await label('gear'),'6');
-  assert.match(await label('badges'),/Zahnradmeister/);
-  assert.equal(await p.evaluate(()=>localStorage.getItem('gb.vfr.run.v2')),tape);
+  assert.ok(await p.evaluate(()=>Number(localStorage.getItem('gb.vfr.trophies.v2'))&2));
+  assert.equal(await p.evaluate(()=>localStorage.getItem('gb.vfr.run.v3')),tape);
   for(const [width,height,l] of [[320,568,'de'],[568,320,'en'],[844,390,'zh'],[1024,768,'en']]){
    await p.setViewportSize({width,height});await p.goto(url+l+'&enter=practice');await a(1);
    assert.equal(await label('zone'),'Wipptal');
@@ -138,24 +141,24 @@ async function check(){
   await p.keyboard.down('w');await a(60,100);await p.keyboard.up('w');
   assert.ok(await p.evaluate(()=>brakeCues.length>0),'training brake signal');
   await p.goto(url+'de&enter=scenic');await a(1);
-  assert.match(await label('zone'),/Reisefahrt/);
+  assert.match(await label('route'),/Reisefahrt/);
   await click('help');assert.match(await label('tour'),/~2 min/);
   assert.match(await label('practice'),/45–90 s/);
   await click('tour');await a(1);
-  assert.equal(await label('zone'),'Wiesenttal');
-  await p.evaluate(()=>{localStorage.removeItem('gb.vfr.run.v2');localStorage.removeItem('gb.vfr.sectors.v2')});
+  assert.equal(await label('zone'),'Thann');
+  await p.evaluate(()=>{localStorage.removeItem('gb.vfr.run.v3');localStorage.removeItem('gb.vfr.sectors.v3')});
   await p.goto(url+'de&enter=scenic');await a(1);
   await p.keyboard.down('w');await a(3010,100);await p.keyboard.up('w');
   assert.ok(await el('summary').isVisible());
   assert.equal(await el('vfrBoardResult').isVisible(),false);
-  assert.equal(await p.evaluate(()=>localStorage.getItem('gb.vfr.run.v2')),null);
-  assert.equal(await p.evaluate(()=>localStorage.getItem('gb.vfr.sectors.v2')),null);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('gb.vfr.run.v3')),null);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('gb.vfr.sectors.v3')),null);
   assert.equal(await p.evaluate(()=>localStorage.getItem('gb.journey.1')),'1');
   await click('withGhost');await a(1);
   assert.match(await label('rival'),/Trainingsgeist/);
-  assert.equal(await label('zone'),'Wiesenttal');
-  assert.ok(calls.every(s=>s==='GET ?v=2'));assert.deepEqual(errors,[]);
-  console.log(engine,'PASS VFR pass v2, analog touch, gamepad, keyboard, pause, 17,061 ticks, PB ghost, splits, theoretical best, 5-channel comparison, scenic, training, 6 gears, 225, neutral, DE/EN/ZH')
+  assert.equal(await label('zone'),'Thann');
+  assert.ok(calls.every(s=>s==='GET ?v=3'));assert.deepEqual(errors,[]);
+  console.log(engine,'PASS VFR pass v3, analog touch, gamepad, keyboard, pause, 11,856 ticks, PB ghost, splits, theoretical best, 5-channel comparison, scenic, training, 6 gears, 225, neutral, DE/EN/ZH')
  }finally{await browser.close()}
 }
 if(require.main===module)check().catch(e=>{console.error(e);process.exitCode=1});

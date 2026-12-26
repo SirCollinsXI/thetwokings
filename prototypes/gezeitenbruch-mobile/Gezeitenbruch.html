@@ -4419,7 +4419,7 @@ function departureScene(){
   const a=card.snapshot(),book=a.book,has=unlocked||a.harbor||book||a.done||a.journey||a.key||a.rides;
   const alpine=a.rides>0||!!a.journey,coast=!!(a.journey&6);
   const ahead=coast?'italia':alpine?'alpen':null;
-  const timesNew=id=>{let b;try{b=Number(localStorage.getItem('gb.best.1.'+id))}catch{}return b>0?fmt(Math.round(b*100))+' s':'—'};
+  const timesNew=id=>{let b;try{b=Number(localStorage.getItem(id==='vfr'?'gb.best.3.vfr':'gb.best.1.'+id))}catch{}return b>0?fmt(Math.round(b*100))+' s':'—'};
   const labels=[copy('Levelwahl','Levels','选择关卡'),'Speedrun',copy('Statistik','Statistics','统计'),copy('Bestenlisten','Rankings','排行榜'),copy('Trophäen','Trophies','奖杯'),copy('Speichern','Save','保存')];
   const order=['levels','speed','stats','boards','awards','save'];
   const times=t=>t?fmt(Math.round(t*100/120))+' s':'—';
