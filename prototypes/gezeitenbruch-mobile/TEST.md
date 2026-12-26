@@ -16,6 +16,45 @@ Jede Routenwahl startet eine neue Runde. Bei Ebbe und Flut schwankt der Pegel le
 
 Die Richtung halten und mit dem zweiten Finger springen. Der erste Daumen kann dabei zwischen den Pfeiltasten hin und her gleiten. Am PC funktionieren Pfeiltasten oder A und D sowie die Leertaste. Esc pausiert, R startet neu. Nach einem Sturz geht es auf dem letzten erreichten Kai weiter. Die Zielkarte bietet eine Wiederholung oder den anderen Weg an.
 
+## Zwischenzeiten an den Briefen · 26.12.2026
+
+Jede Route hat vier Abschnitte. Sie enden auf Höhe von Brief 1, Brief 2 und Brief 3 sowie bei der Zustellung. Die Uhr nimmt die Zeit beim ersten Überqueren von links nach rechts. Auch wer die Marke verpasst oder gerade auf der Fähre steht, bekommt eine Zeit. Die drei Rauten oben zeigen jetzt genau, welche Marken fehlen. Die Rettungskais behalten ihre bisherigen Positionen.
+
+Die Einblendung unten zeigt für 2,3 Spielsekunden die Zeit im letzten Abschnitt und die Gesamtzeit seit dem Start. Nach der ersten Zustellung stehen rechts die Abstände zum schnellsten vollständigen Lauf derselben Route. Das funktioniert auch ohne sichtbaren Schatten. In der Pause und im Ziel zeigt die Tabelle alle erreichten Zwischenzeiten.
+
+| Spalte | Bedeutung |
+|---|---|
+| Bis | Endpunkt des Abschnitts |
+| Teil | Dauer seit der vorherigen Messlinie oder dem Start |
+| ± Teil | Zeitgewinn oder Zeitverlust nur auf diesem Abschnitt |
+| Gesamt | Zeit vom Start bis zu dieser Messlinie |
+| ± Ges. | Vorsprung oder Rückstand seit dem Start |
+
+**−0,25** in Mint bedeutet eine Viertelsekunde schneller. **+0,10** in Rot bedeutet eine Zehntelsekunde langsamer. Ein Strich steht für einen noch fehlenden Vergleich. Wer nach Brief 1 um 0,40 s zurückliegt und im zweiten Abschnitt 0,25 s aufholt, sieht bei Brief 2 deshalb **−0,25** und insgesamt **+0,15**.
+
+Der Vergleichslauf steht beim Start fest. Bei einem neuen Rekord gilt in der Zielansicht weiterhin der alte Vergleich. Erst der nächste Lauf verwendet die neue Bestzeit. Zurücklaufen oder ein Sturz überschreibt keine Messung. Pausen zählen nicht mit. Die Messung erfolgt in Physikschritten mit 120 Hz, unabhängig von der Abtastung des Schattens. Die Anzeige berechnet jeden Abschnitt aus den auf Hundertstel gekürzten Gesamtzeiten. So ergibt die Summe der vier Abschnitte im Ziel dieselbe Zeit wie die Stoppuhr.
+
+## Ton einstellen
+
+Der Lautsprecher öffnet den Tonmischer. **Stumm** schaltet alles gemeinsam ab und **Ton an** stellt die Kanäle mit ihren gewählten Pegeln wieder her. Beim Öffnen während der Fahrt pausiert das Spiel, während die Hörprobe läuft. Die Einstellungen gelten bis zum Neuladen.
+
+| Einstellung | Startwert | Wirkung |
+|---|---|---|
+| Gesamt | 55 % | Gemeinsame Lautstärke |
+| Effekte · SFX | An, 100 % | Wasser, Schritte, Landungen, Fähre, Spritzer und Stoppuhr |
+| Musik | Aus, 35 % beim Einschalten | Das Instrumental „Hafenrunde“ läuft als 32-Sekunden-Schleife bei 120 BPM. |
+| Klick bei Zwischenzeit | An | Pro Briefposition ein kurzer mechanischer Klick. Kann bei aktiven Effekten einzeln abgeschaltet werden. |
+
+Musik und Effekte haben getrennte Schalter und Regler. Beim Klick, bei Landungen und Spritzern sinkt die Musiklautstärke kurz ab. Die Musik wird erst beim Einschalten dekodiert. Sie ist zusammen mit den Effekten in der HTML-Datei eingebettet. Für das Spiel sind weder ein Konto noch externe Audioabrufe nötig.
+
+Die Stoppuhr stammt aus ElevenLabs Sound Effects v3 über ElevenCreative (Generation `g6eSzmiLXiv4q2umV4zT`, 0,25 s im Spiel). „Hafenrunde“ ist eine für dieses Spiel erstellte Instrumentalaufnahme aus Sound. Je 125 ms zusätzliches Material vor und nach der Schleife schützen den Übergang bei der MP3-Kodierung. Die Spielversion überspringt dieses Material und berücksichtigt gegebenenfalls die Verzögerung des Decoders.
+
+### Prüfungen der Erweiterung
+
+* `node test.cjs` prüft die Messlinien einschließlich verpasster Marke auf der Fähre, Umkehr, Sturz, Pause, Ziel, unveränderter Referenz und exakter Abschnittssumme. Ein Wiedereinstieg erzeugt keine fiktive Zwischenzeit.
+* `browser.cjs` vergleicht die Anzeigen mit unabhängig aus den Physikschritten berechneten Zeiten. Geprüft werden der erste Lauf, ein Rekord im Schattenrennen und ein langsamerer Sololauf gegen die neue Bestzeit. Zusätzlich prüft der Test die Kanalpegel, die Stummschaltung, den Stoppuhr-Klick und die einzelne Musikschleife nach Neustarts.
+* Lokale Stichprobe mit Musik und regulärem Animationstakt in Chromium 158 auf einem Rechner mit emulierten Handyansichten. Ein vollständiger Versuch je Route, keine Stürze. Wechsel 59,86 FPS, Flut 59,67 FPS, Ebbe 59,49 FPS. Acht von 4.185 Bildintervallen lagen über 33,33 ms. Die beiden ersten Versuche lösten je drei Zeitklicks aus. Beim dritten blieb der Klick nach dem Abschalten aus. Geräteprüfung und Hörtest auf einem echten Handy stehen aus.
+
 ## Zweite Runde
 
 * Drei Rauten auf der Fortschrittsleiste zeigen, wo die Marken liegen. Ein kurzer Funkenring quittiert den Fund. Bei Flut kann man auf der zweiten Fähre senkrecht zur Marke hochspringen, während das Boot weiterfährt.
@@ -39,7 +78,7 @@ Nach der Zustellung startet **Gegen Schatten** ein Rennen gegen die eigene Bestz
 
 **Hafenton** beginnt mit der ersten Spielaktion. Der Lautsprecher öffnet die Lautstärke mit einer Hörprobe. Die Spielzeit steht dabei still. **Fertig** setzt einen laufenden Versuch fort. Eine vorher gewählte Pause bleibt erhalten. Der Regler startet bei 55 Prozent und merkt sich Änderungen bis zum Neuladen. Bei Fokusverlust verstummt der Hafen. Auch ohne Web Audio kann man das Paket zustellen.
 
-Die fünf MP3s stecken in der HTML-Datei (48.892 Bytes vor Base64). ElevenLabs Sound Effects v3 lieferte die Ausgangsaufnahmen über ElevenCreative. Die Spielversion verwendet gekürzte und angeglichene Monoaufnahmen mit 24 kHz. Die beiden Schleifen haben kurze Überblendungen. Der Decoder berücksichtigt die Verzögerung von 1.105 Samples, wenn der Browser diese im Audiopuffer belässt.
+Die fünf ursprünglichen MP3s stecken in der HTML-Datei (48.892 Bytes vor Base64). ElevenLabs Sound Effects v3 lieferte die Ausgangsaufnahmen über ElevenCreative. Die Spielversion verwendet gekürzte und angeglichene Monoaufnahmen mit 24 kHz. Die Schleifen für Wasser und Motor haben kurze Überblendungen. Der Decoder berücksichtigt die Verzögerung von 1.105 Samples, wenn der Browser diese im Audiopuffer belässt.
 
 | Aufnahme | Dauer im Spiel | Auslöser | Ursprüngliche Generation |
 |---|---:|---|---|
