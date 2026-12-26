@@ -4,7 +4,18 @@
   const controllers = new WeakMap();
   let mediaOwner = null;
 
-  function create(audio, {lang = 'de', autoNext = false, initialTrack = 0, backgroundMix = false} = {}) {
+  function nativeVolumeAvailable(audio, initialVolume) {
+    // Locked WebKit versions can briefly echo a write before reverting it.
+    if (window.CSS?.supports('selector(:volume-locked)') && audio.matches(':volume-locked')) return false;
+    try {
+      audio.volume = 0.33;
+      if (Math.abs(audio.volume - 0.33) > 1e-6) return false;
+      audio.volume = initialVolume / 100;
+      return true;
+    } catch { return false; }
+  }
+
+  function create(audio, {lang = 'de', autoNext = false, initialTrack = 0, initialVolume = 33} = {}) {
     if (!audio || typeof audio.play !== 'function') throw new TypeError('An audio element is required.');
     if (controllers.has(audio)) return controllers.get(audio);
 
@@ -17,6 +28,9 @@
     let destroyed = false;
     let hasPlayed = false;
     let playSequence = 0;
+    const nativeVolume = nativeVolumeAvailable(audio, initialVolume);
+    let volume = initialVolume;
+    let context, gain;
     const subscribers = new Set();
     const intentSubscribers = new Set();
     const events = new Map();
@@ -29,6 +43,41 @@
 
     function notifyIntent(intent) {
       if (!destroyed) intentSubscribers.forEach(fn => fn(intent));
+    }
+
+    function setVolume(percent) {
+      if (destroyed || !Number.isFinite(percent)) return;
+      volume = Math.min(100, Math.max(0, Math.round(percent)));
+      if (nativeVolume) audio.volume = volume / 100;
+      else if (gain) gain.gain.value = volume / 100;
+      if (volume > 0 && audio.muted) audio.muted = false;
+      notify();
+    }
+
+    // One source per element for its entire life, including track changes.
+    // A locked element stays at unity. Never play it directly as a fallback.
+    function connectVolume() {
+      if (gain) return;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioContext();
+      try {
+        const level = ctx.createGain();
+        level.gain.value = volume / 100;
+        level.connect(ctx.destination);
+        ctx.createMediaElementSource(audio).connect(level);
+        context = ctx;
+        gain = level;
+        context.onstatechange = () => {
+          if (context.state !== 'running' && !audio.paused && hasPlayed) {
+            pause();
+            statusKey = 'tap';
+            notify();
+          }
+        };
+      } catch (error) {
+        ctx.close().catch(() => {});
+        throw error;
+      }
     }
 
     function updatePosition() {
@@ -75,20 +124,60 @@
       return false;
     }
 
-    function play({automatic = false} = {}) {
-      if (destroyed) return Promise.resolve(false);
-      if (!automatic) notifyIntent('play');
+    function markPlaying() {
+      if (audio.paused) return;
+      hasPlayed = true;
+      statusKey = '';
+      notifyIntent('play');
+      updateSession();
+      notify();
+    }
+
+    async function play({automatic = false} = {}) {
+      if (destroyed) return false;
       const sequence = ++playSequence;
+      if (!nativeVolume) {
+        try {
+          connectVolume();
+        } catch {
+          statusKey = automatic ? 'tap' : 'noVolume';
+          notify();
+          return false;
+        }
+        if (automatic && context.state !== 'running') {
+          statusKey = 'tap';
+          notify();
+          return false;
+        }
+      }
+      let timer;
+      const position = audio.ended ? 0 : audio.currentTime;
       try {
-        // Keep this call in the user's click stack, including on iPhone.
         if (audio.error) audio.load();
         if (audio.ended) audio.currentTime = 0;
-        return Promise.resolve(audio.play()).then(
-          () => !destroyed && sequence === playSequence,
-          error => failedPlay(error, sequence)
-        );
+        // A playing event can arrive before resume() finishes. Start both in
+        // the gesture, then await both. A blocked resume can stay pending.
+        let ready;
+        if (context && context.state !== 'running') {
+          ready = Promise.race([context.resume(), new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new DOMException('Audio suspended', 'NotAllowedError')), 2000);
+          })]);
+        }
+        await Promise.all([audio.play(), ready]);
+        if (destroyed || sequence !== playSequence || audio.paused) return false;
+        if (context) {
+          if (context.state !== 'running') throw new DOMException('Audio suspended', 'NotAllowedError');
+          markPlaying();
+        }
+        return true;
       } catch (error) {
-        return Promise.resolve(failedPlay(error, sequence));
+        if (context && sequence === playSequence && !audio.paused) {
+          audio.pause();
+          seek(position);
+        }
+        return failedPlay(error, sequence);
+      } finally {
+        clearTimeout(timer);
       }
     }
 
@@ -112,8 +201,7 @@
       statusKey = '';
       hasPlayed = false;
       audio.pause();
-      const source = backgroundMix && tracks[current].backgroundFile || tracks[current].file;
-      audio.src = '/music/audio/' + source;
+      audio.src = '/music/audio/' + tracks[current].file;
       audio.load();
       updateMetadata();
       updateSession();
@@ -182,6 +270,11 @@
       intentSubscribers.clear();
       controllers.delete(audio);
       audio.pause();
+      if (context) {
+        context.onstatechange = null;
+        gain.disconnect();
+        context.close().catch(() => {});
+      }
       audio.removeAttribute('src');
       audio.load();
       if (mediaOwner === controller) {
@@ -204,7 +297,8 @@
       get lang() { return language; },
       get statusKey() { return statusKey; },
       get autoNext() { return automatic; },
-      get quiet() { return Boolean(backgroundMix && tracks[current].backgroundFile); },
+      get volume() { return audio.muted ? 0 : nativeVolume ? Math.round(audio.volume * 100) : volume; },
+      nativeVolume, setVolume,
       choose, play, pause,
       toggle() { return audio.paused || audio.ended ? play() : pause(); },
       previous, next, setLanguage, setAutoNext, subscribe, subscribeIntent, destroy
@@ -212,13 +306,8 @@
     controllers.set(audio, controller);
     mediaOwner = controller;
 
-    on('playing', () => {
-      hasPlayed = true;
-      statusKey = '';
-      notifyIntent('play');
-      updateSession();
-      notify();
-    });
+    // Native controls may also initiate playback independently of play().
+    if (nativeVolume) on('playing', markPlaying);
     on('pause', () => {
       // Source changes reset hasPlayed before pausing. Native controls and
       // system media controls should remember a listener's actual pause too.

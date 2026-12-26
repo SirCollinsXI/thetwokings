@@ -22,8 +22,8 @@
   const restore = params.get('music') === '1' && location.protocol !== 'file:';
   const player = window.TTKMusicPlayback.create(audio, {
     lang: Object.hasOwn(i18n, lang) ? lang : 'de', autoNext: $('autoNext').checked,
-    initialTrack: restore ? tracks.findIndex(track => track.backgroundFile) : archive ? archiveIndex : 0,
-    backgroundMix: restore
+    initialTrack: restore ? tracks.findIndex(track => track.homepage) : archive ? archiveIndex : 0,
+    initialVolume: restore ? 33 : 100
   });
   window.TTKMusicPlayer = player;
   const languages = [...document.querySelectorAll('[data-lang]')];
