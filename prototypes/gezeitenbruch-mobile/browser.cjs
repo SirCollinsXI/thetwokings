@@ -648,17 +648,29 @@ async function checkPost(browser){
     [[2,78],[6,1],[2,82],[0,83],[6,1],[2,162],[0,193],[6,1],[2,198]],
     [[2,66],[6,1],[2,85],[0,20],[6,1],[2,191],[6,1],[2,98],[0,20],[6,1],[2,158]]
   ];
-  for(const tape of journeys){
+  for(const [index,tape] of journeys.entries()){
+    // Reloading after changing the language can restore focus to the picker.
+    // Send gameplay keys to the canvas, then use the real continuation button.
+    await page.locator('#view').focus();
+    assert.deepEqual(await page.evaluate(()=>[level,t,mode,document.activeElement.id]),[index,0,'','view']);
     let last=0;
     for(const [buttons,count] of tape){
       if((buttons^last)&2)await page.keyboard[buttons&2?'down':'up']('ArrowRight');
       if((buttons^last)&4)await page.keyboard[buttons&4?'down':'up']('Space');
-      await page.evaluate(count=>{for(let n=0;n<count;n++)tick(held&3);draw()},count);
+      const input=await page.evaluate(count=>{
+        const mask=held;
+        for(let n=0;n<count;n++)tick(held&3);
+        draw();
+        return mask;
+      },count);
+      assert.equal(input,buttons,'Biome '+index+' · keyboard input');
       last=buttons;
     }
     await page.keyboard.up('ArrowRight');
-    assert.ok(await page.evaluate(()=>mode==='won'&&cp===1));
-    await page.locator('#cont').tap({force:true});
+    const finish=await page.evaluate(()=>({mode,cp,level,t,x:p.x,y:p.y}));
+    assert.ok(finish.mode==='won'&&finish.cp===1,JSON.stringify(finish));
+    await page.locator('#cont').press('Enter');
+    assert.equal(await page.evaluate(()=>level),(index+1)%journeys.length);
   }
   assert.deepEqual(errors,[]);
   await page.close();
