@@ -9,6 +9,7 @@
     "/api/forum",
     "/api/forum-admin",
     "/api/bestenliste",
+    "/api/gezeitenbruch",
     "/api/fundstuecke",
     "/fundstuecke/*"
   ],

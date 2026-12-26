@@ -1,6 +1,6 @@
 # Gezeitenbruch · Paket zum Leuchtturm
 
-Ein Hafenlevel mit drei wählbaren Routen. `Gezeitenbruch.html` läuft als einzelne Datei im Browser. Es braucht keinen Server, kein Konto und keine externen Assets. Die Seite merkt sich die Bestzeiten der drei Routen und den Goldschal bis zum Neuladen. Sie schreibt nichts in den Gerätespeicher. Die 3D-Hafenprobe bleibt unberührt.
+Ein Hafenlevel mit drei wählbaren Routen. Das lokale Spiel läuft ohne Konto und externe Assets. Für die freiwillige Weltrangliste wird eine Verbindung zu TTK benötigt.
 
 ## Runde spielen
 
@@ -16,23 +16,23 @@ Jede Routenwahl startet eine neue Runde. Bei Ebbe und Flut schwankt der Pegel le
 
 Die Richtung halten und mit dem zweiten Finger springen. Der erste Daumen kann dabei zwischen den Pfeiltasten hin und her gleiten. Am PC funktionieren Pfeiltasten oder A und D sowie die Leertaste. Esc pausiert, R startet neu. Nach einem Sturz geht es auf dem letzten erreichten Kai weiter. Die Zielkarte bietet eine Wiederholung oder den anderen Weg an.
 
-## Zwischenzeiten an den Briefen · 26.12.2026
+## Zeitfahren · Version 1 · 26.12.2026
 
-Jede Route hat vier Abschnitte. Sie enden auf Höhe von Brief 1, Brief 2 und Brief 3 sowie bei der Zustellung. Die Uhr nimmt die Zeit beim ersten Überqueren von links nach rechts. Auch wer die Marke verpasst oder gerade auf der Fähre steht, bekommt eine Zeit. Die drei Rauten oben zeigen jetzt genau, welche Marken fehlen. Die Rettungskais behalten ihre bisherigen Positionen.
+**Plan.** Drei vollständige Passagen an den Rettungskais und den letzten Anstieg unabhängig von der Markenjagd messen. Nur ein lokaler Geist pro Rennen. Keine Datenbankabfrage während der Fahrt.
 
-Die Einblendung unten zeigt für 2,3 Spielsekunden die Zeit im letzten Abschnitt und die Gesamtzeit seit dem Start. Nach der ersten Zustellung stehen rechts die Abstände zum schnellsten vollständigen Lauf derselben Route. Das funktioniert auch ohne sichtbaren Schatten. In der Pause und im Ziel zeigt die Tabelle alle erreichten Zwischenzeiten.
+**Umsetzung.** Die Zielfahnen bei x = 502, 732 und 1200 liegen einen Pixel hinter der jeweiligen Rettungsposition. Die erste Überquerung nach rechts zählt. Ein Sturz kostet Zeit und setzt die Messung nicht zurück. Die Postbox beendet Abschnitt vier. Beim ersten Tastendruck beginnt jede Route aus ihrem festen Startzustand. Die Zeit basiert auf 120 Physikschritten je Sekunde. Die Anzeige kürzt die kumulierte Zeit auf Hundertstel und berechnet die Abschnitte als Differenz. Der Rang basiert auf den exakten Schritten.
 
-| Spalte | Bedeutung |
-|---|---|
-| Bis | Endpunkt des Abschnitts |
-| Teil | Dauer seit der vorherigen Messlinie oder dem Start |
-| ± Teil | Zeitgewinn oder Zeitverlust nur auf diesem Abschnitt |
-| Gesamt | Zeit vom Start bis zu dieser Messlinie |
-| ± Ges. | Vorsprung oder Rückstand seit dem Start |
+* Das Ziel zeigt Zeit, Marken, Stürze und ein nächstes Ziel. „Analyse“ enthält die Abschnittszeiten und den Vergleich zur vorigen vollständigen Bestfahrt. Ohne Referenz entfallen die beiden Vergleichsspalten.
+* Das Diagrammsymbol öffnet „Meine Läufe“. Zeitjagd und 3/3 sind getrennt. Der Graph zeigt bis zu 20 Läufe, die Rekordlinie und die Auswahl. Die Idealzeit ist die Summe der vier besten Einzelabschnitte. Sie ist bei wechselnder Tide nicht zwingend in einem Lauf erreichbar. Der lokale Verlauf enthält die letzten 30 Läufe und zusätzlich gegebenenfalls die schnellsten persönlichen und teilbaren Zeiten beider Wertungen je Route. „Lokale Daten verwalten“ löscht die lokalen Bestzeiten und startet neu. Gesperrter Speicher lässt das Spiel in der Sitzung weiterlaufen.
+* Über den Pokal öffnet man die Weltliste der aktuellen Route. Für die Top 5 und den nächstschnelleren Gegner ist die Aufzeichnung abrufbar. Die Übersicht enthält die ersten 20 sowie den eigenen Platz. Bei gleicher Schrittzahl wird der Rang geteilt. „Nochmal“ wiederholt das Duell. Die persönliche Bestzeit bleibt die Referenz für die Analyse.
+* Nur „Lauf teilen“, Wahl eines vorgegebenen Namens, Zustimmung und anschließendes Veröffentlichen senden einen Lauf. Ein Profil entspricht dem im Browser gespeicherten Löschschlüssel. Gleiche Namen sind möglich. Läufe mit allen drei Marken können beide Listen verbessern. Lokale Läufe über 120 s oder mit verworfener Simulationszeit bei langer Bildpause können im Spiel nicht eingereicht werden. Bei kurzen Bildaussetzern werden bis zu 250 ms zuzüglich angebrochenem Physikschritt nachgeholt, maximal zehn Schritte pro Bild. Die Browserprüfung auf Bildaussetzer ist keine serverseitige Zeitmessung. Pausen zählen nicht mit.
+* Der Server akzeptiert Eingaben ab dem ersten Spielschritt und ermittelt Laufzeit, Marken und Ziel aus der gemeinsamen Simulation. Er überprüft, ob der Lauf spielbar ist. Eine automatische Steuerung lässt sich dadurch nicht sicher ausschließen. Richtungs- und Sprungdaten liegen komprimiert vor. Die Geister werden erst nach Auswahl geladen und außerhalb der laufenden Runde in eine Positionsspur umgerechnet.
+* Cloudflare Pages verwendet `/api/gezeitenbruch`, die bestehende Bindung `PUBLIC_TRACES_DB` sowie eine eigene Tabelle `gb_times_v1`. Vorschau und Produktion sind logisch getrennt. Bei Ausfall bleibt das Spiel lokal nutzbar. Die Weltliste hält Einträge 90 Tage sichtbar. Im Welt-Tab ist eine Löschung aller eigenen öffentlichen Einträge möglich. Ein lokaler Reset löscht den Löschschlüssel nicht.
 
-**−0,25** in Mint bedeutet eine Viertelsekunde schneller. **+0,10** in Rot bedeutet eine Zehntelsekunde langsamer. Ein Strich steht für einen noch fehlenden Vergleich. Wer nach Brief 1 um 0,40 s zurückliegt und im zweiten Abschnitt 0,25 s aufholt, sieht bei Brief 2 deshalb **−0,25** und insgesamt **+0,15**.
+**Prüfung.** `node test.cjs` mit Node 22.14+ enthält auch den SQL-Test `ranking-test.cjs` mit echtem SQLite im Speicher, 24 Profilen, Gleichständen, Zugriff auf Platz 8 aus Platz 9, Ablauf, Rücknahme und getrennten Umgebungen. Eine Prüfung vergleicht den Inline-Simulationscode mit `verify.mjs`. Bei Änderungen beide Fassungen gemeinsam aktualisieren. Bei geänderten Wettbewerbsregeln Versionsnummer und Speicherbereiche wechseln.
 
-Der Vergleichslauf steht beim Start fest. Bei einem neuen Rekord gilt in der Zielansicht weiterhin der alte Vergleich. Erst der nächste Lauf verwendet die neue Bestzeit. Zurücklaufen oder ein Sturz überschreibt keine Messung. Pausen zählen nicht mit. Die Messung erfolgt in Physikschritten mit 120 Hz, unabhängig von der Abtastung des Schattens. Die Anzeige berechnet jeden Abschnitt aus den auf Hundertstel gekürzten Gesamtzeiten. So ergibt die Summe der vier Abschnitte im Ziel dieselbe Zeit wie die Stoppuhr.
+**Verbesserung.** Die verkürzte Zielkarte passt auch bei 568 × 320. In einer Stichprobe mit Musik unter Chromium in Handy-Emulation liefen Wechsel mit 59,67, Flut mit 59,82 und Ebbe mit 59,68 FPS. Zehn von 4.188 Bildintervallen lagen über 33,33 ms, keines über 80 ms. Im zusätzlichen Geistertest bewirkten Hänger von 100 bis 129 ms zuerst eine rein lokale Wertung. Der neue Test prüft deshalb einen vollständig nachgeholten Rückstand von 135 ms über eine Pause hinweg und das Zurückfallen auf lokale Wertung bei 345 ms. Die Geräteabnahme bleibt offen. Ein Revert des zusammengefassten Commits setzt Spiel und API-Routing zurück. Die neue Tabelle bleibt dabei erhalten, damit Löschwünsche und Ablauf bei einem Rollback separat bearbeitet werden können.
+
 
 ## Ton einstellen
 
@@ -43,17 +43,11 @@ Der Lautsprecher öffnet den Tonmischer. **Stumm** schaltet alles gemeinsam ab u
 | Gesamt | 55 % | Gemeinsame Lautstärke |
 | Effekte · SFX | An, 100 % | Wasser, Schritte, Landungen, Fähre, Spritzer und Stoppuhr |
 | Musik | Aus, 35 % beim Einschalten | Das Instrumental „Hafenrunde“ läuft als 32-Sekunden-Schleife bei 120 BPM. |
-| Klick bei Zwischenzeit | An | Pro Briefposition ein kurzer mechanischer Klick. Kann bei aktiven Effekten einzeln abgeschaltet werden. |
+| Klick bei Zwischenzeit | An | Pro Kai-Linie ein kurzer mechanischer Klick. Kann bei aktiven Effekten einzeln abgeschaltet werden. |
 
 Musik und Effekte haben getrennte Schalter und Regler. Beim Klick, bei Landungen und Spritzern sinkt die Musiklautstärke kurz ab. Die Musik wird erst beim Einschalten dekodiert. Sie ist zusammen mit den Effekten in der HTML-Datei eingebettet. Für das Spiel sind weder ein Konto noch externe Audioabrufe nötig.
 
 Die Stoppuhr stammt aus ElevenLabs Sound Effects v3 über ElevenCreative (Generation `g6eSzmiLXiv4q2umV4zT`, 0,25 s im Spiel). „Hafenrunde“ ist eine für dieses Spiel erstellte Instrumentalaufnahme aus Sound. Je 125 ms zusätzliches Material vor und nach der Schleife schützen den Übergang bei der MP3-Kodierung. Die Spielversion überspringt dieses Material und berücksichtigt gegebenenfalls die Verzögerung des Decoders.
-
-### Prüfungen der Erweiterung
-
-* `node test.cjs` prüft die Messlinien einschließlich verpasster Marke auf der Fähre, Umkehr, Sturz, Pause, Ziel, unveränderter Referenz und exakter Abschnittssumme. Ein Wiedereinstieg erzeugt keine fiktive Zwischenzeit.
-* `browser.cjs` vergleicht die Anzeigen mit unabhängig aus den Physikschritten berechneten Zeiten. Geprüft werden der erste Lauf, ein Rekord im Schattenrennen und ein langsamerer Sololauf gegen die neue Bestzeit. Zusätzlich prüft der Test die Kanalpegel, die Stummschaltung, den Stoppuhr-Klick und die einzelne Musikschleife nach Neustarts.
-* Lokale Stichprobe mit Musik und regulärem Animationstakt in Chromium 158 auf einem Rechner mit emulierten Handyansichten. Ein vollständiger Versuch je Route, keine Stürze. Wechsel 59,86 FPS, Flut 59,67 FPS, Ebbe 59,49 FPS. Acht von 4.185 Bildintervallen lagen über 33,33 ms. Die beiden ersten Versuche lösten je drei Zeitklicks aus. Beim dritten blieb der Klick nach dem Abschalten aus. Geräteprüfung und Hörtest auf einem echten Handy stehen aus.
 
 ## Zweite Runde
 
@@ -64,13 +58,13 @@ Die Stoppuhr stammt aus ElevenLabs Sound Effects v3 über ElevenCreative (Genera
 
 ## Mit dem eigenen Schatten um die Wette
 
-Nach der Zustellung startet **Gegen Schatten** ein Rennen gegen die eigene Bestzeit auf diesem Weg. **Nochmal** bleibt eine ganz normale Fahrt. Die erste Runde hat keine zusätzlichen Tasten.
+Nach der Zustellung startet **Mein Geist** ein Rennen gegen die eigene Bestzeit. **Nochmal** übernimmt den bisherigen Modus.
 
 1. Erst mit der ersten Bewegung startet der Schatten. Bei Flut beginnen Welle und Kisten in derselben Lage und mit derselben Geschwindigkeit wie beim Bestlauf. Die Fähre reagiert weiterhin nur auf den Spieler.
 2. Der helle Kurier zeigt den Bestlauf. Bei Überlappung oder reduzierter Bewegung verschwindet er. Ein weißer Pfeil an der Fortschrittsleiste zeigt seine Position auch außerhalb des Bilds.
 3. Die drei Fähnchen vergleichen die Zeiten beim ersten Erreichen des jeweiligen Kais. Ein Sturz löscht keine Zwischenzeit. Das Ziel zeigt den Vorsprung oder Rückstand zur bisherigen Bestzeit.
 4. **↻** wiederholt das Rennen. **Pause → Solo weiter** blendet den Schatten ohne Neustart aus. Ein Routenwechsel beendet das Rennen.
-5. Je Lauf belegt die Positionsspur 14.400 Bytes im Arbeitsspeicher. Sie startet mit 30 Messpunkten pro Spielsekunde. Nach zwei Minuten halbiert sich die Abtastrate, bei Bedarf wiederholt. Pro Weg bleibt nur der schnellste abgeschlossene Lauf bis zum Neuladen erhalten. Es gibt keine Übertragung.
+5. Je Lauf belegt die Positionsspur 14.400 Bytes im Arbeitsspeicher. Sie startet mit 30 Messpunkten pro Spielsekunde. Nach zwei Minuten halbiert sich die Abtastrate, bei Bedarf wiederholt. Die Positionsspur des gewählten Gegners wird beim Start bereitgestellt.
 
 ## Wechsel, Ton und Darstellung · 24.12.2026
 
@@ -123,7 +117,7 @@ Mit installiertem `playwright-core@1.56.1` und passenden Browsern im Modulpfad d
 
 Die Prüfung lädt die lokale HTML-Datei und unterbindet HTTP-Aufrufe. Sie prüft Zeichenfläche und Tastenpositionen bei 390 × 844 und 844 × 390 CSS-Pixeln sowie die Zieltasten bei 320 × 568 und 568 × 320. Beide Hauptformate durchlaufen Ebbe und Flut in jeweils anderer Reihenfolge und dann die Wechselroute. Auf der ersten Route wird zusätzlich gegen den Schatten gefahren. Ein einzelner Sprung erfolgt über Playwright-Touch. Bei den vollständigen Durchläufen erzeugt der Test gleichzeitige Pointer-Ereignisse und taktet die Browserbilder mit einer simulierten Uhr. Er verändert weder Position noch Spielstand. Geprüft werden der Richtungswechsel mit gehaltenem Sprung, die Markenleiste, der Zeitstopp, die Zielanimation, der Goldschal, der Neustart, das Zurücksetzen beim Neuladen und Fehler im Seitenskript. Diese Prüfung misst weder Bildrate noch Eingabeverzögerung auf echter Hardware.
 
-Auf dem Vorschau-Branch prüft Chromium in GitHub Actions zusätzlich die öffentliche Pages-Adresse. Nur wenn die empfangene HTML-Datei bytegenau mit der getesteten Fassung übereinstimmt, wird sie im Browser ausgeführt. Weiterleitungen und zusätzliche Ressourcen werden blockiert. Der Test fährt bei Flut bis zum Leuchtturm und startet das Schattenrennen.
+Beim historischen Prototyp-Branch prüft Chromium in GitHub Actions zusätzlich die öffentliche Pages-Adresse. Nur wenn die empfangene HTML-Datei bytegenau mit der getesteten Fassung übereinstimmt, wird sie im Browser ausgeführt. Weiterleitungen und zusätzliche Ressourcen werden blockiert. Der Test fährt bei Flut bis zum Leuchtturm und startet das Schattenrennen.
 
 ## Abnahme auf echten Handys
 
@@ -154,3 +148,7 @@ Ein zusätzlicher Finger oder eine weitere Sprungtaste löst bei bereits gehalte
 ## Rettungsanker und Kai-Feedback · 25.12.2026
 
 Die Fortschrittsleiste zeigt nach Erreichen eines Rettungskai einen kleinen türkisfarbenen Anker an der tatsächlichen Wiedereinstiegsposition. Beim erstmaligen Erreichen erscheint kurz „Kai 1/3 gesichert“ (bzw. 2/3 oder 3/3), bei einem Wassersturz „Rettung: Start“ oder der erreichte Kai. Der Hinweis verändert weder Kollisionsphysik noch Bestzeiten. Neustart und Routenwechsel löschen die Anzeige. Node prüft alle drei Routen, alle drei Checkpoints, Sturz, Wiedereinstieg, Ablauf des Hinweises und Reset; Chromium/WebKit prüfen den Anker nach vollständigen Durchläufen. Echte Geräteabnahme bleibt offen.
+
+## Lokal integrierte Weltliste
+
+Der optionale Test `world-browser.cjs` braucht `playwright-core`, einen passenden Browser und `miniflare` im Modulpfad. Getestet mit Miniflare 4.20260730.0. Aus dem Repository `node prototypes/gezeitenbruch-mobile/world-browser.cjs chromium` und entsprechend mit `webkit` starten. Ein eigener lokaler Worker mit temporärem D1 prüft die komplette Kette mit acht Testgegnern, einem freiwillig geteilten Browserlauf, beiden Listen, Geistern für Platz 8 und 1, Neustart und Löschen. Keine Einsendung an TTK. Die Cloudflare-Branch-Vorschau ohne D1-Bindung antwortet erwartungsgemäß mit 503. Die Produktionsliste muss zusätzlich auf dem echten Host geprüft werden.
