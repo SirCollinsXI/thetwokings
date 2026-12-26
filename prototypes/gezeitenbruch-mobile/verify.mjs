@@ -226,4 +226,11 @@ function verify(route,tape){
   return s?{steps:s.line.steps,marks:s.marks.filter(m=>m.got).length,gates:s.line.gates}:null;
 }
 
-export {verify};
+// Public Wechsel reference. Only inputs, no coordinates or clock overrides.
+function dlhTape(){
+  const keys=new Uint8Array(2273).fill(2);
+  for(const i of [235,323,425,521,621,804,1082,1176,1281,1417,1507,1621,1786,1920,2036,2158])keys[i]=6;
+  return btoa(String.fromCharCode(...keys));
+}
+
+export {verify,dlhTape};

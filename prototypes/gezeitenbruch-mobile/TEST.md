@@ -16,6 +16,16 @@ Jede Routenwahl startet eine neue Runde. Bei Ebbe und Flut schwankt der Pegel le
 
 Die Richtung halten und mit dem zweiten Finger springen. Der erste Daumen kann dabei zwischen den Pfeiltasten hin und her gleiten. Am PC funktionieren Pfeiltasten oder A und D sowie die Leertaste. Esc pausiert, R startet neu. Nach einem Sturz geht es auf dem letzten erreichten Kai weiter. Die Zielkarte bietet eine Wiederholung oder den anderen Weg an.
 
+## DLH in der Wechsel-Weltrangliste · 26.12.2026
+
+Über den Pokal startet der Geist von DLH in den Wertungen „Zeitjagd“ und „3/3 Marken“. Die violette Zeile und der Stern kennzeichnen den offiziellen AI-Lauf. Die Spieler behalten ihre Plätze und die fünf schnellsten Spieler-Geister. Die Angabe „Mensch“ bei SirCollins bezieht sich auf den frei wählbaren Spielnamen. Sie ist kein Identitätsnachweis.
+
+Die Weltrangliste liefert den AI-Eintrag getrennt von den Spielerprofilen im Feld `ai`. Der Geist ist über `ghost=dlh-cycle-1` abrufbar. Die Rangliste prüft die Eingaben mit derselben Simulation wie bei anderen Läufen. Das Spiel bietet DLH auch als nächsten Gegner an, wenn kein näherer, strikt schnellerer Spieler vorliegt. Die angezeigte Differenz entspricht den beiden angezeigten Zeiten. Die AI belegt keinen Spielerplatz und kann weder per Formular eingetragen noch durch die Löschung eines Spielerprofils entfernt werden.
+
+Der Direktlink `?route=cycle&ghost=dlh` spielt dieselben Eingaben lokal ab. Der Lauf beginnt erst mit der ersten Bewegung. Ein Neustart behält das Duell bei. Im Pausenmenü ist „Solo weiter“ möglich. Beim Routenwechsel endet das Duell.
+
+**Prüfung.** 16 Sprünge bei durchgehend gedrückter rechter Richtung. Die vier Messpunkte liegen bei Schritt 679, 1.007, 1.676 und 2.273. Ziel in 18,94 s mit 3/3 ohne Sturz. `node test.cjs` prüft die Serverantworten und Eingaben. `browser.cjs` prüft den Direktstart ohne Abfrage der Weltliste. `world-browser.cjs` prüft den DLH-Geist, die Revanche und die Abstände über eine lokale D1-Datenbank.
+
 ## Persönliche Trainingsziele · 26.12.2026
 
 Nach einer trockenen Ankunft nennt die Zielkarte einen Abschnitt, den dort angestrebten Zeitgewinn und die daraus folgende Gesamtzeit. „Analyse“ erklärt die Empfehlung für den aktuellen Lauf. Im Duell mit einem ausgewählten Gegner bleibt dessen Zeit auf der Karte. Nach einem Sturz zählt zunächst die sichere Zustellung.

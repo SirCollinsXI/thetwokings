@@ -338,10 +338,15 @@ main.finished{display:flex;gap:10px;padding-bottom:max(10px,env(safe-area-inset-
 .gbWorld .gbCaption{padding:8px 0;color:#b1d1df}
 .gbWorld .gbLine{display:grid;grid-template-columns:2.5ch minmax(0,1fr) 8ch 9ch;align-items:center;gap:7px;min-height:46px;padding:4px 3px;border-top:1px solid #345365}
 .gbWorld .gbLine:nth-child(even){background:#17384b}
-.gbWorld .gbLine span:first-child{color:var(--sun);text-align:right}
+.gbWorld .gbLine>span:first-child{color:var(--sun);text-align:right}
 .gbWorld .gbLine span:nth-child(3){white-space:nowrap}
 .gbWorld .gbLine button{padding:0 3px;white-space:nowrap}
 .gbWorld .gbSelf{color:var(--sea)}
+.gbWorld .gbLine.gbAI{background:#242d50;border-top-color:#7771af}
+.gbWorld .gbLine.gbAI>span:first-child{font-size:20px;text-align:center;color:#c1b6ff}
+.gbWorld .gbAI button{color:#eeeaff;background:#493e79;border-color:#978bd8}
+.gbWorld .gbBy{display:block;color:var(--sea);font:650 12px/1.35 system-ui,sans-serif}
+.gbWorld .gbAI .gbBy,#target.ai{color:#c1b6ff}
 .gbWorld #gbAccount{margin-top:18px}
 .gbWorld #gbRemove{font-size:13px;border:1px solid #517186;color:#b8d5e0;background:transparent;box-shadow:none}
 .gbWorld #gbConfirm{color:var(--ink);background:#ffab8b}
@@ -669,6 +674,13 @@ function verify(route,tape){
   const s=replay(route,tape);
   return s?{steps:s.line.steps,marks:s.marks.filter(m=>m.got).length,gates:s.line.gates}:null;
 }
+
+// Public Wechsel reference. Only inputs, no coordinates or clock overrides.
+function dlhTape(){
+  const keys=new Uint8Array(2273).fill(2);
+  for(const i of [235,323,425,521,621,804,1082,1176,1281,1417,1507,1621,1786,1920,2036,2158])keys[i]=6;
+  return btoa(String.fromCharCode(...keys));
+}
 </script>
 <script>
 'use strict';
@@ -982,13 +994,19 @@ function drawShadow(s){
   if(!s.opponent||still||s.phase==='won')return;
   const {x,y,face}=shadow(s);
   // Keep the courier legible at a tie. Never paint over the landing edge.
-  if(!y||x<camera-10||x>camera+W+10||
-    (Math.abs(s.p.x-x)<15&&Math.abs(s.p.y-y)<25))return;
+  if(!y||x<camera-10||x>camera+W+10)return;
+  const accent=s.opponent.ai?'#b1a7ff':foam;
+  if(s.opponent.ai){
+    // Keep a small, visible marker when the two runners share the same line.
+    box(x-1,y-38,2,8,ink);box(x-4,y-35,8,2,ink);
+    box(x-1,y-37,2,6,accent);box(x-3,y-35,6,2,accent);box(x-1,y-35,2,2,cream);
+  }
+  if(Math.abs(s.p.x-x)<15&&Math.abs(s.p.y-y)<25)return;
   g.save();g.translate(x,y);g.scale(face,1);g.globalAlpha=.6;
-  box(-5,-28,10,3,cream);box(-7,-25,14,4,foam);box(6,-23,3,2,cream);
+  box(-5,-28,10,3,cream);box(-7,-25,14,4,accent);box(6,-23,3,2,cream);
   box(-6,-21,12,6,cream);box(2,-20,2,3,ink);
-  box(-11,-15,17,3,foam);box(-5,-12,10,7,cream);
-  box(-5,-5,4,3,foam);box(2,-5,4,3,foam);
+  box(-11,-15,17,3,accent);box(-5,-12,10,7,cream);
+  box(-5,-5,4,3,accent);box(2,-5,4,3,accent);
   g.restore();
 }
 function draw(s){
@@ -1399,6 +1417,7 @@ function target(s){
     const net=gateStats(s.line,s.opponent.line,i).net;
     if(net!==null)return gapCS(net);
   }
+  if(s.opponent.ai)return s.aiTarget;
   return (s.opponent.label||'Geist')+' '+format(s.opponent.time);
 }
 function checkpointNumber(s){return s.checkpoint===4?3:s.checkpoint===3?2:s.checkpoint===1?1:0}
@@ -1739,7 +1758,8 @@ function openStats(next){
 function startSelected(r,name){
   const rival=decodeRun(routeSlot(world),r);
   if(!rival)return false;
-  rival.label=name;
+  rival.ai=r.kind==='ai';
+  rival.label=rival.ai?'DLH · AI':name;
   resumeTrial=false;closeStats();start(routeOf(world),rival);
   return true;
 }
@@ -1968,6 +1988,7 @@ function worldBoard(host,{route,category,run,play,change}){
       const data=await request('GET',null,r.id);
       if(!active)return;
       if(data.id!==r.id||data.alias!==r.alias||data.steps!==r.steps||data.marks!==r.marks||
+         data.kind!==r.kind||(r.kind==='ai'&&data.tape!==dlhTape())||
          typeof data.tape!=='string'||!play(data)){
         message.textContent='Geist nicht mehr verfügbar. Bitte mit ↻ aktualisieren.';
       }
@@ -1977,33 +1998,44 @@ function worldBoard(host,{route,category,run,play,change}){
   function row(r,index,me){
     const line=document.createElement('div');
     line.className='gbLine';
+    const ai=r.kind==='ai';
+    if(ai)line.classList.add('gbAI');
     if(me?.id===r.id)line.classList.add('gbSelf');
-    for(const value of [r.rank+'.',r.alias,time(r.steps)]){
+    for(const value of [ai?'✦':r.rank+'.',r.alias,time(r.steps)]){
       const cell=document.createElement('span');
       cell.textContent=value;line.append(cell);
     }
-    if(index<5){
+    if(ai||r.alias==='SirCollins'){
+      const by=document.createElement('small');
+      by.className='gbBy';by.textContent=ai?'AI':'Mensch';
+      by.title=ai?'Offizieller AI-Geist · außer Wertung':'Angabe zum Spielnamen · keine Identitätsprüfung';
+      line.children[1].append(by);
+    }
+    if(ai||index<5){
       const b=document.createElement('button');
       b.dataset.ghost=r.id;b.textContent='Geist ▶';
-      b.setAttribute('aria-label','Gegen '+r.alias+' starten');
+      b.setAttribute('aria-label','Gegen '+r.alias+(ai?' (AI)':'')+' starten');
       b.onclick=()=>ghost(r,b);
       line.append(b);
     }
     return line;
   }
-  function drawList({rows,me,next,total}){
+  function drawList({rows,me,next,total,ai}){
     if(!Array.isArray(rows)||rows.length>20||!rows.every(entry)||!Number.isSafeInteger(total)||
         total<rows.length||(me&&!entry(me))||(next&&!entry(next)))throw Error();
     const top=el('gbTop'),near=el('gbNear');
+    const hasAI=route==='cycle'&&ai?.kind==='ai'&&ai.id==='dlh-cycle-1'&&ai.alias==='DLH'&&
+      ai.marks===3&&ai.steps===shoreGates[3];
     el('gbPersonal').hidden=!me;near.hidden=true;el('gbGap').hidden=true;
     if(me){
       el('gbRank').textContent='Du · Platz '+me.rank+' von '+total+' · '+time(me.steps);
+      if(hasAI&&ai.steps<me.steps&&(!next||ai.steps>next.steps))next=ai;
       if(next&&next.steps<me.steps){
-        const dt=me.steps-next.steps;
-        const gap=dt===1?'unter 0,01':(dt/120).toFixed(2).replace('.',',');
-        el('gbGap').textContent='Nächster Gegner · '+gap+' s schneller';
+        const dt=toCS(me.steps)-toCS(next.steps);
+        const gap=dt?fmt(dt):'unter 0,01';
+        el('gbGap').textContent=(next.kind==='ai'?'DLH':'Nächster Gegner')+' · '+gap+' s schneller';
         el('gbGap').hidden=false;
-        near.textContent='Gegen '+next.alias+' starten ▶';
+        near.textContent='Gegen '+next.alias+(next.kind==='ai'?' (AI)':'')+' starten ▶';
         near.onclick=()=>ghost(next,near);near.hidden=false;
       }
     }
@@ -2013,8 +2045,10 @@ function worldBoard(host,{route,category,run,play,change}){
     top.replaceChildren();
     const title=document.createElement('div');
     title.className='gbCaption';
-    title.textContent=rows.length?'Top 5 · Geist antippen und starten':'Noch keine Zeiten. Wer legt vor?';
+    title.textContent=hasAI?'AI außer Wertung · '+(rows.length?'Top 5 mit Geist':'Erster Spielerplatz frei'):
+      rows.length?'Top 5 · Geist antippen und starten':'Noch keine Zeiten. Wer legt vor?';
     top.append(title);
+    if(hasAI)top.append(row(ai,-1,null));
     let more;
     rows.forEach((r,i)=>{
       if(i===5){
@@ -2100,6 +2134,8 @@ function start(route,race=false){
   const reference=deliveries[routeIndex(route)];
   release();
   world=harbour(route,race===true?reference:race||null);world.reference=reference;
+  if(world.opponent?.ai)world.aiTarget=world.opponent.label+' '+dial(finishTime(world.opponent))+' s';
+  $('target').classList.toggle('ai',!!world.opponent?.ai);
   world.inputs=new Uint8Array(MAX_TICKS);
   world.delayed=false;
   debt=0;last=0;camera=0;
@@ -2163,7 +2199,7 @@ $('resume').onclick=()=>world.phase==='won'?restart():pause();
 $('other').onclick=()=>start(!world.high);
 $('race').onclick=()=>{
   if(world.phase==='won')start(routeOf(world),true);
-  else if(world.phase==='paused'){world.opponent=null;pause();view()}
+  else if(world.phase==='paused'){world.opponent=null;$('target').classList.toggle('ai',false);pause();view()}
 };
 function restart(){start(routeOf(world),world.opponent?.label?world.opponent:!!world.opponent)}
 $('restart').onclick=restart;
@@ -2204,7 +2240,14 @@ function frame(now){
   last=now;requestAnimationFrame(frame);
 }
 $('perf').hidden=!perfEnabled;
-resize();start(/(?:^|[?&])route=cycle(?:&|$)/.test(window.location?.search||'')?'cycle':false);
+const launchQuery=window.location?.search||'';
+const cycleStart=/(?:^|[?&])route=cycle(?:&|$)/.test(launchQuery);
+resize();
+if(cycleStart&&/(?:^|[?&])ghost=dlh(?:&|$)/.test(launchQuery)){
+  const dlh=replay('cycle',dlhTape());
+  start('cycle',dlh?.line.steps===shoreGates[3]&&!dlh.dips&&stampCount(dlh)===3?
+    {label:'DLH · AI',ai:true,time:dlh.clock,line:dlh.line}:false);
+}else start(cycleStart?'cycle':false);
 new ResizeObserver(()=>{
   if(world.phase==='won'&&celebration===FINISH){scene();return}
   resize();view();
