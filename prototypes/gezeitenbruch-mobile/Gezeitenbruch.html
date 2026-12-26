@@ -215,6 +215,7 @@ main.finished{display:flex;gap:10px;padding-bottom:max(10px,env(safe-area-inset-
 #score span{display:inline-flex;align-items:center;gap:7px}
 .finished #suggest{display:block;border-top:1px solid #426073;padding:14px 0;font-size:15px;color:#c5dbe2;line-height:1.28}
 #suggest b{color:var(--sun)}
+#suggest span{display:inline-block}
 .finished #panel .row{display:grid;grid-template-columns:1.15fr 1fr;gap:9px}
 .finished #panel button{min-height:48px;padding-inline:4px;font-size:16px}
 .finished #panel #resume{font-size:18px}
@@ -247,7 +248,7 @@ main.finished{display:flex;gap:10px;padding-bottom:max(10px,env(safe-area-inset-
  .finished #chrono{margin:7px 0 8px;max-width:169px}
  .finished #summaryLabel{font-size:13px}
  .finished #panel p{margin:5px 0}
- .finished #suggest{padding:5px 0}
+ .finished #suggest{padding:5px 0;font-size:12px}
  .finished #routeTag,.finished #panel #result{font-size:12px}
 }
 @media(max-width:370px){
@@ -1651,7 +1652,7 @@ function resultCard(s){
   s.challenge=plan;
   if(s.opponent?.label)show('suggest',s.opponent.label+' · '+dial(finishTime(s.opponent),true));
   else if(plan.label)show('suggest',plan.label);
-  else $('suggest').innerHTML='Ziel <b>'+fmt(plan.target)+' s</b> · '+sections[plan.index]+' −'+fmt(plan.gain)+' s';
+  else $('suggest').innerHTML='<span>Ziel <b>'+fmt(plan.target)+' s</b></span> · <span>'+sections[plan.index]+' −'+fmt(plan.gain)+' s</span>';
   scene();
 }
 function panel(){

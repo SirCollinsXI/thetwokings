@@ -16,6 +16,14 @@ function clock(){
     const callbacks=queue;queue=[];time+=interval;
     for(const f of callbacks)f(time);
   };
+  // Give the browser a chance to flush pending draws during long synthetic
+  // runs. All frames, simulation ticks and assertions still execute.
+  window.advanceMany=async count=>{
+    for(let i=1;i<=count;i++){
+      advance();
+      if(i%30===0)await new Promise(resolve=>setTimeout(resolve,0));
+    }
+  };
 }
 // Installed only on the local game pages. Compute expected hundredths directly
 // from ticks rather than using the game's formatting or comparison helpers.
@@ -182,7 +190,7 @@ async function cross(){
     }
     if(world.dips)throw Error('Missed landing at x='+p.x);
     if(gate?.())moving=false;
-    if(i%75===0)await new Promise(resolve=>setTimeout(resolve,0));
+    if(i%30===0)await new Promise(resolve=>setTimeout(resolve,0));
   }
   touch(right,'pointercancel',21);
   const end=world.clock;
@@ -475,6 +483,17 @@ async function run(){
             r.top>=panel.top&&r.bottom<=panel.bottom;
         });
       }),'Clipped finish actions');
+      assert.ok(await page.evaluate(()=>{
+        const line=document.getElementById('suggest');
+        const sample=line.cloneNode(true);
+        sample.style.position='absolute';sample.style.width=line.clientWidth+'px';
+        sample.style.visibility='hidden';
+        sample.innerHTML='<span>Ziel <b>19,36 s</b></span> · <span>Leuchtturm −0,09 s</span>';
+        line.after(sample);
+        const [time,leg]=[...sample.children].map(node=>node.getBoundingClientRect());
+        const fits=sample.scrollWidth<=sample.clientWidth+1&&Math.abs(time.y-leg.y)<1;
+        sample.remove();return fits;
+      }),'Training goal must fit on one line on small phones');
       await page.setViewportSize({width,height});
       await tap('#race');
       assert.ok(await page.evaluate(()=>{
@@ -535,14 +554,14 @@ async function run(){
       await tap('#cycle');
       await page.evaluate(()=>checkHeader());
       assert.ok(await page.evaluate(()=>world.cycle&&!world.high&&!document.getElementById('level').hidden));
-      assert.ok(await page.evaluate(()=>{
-        for(let i=0;i<540;i++)advance();
+      assert.ok(await page.evaluate(async()=>{
+        await advanceMany(540);
         return world.tide===0&&world.t===0&&world.clock===0&&world.line.steps===0&&
           document.getElementById('levelText').textContent==='Wasser ↑';
       }),'Idle time must not alter the starting tide');
       await tap('[data-key="jump"]');
-      assert.ok(await page.evaluate(()=>{
-        for(let i=0;i<540;i++)advance();
+      assert.ok(await page.evaluate(async()=>{
+        await advanceMany(540);
         return world.tide>.9&&document.getElementById('levelText').textContent==='Wasser ↓';
       }));
       await tap('#restart');
