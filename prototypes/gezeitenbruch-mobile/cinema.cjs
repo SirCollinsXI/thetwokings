@@ -69,7 +69,10 @@ async function suite(){
   await tap('skipIntro');
   await p.evaluate(()=>{level(4,8);finish()});await check(5);
   await p.evaluate(()=>$('introVideo').onended());
-  assert.equal(await p.evaluate(()=>garage.mode),'align');
+  assert.equal(await p.evaluate(()=>garage.mode),'release');
+  await tap('stripGear');assert.equal(await p.evaluate(()=>garage.mode),'remove');
+  await tap('stripGear');assert.equal(await p.evaluate(()=>garage.mode),'align');
+  assert.equal(await p.evaluate(async()=>{await brassProp.decode();return brassProp.naturalWidth}),480);
   await p.evaluate(()=>{turnBy(3);seatGear();turnKey()});await check(6);
   await tap('skipIntro');assert.equal(await p.evaluate(()=>phase),'ride');
   await p.evaluate(()=>{vfrMotion.started=true;vfrMotion.elapsed=7700;vfrMotion.splitTicks=[1,2,3,4,5,6];parkRide(false)});
