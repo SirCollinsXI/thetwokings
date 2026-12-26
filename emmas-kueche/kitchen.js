@@ -499,6 +499,7 @@ function dayAfterTip() {
     </summary>
     <div class="pan-recipe">
       <div class="pan-intro">
+        <div class="pan-photos"></div>
         <p>${t(d.memory)}</p>
         <div class="pan-safety">
           <strong>${t(d.safe)}</strong>
@@ -516,8 +517,22 @@ function dayAfterTip() {
 
 function connectDayAfter() {
   const tip = $('rinderbraten-day-after');
+  let loaded = false;
+  async function loadPhotos() {
+    if (!tip.open || loaded) return;
+    loaded = true;
+    try {
+      const {mountPanPhotos} = await import('./day-after.js?v=1');
+      if (tip.isConnected) mountPanPhotos(tip, t);
+    } catch {
+      // Keep the text available offline and retry the gallery on reopening.
+      loaded = false;
+    }
+  }
+  loadPhotos();
   tip.addEventListener('toggle', () => {
     if (!tip.isConnected) return;
+    loadPhotos();
     const hash = tip.open ? '#' + tip.id : '#rinderbraten';
     if (location.hash !== hash) history.replaceState(history.state, '', hash);
   });
@@ -546,7 +561,7 @@ function connectGallery(state) {
     content.setAttribute('aria-busy','true');
     content.textContent = t(['Fotos werden geladen …','Loading photos…','正在加载照片…']);
     try {
-      const {mountGallery} = await import('./roast-gallery.js?v=album-1');
+      const {mountGallery} = await import('./roast-gallery.js?v=album-2');
       if (!panel.isConnected || !panel.open) return;
       mountGallery(panel, t, lang);
       content.dataset.loaded = 'true';
@@ -658,8 +673,7 @@ function showRecipe() {
 
 function render(navigate=false) {
   if (dialog.open) dialog.close();
-  const viewer = $('roast-viewer');
-  if (viewer?.open) viewer.close();
+  document.querySelectorAll('dialog.photo-viewer[open]').forEach(viewer => viewer.close());
   if (navigate) states.get('rinderbraten').galleryOpen = false;
   const showTip = location.hash === '#rinderbraten-day-after';
   const id = showTip ? 'rinderbraten' : location.hash.slice(1);

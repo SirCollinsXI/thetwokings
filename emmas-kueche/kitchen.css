@@ -286,18 +286,18 @@ dialog::backdrop { background:#182c22bf }
 }
 .album-photo:is(:hover,:focus-visible) span { color:white; background:var(--green) }
 .album-fold { display:block; margin:1.65rem auto .5rem; border-color:#998a68 }
-#roast-viewer {
+.photo-viewer {
   width:min(94vw,62rem); max-width:96vw; max-height:94vh; max-height:94dvh;
   background:#172e24; color:var(--paper); border-radius:1.25rem; padding:.75rem 1.15rem 1.3rem;
   overscroll-behavior:contain;
 }
-#roast-viewer::backdrop { background:#0a1813e6 }
-#roast-viewer button {
+.photo-viewer::backdrop { background:#0a1813e6 }
+.photo-viewer button {
   flex:none; display:grid; place-items:center; width:46px; height:46px; padding:0;
   background:transparent; color:inherit; border-color:#b8c2ac80; font:1.55rem/1 system-ui,sans-serif;
 }
-#roast-viewer button:is(:hover,:focus-visible) { background:#385144 }
-#roast-viewer button:focus-visible { outline-color:#ffd881 }
+.photo-viewer button:is(:hover,:focus-visible) { background:#385144 }
+.photo-viewer button:focus-visible { outline-color:#ffd881 }
 .viewer-bar { color:#f9dfae; padding-bottom:.7rem; font-size:.96rem; font-variant-numeric:tabular-nums }
 .viewer-bar [data-position] { white-space:nowrap; font-weight:700 }
 .viewer-bar .album-date { text-align:center }
@@ -323,7 +323,7 @@ dialog::backdrop { background:#182c22bf }
   .album-grid { display:flex; flex-direction:column; gap:1.6rem }
   .album-day { margin-top:.9rem }
   .album-meta,.album-day span,.album-label { font-size:.7rem }
-  #roast-viewer { width:96vw; padding:.65rem .75rem 1rem }
+  .photo-viewer { width:96vw; padding:.65rem .75rem 1rem }
   .viewer-bar,.viewer-controls { gap:.4rem; font-size:.82rem }
   .viewer-stage img { height:min(43vh,70vw); height:min(43dvh,70vw) }
   .album-caption { min-height:9.25rem }
@@ -333,11 +333,11 @@ dialog::backdrop { background:#182c22bf }
   .album-caption { min-height:11rem }
 }
 @media (max-height:32rem) and (orientation:landscape) {
-  #roast-viewer { max-height:96dvh }
+  .photo-viewer { max-height:96dvh }
   .viewer-stage img { height:60dvh }
 }
 @media print {
-  #roast-gallery,#roast-viewer { display:none!important }
+  #roast-gallery,.photo-viewer { display:none!important }
 }
 
 #family-table { margin:1.15rem 0; padding-block:1rem; border-block:1px solid #d5c6a9; font-size:.96rem }
@@ -388,3 +388,14 @@ dialog::backdrop { background:#182c22bf }
   .pan-recipe h3 { font-size:11pt }
   .pan-safety,.pan-recipe ol,.pan-recipe li + li,.pan-heat { margin-top:5pt; padding-top:0 }
 }
+
+.pan-photos:not(:empty) {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(.3rem,.65vw,.55rem);
+  margin-bottom:1.3rem;
+}
+.pan-photos .album-photo { min-width:0; border-radius:.5rem }
+.pan-photos .album-photo:first-child { grid-column:1/-1; border-radius:1rem }
+.pan-photos .album-photo:first-child img { aspect-ratio:4/3 }
+.pan-photos .album-photo:not(:first-child) img { aspect-ratio:1 }
+.pan-photos .album-photo:is(:hover,:focus-visible) { outline:3px solid var(--gold); outline-offset:1px }
+@media print { .pan-photos:not(:empty) { display:none } }
