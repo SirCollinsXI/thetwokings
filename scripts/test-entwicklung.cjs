@@ -7,6 +7,7 @@ const {setTimeout: delay} = require('node:timers/promises');
 const mode = process.argv[2];
 const origin = 'http://127.0.0.1:8080';
 const root = origin + '/entwicklung/';
+const featuredGame = '/prototypes/gezeitenbruch-mobile/Gezeitenbruch';
 const screenSizes = [[1280,920],[390,844],[320,568],[844,390]];
 const project = id => '.project[data-id="' + id + '"]';
 const filter = id => 'button[data-filter="' + id + '"]';
@@ -38,6 +39,13 @@ async function entryPoints(browser) {
       new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     for (const path of ['/', '/homepage-preview.html', '/archiv/']) {
       await page.goto(origin+path);
+      if (path !== '/archiv/') {
+        const card = page.locator('#spiele .dev-start');
+        assert.equal(await card.locator('[data-copy="devTitle"]').textContent(), 'Gezeitenbruch');
+        assert.equal(await card.locator('img').getAttribute('src'), '/entwicklung/art/hafen.svg');
+        assert.equal(await card.locator('[data-copy="devPlay"]').getAttribute('href'), featuredGame);
+        assert.equal(await card.locator('[data-copy="devExplore"]').getAttribute('href'), '/entwicklung/');
+      }
       for (const container of path === '/archiv/' ? ['body'] : ['.nav-more','footer']) {
         const links = await page.locator(container+' a[href*="/entwicklung/"]').all();
         assert(links.length, 'Missing development entry in '+path+' '+container);
@@ -58,7 +66,8 @@ async function entryPoints(browser) {
     const first=mobile.locator('.nav-more a').first();
     assert.equal(await first.getAttribute('href'),'/entwicklung/');
     assert(await first.isVisible());
-    assert.equal(await mobile.locator('#spiele a[href="/prototypes/wehrgang/"]').count(),1);
+    assert.equal(await mobile.locator(`#spiele a[href="${featuredGame}"][target="_blank"][rel~="noopener"]`).count(),1);
+    assert.equal(await mobile.locator('#spiele a[href*="/prototypes/wehrgang/"]').count(),0);
     if(mode==='chromium') await shot(mobile,'menu');
   } finally { await mobile.close(); }
 }
