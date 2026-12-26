@@ -248,7 +248,8 @@ for(const index of [0,1]){
   const nodes={}, canvas=node(), controls=['left','right','jump'].map(node);
   const byId=id=>nodes[id]??=node();
   const ctx=vm.createContext({
-    window:{...node(),location:{search:'?perf=1'}},document:{...node(),getElementById:byId,querySelector:()=>canvas,querySelectorAll:()=>controls},
+    localStorage:{getItem:k=>k==='gb.harbor.1.speedrun'?'1':null,setItem(){throw Error('Storage disabled')}},
+    window:{...node(),location:{search:'?perf=1'}},document:{...node(),documentElement:node(),getElementById:byId,querySelector:()=>canvas,querySelectorAll:()=>controls},
     atob,btoa,matchMedia:()=>({matches:false}),ResizeObserver:class {observe(){}},requestAnimationFrame(){}
   });
   for(const src of scripts)vm.runInContext(src,ctx);

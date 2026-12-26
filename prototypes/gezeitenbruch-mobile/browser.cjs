@@ -221,6 +221,7 @@ async function preview(browser){
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'});
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
+  await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
   await page.addInitScript(clock);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.route('**/*',async route=>{
@@ -260,6 +261,7 @@ function listen(){
   AudioBufferSourceNode.prototype.start=function(...args){
     window.soundContext=this.context;
     if(this.loop&&this.buffer.duration>30)window.scoreBus=outputs.get(this);
+    if(this.loop&&this.buffer.duration>5&&this.buffer.duration<10)window.tideBus=outputs.get(this);
     if(this.loop&&this.buffer.duration>5&&this.buffer.duration<10)
       window.fxBus=outputs.get(outputs.get(this));
     sounds.push({duration:this.buffer.duration,loop:this.loop,start:args[1]||0,
@@ -273,6 +275,7 @@ async function checkMix(browser){
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
   await page.route(/^https?:/,r=>{errors.push('Unexpected request');return r.abort()});
+  await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
   await page.addInitScript(clock);await page.addInitScript(listen);
   await page.goto(url+'?route=cycle&perf=1');
   const tap=async selector=>{
@@ -342,6 +345,7 @@ async function checkMix(browser){
     const track=sounds.find(s=>s.loop&&s.duration>30);
     return track&&track.from>=.125&&track.from===track.start&&Math.abs(track.to-track.from-32)<.001;
   }),'Guarded 32 s soundtrack loop');
+  await waitFor(()=>window.tideBus&&Math.abs(tideBus.gain.value-.33)<.002);
   await page.locator('#musicVolume').fill('42');
   await page.locator('#sfxVolume').fill('68');
   await waitFor(()=>Math.abs(scoreBus.gain.value-.42*.58)<.002&&Math.abs(fxBus.gain.value-.68)<.002);
@@ -446,6 +450,7 @@ async function checkFiete(browser){
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(r.url().includes('/api/'))errors.push(r.method())});
+  await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
   await page.addInitScript(clock);await page.addInitScript(listen);
   await page.goto(url+'?route=cycle');
   await page.locator('#mission').tap();
@@ -464,7 +469,14 @@ async function checkFiete(browser){
     return keyPrefs.keySize===110&&keyPrefs.inset===5&&!keyPrefs.lead&&x('jump')<x('left')&&x('left')<x('right');
   }));
   await page.locator('#fiete').tap();
+  assert.ok(await page.evaluate(()=>!$('dynamic').checked&&$('method').textContent.includes('Speedrun')));
   await page.locator('[data-sector="1"]').tap();
+  assert.ok(await page.evaluate(()=>$('startNote').textContent.includes('Tempo und Tide')));
+  await page.locator('#dynamic').check();
+  await page.locator('#touchTab').tap();
+  await page.locator('#coachTab').tap();
+  assert.ok(await page.evaluate(()=>$('dynamic').checked&&$('method').textContent.includes('Fähre')));
+  await page.locator('#dynamic').uncheck();
   await page.locator('#beginPractice').tap();
   assert.ok(await page.evaluate(async()=>{
     const s=world;
@@ -480,7 +492,9 @@ async function checkFiete(browser){
       held.add('KeyD');queued=!!(code&4);advance(1000/120+.000001);
       if(n%12===0)await nextPaint();
     }
-    return s.phase==='won'&&s.practice.time===274&&s.practice.diff===0&&!s.record&&!deliveries[2]&&
+    const score=$('score').textContent;
+    return score.includes('Trainingsbestzeit · 2,74 s')&&!/Klassik|Dynamik/.test(score)&&
+      s.phase==='won'&&s.practice.time===274&&s.practice.diff===0&&!s.record&&!deliveries[2]&&
       !localStorage.getItem('gb.tides.1.cycle')&&!$('panel').hidden&&!$('shell').classList.contains('finished');
   }),'Original race input must produce the exact sector with no saved score');
   await page.locator('#resume').tap();
@@ -489,6 +503,9 @@ async function checkFiete(browser){
   await page.locator('#fiete').tap();
   await page.locator('[data-sector="0"]').tap();
   await page.locator('#dynamic').tap();
+  await page.locator('#showPacer').uncheck();
+  assert.ok(await page.evaluate(()=>$('beginPractice').getBoundingClientRect().bottom<=innerHeight&&
+    $('deckBody').scrollWidth<=$('deckBody').clientWidth+1));
   await page.locator('#beginPractice').tap();
   assert.ok(await page.evaluate(async()=>{
     const hop=async hold=>{
@@ -499,9 +516,16 @@ async function checkFiete(browser){
     };
     const short=await hop(false),high=await hop(true);
     return world.practice.flex&&short>high+10&&!world.record&&logs[2].count===0;
-  }),'Dynamik tap and hold must produce distinct heights');
+  }),'Variable jump tap and hold must produce distinct heights');
+  await page.locator('#fiete').tap();
+  assert.ok(await page.evaluate(()=>$('dynamic').checked&&!$('showPacer').checked&&!world.opponent&&
+    segmentChoice===0&&referenceRun.ai));
+  await page.locator('#deckClose').tap();
   await page.locator('#leave').tap();
   assert.ok(await page.evaluate(()=>world.cycle&&!world.practice&&!world.opponent&&world.inputs.length===MAX_TICKS&&world.line.steps===0));
+  await page.locator('#fiete').tap();
+  assert.ok(await page.evaluate(()=>!$('dynamic').checked&&$('showPacer').checked));
+  await page.locator('#deckClose').tap();
   await page.goto(url+'?route=cycle&ghost=dlh&training=3');
   assert.ok(await page.evaluate(()=>world.practice?.from===1007&&world.practice.gate===2&&
     world.opponent.ai&&world.phase==='ready'&&$('hint').textContent==='DLH · 5,57 s'));
@@ -536,6 +560,111 @@ async function checkFiete(browser){
   console.log(engine,'Fiete PASS · letters, controls after reload, touch, practice, exact splits, no writes, variable jump');
 }
 
+// A clean install enters the story. Other fixtures use an unlocked Speedrun profile.
+async function checkStory(browser){
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  const errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  await page.route(/^https?:/,r=>{errors.push('Unexpected request');return r.abort()});
+  await page.addInitScript(clock);await page.addInitScript(listen);
+  await page.goto(url+'?route=cycle');
+  assert.ok(await page.evaluate(()=>world.story&&!!$('shell').classList.contains('story')));
+  for(const id of ['time','worldBtn','personal','splitBanner','speedrunNext'])
+    assert.equal(await page.locator('#'+id).isVisible(),false,id);
+  await page.locator('#fiete').tap();
+  assert.equal(await page.locator('#speedrun').isVisible(),false);
+  await page.locator('#gameLanguage').selectOption('zh');
+  assert.match(await page.locator('#travel').getAttribute('href'),/Reisepost.html\?lang=zh$/);
+  assert.ok(await page.evaluate(()=>!$('introVideo').getAttribute('src')));
+  await page.locator('#introButton').tap();
+  assert.ok(await page.evaluate(()=>$('introDialog').open&&world.line.steps===0));
+  await page.locator('#skipIntro').tap();
+  assert.ok(await page.evaluate(()=>$('deck').open&&!$('introDialog').open&&!$('introVideo').getAttribute('src')));
+  assert.ok(await page.evaluate(()=>document.documentElement.lang.startsWith('zh')&&/[一-鿿]/u.test($('jobTab').textContent)));
+  await page.locator('#deckClose').tap();
+  await page.reload();
+  assert.ok(await page.evaluate(()=>gameLang==='zh'&&world.story));
+  await page.goto(url+'?route=cycle&lang=en');
+  assert.ok(await page.evaluate(()=>gameLang==='en'&&document.documentElement.lang==='en'&&$('high').textContent!=='Flut'));
+  await page.goto(url+'?route=cycle&lang=de');
+  await page.locator('#sound').tap();
+  await page.waitForFunction(()=>sounds.filter(s=>s.loop).length===3,null,{polling:40,timeout:6000});
+  await page.locator('#done').tap();
+  await page.locator('[data-key="jump"]').tap();
+  await page.evaluate(()=>advanceMany(90));
+  const delivered=await page.evaluate(cross);
+  assert.ok(delivered.won&&delivered.delivered);
+  assert.ok(await page.evaluate(()=>{
+    const paper=sounds.filter(v=>!v.loop&&Math.abs(v.level-.56)<.001);
+    return world.story&&!localStorage.getItem('gb.tides.1.cycle')&&logs[2].count===0&&
+      !sounds.some(v=>!v.loop&&Math.abs(v.level-.58)<.001)&&paper.length>0&&
+      paper.length===world.marks.filter(m=>m.got).length;
+  }),'A story delivery sounds each letter once, without timing clicks or a ranked run');
+  await page.locator('#speedrunNext').check();
+  await page.locator('#resume').tap();
+  assert.ok(await page.evaluate(()=>!world.story&&world.phase==='ready'));
+  assert.ok(await page.locator('#time').isVisible());
+  await page.reload();
+  assert.ok(await page.evaluate(()=>!world.story&&gameLang==='de'));
+  await page.locator('#fiete').tap();
+  await page.locator('#speedrun').uncheck();
+  await page.locator('#deckClose').tap();
+  await page.reload();
+  assert.ok(await page.evaluate(()=>world.story));
+  assert.deepEqual(errors,[]);
+  await page.close();
+  console.log(engine,'Story PASS · language, delivery, paper, Speedrun opt-in and saved preference');
+}
+
+async function checkPost(browser){
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  const errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  page.on('request',req=>{if(!req.url().startsWith('file:'))errors.push(req.url())});
+  await page.addInitScript(()=>window.requestAnimationFrame=()=>1);
+  await page.goto(pathToFileURL(path.join(__dirname,'Reisepost.html')).href);
+  for(const lang of ['en','zh','de']){
+    await page.selectOption('#lang',lang);await page.reload();
+    assert.equal(await page.locator('#lang').inputValue(),lang);
+    for(const [width,height] of [[320,568],[568,320],[390,844],[844,390],[1024,730]]){
+      await page.setViewportSize({width,height});
+      assert.ok(await page.evaluate(()=>{
+        for(let i=0;i<3;i++){
+          fit();start(i);
+          if(document.body.scrollWidth>innerWidth||document.body.scrollHeight>innerHeight)return false;
+          if([...tabs,$('up'),$('info')].some(el=>el.scrollWidth>el.clientWidth+2))return false;
+          panel('help');
+          if($('veil').scrollHeight>$('veil').clientHeight+3)return false;
+          panel('');
+        }
+        return true;
+      }),[lang,width,height].join(' '));
+    }
+  }
+  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>{fit();start(0)});
+  // Recorded inputs as [buttons, ticks]. Bit 1 moves right, bit 2 jumps.
+  const journeys=[
+    [[2,82],[6,1],[2,73],[0,54],[6,1],[2,151],[6,1],[2,62],[0,105],[6,1],[2,138]],
+    [[2,78],[6,1],[2,82],[0,83],[6,1],[2,162],[0,193],[6,1],[2,198]],
+    [[2,66],[6,1],[2,85],[0,20],[6,1],[2,191],[6,1],[2,98],[0,20],[6,1],[2,158]]
+  ];
+  for(const tape of journeys){
+    let last=0;
+    for(const [buttons,count] of tape){
+      if((buttons^last)&2)await page.keyboard[buttons&2?'down':'up']('ArrowRight');
+      if((buttons^last)&4)await page.keyboard[buttons&4?'down':'up']('Space');
+      await page.evaluate(count=>{for(let n=0;n<count;n++)tick(held&3);draw()},count);
+      last=buttons;
+    }
+    await page.keyboard.up('ArrowRight');
+    assert.ok(await page.evaluate(()=>mode==='won'&&cp===1));
+    await page.locator('#cont').tap({force:true});
+  }
+  assert.deepEqual(errors,[]);
+  await page.close();
+  console.log(engine,'Reisepost PASS · 45 layouts, three languages, three deliveries');
+}
+
 async function run(){
   const browser=await require('playwright-core')[engine].launch({headless:true});
   try{
@@ -545,7 +674,8 @@ async function run(){
       page.on('pageerror',err=>errors.push(err.message));
       await page.route(/^https?:/,r=>{errors.push('Unexpected request');return r.abort()});
       await page.emulateMedia({reducedMotion:'no-preference'});
-      await page.addInitScript(clock);
+      await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
+  await page.addInitScript(clock);
       await page.addInitScript(timingProbe);
       await page.goto(url);
       assert.equal(await page.locator('#perf').isVisible(),false);
@@ -797,6 +927,7 @@ async function run(){
       console.log(engine,width+'x'+height,high?'Flut → Ebbe':'Ebbe → Flut','PASS');
       await page.close();
     }
+    await checkStory(browser);await checkPost(browser);
     await checkMix(browser);
     await checkFiete(browser);
     const perf=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
