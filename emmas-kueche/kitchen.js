@@ -41,7 +41,7 @@ const words = {
 };
 const say = key => t(words[key]);
 const states = new Map(Object.keys(recipes).map(id => [id, {scale:1, checked:new Set(), step:0, scene:0, replies:[]}]));
-const dialog = document.querySelector('dialog');
+const dialog = document.querySelector('dialog[aria-labelledby="step-title"]');
 let selected, community = [], status = '';
 const board = () => '/forum/?category=kitchen&lang=' + lang;
 
@@ -472,6 +472,60 @@ function showBook() {
     </a>`).join('');
   useFallbacks($('dishes'));
 }
+function familyTable() {
+  // A report of one family meal, independent of the selected ingredient multiplier.
+  return `<div id="family-table">
+    <strong>${t(['Unsere Weihnachtsrunde · Originalmenge', 'Our Christmas table · Original batch', '我们的圣诞家宴 · 原配方用量'])}</strong>
+    <p>${t([
+      'Bei uns saßen sieben Erwachsene und ein Kind am Tisch. Drei Männer hatten ordentlich Appetit. Von den 3,92 kg Rind und 30 Klößen blieb trotzdem so viel übrig, dass alle Gäste etwas für den nächsten Tag mitnehmen konnten. Auch für uns war noch reichlich da.',
+      'Seven adults and one child sat down to dinner. Three men had hearty appetites. Even so, with 3.92 kg of beef and 30 dumplings, every guest could take some home for the next day. We had plenty left too.',
+      '我们家有七位大人和一个孩子一起吃圣诞大餐，其中三位男士胃口特别好。用了 3.92 千克牛肉，做了 30 个土豆团子，吃完还剩下不少。客人们都能带一份回去第二天吃，我们自己也留了不少。'
+    ])}</p>
+    <p>${t(['Reste gleich auf flache Behälter verteilen und wie in Schritt 5 zügig kühlen.', 'Divide leftovers into shallow containers straight away and chill promptly as in step 5.', '剩菜应立即分装到浅盒中，按第 5 步迅速冷却并冷藏。'])}</p>
+  </div>`;
+}
+
+function galleryHeader() {
+  return `<details id="roast-gallery">
+    <summary>
+      <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="6" y="4" width="23" height="20" rx="3"/><path d="M6 19l7-7 6 6 4-4 6 6M2 9v16a3 3 0 0 0 3 3h19"/><circle cx="22" cy="10" r="2"/>
+      </svg>
+      <span><span class="album-label">${t(['Fotogalerie · 16 Bilder','Photo gallery · 16 photos','厨房影集 · 16 张照片'])}</span>
+        <span class="album-title">${t(['Vom Schneidebrett zum Weihnachtstisch','From the chopping board to the Christmas table','从砧板到圣诞餐桌'])}</span>
+      </span>
+    </summary>
+    <div class="album-content"></div>
+  </details>`;
+}
+
+// Load even the captions only on demand. Leave the recipe usable if the album is offline.
+function connectGallery(state) {
+  const panel = $('roast-gallery');
+  const content = panel.querySelector('.album-content');
+  async function loadAlbum() {
+    if (!panel.open || content.dataset.loaded || content.getAttribute('aria-busy') === 'true') return;
+    content.setAttribute('aria-busy','true');
+    content.textContent = t(['Fotos werden geladen …','Loading photos…','正在加载照片…']);
+    try {
+      const {mountGallery} = await import('./roast-gallery.js?v=album-1');
+      if (!panel.isConnected || !panel.open) return;
+      mountGallery(panel, t, lang);
+      content.dataset.loaded = 'true';
+    } catch {
+      content.textContent = t(['Die Galerie lässt sich gerade nicht laden. Bitte lade die Seite erneut.','The gallery is unavailable. Please reload the page.','暂时无法加载影集，请刷新页面。']);
+    } finally {
+      content.removeAttribute('aria-busy');
+    }
+  }
+  panel.addEventListener('toggle', () => {
+    if (!panel.isConnected) return;
+    state.galleryOpen = panel.open;
+    if (panel.open) loadAlbum();
+  });
+  if (state.galleryOpen) panel.open = true;
+}
+
 function showRecipe() {
   const recipe = recipes[selected];
   const state = states.get(selected);
@@ -486,6 +540,7 @@ function showRecipe() {
       </div>
       <div class="cloth">${dishImage(selected)}</div>
     </div>
+    ${selected === 'rinderbraten' ? galleryHeader() : ''}
     <section id="moments" aria-labelledby="moment-title">
       <div class="scene-head">
         <h2 id="moment-title" tabindex="-1">${word('eyes')}</h2>
@@ -500,6 +555,7 @@ function showRecipe() {
       <section class="pantry">
         <h2 tabindex="-1" id="list-title">${say('ingredients')} <small id="count" aria-live="polite"></small></h2>
         ${gardenStory()}
+        ${selected === 'rinderbraten' ? familyTable() : ''}
         <div id="amounts" role="group" aria-label="${say('batch')}">
           <span>${say('batch')}</span>
           <button data-scale=".5">½×</button><button data-scale="1">1×</button><button data-scale="2">2×</button>
@@ -521,6 +577,7 @@ function showRecipe() {
       </section>
     </div>`;
   connectGardenStory();
+  if (selected === 'rinderbraten') connectGallery(state);
   $('list').querySelectorAll('input').forEach((box,i) => {
     box.onchange = () => {
       if (box.checked) state.checked.add(i);
@@ -560,6 +617,9 @@ function showRecipe() {
 
 function render(navigate=false) {
   if (dialog.open) dialog.close();
+  const viewer = $('roast-viewer');
+  if (viewer?.open) viewer.close();
+  if (navigate) states.get('rinderbraten').galleryOpen = false;
   const id = location.hash.slice(1);
   selected = states.has(id) ? id : null;
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
