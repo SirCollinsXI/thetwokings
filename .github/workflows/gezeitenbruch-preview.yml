@@ -1,0 +1,119 @@
+name: Gezeitenbruch - prototype checks and Windows build
+
+on:
+  pull_request:
+    paths:
+      - 'prototypes/gezeitenbruch/**'
+      - '.github/workflows/gezeitenbruch-preview.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  prototype:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install software graphics runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri mesa-vulkan-drivers
+      - name: Fetch pinned Godot editor and verify digest
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --retry 2 -o godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum --check
+          unzip -q godot.zip -d godot
+          chmod +x godot/Godot_v4.7.2-stable_linux.x86_64
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+      - name: Import and test actual physics
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/gezeitenbruch --editor --quit 2>&1 | tee "$RUNNER_TEMP/import.log"
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/gezeitenbruch --fixed-fps 60 --script simulation/simulation_checks.gd 2>&1 | tee "$RUNNER_TEMP/physics.log"
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/gezeitenbruch --fixed-fps 60 --script tests/scene_checks.gd 2>&1 | tee "$RUNNER_TEMP/scene.log"
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/gezeitenbruch --fixed-fps 60 --script tests/graphics_checks.gd 2>&1 | tee "$RUNNER_TEMP/graphics.log"
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/gezeitenbruch --fixed-fps 60 --script tests/water_checks.gd 2>&1 | tee "$RUNNER_TEMP/water.log"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          for name in ['import.log','physics.log','scene.log','graphics.log','water.log']:
+              text = (Path(os.environ['RUNNER_TEMP']) / name).read_text()
+              if 'SCRIPT ERROR:' in text or '\nERROR:' in text or '\nFAIL ' in text:
+                  raise SystemExit('Godot errors in ' + name)
+          PY
+      - name: Render Compatibility scene using software graphics
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -o pipefail
+          timeout 180 xvfb-run -a Godot_v4.7.2-stable_linux.x86_64 --path prototypes/gezeitenbruch --rendering-method gl_compatibility --resolution 1280x720 --audio-driver Dummy -- --capture="$RUNNER_TEMP/harbour-compatibility.png" --capture-suite 2>&1 | tee "$RUNNER_TEMP/render-compatibility.log"
+          test -s "$RUNNER_TEMP/harbour-compatibility.png"
+          test -s "$RUNNER_TEMP/harbour-compatibility-settings.png"
+          python3 prototypes/gezeitenbruch/tests/assert_clean_log.py "$RUNNER_TEMP/render-compatibility.log"
+      - name: Probe Forward+ scene using software Vulkan
+        run: |
+          set -o pipefail
+          timeout 240 xvfb-run -a Godot_v4.7.2-stable_linux.x86_64 --path prototypes/gezeitenbruch --rendering-method forward_plus --rendering-driver vulkan --resolution 1280x720 --audio-driver Dummy -- --capture="$RUNNER_TEMP/harbour-forward-plus.png" --capture-suite 2>&1 | tee "$RUNNER_TEMP/render-forward-plus.log"
+          test -s "$RUNNER_TEMP/harbour-forward-plus.png"
+          test -s "$RUNNER_TEMP/harbour-forward-plus-settings.png"
+          python3 prototypes/gezeitenbruch/tests/assert_clean_log.py "$RUNNER_TEMP/render-forward-plus.log"
+      - name: Exercise local graphics report with software Vulkan
+        run: |
+          set -o pipefail
+          timeout 150 xvfb-run -a -s '-screen 0 1920x1080x24' Godot_v4.7.2-stable_linux.x86_64 --path prototypes/gezeitenbruch --rendering-method forward_plus --rendering-driver vulkan --resolution 1920x1080 --audio-driver Dummy -- --graphics-report="$RUNNER_TEMP/harbour-software-report.json" 2>&1 | tee "$RUNNER_TEMP/report.log"
+          python3 prototypes/gezeitenbruch/tests/assert_clean_log.py "$RUNNER_TEMP/report.log"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads((Path(os.environ['RUNNER_TEMP']) / 'harbour-software-report.json').read_text())
+          assert report['software_renderer'] is True
+          assert report['hardware_raytracing_effect_implemented'] is False
+          assert report['frame_intervals']['count'] > 0
+          assert report['viewport_pixels'] == [1920, 1080]
+          assert report['readback_image_pixels'] == [1920, 1080]
+          assert report['render_dimensions_verified'] is True
+          assert report['settings']['actual_reflection_size'] == [960, 540]
+          print('Graphics report completed on software renderer; not an RTX 2060 measurement.')
+          PY
+      - name: Fetch pinned Windows export template
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --retry 2 -o templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          echo 'f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  templates.tpz' | sha256sum --check
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          destination = Path.home() / '.local/share/godot/export_templates/4.7.2.stable'
+          destination.mkdir(parents=True, exist_ok=True)
+          with ZipFile('templates.tpz') as archive:
+              name = next(n for n in archive.namelist() if n.endswith('/windows_release_x86_64.exe'))
+              (destination / 'windows_release_x86_64.exe').write_bytes(archive.read(name))
+          PY
+      - name: Build Windows prototype without publication
+        run: |
+          mkdir -p "$RUNNER_TEMP/windows"
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path prototypes/gezeitenbruch --export-release 'Windows Desktop' "$RUNNER_TEMP/windows/Gezeitenbruch.exe"
+          cp prototypes/gezeitenbruch/README.md "$RUNNER_TEMP/windows/README.md"
+          cp prototypes/gezeitenbruch/docs/validation.md "$RUNNER_TEMP/windows/VALIDATION.md"
+          curl --fail --location -o "$RUNNER_TEMP/windows/Godot-LICENSE.txt" https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/LICENSE.txt
+          curl --fail --location -o "$RUNNER_TEMP/windows/Godot-COPYRIGHT.txt" https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/COPYRIGHT.txt
+          test -s "$RUNNER_TEMP/windows/Gezeitenbruch.exe"
+          sha256sum "$RUNNER_TEMP/windows/Gezeitenbruch.exe" > "$RUNNER_TEMP/windows/SHA256SUMS.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gezeitenbruch-render-and-tests
+          path: |
+            ${{ runner.temp }}/harbour-*.png
+            ${{ runner.temp }}/harbour-*.json
+            ${{ runner.temp }}/*.log
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gezeitenbruch-Windows-Prototype
+          path: ${{ runner.temp }}/windows
+          if-no-files-found: error
+          retention-days: 14
