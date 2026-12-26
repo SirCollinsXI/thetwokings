@@ -359,11 +359,11 @@ dialog::backdrop { background:#182c22bf }
 }
 #rinderbraten-day-after > summary::after { margin-left:.45rem }
 .pan-recipe {
-  padding:clamp(1rem,3vw,2rem) 1.25rem 1.6rem; border-bottom:1px solid var(--line);
-  display:grid; grid-template-columns:minmax(0, .85fr) minmax(0, 1.4fr); gap:clamp(1.5rem,5vw,4rem);
+  padding:clamp(1rem,3vw,2rem) 1.25rem 1rem;
+  display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.45fr); gap:clamp(1.5rem,5vw,4rem);
 }
 .pan-intro > p { font:italic clamp(1.35rem,2.2vw,1.9rem)/1.32 Fraunces,var(--title); text-wrap:pretty }
-.pan-safety { margin-top:1.25rem; padding-left:1rem; border-left:3px solid #bb8b51; font-size:.95rem }
+.pan-safety { margin-bottom:1.35rem; padding-left:1rem; border-left:3px solid #bb8b51; font-size:.95rem }
 .pan-safety strong { color:#753722 }
 .pan-recipe ol { padding-left:1.5rem }
 .pan-recipe li { padding-left:.35rem }
@@ -384,6 +384,7 @@ dialog::backdrop { background:#182c22bf }
   #rinderbraten-day-after[open] { break-inside:avoid; margin:8pt 0 }
   #rinderbraten-day-after > summary { padding:0; border:none; background:white }
   .pan-recipe { display:block; padding:5pt 0; font-size:10pt }
+  .pan-safety { margin-bottom:5pt }
   .pan-intro > p { font-size:11pt }
   .pan-recipe h3 { font-size:11pt }
   .pan-safety,.pan-recipe ol,.pan-recipe li + li,.pan-heat { margin-top:5pt; padding-top:0 }

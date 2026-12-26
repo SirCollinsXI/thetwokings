@@ -340,6 +340,7 @@ async function checkDayAfter(page, dish, language) {
   await body.waitFor();
   await page.waitForURL(/#rinderbraten-day-after$/);
   assert.equal(await body.locator('li').count(), 3);
+  assert.equal(await body.locator('.pan-safety + ol').count(),1,'Cooling advice precedes instructions');
   assert.equal(await body.locator('.bfr-source').getAttribute('href'), bfr);
   await photos.nth(5).waitFor();
   assert.equal(await photos.count(),6);

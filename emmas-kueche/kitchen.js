@@ -501,13 +501,13 @@ function dayAfterTip() {
       <div class="pan-intro">
         <div class="pan-photos"></div>
         <p>${t(d.memory)}</p>
+      </div>
+      <div>
         <div class="pan-safety">
           <strong>${t(d.safe)}</strong>
           <p>${t(d.cooling)}</p>
           ${safetySource()}
         </div>
-      </div>
-      <div>
         <ol>${d.steps.map(([title,body]) => `<li><h3>${t(title)}</h3><p>${t(body)}</p></li>`).join('')}</ol>
         <p class="pan-heat">${t(d.hot)}</p>
       </div>
