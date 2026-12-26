@@ -1,6 +1,25 @@
 # Gezeitenbruch · Paket zum Leuchtturm
 
-Ein Hafenlevel mit drei wählbaren Routen. Das lokale Spiel läuft ohne Konto und externe Assets. Für die freiwillige Weltrangliste wird eine Verbindung zu TTK benötigt.
+Ein Hafenlevel mit drei wählbaren Routen. Die Hafenstrecke ist ohne Konto und ohne zusätzliche Downloads spielbar. Für die freiwillige Weltrangliste wird eine Verbindung zu TTK benötigt.
+
+## Die letzte Post · Story und Speedrun · 26.12.2026
+
+Ein neues Profil beginnt mit dem Auftrag. Der erste Zieleinlauf mit Paket schaltet **Speedrun** für den Hafen frei. Das geht auf jeder der drei Routen. Gesammelte Briefe sind optional. Ohne Haken gibt es keine Uhr, Zwischenzeiten, Zeitklicks, Rennstatistik oder Datenübertragung. Das Leuchtfeuer und die Reaktion des Wärters gehören zur Geschichte.
+
+* Der Haken im Ziel oder in Fietes Logbuch gilt ab dem nächsten Start. Bestehende Rennprofile behalten den Speedrun. Die Hafenrouten und die Auswahl bleiben lokal in `gb.harbor.1.routes` und `gb.harbor.1.speedrun`. Beim ersten Besuch mit einem direkten Duell- oder Trainingslink öffnet sich die gewünschte Herausforderung. Allein der Aufruf schaltet keinen Fortschritt frei.
+* Das Logbuch wechselt die Sprache zwischen Deutsch, Englisch und vereinfachtem Chinesisch. `?lang=de`, `?lang=en` und `?lang=zh` gelten beim Öffnen, manuelle Auswahl in `gb.language.v1`. Ranglistennamen, Eingabespuren und die Simulation bleiben sprachunabhängig.
+* „Intro ansehen“ lädt erst auf Wunsch den 12-Sekunden-Film `Die-letzte-Post.mp4` (960 × 540, H.264, AAC, rund 1,2 MB). Der deutsche, englische oder chinesische Text folgt der Filmzeit. Die Überspringen-Taste gibt die Videodatei wieder frei. Die Lautstärke richtet sich nach Master und Effekten, soweit das Gerät sie zulässt. Bildquelle ist ein eigens erstellter Seedance 2 Fast Clip über ElevenCreative, 1280 × 720, mit nachbearbeitetem Leuchtturm. Ton aus Hafeneffekten, Wind und Papier. Die Spielszene startet auch ohne Film.
+* „Drei Biome ausprobieren“ öffnet `Reisepost.html`. Drei unabhängige, stumme Probestrecken mit Sicherungsfahne zeigen Mühlrad, Seilbahn mit Aufwind und ein federndes Blatt. Sie teilen nur die Sprache mit dem Hafen. Zeiten, Wettkampf und dauerhafte Kampagnenfortschritte sind hier noch nicht vorgesehen.
+* Die Gischt beginnt jetzt an der belasteten Kistenkante oder am Fährkörper. Bug und Heck zeigen eigene Fahrwellen. Wind treibt Schal, Rauch, Wimpel, Wolken, Briefe und Schaum. Für den Schal zählt zusätzlich Fietes Laufrichtung. Der Angler gehört zur Kulisse. Rotation, Seile und Spritzer beeinflussen keine Kollision.
+* „Hafenrunde“ bleibt bei 120 BPM. Das Wasser bei maximaler Flut geht von 0,46 auf 0,33 zurück. Für drei Briefmotive gibt es ein einziges 300-ms-Papiergeräusch mit drei Abspielgeschwindigkeiten. Quelle ist ElevenLabs Sound Effects v3, Generation `W8uys4tDMSHvQuM96CmM`. Der Fährspritzer ist leiser und tiefer als an einer Kiste.
+* Die Trainingsansicht zeigt die zur aktuellen Steuerung passende Bestzeit. Unter „Sprunghöhe mit Taste steuern“ lassen sich variable Höhe, gedämpfte Luftsteuerung und ein begrenzter Fährimpuls üben. Diese Option bleibt auf das Training beschränkt.
+
+### Prüfen vor Veröffentlichung
+
+1. Im frischen Profil zustellen. Bis zum Ziel bleiben Uhr und Zwischenzeiten unsichtbar. „Speedrun“ anhaken, neu beginnen und später im Logbuch wieder ausschalten. Beim Wechsel der Sprache muss die Runde erhalten bleiben.
+2. Film starten, abbrechen und neu öffnen. Ohne Fingertipp auf den Film darf kein MP4 übertragen werden. Bei fehlender Verbindung den Auftrag weiterhin spielen. Am Gerät Ton, Seitentasten, Kopfhörer und Rückkehr nach einer Unterbrechung prüfen.
+3. Die bisherigen Tests spielen die Wettbewerbsstrecken mit freigeschaltetem Profil. `checkStory` prüft das leere Profil und `checkPost` alle 45 Kombinationen aus Sprache, Größe und Biom sowie drei vollständige Zustellungen per Tastatur.
+4. Die letzten Schritte der Geräteabnahme bleiben echte Touch-Eingaben, Lautstärke, Haptik und Bildzeiten auf iOS und Android. Headless WebKit ersetzt diesen Test nicht.
 
 ## Runde spielen
 
@@ -26,9 +45,9 @@ Die Richtung halten und mit dem zweiten Finger springen. Der erste Daumen kann d
 
 **Steuerung.** Sprungseite, Abstand zum Rand, Größe der Touchflächen und Kameravorlauf sind einstellbar. Vibration ist freiwillig und wird nur mit Geräteunterstützung angeboten. Ton und Steuerung werden erst nach Änderungen getrennt in `gb.mix.v1` und `gb.controls.v1` gespeichert. Diese Schlüssel enthalten keine Laufdaten.
 
-**Training.** Zuerst eine Route wählen, dann Fietes Logbuch öffnen. Vier Abschnitte und die ganze Strecke lassen sich mit Klassik und Dynamik wiederholen. Die Startlage am Kai entsteht durch Abspielen der ursprünglichen Eingaben bis zur Messlinie. Basis ist der schnellste wiederholbare eigene Lauf ohne lange Bildpause, ersatzweise eine vorgeprüfte Übungsspur. Bei Wechsel ist die Ersatzspur der DLH-Lauf. Neben deinem Geist kannst du DLH oder die aktuell zum Rennen geladene Spur wählen. Der Link mit `?route=cycle&ghost=dlh&training=3` startet direkt im Ostbecken. Die Ziffern 1 bis 4 wählen die vier Abschnitte. Die Abschnittsdauer ist die Differenz der abgerundeten Hundertstel an beiden Linien, wie in der Analyse. Die Zeit rechts am Abschnitt gehört zum Vergleichsgeist.
+**Training.** Zuerst eine Route wählen, dann Fietes Logbuch öffnen. Vier Abschnitte und die ganze Strecke lassen sich mit fester oder variabler Sprunghöhe wiederholen. Die Startlage am Kai entsteht durch Abspielen der ursprünglichen Eingaben bis zur Messlinie. Basis ist der schnellste wiederholbare eigene Lauf ohne lange Bildpause, ersatzweise eine vorgeprüfte Übungsspur. Bei Wechsel ist die Ersatzspur der DLH-Lauf. Neben deinem Geist kannst du DLH oder die aktuell zum Rennen geladene Spur wählen. Der Link mit `?route=cycle&ghost=dlh&training=3` startet direkt im Ostbecken. Die Ziffern 1 bis 4 wählen die vier Abschnitte. Die Abschnittsdauer ist die Differenz der abgerundeten Hundertstel an beiden Linien, wie in der Analyse. Die Zeit rechts am Abschnitt gehört zum Vergleichsgeist.
 
-**Klassik** nutzt den unveränderten Schritt der Zeitjagd. **Dynamik** kürzt einen Sprung bei frühem Loslassen, dämpft Richtungsänderungen in der Luft und nimmt beim Absprung einen Teil des Fährschwungs mit. Nur im Training sind diese Eingriffe aktiv. Beide Trainingsarten haben getrennte Sitzungsbestzeiten und verlassen das Gerät nicht. Ein Referenzwechsel verwirft die Trainingsbestzeiten dieser Route. Über **Zeitjagd** geht es direkt zum gewerteten Start zurück.
+Die Standardeinstellung nutzt den unveränderten Schritt des Speedruns. Die optionale Steuerung kürzt einen Sprung bei frühem Loslassen, dämpft Richtungsänderungen in der Luft und nimmt beim Absprung einen Teil des Fährschwungs mit. Nur im Training sind diese Eingriffe aktiv. Beide Trainingsarten haben getrennte Sitzungsbestzeiten und verlassen das Gerät nicht. Ein Referenzwechsel verwirft die Trainingsbestzeiten dieser Route. Über **Speedrun** geht es direkt zum gewerteten Start zurück.
 
 **Prüfung.** In `test.cjs` alle 15 Startvarianten pro Physikvariante nachspielen. Die alte Simulation muss bytegleich in `verify.mjs` enthalten sein. In Chromium und WebKit zusätzlich Logbuch, Handwechsel, Speicherung beim Neuladen, variable Höhe, Pause sowie den Abschnitt 679–1007 der DLH-Aufzeichnung mit 2,74 Sekunden und ohne Ranglisteneintrag prüfen. Am Gerät Langdruck, Bildschirmdrehung, Sound nach Sperren, Haptik und die echte Bildrate mit `?route=cycle&perf=1` prüfen.
 
@@ -46,7 +65,7 @@ Die Darstellung merkt sich nur den letzten Aufprall für bis zu 1,1 Sekunden Spi
 
 ## DLH in der Wechsel-Weltrangliste · 26.12.2026
 
-Über den Pokal startet der Geist von DLH in den Wertungen „Zeitjagd“ und „3/3 Briefe“. Die violette Zeile und der Stern kennzeichnen den offiziellen AI-Lauf. Die Spieler behalten ihre Plätze und die fünf schnellsten Spieler-Geister. Die Angabe „Mensch“ bei SirCollins bezieht sich auf den frei wählbaren Spielnamen. Sie ist kein Identitätsnachweis.
+Über den Pokal startet der Geist von DLH in den Wertungen „Speedrun“ und „3/3 Briefe“. Die violette Zeile und der Stern kennzeichnen den offiziellen AI-Lauf. Die Spieler behalten ihre Plätze und die fünf schnellsten Spieler-Geister. Die Angabe „Mensch“ bei SirCollins bezieht sich auf den frei wählbaren Spielnamen. Sie ist kein Identitätsnachweis.
 
 Die Weltrangliste liefert den AI-Eintrag getrennt von den Spielerprofilen im Feld `ai`. Der Geist ist über `ghost=dlh-cycle-1` abrufbar. Die Rangliste prüft die Eingaben mit derselben Simulation wie bei anderen Läufen. Das Spiel bietet DLH auch als nächsten Gegner an, wenn kein näherer, strikt schnellerer Spieler vorliegt. Die angezeigte Differenz entspricht den beiden angezeigten Zeiten. Die AI belegt keinen Spielerplatz und kann weder per Formular eingetragen noch durch die Löschung eines Spielerprofils entfernt werden.
 
