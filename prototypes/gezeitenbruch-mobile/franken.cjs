@@ -5,15 +5,15 @@
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
-const route=[{"stage":1,"panel":0,"ticks":398,"card":false,"moves":[[60,1,0],[93,1,1],[105,1,1],[98,1,1],[42,1,0]]},{"stage":1,"panel":1,"ticks":419,"card":false,"moves":[[60,1,0],[85,1,1],[84,1,1],[12,1,0],[124,1,1],[54,1,0]]},{"stage":1,"panel":2,"ticks":419,"card":false,"moves":[[66,1,0],[97,1,1],[18,1,0],[83,1,1],[24,1,0],[116,1,1],[15,1,0]]},{"stage":1,"panel":3,"ticks":489,"card":false,"moves":[[12,1,0],[113,1,1],[12,1,1],[73,0,0],[18,1,0],[52,1,1],[36,1,0],[128,1,1],[45,1,0]]},{"stage":1,"panel":4,"ticks":419,"card":false,"moves":[[84,1,0],[97,1,1],[54,1,0],[63,1,1],[107,1,1],[14,1,0]]},{"stage":1,"panel":5,"ticks":419,"card":false,"moves":[[12,1,0],[109,1,1],[115,1,1],[71,1,1],[107,1,1],[5,1,0]]},{"stage":1,"panel":6,"ticks":458,"card":true,"moves":[[93,1,0],[64,1,1],[41,0,0],[24,1,0],[87,1,1],[12,1,0],[117,1,1],[20,1,0]]},{"stage":1,"panel":7,"ticks":419,"card":false,"moves":[[30,1,0],[110,1,1],[6,1,0],[59,1,1],[115,1,1],[95,1,1],[4,1,0]]},{"stage":2,"panel":0,"ticks":423,"card":false,"moves":[[96,1,0],[112,1,1],[18,1,0],[91,1,1],[106,1,1]]},{"stage":2,"panel":1,"ticks":418,"card":false,"moves":[[42,1,0],[99,1,1],[12,1,0],[106,1,1],[30,1,0],[104,1,1],[25,1,0]]},{"stage":2,"panel":2,"ticks":420,"card":false,"moves":[[36,1,0],[108,1,1],[12,1,0],[84,1,1],[83,1,1],[93,1,1],[4,1,0]]},{"stage":2,"panel":3,"ticks":419,"card":false,"moves":[[60,1,0],[86,1,1],[6,1,0],[131,1,1],[12,1,0],[86,1,1],[38,1,0]]},{"stage":2,"panel":4,"ticks":418,"card":false,"moves":[[89,1,0],[115,1,1],[63,1,0],[101,1,1],[50,1,0]]},{"stage":2,"panel":5,"ticks":419,"card":false,"moves":[[18,1,0],[96,1,1],[89,1,1],[110,1,1],[105,1,1],[1,1,0]]},{"stage":2,"panel":6,"ticks":419,"card":false,"moves":[[84,1,0],[106,1,1],[83,1,1],[12,1,0],[87,1,1],[47,1,0]]},{"stage":2,"panel":7,"ticks":419,"card":false,"moves":[[18,1,0],[90,1,1],[79,1,1],[134,1,1],[97,1,1],[1,1,0]]},{"stage":2,"panel":8,"ticks":422,"card":false,"moves":[[78,1,0],[111,1,1],[24,1,0],[100,1,1],[6,1,0],[88,1,1],[15,1,0]]},{"stage":3,"panel":0,"ticks":419,"card":false,"toggle":true,"moves":[[96,1,0],[102,1,1],[114,1,1],[92,1,1],[15,1,0]]},{"stage":3,"panel":1,"ticks":419,"card":false,"moves":[[78,1,0],[95,1,1],[24,1,0],[105,1,1],[12,1,0],[105,1,1]]},{"stage":3,"panel":2,"ticks":419,"card":false,"moves":[[24,1,0],[91,1,1],[88,1,1],[125,1,1],[86,1,1],[5,1,0]]},{"stage":3,"panel":3,"ticks":419,"card":false,"moves":[[72,1,0],[103,1,1],[12,1,0],[109,1,1],[12,1,0],[83,1,1],[28,1,0]]},{"stage":3,"panel":4,"ticks":419,"card":false,"moves":[[90,1,0],[106,1,1],[24,1,0],[73,1,1],[111,1,1],[15,1,0]]},{"stage":3,"panel":5,"ticks":419,"card":false,"moves":[[42,1,0],[100,1,1],[18,1,0],[114,1,1],[30,1,0],[100,1,1],[15,1,0]]},{"stage":3,"panel":6,"ticks":416,"card":false,"moves":[[36,1,0],[102,1,1],[18,1,0],[88,1,1],[24,1,0],[110,1,1],[38,1,0]]},{"stage":3,"panel":7,"ticks":419,"card":true,"moves":[[24,1,0],[109,1,1],[83,1,1],[107,1,1],[93,1,1],[3,1,0]]},{"stage":3,"panel":8,"ticks":419,"card":false,"moves":[[6,1,0],[112,1,1],[91,1,1],[110,1,1],[94,1,1],[6,1,0]]},{"stage":3,"panel":9,"ticks":419,"card":false,"moves":[[72,1,0],[106,1,1],[12,1,0],[94,1,1],[18,1,0],[104,1,1],[13,1,0]]},{"stage":4,"panel":0,"ticks":419,"card":false,"moves":[[48,1,0],[93,1,1],[84,1,1],[18,1,0],[124,1,1],[52,1,0]]},{"stage":4,"panel":1,"ticks":419,"card":false,"moves":[[40,1,0],[102,1,1],[94,1,1],[88,1,1],[94,1,1],[1,1,0]]},{"stage":4,"panel":2,"ticks":419,"card":false,"moves":[[36,1,0],[105,1,1],[87,1,1],[18,1,0],[118,1,1],[55,1,0]]},{"stage":4,"panel":3,"ticks":419,"card":false,"moves":[[18,1,0],[105,1,1],[81,1,1],[83,1,1],[126,1,1],[6,1,0]]},{"stage":4,"panel":4,"ticks":419,"card":false,"moves":[[36,1,0],[108,1,1],[87,1,1],[103,1,1],[85,1,1]]},{"stage":4,"panel":5,"ticks":419,"card":false,"moves":[[72,1,0],[118,1,1],[24,1,0],[102,1,1],[97,1,1],[6,1,0]]},{"stage":4,"panel":6,"ticks":419,"card":true,"moves":[[36,1,0],[98,1,1],[12,1,0],[54,1,1],[106,1,1],[113,1,1]]},{"stage":4,"panel":7,"ticks":408,"card":false,"moves":[[60,1,0],[113,1,1],[12,1,0],[99,1,1],[18,1,0],[92,1,1],[14,1,0]]},{"stage":4,"panel":8,"ticks":391,"card":false,"moves":[[78,1,0],[65,1,1],[104,1,1],[6,1,0],[122,1,1],[16,1,0]]}];
+const route=[{"stage":1,"panel":0,"ticks":398,"card":false,"moves":[[60,1,0],[93,1,1],[105,1,1],[98,1,1],[42,1,0]]},{"stage":1,"panel":1,"ticks":419,"card":false,"moves":[[60,1,0],[85,1,1],[84,1,1],[12,1,0],[124,1,1],[54,1,0]]},{"stage":1,"panel":2,"ticks":419,"card":false,"moves":[[66,1,0],[97,1,1],[18,1,0],[83,1,1],[24,1,0],[116,1,1],[15,1,0]]},{"stage":1,"panel":3,"ticks":489,"card":false,"moves":[[12,1,0],[113,1,1],[12,1,1],[73,0,0],[18,1,0],[52,1,1],[36,1,0],[128,1,1],[45,1,0]]},{"stage":1,"panel":4,"ticks":419,"card":false,"moves":[[84,1,0],[97,1,1],[54,1,0],[63,1,1],[107,1,1],[14,1,0]]},{"stage":1,"panel":5,"ticks":419,"card":false,"moves":[[12,1,0],[109,1,1],[115,1,1],[71,1,1],[107,1,1],[5,1,0]]},{"stage":1,"panel":6,"ticks":458,"card":true,"moves":[[93,1,0],[64,1,1],[41,0,0],[24,1,0],[87,1,1],[12,1,0],[117,1,1],[20,1,0]]},{"stage":1,"panel":7,"ticks":419,"card":false,"moves":[[30,1,0],[110,1,1],[6,1,0],[59,1,1],[115,1,1],[95,1,1],[4,1,0]]},{"stage":2,"panel":0,"ticks":423,"card":false,"moves":[[96,1,0],[112,1,1],[18,1,0],[91,1,1],[106,1,1]]},{"stage":2,"panel":1,"ticks":418,"card":false,"moves":[[42,1,0],[99,1,1],[12,1,0],[106,1,1],[30,1,0],[104,1,1],[25,1,0]]},{"stage":2,"panel":2,"ticks":420,"card":false,"moves":[[36,1,0],[108,1,1],[12,1,0],[84,1,1],[83,1,1],[93,1,1],[4,1,0]]},{"stage":2,"panel":3,"ticks":419,"card":false,"moves":[[60,1,0],[86,1,1],[6,1,0],[131,1,1],[12,1,0],[86,1,1],[38,1,0]]},{"stage":2,"panel":4,"ticks":418,"card":false,"moves":[[89,1,0],[115,1,1],[63,1,0],[101,1,1],[50,1,0]]},{"stage":2,"panel":5,"ticks":419,"card":false,"moves":[[18,1,0],[96,1,1],[89,1,1],[110,1,1],[105,1,1],[1,1,0]]},{"stage":2,"panel":6,"ticks":419,"card":false,"moves":[[84,1,0],[106,1,1],[83,1,1],[12,1,0],[87,1,1],[47,1,0]]},{"stage":2,"panel":7,"ticks":419,"card":false,"moves":[[18,1,0],[90,1,1],[79,1,1],[134,1,1],[97,1,1],[1,1,0]]},{"stage":2,"panel":8,"ticks":422,"card":false,"moves":[[78,1,0],[111,1,1],[24,1,0],[100,1,1],[6,1,0],[88,1,1],[15,1,0]]},{"stage":3,"panel":0,"ticks":419,"card":false,"toggle":true,"moves":[[48,1,0],[118,1,1],[18,1,0],[78,1,1],[12,1,0],[106,1,1],[39,1,0]]},{"stage":3,"panel":1,"ticks":419,"card":false,"moves":[[72,1,0],[113,1,1],[12,1,0],[64,1,1],[12,1,0],[113,1,1],[33,1,0]]},{"stage":3,"panel":2,"ticks":419,"card":false,"toggle":true,"moves":[[60,1,0],[95,1,1],[12,1,0],[72,1,1],[30,1,0],[120,1,1],[30,1,0]]},{"stage":3,"panel":3,"ticks":416,"card":false,"moves":[[78,1,0],[104,1,1],[18,1,0],[75,1,1],[12,1,0],[112,1,1],[17,1,0]]},{"stage":3,"panel":4,"ticks":418,"card":false,"moves":[[90,1,0],[106,1,1],[24,1,0],[73,1,1],[111,1,1],[14,1,0]]},{"stage":3,"panel":5,"ticks":419,"card":false,"toggle":true,"moves":[[42,1,0],[105,1,1],[12,1,0],[120,1,1],[24,1,0],[88,1,1],[28,1,0]]},{"stage":3,"panel":6,"ticks":419,"card":false,"moves":[[48,1,0],[112,1,1],[18,1,0],[76,1,1],[18,1,0],[107,1,1],[40,1,0]]},{"stage":3,"panel":7,"ticks":419,"card":true,"toggle":true,"moves":[[54,1,0],[97,1,1],[12,1,0],[74,1,1],[30,1,0],[114,1,1],[38,1,0]]},{"stage":3,"panel":8,"ticks":415,"card":false,"moves":[[66,1,0],[110,1,1],[24,1,0],[76,1,1],[12,1,0],[115,1,1],[12,1,0]]},{"stage":3,"panel":9,"ticks":419,"card":false,"toggle":true,"moves":[[60,1,0],[114,1,1],[70,1,1],[12,1,0],[110,1,1],[53,1,0]]},{"stage":4,"panel":0,"ticks":419,"card":false,"moves":[[48,1,0],[93,1,1],[84,1,1],[18,1,0],[124,1,1],[52,1,0]]},{"stage":4,"panel":1,"ticks":419,"card":false,"toggle":true,"moves":[[60,1,0],[95,1,1],[18,1,0],[74,1,1],[18,1,0],[104,1,1],[50,1,0]]},{"stage":4,"panel":2,"ticks":419,"card":false,"moves":[[52,1,0],[102,1,1],[4,1,0],[89,1,1],[14,1,0],[117,1,1],[41,1,0]]},{"stage":4,"panel":3,"ticks":419,"card":false,"moves":[[18,1,0],[105,1,1],[81,1,1],[83,1,1],[126,1,1],[6,1,0]]},{"stage":4,"panel":4,"ticks":418,"card":false,"moves":[[68,1,0],[102,1,1],[95,1,1],[14,1,0],[86,1,1],[53,1,0]]},{"stage":4,"panel":5,"ticks":419,"card":false,"moves":[[78,1,0],[118,1,1],[24,1,0],[104,1,1],[95,1,1]]},{"stage":4,"panel":6,"ticks":419,"card":true,"moves":[[66,1,0],[80,1,1],[94,1,1],[18,1,0],[117,1,1],[44,1,0]]},{"stage":4,"panel":7,"ticks":419,"card":false,"toggle":true,"moves":[[18,1,0],[120,1,1],[79,1,1],[116,1,1],[79,1,1],[7,1,0]]},{"stage":4,"panel":8,"ticks":391,"card":false,"moves":[[72,1,0],[77,1,1],[100,1,1],[122,1,1],[20,1,0]]}];
 const engine=process.argv[2]||'chromium';
 const url=pathToFileURL(path.join(__dirname,'Franken.html')).href;
 const expectedTicks=route.reduce((n,r)=>n+r.ticks,0);
 const stageTicks=route.reduce((out,r)=>{out[r.stage-1]=(out[r.stage-1]||0)+r.ticks;return out},[]);
 const expectedSplits=stageTicks.map((_,needle)=>stageTicks.slice(0,needle+1).reduce((a,b)=>a+b,0));
 assert.equal(route.length,36);
-assert.equal(expectedTicks,15136);
-assert.equal(route.filter(r=>r.toggle).length,1);
+assert.equal(expectedTicks,15141);
+assert.equal(route.filter(r=>r.toggle).length,7);
 assert.equal(expectedSplits.length,4);
 
 function replay({route,fast}) {
@@ -37,6 +37,14 @@ function replay({route,fast}) {
   ui('start').click();
   check(phase==='play'&&race===fast&&ticks===0,'start failed');
   check(!drops&&!stamps,'uncleared state');
+  const field=ui('screen').getBoundingClientRect();
+  const walkRect=key=>ui('walk').querySelector('[data-k='+key+']').getBoundingClientRect();
+  check(field.width>645&&field.height>360,'landscape field too small');
+  check(walkRect('left').top<walkRect('right').top&&walkRect('left').x<field.left,'thumb control order');
+  for(const swapped of [true,false]){
+    ui('pause').click();ui('flip').click();ui('resume').click();
+    check(!paused&&((walkRect('left').x>field.right)===swapped),'thumb control swap failed');
+  }
   const native=[],splits=[],acquired=[],rooms=[0,0,0,0];
   let total=0,jumps=0;
   for(const room of route){
@@ -45,9 +53,9 @@ function replay({route,fast}) {
     rooms[stage-1]++;
     draw();live();native.push(sprite(144));
     if(room.toggle){
-      check(visible('wehr')&&!wehrOffen,'missing or already opened weir');
+      const old=wehrOffen;check(visible('wehr'),'missing weir');
       ui('wehr').click();
-      check(wehrOffen&&ui('wehr').getAttribute('aria-pressed')==='true','weir did not open');
+      check(wehrOffen!==old&&radioFlash>0&&ui('wehr').getAttribute('aria-pressed')===String(!old),'missing radio response');
     }
     const before=ticks;
     for(const [duration,dir,jump] of room.moves) {
@@ -94,17 +102,44 @@ function replay({route,fast}) {
     while(phase!=='ride'&&startDelay<720){update(step);if(startDelay++%25===0)draw()}
     check(phase==='ride'&&startDelay>=480&&!visible('wernerSprite'),'failed to ride after ignition');
     const rideScenes=new Set();
+    advance(300);
+    check(!meters&&!rideV&&!vfrMotion.elapsed,'automatic departure');
     let rideSteps=0;
     while(phase==='ride'&&rideSteps<10800){
       rideScenes.add(tourScene);
       const cue=rideTarget();
-      keys.clear();keys.add(cue.distance>240?'gas':cue.dir<0?'left':'right');
+      keys.clear();keys.add(cue.distance>cue.lift?'gas':cue.dir<0?'left':'right');
       update(step);
       if(rideSteps++%25===0){draw();live()}
     }
     check(phase==='pass'&&clean===6,'bad trip '+clean+'/6');
     draw();result.pass=sprite(192);result.curves=clean;result.rideScenes=[...rideScenes];
     result.rideSeconds=rideSteps*step;
+    check(roadRecord.finish===rideSteps&&roadRecord.at.length===6&&visible('curveSheet'),'missing timed ride');
+    advance(1090);
+    check(local>9&&sprite(192)===192,'pass animation');
+    // No steering: even full throttle cannot clear the first turn.
+    ui('tour').click();keys.add('gas');advance(1900);
+    check(vfrMotion.blocked&&rideV===0&&curve===0&&meters===track[0],'unattended throttle advanced');
+    keys.add('left');advance(80);
+    check(!vfrMotion.blocked&&curve===1&&meters>track[0],'recovery failed');
+    pauseIt(true);const frozen=vfrMotion.elapsed;advance(120);
+    check(vfrMotion.elapsed===frozen,'paused time');
+    ui('roadStop').click();check(vfrMotion.skipped&&phase==='pass'&&roadRecord.finish===rideSteps,'shortcut wrote a record');
+    // Entering too fast has a measurable cost. Late controlled braking wins time.
+    for(const braking of [false,true]){
+      ui('tour').click();let n=0;
+      while(phase==='ride'&&n++<10800){
+        const q=rideTarget();keys.clear();
+        if(q.distance<135)keys.add(q.dir<0?'left':'right');
+        keys.add(!braking||q.distance>(158*158-(q.limit-5)**2)/262?'gas':'brake');
+        update(step);if(n%100===0)draw()
+      }
+      check(phase==='pass'&&!vfrMotion.skipped&&vfrMotion.elapsed===n,'missing finish');
+      if(!braking)check(!clean&&n>rideSteps&&roadRecord.finish===rideSteps,'no penalty for excessive speed');
+      else check(clean===6&&n<rideSteps&&roadRecord.finish===n,'braking did not improve time');
+      result[braking?'lateBrake':'fullGas']=n
+    }
   }
   check(unlocked&&ticks===total,'post-delivery unlock or changed level time');
   ui('back').click();
@@ -135,6 +170,7 @@ async function run(){
       assert.deepEqual(res.gameSplits,expectedSplits);
       assert.deepEqual(res.walker,[144]);
       assert.equal(res.yard,192);
+      if(!fast)console.log(engine,'VFR full gas / late braking',res.fullGas/120,res.lateBrake/120);
       if(fast)assert.equal(res.best,res.ticks);
       else{
         assert.equal(res.pass,192);
@@ -146,12 +182,13 @@ async function run(){
     }
     assert.deepEqual(results[0].acquired,results[1].acquired);
     await page.reload();
-    const saved=await page.evaluate(()=>({unlocked,ridden,best,pace}));
-    assert.deepEqual(saved,{unlocked:true,ridden:true,best:expectedTicks,pace:expectedSplits});
+    const saved=await page.evaluate(()=>({unlocked,ridden,best,pace,road:roadRecord.finish}));
+    assert.deepEqual(saved,{unlocked:true,ridden:true,best:expectedTicks,pace:expectedSplits,road:results[0].lateBrake});
     assert.deepEqual(errors,[]);
     assert.deepEqual(network,[]);
     console.log(engine,'PASS, story + speedrun, 36 rooms, no external requests, PB retained');
   }finally{await browser.close()}
+  await require('./wehr.cjs')();
 }
 module.exports=run;
 if(require.main===module)run().catch(err=>{console.error(err);process.exit(1)});

@@ -251,6 +251,7 @@ async function preview(browser){
     return route.abort();
   });
   await page.goto(address,{timeout:95000});
+  await page.locator('#go-speed').tap();await page.locator('#go-route1').tap();
   await page.locator('#high').tap();
   assert.ok(await page.evaluate(()=>world.high));
   assert.deepEqual(await page.evaluate(cross),{
@@ -582,7 +583,7 @@ async function checkStory(browser){
   await page.addInitScript(clock);await page.addInitScript(listen);
   await page.goto(url+'?route=cycle&ghost=dlh&training=3');
   assert.ok(await page.evaluate(()=>world.story&&world.cycle&&!world.practice&&!world.opponent));
-  await page.goto(url);
+  await page.goto(url+'?play=1');
   assert.ok(await page.evaluate(()=>world.story&&world.cycle&&$('shell').classList.contains('story')&&$('low').hidden&&$('high').hidden&&$('toFranken').hidden));
   for(const id of ['time','worldBtn','personal','splitBanner','speedrunNext'])
     assert.equal(await page.locator('#'+id).isVisible(),false,id);
@@ -709,7 +710,7 @@ async function run(){
       await page.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
   await page.addInitScript(clock);
       await page.addInitScript(timingProbe);
-      await page.goto(url);
+      await page.goto(url+'?play=1');
       assert.equal(await page.locator('#perf').isVisible(),false);
       const tap=async selector=>{
         const box=await page.locator(selector).boundingBox();
@@ -729,7 +730,9 @@ async function run(){
           fits:[...document.querySelectorAll('footer button')].every(b=>{
             const r=b.getBoundingClientRect();
             return r.width>=55 && r.height>=55 && r.left>=0 && r.right<=innerWidth+1 &&
-              r.top>=scene.bottom && r.bottom<=innerHeight+1;
+              r.bottom<=innerHeight+1 && (innerWidth>innerHeight
+                ? (b.dataset.key==='jump'?r.left>=scene.right:r.right<=scene.left)&&r.top>=scene.top
+                : r.top>=scene.bottom);
           })
         };
       });
@@ -857,7 +860,7 @@ async function run(){
       assert.ok(await page.evaluate(()=>['low','high'].every(route=>JSON.parse(localStorage.getItem('gb.tides.1.'+route))?.runs.length>0)),'Both recordings must be persisted before navigation');
       assert.ok(saved[0]>0&&saved[1]>0&&saved[2]===null);
       await page.evaluate(()=>checkHeader());
-      await page.goto(url+'?perf=1');
+      await page.goto(url+'?play=1&perf=1');
       assert.deepEqual(await page.evaluate(()=>deliveries.map(s=>s?.line.steps??null)),saved);
       assert.ok(await page.evaluate(()=>[0,1].every(i=>{
         const route=i?'high':'low';
@@ -967,7 +970,7 @@ async function run(){
     const unexpected=[];await serveFixture(perf,unexpected);
     await perf.addInitScript(clock);
     await perf.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
-    await perf.goto(url+'?perf=1');
+    await perf.goto(url+'?play=1&perf=1');
     assert.equal(await perf.locator('#perf').isVisible(),true);
     assert.ok(await perf.evaluate(()=>{
       const fill=g.fillRect, image=g.drawImage;
@@ -1032,4 +1035,4 @@ async function run(){
        process.env.GITHUB_REPOSITORY?.toLowerCase()==='sircollinsxi/thetwokings')await preview(browser);
   }finally{await browser.close()}
 }
-run().then(()=>require('./franken.cjs')()).catch(err=>{console.error(err);process.exitCode=1});
+run().then(()=>require('./campaign.cjs')()).then(()=>require('./franken.cjs')()).catch(err=>{console.error(err);process.exitCode=1});

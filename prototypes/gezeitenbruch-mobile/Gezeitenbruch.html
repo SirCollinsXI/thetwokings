@@ -523,6 +523,197 @@ html:lang(zh) body{font-family:monospace,"PingFang SC","Microsoft YaHei",sans-se
 #introVideo{display:block;width:100%;aspect-ratio:16/9;max-height:calc(94dvh - 60px);object-fit:contain;background:#06111b}
 #introDialog>div{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 9px;font:600 clamp(13px,2.1vw,18px)/1.25 system-ui,sans-serif}
 #skipIntro{flex:none;padding:7px 10px;min-height:41px;font:600 14px system-ui,sans-serif}
+
+/* One destination in the same position after both story and timed deliveries. */
+#nextFranken{display:none}
+#shell.finished:not(.story) #panel #nextFranken,
+#shell.finished.story #panel #other{
+ display:block;grid-column:1/-1;order:-1;min-height:46px;height:auto;
+ background:var(--sun);color:var(--ink);border:2px solid var(--ink);
+ box-shadow:inset 0 3px #ffffff42,inset 0 -4px #0002,0 3px var(--ink);
+ font-size:clamp(15px,4vw,18px)
+}
+#shell.finished.story #panel #resume{grid-column:1/-1}
+@media (max-width:720px) and (orientation:portrait){
+ #shell.finished #panel article{padding-block:clamp(10px,2.4dvh,22px)}
+ #shell.finished #panel #landscape{flex-basis:68px}
+}
+@media (max-height:665px) and (orientation:portrait){
+ #shell.finished #panel article{padding-block:9px}
+ #shell.finished #panel .row{gap:6px}
+ #shell.finished #panel #chrono{margin:3.5% 0}
+ #shell.finished #panel #suggest{padding-block:8px}
+ #shell.finished #panel p{margin-block:8px}
+}
+/* Put the next destination on the water below the jetty in wide screens. */
+@media (orientation:landscape),(min-width:721px){
+ #shell.finished #panel article{position:static;z-index:1}
+ #shell.finished:not(.story) #panel #nextFranken,#shell.finished.story #panel #other{
+  position:absolute;bottom:5%;right:3.5%;width:38%;max-width:370px;
+  min-height:clamp(44px,9dvh,56px);font-size:clamp(14px,2.05vw,19px)
+ }
+}
+@media (orientation:landscape) and (max-height:390px){
+ #shell.finished #panel{padding-block:2px}
+ #shell.finished #panel article{padding:8px 12px}
+ #shell.finished #panel #chrono{margin:5px 0 6px;max-width:182px}
+ #shell.finished #panel #suggest{padding-block:5px;font-size:12px}
+ #shell.finished #panel p{margin-block:5px}
+}
+
+/* Shared thumb zones. Keep the result sheet separate from the playing area. */
+@media (orientation:landscape) and (max-height:620px), (orientation:landscape) and (pointer:coarse){
+ #shell:not(.finished){
+  --sL:max(var(--railInset,4px),env(safe-area-inset-left));--sR:max(var(--railInset,4px),env(safe-area-inset-right));
+  --sT:env(safe-area-inset-top,0px);--sB:env(safe-area-inset-bottom,0px);
+  --w:calc(100vw - var(--sL) - var(--sR));--h:calc(100dvh - var(--sT) - var(--sB));
+  --rail:clamp(56px,calc(8.1vw * var(--thumb,1)),122px);
+  --game:min(calc(var(--h)*1.7777778),calc(var(--w) - 2*var(--rail) - 8px));
+  --sideWidth:min(15vw,calc((var(--w) - var(--game))*.5 - 4px));
+
+  --bar:42px;width:100%;height:100dvh;max-width:none;max-height:none;position:relative;
+  display:grid;grid-template:'top top top' var(--bar) 'l game r' minmax(0,1fr) 'l track r' 4px/var(--sideWidth) 1fr var(--sideWidth);
+  gap:5px 4px;overflow:hidden;padding:calc(var(--sT) + 3px) var(--sR) calc(var(--sB) + 5px) var(--sL)
+ }
+ #shell:not(.finished) header{grid-area:top;position:relative;height:100%}
+ #shell:not(.finished) header :is(h1,#fiete b,#fiete:after,#personal span,#worldBtn span){display:none}
+ #shell:not(.finished) header .row{gap:4px;width:100%}
+ #shell:not(.finished) header .icon{min-width:40px;height:var(--bar);min-height:0}
+ #shell:not(.finished) header :is(#personal,#worldBtn) svg{margin:0}
+ #shell:not(.finished) header #sound{order:-1;width:var(--sideWidth)}
+ #shell:not(.finished) header #pause{margin-left:auto;width:var(--sideWidth)}
+ #shell:not(.finished) nav{grid-area:top;position:relative;justify-self:end;margin-right:calc(var(--sideWidth) + 9px);gap:5px;font-size:clamp(12px,1.9vw,16px)}
+ #shell:not(.finished) nav button{min-height:var(--bar);padding:0 6px}
+ #shell:not(.finished) #game{grid-area:game;border-radius:4px}
+ #shell:not(.finished) #track{grid-area:track;height:4px}
+ #shell:not(.finished) #keyRow{display:grid;position:absolute;inset:calc(var(--sT) + var(--bar) + 10px) var(--sR) calc(var(--sB) + 9px) var(--sL);
+   grid-template-columns:var(--sideWidth) 1fr var(--sideWidth);grid-template-rows:1fr 1fr;gap:5px;
+   padding:0!important;align-items:stretch;pointer-events:none}
+ #shell:not(.finished) #keyRow small{display:none}
+ #shell:not(.finished) #keyRow button{max-width:none!important;height:100%!important;width:100%;margin:0!important;
+   font-size:clamp(12px,1.8vw,20px);padding:0 1px;border-radius:8px;white-space:normal;pointer-events:auto}
+ #shell:not(.finished) #keyRow [data-key=left]{grid-area:1/1}
+ #shell:not(.finished) #keyRow [data-key=right]{grid-area:2/1}
+ #shell:not(.finished) #keyRow .gold{grid-area:2/3}
+ #shell:not(.finished).leftHand #keyRow{grid-template-columns:var(--sideWidth) 1fr var(--sideWidth);direction:rtl}
+ #shell:not(.finished).leftHand #keyRow button{direction:ltr}
+ #shell:not(.finished) #message{position:absolute;top:calc(var(--sT) + var(--bar) + 14px);z-index:1;pointer-events:none;left:50%;transform:translateX(-50%);
+  max-width:calc(var(--w) - var(--sideWidth)*2 - 22px);white-space:nowrap;overflow:hidden;font-size:clamp(11px,1.8vw,15px);padding:3px 6px;border-radius:4px;background:#10232ded}
+ #shell:not(.finished) :is(#perf,#level){top:27px}
+ #shell:not(.finished) #panel:not([hidden]){position:fixed;inset:calc(var(--sT) + var(--bar) + 8px) var(--sR) var(--sB) var(--sL)}
+ @media(max-height:336px){#shell:not(.finished){--bar:36px}}
+ @media(max-width:670px){
+  #shell:not(.finished) header .row{gap:2px}
+  #shell:not(.finished) header .icon{min-width:36px}
+  #shell:not(.finished) nav{gap:3px}
+  #shell:not(.finished) nav button{min-width:35px;padding:0 3px}
+  #shell:not(.finished) #keyRow .gold b{display:none}
+ }
+ @media(max-width:525px){
+  #shell:not(.finished) nav{font-size:11px;gap:2px;margin-right:calc(var(--sideWidth) + 4px)}
+  #shell:not(.finished) nav button{min-width:29px;padding:0 1px}
+  #shell:not(.finished) header .icon{min-width:31px;padding:0}
+ }
+}
+@media (orientation:portrait){
+ #shell:not(.finished){
+  --g:clamp(5px,1.8vw,11px);--padH:clamp(55px,calc(13dvh * var(--thumb,1)),calc(106px * var(--thumb,1)));
+  --direction:min(27%,calc(145px * var(--thumb,1)));--action:min(36%,calc(195px * var(--thumb,1)));
+  --zones:var(--direction) var(--direction) 1fr var(--action);
+  --xpad:max(8px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --ypad:max(15px,env(safe-area-inset-bottom));
+
+   height:100dvh;max-height:none;max-width:900px;
+   padding: max(10px,env(safe-area-inset-top)) var(--xpad) var(--ypad)}
+ #shell:not(.finished) #keyRow{display:grid;grid-template-columns:var(--zones);grid-template-rows:var(--padH);gap:var(--g);padding-block:0}
+ #shell:not(.finished) #keyRow button{max-width:none!important;height:100%!important;border-radius:14px;margin:0!important;width:100%}
+ #shell:not(.finished) #keyRow small{display:none}
+ #shell:not(.finished) .gold[data-key]{grid-area:1/4}
+ #shell:not(.finished).leftHand #keyRow{grid-template-columns:var(--action) 1fr var(--direction) var(--direction)}
+ #shell:not(.finished).leftHand .gold[data-key]{grid-area:1/1}
+ #shell:not(.finished).leftHand [data-key=left]{grid-area:1/3}
+ #shell:not(.finished).leftHand [data-key=right]{grid-area:1/4}
+ #shell:not(.finished) header{position:relative;padding-left:49px;gap:3px}
+ #shell:not(.finished) header h1{font-size:clamp(12px,3.35vw,22px)}
+ #shell:not(.finished) header #sound{position:absolute;left:0;min-width:42px}
+ #shell:not(.finished) header .row{margin-left:auto}
+ @media(max-width:430px){#shell:not(.finished) header h1{display:none}}
+ @media(max-width:369px){#shell:not(.finished) #fiete b{display:none}}
+}
+/* A single departure screen for the two chapters. */
+#postMenu{
+ box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;height:100dvh;
+ max-width:none;max-height:none;overflow:auto;overscroll-behavior:contain;
+ border:0;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));margin:0;
+ color:var(--paper);background:repeating-linear-gradient(135deg,#102c3e 0 2px,transparent 2px 14px),#0b2132;
+ font:700 clamp(14px,2vmin,18px)/1.2 'Courier New',monospace
+}
+#postMenu[open]{display:flex}
+#postMenu::backdrop{background:#091d2d}
+#postBox{margin:auto;min-width:0;width:min(100%,550px);background:#102e41;border:2px solid #41657b;box-shadow:0 0 0 4px #071b2a,0 12px 0 #071b2a}
+#postMenu button{border-radius:8px;touch-action:manipulation;letter-spacing:-.02em;display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 8px;min-width:0;white-space:normal;height:auto}
+#postMenu button:disabled{opacity:.63;cursor:default}
+#postMenu svg{width:24px;height:24px;color:var(--sun);flex:none}
+#postMenu button.mint svg,#postMenu button.gold svg{color:#102a38}
+#postHero{isolation:isolate;position:relative;min-width:0;display:grid;grid-template-rows:auto auto 1fr;min-height:145px;height:clamp(153px,32dvh,285px);background:#27566b;overflow:hidden}
+#postHero canvas{position:absolute;inset:0;z-index:-1;touch-action:auto}
+#postStrip{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:7px 10px 0}
+#postStrip label{background:#102c40ed;border:1px solid #54849a;padding:3px 9px;color:#ffe7a7;letter-spacing:.13em;display:flex;align-items:center;gap:7px;font-size:.81em}
+#postStrip svg{width:20px;height:20px}
+#postLang{font:inherit;font-size:14px;color:#fff4d8;background:#102e41;border:1px solid #6f98a9;border-radius:4px;padding:6px;min-height:38px;max-width:95px}
+#postMenu #postTitle{display:block;width:94%;height:auto;margin:1.6% auto 0;color:var(--paper);max-width:475px;filter:drop-shadow(0 3px #112c40)}
+#postNav{padding:clamp(10px,2.1vmin,20px);display:flex;flex-direction:column;justify-content:center;gap:11px;min-width:0}
+#postBody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#postBody button{min-height:clamp(49px,7.6dvh,70px)}
+#postBody .primaryGo{justify-content:space-between;padding:10px 15px;min-height:clamp(62px,10dvh,88px);text-align:left;font-size:1.32em}
+#postBody .primaryGo small{display:block;font-size:.67em;margin-top:3px;color:#18414a;letter-spacing:0}
+#postBody .span,#postBody h2,#postBody p,#postBody .lineItem,#postBody a{grid-column:1/-1}
+#postBody .lineItem{display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid #3c6174}
+#postBody .lineItem b{flex:1}
+#postBody .lineItem span{white-space:nowrap;color:var(--sea)}
+#postBody small{display:block;color:#b6d2de;line-height:1.32;font:500 .9em/1.26 system-ui,sans-serif}
+#postBody .faded svg{color:#89a3b2}
+#postMenu h2{margin:0;color:var(--sun);font-size:1.3em}
+#postMenu p{margin:0;line-height:1.38;color:#dfedf2;font:500 .96em/1.38 system-ui,sans-serif}
+#postMenu a{color:var(--sea);padding:6px 0}
+#postMenu .backLine{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#postNav .backLine button,#postNav .backLine a{box-shadow:none;background:none;border:0;text-decoration:none;padding:4px 0;font:inherit;font-size:.91em;color:var(--paper);min-height:40px}
+#postNav .backLine button{padding:4px 10px;background:#1a435a;border:1px solid #43687d}
+#postNav .backLine button svg{height:16px;width:16px}
+#postMenu #cardState{color:var(--sea);font-size:.86em;line-height:1.2;overflow-wrap:anywhere}
+#postBody .danger{color:#ffb19b;background:#442c35}
+#postBox:not(.front) #postHero{height:140px;min-height:0}
+#postBox:not(.front) #postTitle{max-width:260px;align-self:start;margin:5px 0 0 12px;width:66%}
+#postHome{margin-block:10px;width:100%}
+@media (max-width:390px){
+ #postBody button{font-size:clamp(12px,3.54vw,14px);gap:5px;padding:3px}
+ #postBody{gap:7px}
+ #postBody svg{width:19px;height:19px}
+ #postNav{gap:7px}
+ #postMenu #postBody .primaryGo{font-size:18px}
+}
+@media(orientation:landscape) and (min-width:490px){
+ #postBox{display:grid;grid-template-columns:44% 56%;width:min(100%,1030px)}
+ #postBox #postHero,#postBox:not(.front) #postHero{height:100%;min-height:245px}
+ #postBox:not(.front) #postTitle,#postBox #postTitle{width:94%;margin:7% auto 0;max-width:none}
+ #postNav{padding:clamp(10px,2.6vmin,26px)}
+ #postStrip{padding-top:12px}
+ #postBox:not(.front) #postHero canvas{max-height:700px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #postBody button{min-height:clamp(42px,13.1dvh,59px);font-size:clamp(12px,1.8vw,16px);padding:3px 4px;gap:4px}
+ #postBody button svg{width:18px;height:18px}
+ #postBody,#postNav{gap:6px}
+ #postNav{padding:7px}
+ #postBox{grid-template-columns:40% 60%}
+ #postBody .primaryGo{min-height:55px;font-size:1.19em;padding:6px 12px}
+ #postStrip label{letter-spacing:.03em;font-size:10px;padding:4px;gap:3px}
+ #postStrip{gap:5px;padding:5px}
+ #postLang{min-height:34px;padding:4px}
+ #postBody .lineItem{padding:3px;font-size:13px}
+}
+#postBody .rank1 svg{color:#d79064}#postBody .rank2 svg{color:#c6e0e8}#postBody .rank3 svg{color:#ffcb54}
+#postBody .rank1,#postBody .rank2,#postBody .rank3{border:1px solid #6d8b8b;background:#183c4d;padding:6px;border-radius:4px}
 </style>
 <main id="shell">
  <header>
@@ -580,7 +771,7 @@ html:lang(zh) body{font-family:monospace,"PingFang SC","Microsoft YaHei",sans-se
     </table>
     <span id="record" hidden>◆ Neue Bestzeit</span>
    </div>
-    <div class="row"><button id="resume" class="mint"></button><button id="race" hidden></button>
+    <div class="row"><button id="nextFranken"></button><button id="resume" class="mint"></button><button id="race" hidden></button>
     <button id="analyse" aria-haspopup="dialog">Analyse</button><button id="other"></button></div>
   </article></div>
  </div>
@@ -607,6 +798,7 @@ html:lang(zh) body{font-family:monospace,"PingFang SC","Microsoft YaHei",sans-se
   <section id="jobPane">
    <div>
     <h3>Die letzte Post</h3>
+    <button id="postHome"></button>
     <button id="introButton" aria-haspopup="dialog"></button>
     <p>Der Sturm hat die Küste von der Außenwelt abgeschnitten. Seit Tagen wartet der Leuchtturmwärter auf ein Ersatzteil für sein Leuchtfeuer.</p>
     <p>Endlich hat Postbote Fiete das verschnürte Paket. Kaum tritt er aus dem Postamt, reißt eine Böe drei Briefe aus seiner Tasche. Alle drei sind von der Familie des Wärters.</p>
@@ -694,6 +886,16 @@ html:lang(zh) body{font-family:monospace,"PingFang SC","Microsoft YaHei",sans-se
  </div>
  <label id="clockLabel"><input type="checkbox" id="timeClick" checked>Klick bei Zwischenzeit</label>
  <div class="row actions"><span id="mixStatus" role="status">♪ Hafenrunde · 120 BPM</span><button class="mint" id="done">Fertig</button></div>
+</dialog>
+<dialog id="postMenu" aria-label="Gezeitenbruch">
+ <div id="postBox" class="front">
+  <div id="postHero">
+   <canvas id="postPort" aria-hidden="true"></canvas>
+   <div id="postStrip"><label for="postLang" id="postSeal"></label><select id="postLang" aria-label="Sprache · Language · 语言"><option value="de">DE</option><option value="en">EN</option><option value="zh">中文</option></select></div>
+   <svg id="postTitle" role="img" aria-label="Gezeitenbruch" viewBox="0 0 79 10" shape-rendering="crispEdges"></svg>
+  </div>
+  <div id="postNav"><div id="postBody"></div><div class="backLine"><span id="cardState" role="status"></span><span id="postFoot"></span></div></div>
+ </div>
 </dialog>
 <script id="simulation">
 'use strict';
@@ -2598,6 +2800,9 @@ function hud(){
     const anchor=$('anchor');
     anchor.hidden=!s.checkpoint;
     if(s.checkpoint)anchor.style.left=clamp(100*(s.land[s.checkpoint].x+23-START)/(GOAL-START),0,100).toFixed(1)+'%';
+    if(s.story&&s.checkpoint&&s.phase==='run')window.postCard?.mark('quay',{
+      dock:s.checkpoint,dips:s.dips,letters:s.marks.reduce((bits,m,j)=>bits|(m.got?1<<j:0),0)
+    });
     s.shownCheckpoint=s.checkpoint;
   }
   const progress=round(clamp(1000*(s.p.x-START)/(GOAL-START),0,1000));
@@ -3265,10 +3470,23 @@ try{
   for(const id of ['leftHand','lead','buzz'])if(typeof saved?.[id]==='boolean')keyPrefs[id]=saved[id];
   for(const id of ['keySize','inset'])if(Number.isInteger(saved?.[id]))
     keyPrefs[id]=id==='keySize'?clamp(saved[id],80,120):clamp(saved[id],0,10);
+  const side=localStorage.getItem('WernerMuehlen02.side');
+  if(side==='0'||side==='1')keyPrefs.leftHand=side==='1';
 }catch{}
+window.addEventListener('pageshow',e=>{
+  if(!e.persisted)return;
+  try{
+    const side=localStorage.getItem('WernerMuehlen02.side');
+    if(side==='0'||side==='1'){keyPrefs.leftHand=side==='1';fitKeys()}
+  }catch{}
+});
 function fitKeys(){
   const {keySize:k,inset:d,leftHand}=keyPrefs;
   $('shell').classList.toggle('leftHand',leftHand);
+  if($('shell').style.setProperty){
+    $('shell').style.setProperty('--thumb',k/100);
+    $('shell').style.setProperty('--railInset',Math.min(14,3+d)+'px');
+  }
   const footer=$('keyRow');
   if(footer.style.setProperty){
     for(const [id,n] of [['--pad',1.04],['--jump',1.32],['--key',.76]])footer.style.setProperty(id,n*k+'px');
@@ -3298,6 +3516,7 @@ function keyView(){
 }
 function storeKeys(reset){
   try{
+    localStorage.setItem('WernerMuehlen02.side',keyPrefs.leftHand?'1':'0');
     if(reset)localStorage.removeItem(keySlot);
     else localStorage.setItem(keySlot,JSON.stringify(keyPrefs));
     show('saveNote',tr('Deine Auswahl bleibt auf diesem Gerät.'));
@@ -3571,6 +3790,7 @@ function speedControls(){
   $('low').hidden=$('high').hidden=s.story;
   $('toFranken').hidden=!unlocked;
   $('toFranken').href='./Franken.html?lang='+gameLang;
+  show('nextFranken',tr('Weiter nach Franken →','On to Franconia →','前往弗兰肯 →'));
   show('toFranken',tr('Weiter zu Werner · Franken →','Join Werner in Franconia →','前往弗兰肯，和维尔纳会合 →'));
   if(s.story)show('time','');
   $('jobStory').hidden=!s.story;
@@ -3602,7 +3822,7 @@ $('speedrun').onchange=$('speedrunNext').onchange=chooseSpeed;
 function storyPanel(s,won){
   $('times').hidden=$('race').hidden=true;
   show('resume',won?(speedrunOn?'Speedrun':tr('Nochmal','Again','再来一次')):tr('Weiter','Resume','继续'));
-  show('other',won?tr('Franken →','Franconia →','弗兰肯 →'):tr('Neustart','Restart','重新开始'));
+  show('other',won?$('nextFranken').textContent:tr('Neustart','Restart','重新开始'));
   if(!won){
     show('result',tr('Pause','Paused','暂停'));
     show('score',tr('Paket zum Leuchtturm →','Parcel to the lighthouse →','送包裹到灯塔 →'));
@@ -3615,7 +3835,7 @@ function storyPanel(s,won){
   show('score',n===3?
     tr('3/3 Briefe · Der Wärter winkt. Endlich Post von seiner Familie!','3/3 letters · The keeper waves. At last, news from home!','3/3 封信 · 守塔人挥手致谢，终于收到了家书！'):
     n+tr('/3 Briefe · Die Schiffe finden wieder heim.','/3 letters · The ships can find their way home.','/3 封信 · 船只又能找到回家的路了。'));
-  show('suggest',tr('Der Wärter hat das fehlende Zahnrad für Werners VFR!','The keeper has the missing gear for Werner’s VFR!','守塔人找到了维尔纳的 VFR 缺少的齿轮！'));
+  show('suggest',tr('Der Wärter gibt Fiete das VFR-Zahnrad. Jetzt bringt er es Werner nach Franken.','The keeper gives Fiete the VFR gear. He’ll deliver it to Werner in Franconia.','守塔人把 VFR 齿轮交给菲特。菲特要亲自把它送到弗兰肯的维尔纳手中。'));
   scene();
 }
 document.addEventListener('gb-language',()=>{
@@ -3636,6 +3856,7 @@ function deliver(s){
     const best=deliveries[i];
     if(!best||s.clock<best.time)deliveries[i]={time:s.clock,line:s.line};
   }
+  window.postCard?.mark('deliveries',stampCount(s),{speed:!s.story,dips:s.dips});
   speedControls();
   release();
   celebration=still?FINISH:0;
@@ -3702,7 +3923,7 @@ for(const b of controls){
   b.addEventListener('contextmenu',e=>e.preventDefault());
 }
 window.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||deck.open||$('mix').open||$('insights').open)return;
+  if(e.ctrlKey||e.altKey||e.metaKey||$('postMenu').open||deck.open||$('mix').open||$('insights').open)return;
   if(e.code==='Escape'&&!e.repeat){pause();return}
   if(e.code==='KeyR'&&!e.repeat){restart();return}
   if(world.phase==='paused'||world.phase==='won'||!keys[e.code])return;
@@ -3721,8 +3942,12 @@ function interrupt(){
 window.addEventListener('blur',interrupt);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
 $('resume').onclick=()=>world.phase==='won'?restart():pause();
+function nextChapter(){
+  if(world.phase==='won'&&!world.practice)window.location.href=$('toFranken').href+'&from=harbor';
+}
+$('nextFranken').onclick=nextChapter;
 $('other').onclick=()=>{
-  if(world.story&&world.phase==='won'){window.location.href=$('toFranken').href;return}
+  if(world.story&&world.phase==='won')return nextChapter();
   if(world.practice)openDeck('coach');else start(world.story?'cycle':!world.high);
 };
 $('race').onclick=()=>{
@@ -3816,5 +4041,378 @@ new ResizeObserver(()=>{
 }).observe($('game'));
 new ResizeObserver(()=>{if(world.phase==='won'&&!world.practice)scene()}).observe($('landscape'));
 requestAnimationFrame(frame);
+
+if(typeof location!=='undefined'&&document.createElement){
+// Memory Card v1. Share only campaign progress. Racing profiles and tapes stay separate.
+window.postCard=(()=>{
+ const P='WernerMuehlen02.',slot='gb.card.v1',meta='gb.trip.v1';
+ let failed=false;
+ const read=(key,d='')=>{try{return localStorage.getItem(key)??d}catch{failed=true;return d}};
+ const write=(key,v)=>{try{localStorage.setItem(key,v);return true}catch{failed=true;return false}};
+ const get=(k,d=null)=>{try{return JSON.parse(read(k))??d}catch{return d}};
+ const put=(k,v)=>write(k,JSON.stringify(v)),int=(x,limit=2147483647)=>Number.isInteger(+x)&&+x>=0&&+x<=limit?+x:0;
+ const token=()=>get(slot),safeKey=k=>typeof k==='string'&&/^[a-f0-9]{64}$/.test(k);
+ let pending=false,alarm,status='local',retry=0;
+ const tell=s=>{status=s;window.dispatchEvent(new Event('card-state'))};
+ const routes=['low','high','cycle'];
+ const history=()=>routes.map(r=>get('gb.tides.1.'+r,{}));
+ function snapshot(){
+  const m=get(meta,{}),book=get(P+'bookmark');
+  const a=history(),runs=a.flatMap(h=>Array.isArray(h.runs)?h.runs:[]);
+  const marks=int(read('gb.harbor.1.routes'),7);
+  const harbor=+(!!marks||!!runs.length||['0','1'].includes(read('gb.harbor.1.speedrun')));
+  const totals=a.reduce((n,h)=>n+int(h.count),0),done=int(read(P+'done'),1);
+  const checkpoint=get('gb.quay.1');
+  return {v:1,quay:checkpoint||null,harbor,routes:marks,done,key:int(read(P+'key'),1),cards:int(m.cards,7)|int(read(P+'cards'),7),
+    letters:Math.max(int(m.letters,3),...runs.map(r=>int(r?.marks,3))),
+    dry:+(!!int(m.dry,1)||runs.some(r=>r?.dips===0)),clean:int(m.clean,6),
+    deliveries:Math.max(int(m.deliveries),totals,harbor),tours:Math.max(int(m.tours),done),rides:Math.max(int(m.rides),+!!get(P+'vfr01')),
+    book:book?.revision===2?book:null,pbGate:int(read(P+'pbGate')),recordGate:get(P+'recordGate'),vfr01:get(P+'vfr01')};
+ }
+ const saveMeta=m=>put(meta,Object.fromEntries(['cards','letters','dry','clean','deliveries','tours','rides'].map(k=>[k,m[k]])));
+ function merge(row,key){
+  const a=snapshot(),b=row.save;
+  if(!b||b.v!==1)throw Error('version');
+  for(const k of ['letters','dry','clean','deliveries','tours','rides'])a[k]=Math.max(a[k],b[k]||0);
+  a.cards|=b.cards||0;saveMeta(a);
+  if(b.harbor&&!a.harbor)write('gb.harbor.1.speedrun','0');
+  if(b.routes)write('gb.harbor.1.routes',String(b.routes|a.routes));
+  if(b.done)write(P+'done','1');
+  if(b.key)write(P+'key','1');
+  write(P+'cards',String(a.cards));
+  if(b.pbGate&&(!a.pbGate||b.pbGate<a.pbGate)){write(P+'pbGate',String(b.pbGate));put(P+'recordGate',b.recordGate||null)}
+  if(b.vfr01&&(!a.vfr01||b.vfr01.finish<a.vfr01.finish))put(P+'vfr01',b.vfr01);
+  if('quay' in b)put('gb.quay.1',b.quay);
+  if('book' in b)write(P+'bookmark',b.book?JSON.stringify(b.book):'');
+  if(failed||!put(slot,{key,revision:row.revision,updated:row.updated}))throw Error('storage');
+  location.replace('./Gezeitenbruch.html?menu=1&lang='+document.documentElement.lang.slice(0,2))
+ }
+ async function request(key,method='GET',body){
+  const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),9000);
+  try{
+   const r=await fetch('/api/gezeitenbruch-save',{method,headers:{Authorization:'Bearer '+key,...(body?{'Content-Type':'application/json'}:{})},
+    signal:abort.signal,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',keepalive:method==='PUT',body:body?JSON.stringify(body):undefined});
+   if(!r.ok)throw Object.assign(Error('save'),{code:r.status});
+   return await r.json()
+  }finally{clearTimeout(timeout)}
+ }
+ function problem(e){
+  tell(failed?'memory':e.code===409?'conflict':e.code===404?'missing':'offline');
+  if(status==='offline'&&token()?.dirty&&retry++<3){clearTimeout(alarm);alarm=setTimeout(flush,15000*retry)}
+ }
+ async function flush(){
+  clearTimeout(alarm);
+  const c=token();if(!c||!c.dirty||pending||!safeKey(c.key))return;
+  pending=true;tell('sync');
+  try{
+   const save=snapshot(),prev=c.inflight||null;
+   // If a page closed before its response arrived, reconcile that exact write only.
+   put(slot,{...c,inflight:save});
+   let data;
+   try{data=await request(c.key,'PUT',{revision:c.revision,save})}
+   catch(e){
+    if(e.code!==409)throw e;
+    data=await request(c.key);
+    if(JSON.stringify(data.save)!==JSON.stringify(save)){
+     if(data.revision!==c.revision+1||!prev||JSON.stringify(data.save)!==JSON.stringify(prev))throw e;
+     data=await request(c.key,'PUT',{revision:data.revision,save})
+    }
+   }
+   const next=token();
+   if(next?.key!==c.key||next.revision>data.revision)return;
+   const dirty=JSON.stringify(snapshot())!==JSON.stringify(save);
+   put(slot,{key:c.key,revision:data.revision,updated:data.updated,dirty});
+   retry=0;tell(dirty?'sync':'saved');if(dirty)alarm=setTimeout(flush,450)
+  }catch(e){problem(e)}finally{pending=false}
+ }
+ function mark(kind,value,extra){
+  if(kind==='quay'){
+   put('gb.quay.1',value);kind=null
+  }
+  if(kind){
+   const m=get(meta,{});
+   if(kind==='deliveries'&&m.deliveries==null){
+    const sum=history().reduce((n,h)=>n+int(h.count),0);m.deliveries=Math.max(0,sum-(extra?.speed?1:0))
+   }
+   if(kind==='deliveries'){put('gb.quay.1',null);m.letters=Math.max(m.letters||0,value);if(extra.dips===0)m.dry=1}
+   if(kind==='tours')m.cards=(m.cards||0)|value;
+   if(kind==='rides')m.clean=Math.max(m.clean||0,value);
+   m[kind]=int(m[kind])+1;saveMeta(m)
+  }
+  const c=token();if(!c)return;
+  put(slot,{...c,dirty:true});clearTimeout(alarm);
+  if(status!=='conflict'&&status!=='missing'){tell('sync');alarm=setTimeout(flush,450)}
+ }
+ async function connect(key){
+  if(pending)return;
+  if(!key){
+    if(token())return;
+    const random=crypto.getRandomValues(new Uint8Array(32));
+    const key=Array.from(random,n=>n.toString(16).padStart(2,'0')).join('');
+    if(!put(slot,{key,revision:0,dirty:true}))return tell('memory');
+    return flush()
+  }
+  if(!safeKey(key))return tell('invalid');
+  pending=true;tell('sync');
+  try{const row=await request(key);merge(row,key)}catch(e){problem(e)}finally{pending=false}
+ }
+ async function refresh(){
+  const c=token();if(!c||pending)return;
+  if(c.dirty)return flush();
+  pending=true;tell('sync');
+  try{
+   const row=await request(c.key);
+   if(token()?.key!==c.key)return;
+   if(token()?.dirty){alarm=setTimeout(flush,100);return}
+   if(row.revision!==c.revision){
+    if(document.getElementById('postMenu')?.open)merge(row,c.key);
+    else tell('conflict')
+   }else tell('saved')
+  }catch(e){problem(e)}finally{pending=false}
+ }
+ async function remove(){
+  const c=token();if(!c||pending)return;
+  pending=true;tell('sync');
+  try{
+   await request(c.key,'DELETE',{revision:c.revision||1});
+   localStorage.removeItem(slot);tell('local')
+  }catch(e){problem(e)}finally{pending=false}
+ }
+ window.addEventListener('online',()=>{retry=0;flush()});
+ window.addEventListener('pagehide',flush);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+ if(token()){
+   status=token().dirty?'sync':'last';
+   if(token().dirty)alarm=setTimeout(flush,800)
+ }
+ return {get state(){return failed?'memory':status},snapshot,token,mark,connect,remove,refresh,flush,
+  save(){mark();return flush()},local(){return write(meta,read(meta,'{}'))}}
+})();
+
+function departureScene(){
+ const c=$('postPort');
+ let ratio=clamp(c.clientWidth/c.clientHeight,.6,4.4);
+ const old=[W,H,camera,offset,brush];
+ H=c.height=ratio>2?180:218;W=c.width=round(H*ratio);
+ const ctx=c.getContext('2d',{alpha:false});
+ brush=ctx;offset=0;camera=1500;
+ const hero=round(W*.795),sun=round(W*.32),edge=H-28,sky=H-56;
+ const colors=['#255578','#347aa1','#4d9fb8','#79bec1','#a2d4c7','#f2d5a5','#ffc38e','#ff9f73','#ef8764'];
+ colors.forEach((col,i)=>box(0,Math.floor(sky*i/9),W,Math.ceil(sky/9)+1,col));
+ const sy=sky-23,r=25;
+ disc(sun,sy,r+2,'#ffcb8c');disc(sun,sy,r,'#fff0b0');
+ for(let i=0;i<6;i++)box(sun-r-1,sy+3+i*4,2*r+2,1,i<3?'#ffd391':'#ffb780');
+ for(let i=0;i<6;i++){cloud((i*93+35)%(W+35)-25,14+(i*29%42),'#d0e3ce');cloud(i*88-8,sky-26+(i%3)*7,'#ffe0ab')}
+ for(let i=0;i<4;i++)gull(sun-36+i*11,sy-19+i%2*4-i,3+i,'#234157');
+ ctx.save();ctx.translate(0,sky-110);
+ for(let i=-1;i<W/178+1;i++)roofs(i*178+37);
+ for(let i=-1;i<W/220+1;i++)quay(i*220+92);
+ ctx.restore();
+ box(0,sky,W,H-sky,'#397e88');box(0,sky,W,3,'#86c2ac');
+ for(let j=0;j<20;j++)box(sun-12+Math.sin(j*31)*9,sky+j*3,11+(j*17)%19,2,j<6?'#ffc391':'#69b69f');
+ for(let i=0;i<160;i++)box((i*83)%W,sky+i*59%(H-sky),2+(i*17%11),1,i%3?'#529d9b':'#23546c');
+ 
+ const startDeck=hero-62;
+ dock(segment(startDeck,W-startDeck+12,edge));
+ ctx.save();ctx.translate(hero-1655,edge-63);tower();ctx.restore();
+ 
+
+ // Draw the courier using the destination canvas transform.
+ ctx.save();ctx.translate(hero-52,edge);courier({x:0,y:0,on:true,vx:0,parcel:true,face:1},0,true);ctx.restore();
+ for(let i=0;i<7;i++)box(hero-53+(i*13)%26,edge-33-(i*7)%13,2,2,i%2?'#fff5ba':'#f38954');
+ box(0,H-8,W,8,'#1c5166');
+ for(let i=-1;i<W/12;i++){box(i*16,H-10+i%2,9,2,'#80dbc0');box(i*16+5,H-6,9,1,'#3b8792')}
+}
+(()=>{
+ const card=window.postCard,menu=$('postMenu'),box=$('postBox'),port=$('postPort'),area=$('postBody'),foot=$('postFoot');
+ const iconPath={
+  envelope:'M1 3h14v10H1z M1 3l7 6 7-6M1 13l5-6m9 6l-5-6',
+  map:'M1 4l5-2 4 2 5-2v10l-5 2-4-2-5 2zM6 2v10m4-8v10',
+  flag:'M2 15V2h12v8H2M6 2v8m4-8v8M2 6h12',
+  trophy:'M4 2h8v4q0 4-4 4T4 6zM4 4H1q0 5 5 5m6-5h3q0 5-5 5M8 10v4m-4 0h8',
+  graph:'M2 14V8h2v6zm5 0V3h2v11zm5 0V6h2v8z',
+  star:'M8 1l2 5 5 .4-4 3.4 1 5L8 12l-4 2.8 1-5-4-3.4L6 6z',
+  save:'M2 1h10l2 2v12H2zM5 1v5h6V1M5 15V9h6v6',
+  play:'M4 2l9 6-9 6z',lock:'M3 7h10v7H3zM5 7V4a3 3 0 016 0v3M8 9v3',
+  back:'M7 3L2 8l5 5M2 8h12',exit:'M8 2H2v12h6M6 8h9m-4-4 4 4-4 4',
+  globe:'M1 8a7 7 0 1 0 14 0A7 7 0 1 0 1 8M1 8h14M8 1Q2 8 8 15Q14 8 8 1'
+ };
+ const svg=(path,solid=false)=>'<svg aria-hidden="true" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" fill="'+(solid?'currentColor':'none')+'"><path d="'+iconPath[path]+'"/></svg>';
+ const glyph={G:[15,16,16,23,17,17,15],E:[31,16,16,30,16,16,31],Z:[31,1,2,4,8,16,31],I:[31,4,4,4,4,4,31],T:[31,4,4,4,4,4,4],N:[17,25,25,21,19,19,17],B:[30,17,17,30,17,17,30],R:[30,17,17,30,20,18,17],U:[17,17,17,17,17,17,14],C:[15,16,16,16,16,16,15],H:[17,17,17,31,17,17,17]};
+ const strokes=['',''];
+ [...'GEZEITENBRUCH'].forEach((ch,i)=>glyph[ch].forEach((row,y)=>{for(let x=0;x<5;x++)if(row&(16>>x))strokes[+(i>=8)]+='M'+(1+6*i+x)+' '+(y+1)+'h1v1h-1z'}));
+ $('postTitle').innerHTML='<path d="'+strokes.join('')+'" stroke="#0c2536" stroke-width="1.3" transform="translate(0 .65)"/><path d="'+strokes.join('')+'" stroke="#0c2536" stroke-width=".85"/>'+strokes.map((d,i)=>'<path d="'+d+'" fill="'+(i?'#ffbf57':'#fff3c9')+'" stroke="'+(i?'#ffbf57':'#fff3c9')+'" stroke-width=".16"/>').join('');
+ function paintPort(){
+  if(!menu.open||!port.clientWidth||!port.clientHeight)return;
+  const old=[W,H,camera,offset,brush,ticketLight];
+  try{departureScene()}finally{[W,H,camera,offset,brush,ticketLight]=old}
+ }
+ new ResizeObserver(paintPort).observe(port);
+ const copy=tr;
+ const title=()=>copy('Hauptmenü','Main menu','主菜单');
+ const north=()=>copy('Nordsee','North Sea','北海'),frank=()=>copy('Franken','Franconia','弗兰肯'),lift=()=>copy('Zum Brenner','Brenner Pass','布伦纳山口'),garage=()=>copy('Werkstatt','Workshop','修理厂');
+ let page='main',resumeHere=false;
+ function valueText(){
+  const c=card.token(),s=card.state;
+  const msg={
+   local:copy('Lokal gespeichert','Saved locally','已存本机'),memory:copy('Nur diese Sitzung','Session only','仅本次有效'),
+   sync:copy('Speichere …','Saving …','保存中…'),offline:copy('Offline · lokal','Offline · local','离线 · 本机'),
+   conflict:copy('Neuer Stand online','Newer online save','云端有新进度'),missing:copy('Karte abgelaufen','Card expired','云存档已过期'),
+   invalid:copy('Karte ungültig','Invalid card','存档无效'),
+   saved:copy('Online gesichert','Saved online','已存云端'),last:copy('Letzte Sicherung','Last save','上次保存')
+  };
+  return msg[s]+((s==='saved'||s==='last')&&c?.updated?' · '+new Date(c.updated).toLocaleTimeString(gameLang,{hour:'2-digit',minute:'2-digit'}):'')
+ }
+ function status(){
+  $('cardState').textContent=valueText();
+  if(page==='save'&&menu.open)saveButtons()
+ }
+ window.addEventListener('card-state',status);
+ const line=(parent,tag,text,klass='')=>{const el=document.createElement(tag);el.className=klass;el.textContent=text;parent.append(el);return el};
+ const action=(id,label,pic,fn,cls='',to=area)=>{
+  const el=line(to,'button','',cls);el.id='go-'+id;
+  if(pic)el.innerHTML=svg(pic,pic==='play'||pic==='graph');
+  line(el,'span',label);
+  if(fn)el.onclick=fn;else el.disabled=true;
+  return el
+ };
+ const row=(name,detail,badge='',earned=true,tip='')=>{
+  const r=line(area,'div','','lineItem'+(earned?'':' faded'));
+  if(badge)r.innerHTML=svg(badge,earned);
+  const a=line(r,'b',name);if(tip)line(a,'small',tip);line(r,'span',detail)
+ };
+ const header=t=>line(area,'h2',t);
+ const note=t=>line(area,'p',t);
+ const away=fn=>{menu.close();release();last=0;fn()};
+ function sail(speed,route='cycle',list){
+  away(()=>{
+   speedrunOn=!!speed&&unlocked;if(unlocked&&!list)saveSpeed();
+   start(route);if(list)openStats(list)
+  })
+ }
+ function travel(to){card.flush();location.href='./Franken.html?lang='+gameLang+'&enter='+to}
+ const winLabel=()=>copy('Nach der ersten Zustellung','After the first delivery','完成首次投递后解锁');
+ function saveButtons(){
+  area.replaceChildren();header('Memory Card');
+  const c=card.token(),s=card.state;
+  const load=()=>{const el=document.createElement('input');el.type='file';el.accept='.json,application/json';
+   el.onchange=async()=>{const f=el.files[0];if(!f)return;
+    try{if(f.size>2048)throw Error();const v=JSON.parse(await f.text());if(!/^[a-f0-9]{64}$/.test(v.access))throw Error();
+     if(confirm(copy('Online-Spielstand laden und den lokalen Wiedereinstieg ersetzen?','Load online progress and replace the local checkpoint?','用云端进度替换本机存档点？')))card.connect(v.access)
+    }catch{alert(copy('Ungültige Memory Card.','Invalid Memory Card.','无效的存档卡。'))}
+   };el.click()
+  };
+  if(!c){
+   note(copy('Dein Fortschritt bleibt auf diesem Gerät. Mit der Online-Sicherung speichert TTK nach jedem Abschnitt, jeder Zustellung und jeder Fahrt automatisch.','Progress stays on this device. Enable online saves for automatic backups after each section, delivery and ride.','进度保存在本机。开启云存档后，每个小节、投递和骑行结束时自动备份。'));
+   action('enable',copy('Online-Sicherung aktivieren','Enable online saves','开启云存档'),'globe',s==='memory'?null:()=>card.connect(),'mint span');
+   action('import',copy('Memory Card laden','Load Memory Card','载入存档卡'),'save',load,'span')
+  }else{
+   const ready=s!=='sync';
+   note(copy('Die Datei ist dein privater Zugang zum Online-Spielstand. Damit kannst du auf einem anderen Gerät weiterspielen. Wer sie besitzt, kann den Spielstand ändern und löschen.','The file gives private access to your online save on another device. Anyone with the file can change or delete the save.','文件是存档密钥，可在另一台设备上继续游戏。持有文件的人可以更改或删除云存档。'));
+   action('saveNow',copy('Jetzt sichern','Save now','立即保存'),'save',ready&&s!=='conflict'&&s!=='missing'?()=>card.save():null,'mint span');
+   if(s==='conflict')action('reload',copy('Online-Stand laden','Use online save','使用云存档'),'globe',()=>{if(confirm(copy('Lokalen Wiedereinstieg ersetzen?','Replace local checkpoint?','替换本机存档点？')))card.connect(c.key)},'span');
+   if(s==='missing')action('resetKey',copy('Lokal weiterspielen','Continue locally','继续本机游戏'),null,()=>{localStorage.removeItem('gb.card.v1');location.reload()},'span');
+   action('download',copy('Memory Card herunterladen','Download Memory Card','下载存档卡'),'save',c.revision&&s!=='missing'?()=>{
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({access:c.key})],{type:'application/json'}));a.download='Gezeitenbruch-Memory-Card.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+   }:null,'span');
+   action('delete',copy('Online-Kopie löschen','Delete online save','删除云存档'),null,ready?()=>{if(confirm(copy('Online-Kopie löschen und nur lokal weiterspielen?','Delete the online save and keep playing locally?','删除云存档并继续本机游戏？')))card.remove()}:null,'danger span')
+  }
+  note(copy('90 Tage ab der letzten Sicherung. Hafen-Geister und persönliche Lauflisten bleiben lokal.','90 days from the last save. Harbor ghosts and private run histories stay on this device.','存档保留90天，港口幽灵和个人记录只保存在本机。'));
+  const a=line(area,'a',copy('Datenschutz ↗','Privacy ↗','隐私 ↗'));a.href='/datenschutz?lang='+gameLang+'#gezeitenbruch-speicher';a.target='_blank';a.rel='noopener'
+ }
+ const count=n=>[1,2,4].filter(f=>n&f).length;
+ function render(next){
+  page=next;area.replaceChildren();foot.replaceChildren();menu.scrollTop=0;box.classList.toggle('front',page==='main');
+  $('postLang').value=gameLang;$('postSeal').innerHTML=svg('envelope')+' THE TWO KINGS';
+  $('postHome').textContent='☰ '+title();$('postHome').title=title();
+  const a=card.snapshot(),book=a.book,has=unlocked||a.harbor||book||a.done;
+  const labels=[copy('Levelwahl','Levels','选择关卡'),'Speedrun',copy('Statistik','Statistics','统计'),copy('Bestenlisten','Rankings','排行榜'),copy('Trophäen','Trophies','奖杯'),copy('Speichern','Save','保存')];
+  const order=['levels','speed','stats','boards','awards','save'];
+  const times=t=>t?fmt(Math.round(t*100/120))+' s':'—';
+  if(page==='main'){
+   const q=a.quay,resume=resumeHere||has||q;
+   const dest=resumeHere?north():q?north()+' · '+copy('Kai ','Quay ','码头 ')+[0,1,0,2,3][q.dock]:book?frank()+' · '+['Steinbach','Gotzenmühle','Pflugsmühle','Alberndorf'][book.i-1]+' '+(book.j+1):
+    a.key?'VFR · '+lift():a.done?frank()+' · '+garage():has?frank()+' · Werner':north()+' · Fiete';
+   const go=action('start',resume?copy('Fortsetzen','Continue','继续游戏'):copy('Spiel starten','Start game','开始游戏'),null,()=>{
+    if(resumeHere)return away(()=>{if(world.phase==='paused')pause()});
+    if(q&&[1,3,4].includes(q.dock)){
+     sail(false);world.checkpoint=q.dock;world.dips=q.dips;respawn(world);world.p.parcel=true;
+     world.marks.forEach((m,i)=>{if(q.letters&(1<<i)){m.got=true;m.at=-2}});view();return
+    }
+    if(!has)return sail(false);
+    travel(book?'continue':a.key?'ride':a.done?'workshop':'story')
+   },'mint span primaryGo');
+   line(go.firstChild,'small',dest);go.insertAdjacentHTML('beforeend',svg('play',true));
+   order.forEach((v,i)=>action(v,labels[i],((i===1||i===3)&&!has?'lock':['map','flag','graph','globe','trophy','save'][i]),()=>render(v)));
+   action('exit',copy('Spiel beenden','Exit game','退出游戏'),'exit',()=>{card.flush();location.href='/entwicklung/?lang='+gameLang},'',foot)
+  }else{
+   action('home',title(),'back',()=>render('main'),'',foot);
+   if(page==='save'){status();return}
+   header(labels[order.indexOf(page)]);
+   if(page==='levels'){
+    for(const [id,n,label,open,fn] of [
+      ['north','01',north()+' · Fiete',true,()=>sail(false)],
+      ['frank','02',frank()+' · Werner',has,()=>travel('story')],
+      ['workshop','02a',garage(),a.done,()=>travel('workshop')],
+      ['ride','02b','VFR · '+lift(),a.key,()=>travel('ride')]
+    ])action(id,n+'  '+label,open?'play':'lock',open?fn:null,'span');
+    if(!has)note(copy('Nach der ersten Zustellung geht es nach Franken.','Deliver the first parcel to unlock Franconia.','首次投递后解锁弗兰肯。'));
+    if(book)action('continue',copy('Zurück zum Speicherpunkt','Return to checkpoint','回到存档点'),'flag',()=>travel('continue'),'mint span')
+   }else if(page==='awards'){
+    const badges=[
+     [copy('Leuchtfeuer','Beacon','灯火'),north(),a.harbor],
+     [copy('Familienpost','Family mail','家书'),a.letters+'/3',a.letters===3],
+     [copy('Trocken geblieben','Dry crossing','滴水不沾'),north(),a.dry],
+     [copy('Mühlenrunde','Mill route','磨坊路线'),frank(),a.done],
+     [copy('Postkarten','Postcards','明信片'),count(a.cards)+'/3',a.cards===7],
+     [copy('Schrauber','Mechanic','机械师'),'VFR',a.key],
+     [copy('Kurvenkönig','Corner king','弯道之王'),a.clean+'/6',a.clean===6]
+    ];
+    badges.forEach(([n,t,yes],i)=>row(n,t,i===6?'trophy':'star',!!yes));
+    const points=badges.filter(b=>b[2]).length;
+    const medals=[copy('Medaillen','Medals','奖牌'),copy('Bronze','Bronze','铜牌'),copy('Silber','Silver','银牌'),copy('Gold','Gold','金牌')];
+    const rank=+(points>=2)+(points>=4)+(points>=7);
+    row(medals[rank],points+' / 7','trophy',rank>0,copy('Bronze ab 2 · Silber ab 4 · Gold bei 7','Bronze at 2 · Silver at 4 · Gold at 7','铜牌 2 · 银牌 4 · 金牌 7'));
+    area.lastChild.className+=' rank'+rank
+   }else if(page==='stats'){
+    row(north(),String(a.deliveries),'envelope',true,copy('Zustellungen','Deliveries','投递'));
+    row(frank(),String(a.tours),'map',true,copy('Mühlenrunden','Tours','磨坊之旅'));
+    row('VFR',String(a.rides),'flag',true,copy('Zielfahrten','Finished rides','到达终点'));
+    row(frank()+' · Speedrun',times(a.pbGate));row('VFR · '+lift(),times(a.vfr01?.finish));
+    if(a.harbor)action('history',copy('Meine Hafenläufe','My harbor runs','港口个人记录'),'graph',()=>render('boards'),'span')
+   }else if(!a.harbor)note(winLabel()+' · '+north());
+   else if(page==='speed'){
+    for(const i of [2,0,1])action('route'+i,north()+' · '+routeNames[i],'flag',()=>sail(true,i===2?'cycle':!!i),'span');
+    action('raceF',frank()+' · Werner',a.done?'flag':'lock',a.done?()=>travel('speed'):null,'span');
+    action('raceV','VFR · '+lift(),a.key?'flag':'lock',a.key?()=>travel('ride'):null,'span')
+   }else{
+    for(const i of [2,0,1]){
+     const r=i===2?'cycle':!!i,b=fastest(logs[i].runs);
+     row(routeNames[i],b?fmt(toCS(b.steps))+' s':'—');
+     action('mine'+i,copy('Privat','Private','个人'),'graph',()=>sail(true,r,'mine'));
+     action('world'+i,copy('Online','Online','全球'),'globe',()=>sail(true,r,'world'))
+    }
+    note(copy('Nordsee · Spuren und Weltrangliste. Franken und VFR haben lokale Bestzeiten.','North Sea ghosts and world rankings. Franconia and VFR records are local.','北海有幽灵与世界排名。弗兰肯和摩托车仅保留本机最佳成绩。'))
+   }
+  }
+  status()
+ }
+ function open(){
+  resumeHere=world.phase==='run'||world.phase==='paused';
+  if(world.phase==='run')pause();
+  release();card.local();render('main');menu.showModal();paintPort();card.refresh()
+ }
+ $('postHome').onclick=()=>{resumeDeck=false;closeDeck();open()};
+ const logo=document.querySelector('#shell h1');logo.setAttribute('role','button');logo.tabIndex=0;
+ logo.style.cursor='pointer';logo.onclick=open;logo.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};
+ $('postLang').onchange=()=>{$('gameLanguage').value=$('postLang').value;$('gameLanguage').onchange();render(page)};
+ document.addEventListener('gb-language',()=>{$('postHome').textContent='☰ '+title();logo.title=title()});
+ $('postHome').textContent='☰ '+title();logo.title=title();
+ menu.addEventListener('cancel',e=>{e.preventDefault();if(page!=='main')render('main');else if(resumeHere)away(()=>pause())});
+ const q=new URLSearchParams(location.search);
+ if(q.has('menu')||!['route','play','ghost','training'].some(k=>q.has(k)))open()
+})();
+
+}
 </script>
 </html>

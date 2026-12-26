@@ -12,6 +12,7 @@
     "/api/forum-admin",
     "/api/bestenliste",
     "/api/gezeitenbruch",
+    "/api/gezeitenbruch-save",
     "/api/fundstuecke",
     "/fundstuecke/*"
   ],
