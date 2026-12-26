@@ -14,6 +14,8 @@ async function main(){
   await page.route(/^https?:/,r=>{errors.push('Network: '+r.request().url());return r.abort()});
   await page.addInitScript(()=>window.requestAnimationFrame=()=>1);
   await page.goto(pathToFileURL(html).href);
+  // Deterministic replay of a returning player. cinema.cjs covers new cards.
+  await page.evaluate(()=>{for(let i=1;i<=7;i++)postCard.film(i,true)});
   assert.deepEqual(errors,[]);
   const result=await page.evaluate(()=>{
    muted=true;begin();

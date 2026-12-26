@@ -75,6 +75,10 @@ async function run() {
   await put(400,0.5);
   for (const v of [
     [],{},null,{v:2},{v:1,alias:'Pilot'},{v:1,routes:8},{v:1,tape:'A'},{v:1,done:true},
+    {v:1,films:null},{v:1,films:7},{v:1,films:{unlocked:7}},
+    ...[{unlocked:128,seen:1},{unlocked:127,seen:128},{unlocked:1,seen:2},
+        {unlocked:0,seen:-1},{unlocked:3,seen:0.5},{unlocked:'1',seen:0},
+        {unlocked:1,seen:0,url:'unexpected'}].map(films=>({v:1,films})),
     {v:1,clean:7},{v:1,deliveries:2147483648},{v:1,recordGate:[1,2,3,4,5]},
     {v:1,book:{...save.book,j:10}},{v:1,book:{...save.book,time:[1]}},
     {v:1,book:{...save.book,owner:a}},{v:1,vfr01:{finish:99,at:[1,2,3,4,5,5]}},
@@ -92,7 +96,8 @@ async function run() {
   await put(200,0,{v:1},{token:b});
   await put(200,0,{v:1},{site:preview});
   time += 1500;
-  const next = {...save,book:null,tours:3};
+  // A pre-gallery save upgrades in place without touching its private key.
+  const next = {...save,book:null,tours:3,films:{unlocked:127,seen:65}};
   const second = {revision:2,updated:time,save:next};
   assert.deepEqual(await put(200,1,next),second);
   await put(409,1);
@@ -105,6 +110,15 @@ async function run() {
   await put(404,2);
   assert.equal((await get(200,{site:preview})).revision,1);
   assert.equal((await get(200,{token:b})).revision,1);
+  // Clients opened before the gallery update can still save a checkpoint.
+  // Their v1 writes must preserve film progress on the same card.
+  const films={unlocked:7,seen:2};
+  await put(200,1,{v:1,films},{token:b});
+  assert.deepEqual((await put(200,2,save,{token:b})).save,{...save,films});
+  const partial={v:1,films:{unlocked:9,seen:8}};
+  const joined={v:1,films:{unlocked:15,seen:10}};
+  assert.deepEqual((await put(200,3,partial,{token:b})).save,joined);
+  assert.deepEqual((await get(200,{token:b})).save,joined);
   time += 90 * 86400000;
   await get(404,{token:b});
   assert.equal(sql.prepare('SELECT count(*) n FROM gb_saves_v1').get().n,0);
@@ -113,6 +127,6 @@ async function run() {
   await put(429,0,{v:1},{token:key()});
   await put(200,1);
   sql.close();
-  console.log('PASS Gezeitenbruch private saves, isolated keys, revision conflicts, limits, deletion and expiry');
+  console.log('PASS Gezeitenbruch private saves, film upgrades and merging, isolated keys, revision conflicts, limits, deletion and expiry');
 }
 run().catch(error=>{console.error(error);process.exitCode=1});

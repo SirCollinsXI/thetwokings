@@ -40,6 +40,8 @@ function valid(save) {
   return Object.entries(save).every(([key,v]) => {
     switch (key) {
       case 'v': return v === 1;
+      case 'films': return exact(v,['unlocked','seen']) && uint(v.unlocked,127) &&
+        uint(v.seen,127) && (v.seen & v.unlocked) === v.seen;
       case 'quay': return v === null || (exact(v,['dock','letters','dips']) &&
         [1,3,4].includes(v.dock) && uint(v.letters,7) && uint(v.dips));
       case 'routes': case 'cards': return uint(v,7);
@@ -146,10 +148,18 @@ export async function serveSave(request,db,now = Date.now()) {
           AND (SELECT COUNT(*) FROM gb_saves_v1 WHERE site=?1 AND created>?6)<1000
         ON CONFLICT(site,owner) DO NOTHING`)
         .bind(site,owner,payload,now,now-60000,now-86400000) :
-      db.prepare(`UPDATE gb_saves_v1 SET revision=revision+1, payload=?, updated=?
-        WHERE site=? AND owner=? AND revision=?`).bind(payload,now,site,owner,revision);
+      // Film access and views are cumulative. Preserve both even if a page
+      // opened before the gallery update saves a checkpoint without films.
+      db.prepare(`UPDATE gb_saves_v1 SET revision=revision+1, updated=?2,
+        payload=CASE WHEN json_type(payload,'$.films')='object' THEN
+          json_set(?1,'$.films',json_object(
+            'unlocked',json_extract(payload,'$.films.unlocked') | coalesce(json_extract(?1,'$.films.unlocked'),0),
+            'seen',json_extract(payload,'$.films.seen') | coalesce(json_extract(?1,'$.films.seen'),0)))
+          ELSE ?1 END
+        WHERE site=?3 AND owner=?4 AND revision=?5`).bind(payload,now,site,owner,revision);
     const [,written,read] = await db.batch([purge,write,current]);
-    if (written.meta.changes) return reply(200,{revision:revision+1,updated:now,save});
+    if (written.meta.changes)
+      return reply(200,{revision:revision+1,updated:now,save:JSON.parse(read.results[0].payload)});
     if (read.results.length) return fail(409,'conflict');
     if (revision) return fail(404,'missing');
     return reply(429,{error:'quota'},{'Retry-After':'60'});

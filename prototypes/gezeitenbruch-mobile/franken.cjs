@@ -156,6 +156,8 @@ async function run(){
     page.on('websocket',ws=>network.push(ws.url().slice(0,160)));
     await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
     await page.goto(url);
+  // Deterministic replay of a returning player. cinema.cjs covers new cards.
+  await page.evaluate(()=>{for(let i=1;i<=7;i++)postCard.film(i,true)});
     const results=[];
     for(const fast of [false,true]){
       const res=await page.evaluate(replay,{route,fast});
