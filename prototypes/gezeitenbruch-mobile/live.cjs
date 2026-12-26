@@ -4,14 +4,15 @@ const { readFileSync }=require('node:fs');
 const { setTimeout:sleep }=require('node:timers/promises');
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const address='https://thetwokings.de/prototypes/gezeitenbruch-mobile/Gezeitenbruch';
+const base='https://thetwokings.de/prototypes/gezeitenbruch-mobile/';
 function matches(actual,expected){
   if(actual.equals(expected))return true;
   const clean=actual.toString('utf8').replace(/<script\b[^>]*\bsrc="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js(?:\/[^"]*)?"[^>]*>\s*<\/script>\r?\n?/i,'');
   return clean.trimEnd()===expected.toString('utf8').trimEnd();
 }
-async function main(){
-  const expected=readFileSync(path.join(__dirname,'Gezeitenbruch.html'));
+async function checkPage(name){
+  const address=base+name;
+  const expected=readFileSync(path.join(__dirname,name+'.html'));
   const deadline=Date.now()+240000;
   do{
     try{
@@ -33,4 +34,4 @@ if(process.argv.includes('--self-test')){
   assert.ok(!matches(Buffer.from('<html>old</html>'),b));
   assert.ok(!matches(Buffer.from('<html>game<script src="https://example.com/other.js"></script></html>'),b));
   console.log('PASS: live comparison self-test');
-}else main().catch(error=>{console.error(error.message);process.exitCode=1});
+}else Promise.all(['Gezeitenbruch','Franken'].map(checkPage)).catch(error=>{console.error(error.message);process.exitCode=1});

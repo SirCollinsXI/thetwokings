@@ -567,8 +567,10 @@ async function checkStory(browser){
   page.on('pageerror',err=>errors.push(err.message));
   await page.route(/^https?:/,r=>{errors.push('Unexpected request');return r.abort()});
   await page.addInitScript(clock);await page.addInitScript(listen);
-  await page.goto(url+'?route=cycle');
-  assert.ok(await page.evaluate(()=>world.story&&!!$('shell').classList.contains('story')));
+  await page.goto(url+'?route=cycle&ghost=dlh&training=3');
+  assert.ok(await page.evaluate(()=>world.story&&world.cycle&&!world.practice&&!world.opponent));
+  await page.goto(url);
+  assert.ok(await page.evaluate(()=>world.story&&world.cycle&&$('shell').classList.contains('story')&&$('low').hidden&&$('high').hidden&&$('toFranken').hidden));
   for(const id of ['time','worldBtn','personal','splitBanner','speedrunNext'])
     assert.equal(await page.locator('#'+id).isVisible(),false,id);
   await page.locator('#fiete').tap();
@@ -600,9 +602,14 @@ async function checkStory(browser){
       !sounds.some(v=>!v.loop&&Math.abs(v.level-.58)<.001)&&paper.length>0&&
       paper.length===world.marks.filter(m=>m.got).length;
   }),'A story delivery sounds each letter once, without timing clicks or a ranked run');
+  assert.ok(await page.evaluate(()=>!$('toFranken').hidden&&/Franken.html[?]lang=de$/.test($('toFranken').href)&&$('other').textContent.includes('Franken')));
   await page.locator('#speedrunNext').check();
   await page.locator('#resume').tap();
-  assert.ok(await page.evaluate(()=>!world.story&&world.phase==='ready'));
+  assert.ok(await page.evaluate(()=>!world.story&&world.phase==='ready'&&!$('low').hidden&&!$('high').hidden));
+  await page.locator('#low').tap();
+  assert.ok(await page.evaluate(()=>!world.cycle&&!world.high));
+  await page.locator('#high').tap();
+  assert.ok(await page.evaluate(()=>!world.cycle&&world.high));
   assert.ok(await page.locator('#time').isVisible());
   await page.reload();
   assert.ok(await page.evaluate(()=>!world.story&&gameLang==='de'));
@@ -944,6 +951,7 @@ async function run(){
     await checkFiete(browser);
     const perf=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
     await perf.addInitScript(clock);
+    await perf.addInitScript(()=>localStorage.setItem('gb.harbor.1.speedrun','1'));
     await perf.goto(url+'?perf=1');
     assert.equal(await perf.locator('#perf').isVisible(),true);
     assert.ok(await perf.evaluate(()=>{
@@ -1008,4 +1016,4 @@ async function run(){
        process.env.GITHUB_REPOSITORY?.toLowerCase()==='sircollinsxi/thetwokings')await preview(browser);
   }finally{await browser.close()}
 }
-run().catch(err=>{console.error(err);process.exitCode=1});
+run().then(()=>require('./franken.cjs')()).catch(err=>{console.error(err);process.exitCode=1});

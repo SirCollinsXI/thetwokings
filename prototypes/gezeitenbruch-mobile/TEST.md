@@ -2,9 +2,22 @@
 
 Ein Hafenlevel mit drei wählbaren Routen. Die Hafenstrecke ist ohne Konto und ohne zusätzliche Downloads spielbar. Für die freiwillige Weltrangliste wird eine Verbindung zu TTK benötigt.
 
+## Vom Leuchtturm bis zum Brenner · 26.12.2026
+
+Nach der Story-Zustellung führt „Franken →“ zu `Franken.html`. Fietes Logbuch enthält den Link ebenfalls nach dem Freischalten. Der Film und die drei kurzen Reiseproben bleiben separat. Alte Profile behalten auch den Wechsel-Geist und beide Ranglistenklassen. Neue Profile erhalten über einen Geist-Link vor der ersten Zustellung keinen Zugang zum Training.
+
+* Werners Mühlenrunde umfasst 36 zusammenhängende Abschnitte mit 13.824 virtuellen Pixeln, drei optionalen Postkarten und vier Sektoren. Die Landschaft verdichtet reale Orte zu einer Fantasieroute. Der letzte Abschnitt ist eine freie Interpretation von Alberndorf. Die beiden Spielfigurgrößen werden mit 144 bzw. 192 Pixeln gezeichnet.
+* Laufen mit Pfeiltasten oder A/D, Springen mit Leertaste, W oder ↑. Ein Kaffee (C) je Mühle verlangsamt vier Sekunden lang die Mechanik. Ab der Pflugsmühle steuert E das Wehr. Öffnen senkt den Pegel und beschleunigt das Mühlrad, Schließen aktiviert die oberen Transportbänder. Touch hat eigene Tasten. P pausiert, R wiederholt in der Story den Abschnitt und im Speedrun die ganze Strecke.
+* Story speichert den Weg lokal unter `WernerMuehlen02.*`. Die erste Zustellung schaltet den lokalen Speedrun frei. Zwischenzeiten und Bestzeit enden am Briefkasten. Die Werkstatt und die Fahrt zählen separat. Die Hafen-Simulation, die Online-Rangliste und das Replay-Format bleiben unverändert.
+* Der Wärter schickt ein passendes Ersatzteil aus seinem persönlichen Vorrat. Das Werkstattspiel ist ein vereinfachtes Symbolbild. Goldenen Punkt zum Pfeil drehen, einsetzen, Zündschlüssel drehen. Nach der ersten Zündung sind Fahrt und Werkstatt separat wiederholbar. Der Startklang ist ein synthetischer ElevenLabs-Soundeffekt. Während der Fahrt berechnet Web Audio Motorton und Zahnradpfeifen je nach Last.
+* Auf der Ausfahrt Gas mit ↑ oder Leertaste halten. Bei den sechs Pfeilen Gas wegnehmen und mit ← oder → einlenken. Über Pause lässt sich direkt der Pass erreichen. Übersprungene Kurven geben keine Punkte.
+* Als technische Referenz dienen Hondas [RC36-Daten](https://global.honda/jp/news/1990/2900220v.html) und [VFR-Geschichte](https://www.honda.co.jp/factbook/motor/VFR1200F/201003/P01.pdf). Die gezeichneten Höfe orientieren sich an der [Steinbacher Mühle](https://steinbacher-muehle.de/), der [Gotzenmühle](https://www.flz.de/beerenweinfest-in-gotzenmuehle-ist-zurueck-so-ungewohnt-lief-die-neuauflage-2026/cnt-id-ps-aa3ead97-a41d-4f5e-9fbc-f972eef47bad), der [Pflugsmühle](https://www.komoot.com/de-de/highlight/339340) und [Alberndorf](https://www.gemeinsam-sachsen.de/wp-content/uploads/2020/02/SachsenMagazin_02_2020.pdf). Die Spielseite lädt keine externen Bilder.
+
+`node franken.cjs chromium` und `node franken.cjs webkit` spielen dieselbe Referenz in beiden Modi durch. Erwartet werden 15.136 Physikschritte, null Stürze, drei Karten, vier Zwischenzeiten, ein abgelehnter Fehlversuch, sechs korrekte Kurven und ein gespeicherter Rekord. Die Browser-Suite ruft diesen Test nach dem Hafen auf. Die Live-Prüfung vergleicht beide ausgelieferten HTML-Seiten.
+
 ## Die letzte Post · Story und Speedrun · 26.12.2026
 
-Ein neues Profil beginnt mit dem Auftrag. Der erste Zieleinlauf mit Paket schaltet **Speedrun** für den Hafen frei. Das geht auf jeder der drei Routen. Gesammelte Briefe sind optional. Ohne Haken gibt es keine Uhr, Zwischenzeiten, Zeitklicks, Rennstatistik oder Datenübertragung. Das Leuchtfeuer und die Reaktion des Wärters gehören zur Geschichte.
+Ein neues Profil beginnt mit dem Auftrag. Der erste Zieleinlauf mit Paket schaltet **Speedrun** für den Hafen frei. Die Geschichte beginnt mit Wechsel. Erst nach der Zustellung sind im Speedrun Ebbe, Flut und Wechsel wählbar. Gesammelte Briefe sind optional. Ohne Haken gibt es keine Uhr, Zwischenzeiten, Zeitklicks, Rennstatistik oder Datenübertragung. Das Leuchtfeuer und die Reaktion des Wärters gehören zur Geschichte.
 
 * Der Haken im Ziel oder in Fietes Logbuch gilt ab dem nächsten Start. Bestehende Rennprofile behalten den Speedrun. Die Hafenrouten und die Auswahl bleiben lokal in `gb.harbor.1.routes` und `gb.harbor.1.speedrun`. Beim ersten Besuch mit einem direkten Duell- oder Trainingslink öffnet sich die gewünschte Herausforderung. Allein der Aufruf schaltet keinen Fortschritt frei.
 * Das Logbuch wechselt die Sprache zwischen Deutsch, Englisch und vereinfachtem Chinesisch. `?lang=de`, `?lang=en` und `?lang=zh` gelten beim Öffnen, manuelle Auswahl in `gb.language.v1`. Ranglistennamen, Eingabespuren und die Simulation bleiben sprachunabhängig.

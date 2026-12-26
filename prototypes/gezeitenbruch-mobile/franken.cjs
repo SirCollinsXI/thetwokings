@@ -1,0 +1,157 @@
+'use strict';
+// node franken.cjs [chromium|webkit] with playwright-core and the requested browser installed.
+// Disable automatic frame advancement only. Use the complete HTML game's own
+// update, drawing, UI transitions, input state and local storage in both modes.
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const route=[{"stage":1,"panel":0,"ticks":398,"card":false,"moves":[[60,1,0],[93,1,1],[105,1,1],[98,1,1],[42,1,0]]},{"stage":1,"panel":1,"ticks":419,"card":false,"moves":[[60,1,0],[85,1,1],[84,1,1],[12,1,0],[124,1,1],[54,1,0]]},{"stage":1,"panel":2,"ticks":419,"card":false,"moves":[[66,1,0],[97,1,1],[18,1,0],[83,1,1],[24,1,0],[116,1,1],[15,1,0]]},{"stage":1,"panel":3,"ticks":489,"card":false,"moves":[[12,1,0],[113,1,1],[12,1,1],[73,0,0],[18,1,0],[52,1,1],[36,1,0],[128,1,1],[45,1,0]]},{"stage":1,"panel":4,"ticks":419,"card":false,"moves":[[84,1,0],[97,1,1],[54,1,0],[63,1,1],[107,1,1],[14,1,0]]},{"stage":1,"panel":5,"ticks":419,"card":false,"moves":[[12,1,0],[109,1,1],[115,1,1],[71,1,1],[107,1,1],[5,1,0]]},{"stage":1,"panel":6,"ticks":458,"card":true,"moves":[[93,1,0],[64,1,1],[41,0,0],[24,1,0],[87,1,1],[12,1,0],[117,1,1],[20,1,0]]},{"stage":1,"panel":7,"ticks":419,"card":false,"moves":[[30,1,0],[110,1,1],[6,1,0],[59,1,1],[115,1,1],[95,1,1],[4,1,0]]},{"stage":2,"panel":0,"ticks":423,"card":false,"moves":[[96,1,0],[112,1,1],[18,1,0],[91,1,1],[106,1,1]]},{"stage":2,"panel":1,"ticks":418,"card":false,"moves":[[42,1,0],[99,1,1],[12,1,0],[106,1,1],[30,1,0],[104,1,1],[25,1,0]]},{"stage":2,"panel":2,"ticks":420,"card":false,"moves":[[36,1,0],[108,1,1],[12,1,0],[84,1,1],[83,1,1],[93,1,1],[4,1,0]]},{"stage":2,"panel":3,"ticks":419,"card":false,"moves":[[60,1,0],[86,1,1],[6,1,0],[131,1,1],[12,1,0],[86,1,1],[38,1,0]]},{"stage":2,"panel":4,"ticks":418,"card":false,"moves":[[89,1,0],[115,1,1],[63,1,0],[101,1,1],[50,1,0]]},{"stage":2,"panel":5,"ticks":419,"card":false,"moves":[[18,1,0],[96,1,1],[89,1,1],[110,1,1],[105,1,1],[1,1,0]]},{"stage":2,"panel":6,"ticks":419,"card":false,"moves":[[84,1,0],[106,1,1],[83,1,1],[12,1,0],[87,1,1],[47,1,0]]},{"stage":2,"panel":7,"ticks":419,"card":false,"moves":[[18,1,0],[90,1,1],[79,1,1],[134,1,1],[97,1,1],[1,1,0]]},{"stage":2,"panel":8,"ticks":422,"card":false,"moves":[[78,1,0],[111,1,1],[24,1,0],[100,1,1],[6,1,0],[88,1,1],[15,1,0]]},{"stage":3,"panel":0,"ticks":419,"card":false,"toggle":true,"moves":[[96,1,0],[102,1,1],[114,1,1],[92,1,1],[15,1,0]]},{"stage":3,"panel":1,"ticks":419,"card":false,"moves":[[78,1,0],[95,1,1],[24,1,0],[105,1,1],[12,1,0],[105,1,1]]},{"stage":3,"panel":2,"ticks":419,"card":false,"moves":[[24,1,0],[91,1,1],[88,1,1],[125,1,1],[86,1,1],[5,1,0]]},{"stage":3,"panel":3,"ticks":419,"card":false,"moves":[[72,1,0],[103,1,1],[12,1,0],[109,1,1],[12,1,0],[83,1,1],[28,1,0]]},{"stage":3,"panel":4,"ticks":419,"card":false,"moves":[[90,1,0],[106,1,1],[24,1,0],[73,1,1],[111,1,1],[15,1,0]]},{"stage":3,"panel":5,"ticks":419,"card":false,"moves":[[42,1,0],[100,1,1],[18,1,0],[114,1,1],[30,1,0],[100,1,1],[15,1,0]]},{"stage":3,"panel":6,"ticks":416,"card":false,"moves":[[36,1,0],[102,1,1],[18,1,0],[88,1,1],[24,1,0],[110,1,1],[38,1,0]]},{"stage":3,"panel":7,"ticks":419,"card":true,"moves":[[24,1,0],[109,1,1],[83,1,1],[107,1,1],[93,1,1],[3,1,0]]},{"stage":3,"panel":8,"ticks":419,"card":false,"moves":[[6,1,0],[112,1,1],[91,1,1],[110,1,1],[94,1,1],[6,1,0]]},{"stage":3,"panel":9,"ticks":419,"card":false,"moves":[[72,1,0],[106,1,1],[12,1,0],[94,1,1],[18,1,0],[104,1,1],[13,1,0]]},{"stage":4,"panel":0,"ticks":419,"card":false,"moves":[[48,1,0],[93,1,1],[84,1,1],[18,1,0],[124,1,1],[52,1,0]]},{"stage":4,"panel":1,"ticks":419,"card":false,"moves":[[40,1,0],[102,1,1],[94,1,1],[88,1,1],[94,1,1],[1,1,0]]},{"stage":4,"panel":2,"ticks":419,"card":false,"moves":[[36,1,0],[105,1,1],[87,1,1],[18,1,0],[118,1,1],[55,1,0]]},{"stage":4,"panel":3,"ticks":419,"card":false,"moves":[[18,1,0],[105,1,1],[81,1,1],[83,1,1],[126,1,1],[6,1,0]]},{"stage":4,"panel":4,"ticks":419,"card":false,"moves":[[36,1,0],[108,1,1],[87,1,1],[103,1,1],[85,1,1]]},{"stage":4,"panel":5,"ticks":419,"card":false,"moves":[[72,1,0],[118,1,1],[24,1,0],[102,1,1],[97,1,1],[6,1,0]]},{"stage":4,"panel":6,"ticks":419,"card":true,"moves":[[36,1,0],[98,1,1],[12,1,0],[54,1,1],[106,1,1],[113,1,1]]},{"stage":4,"panel":7,"ticks":408,"card":false,"moves":[[60,1,0],[113,1,1],[12,1,0],[99,1,1],[18,1,0],[92,1,1],[14,1,0]]},{"stage":4,"panel":8,"ticks":391,"card":false,"moves":[[78,1,0],[65,1,1],[104,1,1],[6,1,0],[122,1,1],[16,1,0]]}];
+const engine=process.argv[2]||'chromium';
+const url=pathToFileURL(path.join(__dirname,'Franken.html')).href;
+const expectedTicks=route.reduce((n,r)=>n+r.ticks,0);
+const stageTicks=route.reduce((out,r)=>{out[r.stage-1]=(out[r.stage-1]||0)+r.ticks;return out},[]);
+const expectedSplits=stageTicks.map((_,needle)=>stageTicks.slice(0,needle+1).reduce((a,b)=>a+b,0));
+assert.equal(route.length,36);
+assert.equal(expectedTicks,15136);
+assert.equal(route.filter(r=>r.toggle).length,1);
+assert.equal(expectedSplits.length,4);
+
+function replay({route,fast}) {
+  const ui=id=>document.getElementById(id);
+  const check=(ok,why)=>{if(!ok)throw new Error((fast?'Race':'Story')+' '+phase+' '+stage+'/'+panel+' tick '+ticks+': '+why)};
+  const visible=id=>{const el=ui(id);if(!el)return false;const r=el.getBoundingClientRect();return !!(r.width&&r.height&&getComputedStyle(el).visibility!=='hidden')};
+  function sprite(expected){
+    const c=ui('wernerSprite');
+    check(visible('wernerSprite'),'missing Werner');
+    check(c.width===expected&&c.height===expected,'bad Werner native width '+c.width+' (expected '+expected+')');
+    const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+    let px=0;
+    for(let i=3;i<data.length;i+=4)if(data[i]>35)px++;
+    check(px>200,'empty sprite');
+    return c.width;
+  }
+  check(phase==='cover'&&visible('start'),'start screen missing');
+  check((visible('race')||visible('mode'))===fast,'speedrun visibility');
+  if(fast&&!ui('race').checked)ui('race').click();
+  if(!muted)ui('audio').click();
+  ui('start').click();
+  check(phase==='play'&&race===fast&&ticks===0,'start failed');
+  check(!drops&&!stamps,'uncleared state');
+  const native=[],splits=[],acquired=[],rooms=[0,0,0,0];
+  let total=0,jumps=0;
+  for(const room of route){
+    const id=room.stage+'/'+room.panel;
+    check(phase==='play'&&stage===room.stage&&panel===room.panel,'expected room '+id);
+    rooms[stage-1]++;
+    draw();live();native.push(sprite(144));
+    if(room.toggle){
+      check(visible('wehr')&&!wehrOffen,'missing or already opened weir');
+      ui('wehr').click();
+      check(wehrOffen&&ui('wehr').getAttribute('aria-pressed')==='true','weir did not open');
+    }
+    const before=ticks;
+    for(const [duration,dir,jump] of room.moves) {
+      if(jump)jumps++;
+      for(let f=0;f<duration;f++) {
+        check(phase==='play'&&room.stage===stage&&room.panel===panel,'left room '+id+' too soon');
+        keys.clear();
+        if(dir)keys.add(dir===1?'right':'left');
+        if(!f&&jump)stick('up');
+        const flags=stamps;
+        update(step);total++;
+        check(!wet&&!drops,'unexpected water contact');
+        if(stamps!==flags)acquired.push(ticks);
+        if(total%21===0){draw();live()}
+      }
+    }
+    check(ticks===total&&ticks-before===room.ticks,'unexpected time');
+    if(stage!==room.stage)splits.push(ticks);
+    check(!!room.card===(acquired.length>0&&acquired[acquired.length-1]>before),'card mismatch '+id);
+  }
+  check(phase==='yard'&&stage===0&&stamps===7,'yard transition or cards');
+  keys.clear();draw();
+  const yard=sprite(192);
+  const result={fast:race,rooms,jumps,ticks,drops,stamps,splits,acquired,best,walker:[...new Set(native)],yard};
+  result.gameSplits=[...timing];
+  function advance(frames){
+    for(let f=0;f<frames;f++){update(step);if(f%25===0)draw()}
+    draw();
+  }
+  advance(400);
+  if(fast){
+    check(phase==='yard'&&garage.mode==='result'&&visible('playAgain')&&!visible('turnGear'),'speedrun should end at delivery');
+  }else{
+    check(garage.mode==='align'&&visible('turnGear')&&visible('fitGear'),'missing cam gear');
+    ui('fitGear').click();
+    check(garage.mode==='align'&&garage.wrong>0&&visible('benchHelp')&&ui('benchHelp').classList.contains('bad'),'missing misalignment warning');
+    for(let i=0;i<3;i++)ui('turnGear').click();
+    advance(45);
+    ui('fitGear').click();
+    check(garage.mode==='key'&&visible('keyStart')&&!ui('keyStart').disabled,'ignition unavailable');
+    ui('keyStart').click();
+    check(garage.mode==='rev','ignition failed');
+    let startDelay=0;
+    while(phase!=='ride'&&startDelay<720){update(step);if(startDelay++%25===0)draw()}
+    check(phase==='ride'&&startDelay>=480&&!visible('wernerSprite'),'failed to ride after ignition');
+    const rideScenes=new Set();
+    let rideSteps=0;
+    while(phase==='ride'&&rideSteps<10800){
+      rideScenes.add(tourScene);
+      const cue=rideTarget();
+      keys.clear();keys.add(cue.distance>240?'gas':cue.dir<0?'left':'right');
+      update(step);
+      if(rideSteps++%25===0){draw();live()}
+    }
+    check(phase==='pass'&&clean===6,'bad trip '+clean+'/6');
+    draw();result.pass=sprite(192);result.curves=clean;result.rideScenes=[...rideScenes];
+    result.rideSeconds=rideSteps*step;
+  }
+  check(unlocked&&ticks===total,'post-delivery unlock or changed level time');
+  ui('back').click();
+  check(phase==='cover'&&visible('start'),'cannot return home');
+  return result;
+}
+
+async function run(){
+  const errors=[],network=[],browser=await require('playwright-core')[engine].launch({headless:true});
+  try{
+    const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true,deviceScaleFactor:2,locale:'de-DE'});
+    page.on('pageerror',e=>{errors.push(e.message);console.error(engine,e.message)});
+    await page.route(/^(?:https?|ftp):/i,r=>{network.push(r.request().url().slice(0,160));return r.abort()});
+    page.on('websocket',ws=>network.push(ws.url().slice(0,160)));
+    await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
+    await page.goto(url);
+    const results=[];
+    for(const fast of [false,true]){
+      const res=await page.evaluate(replay,{route,fast});
+      console.log(engine,fast?'Speedrun':'Story',res.ticks,'ticks, splits',res.splits,fast?'':res.curves+'/6 curves, '+res.rideSeconds.toFixed(2)+' s');
+      assert.equal(res.fast,fast);
+      assert.deepEqual(res.rooms,[8,9,10,9]);
+      assert.equal(res.ticks,expectedTicks);
+      assert.equal(res.drops,0);
+      assert.equal(res.stamps,7);
+      assert.equal(res.acquired.length,3);
+      assert.deepEqual(res.splits,expectedSplits);
+      assert.deepEqual(res.gameSplits,expectedSplits);
+      assert.deepEqual(res.walker,[144]);
+      assert.equal(res.yard,192);
+      if(fast)assert.equal(res.best,res.ticks);
+      else{
+        assert.equal(res.pass,192);
+        assert.equal(res.curves,6);
+        assert.deepEqual(res.rideScenes,[1,2]);
+        assert.ok(res.rideSeconds>=45&&res.rideSeconds<=90);
+      }
+      results.push(res)
+    }
+    assert.deepEqual(results[0].acquired,results[1].acquired);
+    await page.reload();
+    const saved=await page.evaluate(()=>({unlocked,ridden,best,pace}));
+    assert.deepEqual(saved,{unlocked:true,ridden:true,best:expectedTicks,pace:expectedSplits});
+    assert.deepEqual(errors,[]);
+    assert.deepEqual(network,[]);
+    console.log(engine,'PASS, story + speedrun, 36 rooms, no external requests, PB retained');
+  }finally{await browser.close()}
+}
+module.exports=run;
+if(require.main===module)run().catch(err=>{console.error(err);process.exit(1)});
