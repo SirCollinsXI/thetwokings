@@ -359,7 +359,7 @@ window.Reise=(()=>{
  let padFailed=false,oldMask=0,waiting=false;
  function controller(){
   if(!navigator.getGamepads||padFailed)return null;
-  try{for(const p of navigator.getGamepads())if(p&&p.connected!==false&&p.mapping==='standard')return p}
+  try{for(const p of navigator.getGamepads())if(p&&p.connected!==false&&(p.mapping==='standard'||(!p.mapping&&p.buttons?.length>=10)))return p}
   catch{padFailed=true}
   return null
  }

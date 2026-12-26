@@ -532,7 +532,7 @@ function blur(){
 addEventListener('blur',blur);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)blur()});
 function pad(){
-  const pads=navigator.getGamepads?.();let p;
+  let pads,p;try{pads=navigator.getGamepads?.()}catch{return}
   if(pads)for(let i=0;i<pads.length;i++)if(pads[i]?.connected!==false&&pads[i]){p=pads[i];break}
   if(!p){
     if(oldPad&&screen==='play')blur();
