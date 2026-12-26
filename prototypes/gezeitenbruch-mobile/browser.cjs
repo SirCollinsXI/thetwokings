@@ -263,6 +263,7 @@ function listen(){
     if(this.loop&&this.buffer.duration>5&&this.buffer.duration<10)
       window.fxBus=outputs.get(outputs.get(this));
     sounds.push({duration:this.buffer.duration,loop:this.loop,start:args[1]||0,
+      rate:this.playbackRate.value,level:outputs.get(this)?.gain?.value,
       from:this.loopStart,to:this.loopEnd});
     return play.apply(this,args);
   };
@@ -318,6 +319,12 @@ async function checkMix(browser){
   await page.keyboard.up('d');
   assert.ok(await page.evaluate(()=>world.dips===1&&sounds.some(s=>!s.loop&&s.duration<.32)&&
     sounds.some(s=>!s.loop&&s.duration>.55)),'step and splash');
+  assert.ok(await page.evaluate(()=>{
+    const splashes=sounds.filter(s=>!s.loop&&s.duration>.55);
+    const power=world.dunk.power;
+    return splashes.length===1&&Math.abs(splashes[0].rate-(1.14-.34*power))<.001&&
+      Math.abs(splashes[0].level-(.51+.39*power))<.001;
+  }),'A single impact controls the pitch and level of the splash');
   await tap('#restart');await state('suspended');
   assert.ok(await page.evaluate(()=>world.cycle&&world.clock===0&&sounds.filter(s=>s.loop).length===2));
   // The channels share one master. Muting either leaves the other running.
@@ -373,6 +380,42 @@ async function checkMix(browser){
   assert.deepEqual(errors,[]);
   console.log(engine,'Hafenton PASS · both loops, steps, landing, splash, mute, volume, pause, blur, restart');
   await page.close();
+}
+// Exercise the real frame loop at a known step cadence. No player teleport
+// or manual writes to the contact state. The reference replay remains dry.
+async function fallCheck(route){
+  $(route).click();advance();
+  const right=document.querySelector('[data-key="right"]');
+  right.dispatchEvent(new PointerEvent('pointerdown',{button:0,pointerId:66,pointerType:'touch',bubbles:true,buttons:1}));
+  const advanceTicks=async n=>{
+    for(let i=0;i<n;i++){
+      advance(1000/120+.00001);
+      if(i%12===11)await nextPaint();
+    }
+  };
+  await advanceTicks(route==='cycle'?277:176);
+  const s=world,hit=s.dunk;
+  if(!hit||!s.fall||s.dips!==1||!hit.parcel||hit.vx!==84||hit.t!==s.t)throw Error('Missing water entry');
+  right.dispatchEvent(new PointerEvent('pointerup',{pointerId:66,pointerType:'touch',bubbles:true}));
+  await advanceTicks(40);
+  const x=round(hit.x-camera),y=round(s.water+offset);
+  const pixels=g.getImageData(x-18,y-12,44,12).data;
+  let redPixels=0;
+  for(let i=0;i<pixels.length;i+=4)if(pixels[i]===227&&pixels[i+1]===83&&pixels[i+2]===60)redPixels++;
+  if(redPixels<14)throw Error('Floating red hat missing');
+  const time=s.t,steps=s.line.steps;
+  pause();advance(240);pause();advance();
+  if(s.t!==time||s.line.steps!==steps||s.dunk!==hit)throw Error('Impact advanced during pause');
+  await advanceTicks(33);
+  if(!s.fall||hit.rescued!==null)throw Error('Too early at dock');
+  await advanceTicks(1);
+  if(s.fall||s.dunk!==hit||hit.rescued!==s.t||s.p.on!==s.land[0]||
+     !s.p.parcel||s.dips!==1||s.line.steps!==steps+34)throw Error('Rescue timing or cargo changed');
+  await advanceTicks(60);
+  if(s.dunk)throw Error('Stale impact');
+  restart();
+  if(world.dunk||world.dips||world.line.steps)throw Error('Stale impact on restart');
+  return hit.power;
 }
 async function run(){
   const browser=await require('playwright-core')[engine].launch({headless:true});
@@ -648,6 +691,10 @@ async function run(){
       return value==='59 FPS · max 17.0 ms · >33 ms 0'&&perfElapsed===50&&perfSlow===1;
     }));
     assert.equal(await perf.locator('#perf').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+    const strong=await perf.evaluate(fallCheck,'cycle');
+    const light=await perf.evaluate(fallCheck,'high');
+    assert.ok(strong>light&&light>0&&strong<=1);
+    console.log(engine,'Water PASS · momentum, red hat, pause, 74 ticks, cargo, cleanup');
     const calls=[];
     perf.on('request',req=>{if(req.url().includes('/api/'))calls.push(req.url())});
     await perf.goto(url+'?route=cycle&ghost=dlh');

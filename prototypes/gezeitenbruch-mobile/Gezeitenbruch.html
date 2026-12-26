@@ -969,8 +969,12 @@ function marker(x,y){
     box(x-6+i,y+i,13-i*2,3,ink);box(x-5+i,y+i,11-i*2,2,sand);
   }
 }
-function courier(p,t,won){
-  g.save();g.translate(round(p.x),round(p.y));g.scale(p.face,1);
+function souWester(){
+  box(-7,-26,13,7,ink);box(-5,-28,9,4,ink);box(-6,-25,11,5,red);
+  box(-4,-27,7,3,coral);box(-7,-23,16,3,ink);box(-6,-23,14,2,red);box(1,-26,2,2,cream);
+}
+function courier(p,t,won,dx=0,dy=0,diving=false){
+  g.save();g.translate(round(p.x+dx),round(p.y+dy));g.scale(p.face,1);
   // Red sou'wester, loose scarf, brass buttons, boots and a tied parcel.
   const run=p.vx && p.on?round(Math.sin(t*19)*3):0;
   box(-5-run,p.on?-5:-8,5,5,ink);box(1+run,p.on?-5:-6,6,5,ink);
@@ -979,16 +983,134 @@ function courier(p,t,won){
   box(2,-11,2,2,cream);box(2,-8,2,2,cream);
   box(-4,-12,4,6,ink);box(-4,-11,3,3,sand);box(-4,-8,3,2,cream);
   box(-7,-23,14,11,ink);box(-3,-21,9,7,cream);box(3,-20,2,3,ink);box(6,-18,2,3,peach);
-  box(-7,-26,13,7,ink);box(-5,-28,9,4,ink);box(-6,-25,11,5,red);
-  box(-4,-27,7,3,coral);box(-7,-23,16,3,ink);box(-6,-23,14,2,red);box(1,-26,2,2,cream);
+  if(diving){
+    box(-6,-24,10,3,ink);box(-3,-23,5,2,wood);
+    box(-10,-19,4,7,ink);box(-9,-18,2,5,coral);box(-10,-20,3,3,cream);
+    box(6,-16,4,5,ink);box(7,-17,2,5,coral);box(7,-19,3,3,cream);
+  }else souWester();
   const gold=bothTides();
   box(-7,-15,13,3,gold?cream:red);box(-11,-15+Math.sin(t*9),6,3,gold?sand:coral);
   if(gold){
     box(-17,-14+Math.sin(t*9-1)*2,7,3,sand);
     box(-14,-14+Math.sin(t*9-1)*2,2,3,cream);
   }
-  if(p.parcel && !won){g.translate(-11,-14);g.scale(.7,.7);parcel(0,0)}
+  if(p.parcel && !won&&!diving){g.translate(-11,-14);g.scale(.7,.7);parcel(0,0)}
   g.restore();
+}
+// One visual event per fall. The simulation owns the player, contacts, clock
+// and recovery. No extra physics steps or per-particle objects are needed.
+function waterImpact(s,previousWater){
+  const {x,y,vx,vy,face,parcel}=s.p;
+  const speed=Math.max(0,vy-(s.water-previousWater)/STEP);
+  return {x,depth:y-s.water,vx,face,parcel,t:s.t,rescued:null,
+    speed,power:clamp((speed-80)/210,0,1)};
+}
+function crestDistance(age,power){return 6+age*(93+34*power)/(1+.46*age)}
+function crateLift(b,hit,age){
+  const distance=Math.abs(b.x+b.w/2-hit.x);
+  if(distance>106)return 0;
+  const phase=(crestDistance(age,hit.power)-distance)/13;
+  if(phase<=-1||phase>=2)return 0;
+  return round(-Math.cos(phase*2.35)*(1.6+hit.power*2.4)*
+    (1-distance/106)*(1-Math.abs(phase)/2));
+}
+// Draw behind the waterline so the harbour itself masks the submerged body.
+function sink(s,hit,age){
+  const {speed,vx,face,depth}=hit;
+  const drop=speed*age/(1+3.4*age)+190*age*age;
+  if(depth+drop<27) courier(s.p,s.t,false,vx*age/(1+5*age),
+    s.water+depth+drop-s.p.y,true);
+}
+function flotsam(hit,x,y,age){
+  const {face,vx,depth}=hit;
+  const drift=vx*age/(1+3*age);
+  const bob=age-.24;
+  // The brim lifts free, catches the water, then settles against the ripples.
+  const brim=bob<0?depth-20-52*age+(14-depth+52*.24)*(age/.24)**2:
+    -6+Math.min(6,bob*76)+Math.sin(bob*33)*1.4;
+  const hx=round(x+drift+face*Math.min(4,age*14));
+  g.save();g.translate(hx,round(y+brim+20));g.scale(face,1);souWester();g.restore();
+  if(hit.parcel){
+    const px=x+drift-face*(7+Math.min(9,age*33));
+    const lift=age<.13?depth-14+age*95:Math.max(-6,4-(age-.13)*72)+Math.sin(age*23);
+    if(lift<0){
+      g.save();g.translate(round(px-4),round(y+lift));g.scale(.7,.7);parcel(0,0);g.restore();
+    }
+  }
+}
+function wakeRings(x,y,age,power){
+  const radius=crestDistance(age,power),fade=1-age/1.05;
+  if(fade<=0)return;
+  const rise=round((3+4*power)*fade);
+  for(let side=-1;side<=1;side+=2){
+    const edge=x+side*radius;
+    for(let i=-3;i<=3;i++){
+      const height=round(rise*(1-Math.abs(i)/4));
+      if(height){
+        box(edge+i*2,y-height,2,height+1,mint);
+        box(edge+i*2,y-height,2,1,i*side>=0?cream:foam);
+      }
+    }
+    box(edge-5,y+2,10*fade,1,foam);
+    box(edge-side*13-3,y+1,7*fade,1,mint);
+  }
+}
+function spray(hit,x,y,age){
+  const {power,vx}=hit,scale=.65+power*.55;
+  // Two unequal fans of ballistic droplets. Retire each at re-entry.
+  if(age<.51)for(let i=0;i<14;i++){
+    const side=i%2?1:-1,start=(i*17%8)*.008,u=age-start;
+    if(u<0)continue;
+    const h=(87+(i*23%71))*scale*u-372*u*u;
+    if(h<=0)continue;
+    const dx=side*(4+(34+(i*19%66))*scale*u)+vx*.46*u;
+    const size=i%4===0?1:2;
+    box(x+dx,y-h,size,size+(u<.1?2:0),i%3?foam:cream);
+  }
+  if(age<.22){
+    const u=age/.22,peak=4*u*(1-u)*scale;
+    for(let side=-1;side<=1;side+=2){
+      const arc=peak*(1+side*vx*.0024);
+      for(let j=0;j<7;j++){
+        const h=round((4+(j*7+(side>0?4:1))%5+(j===2?6:j===4?3:0))*arc);
+        if(!h)continue;
+        const dx=side*(3+j*2+12*u)+vx*.28*age;
+        const lip=side*round(h*.24);
+        box(x+dx,y-h*.55,3,Math.ceil(h*.55)+1,teal);
+        box(x+dx+lip*.5,y-h+1,3,h*.75,mint);
+        box(x+dx+lip,y-h,3,3,foam);
+        if(j===2||j===4)box(x+dx+lip+side,y-h-1,2,2,cream);
+      }
+    }
+  }
+  for(let i=0;i<6;i++){
+    const u=(age-.08-i*.052)/.29;
+    if(u<0||u>=1)continue;
+    const bx=x+vx*.065+(i*11%21)-10+Math.sin(7*u+i)*2;
+    const by=y+2+(1-u)*(13+i%3*3);
+    if(i%2){box(bx-1,by,4,2,mint);box(bx,by-1,2,4,foam);box(bx,by,2,2,sea)}
+    else box(bx,by,2,2,foam);
+  }
+}
+function afterSplash(s,hit,age){
+  const x=hit.x-camera,y=round(s.water);
+  if(still)return;
+  if(x>-118&&x<W+118){
+    wakeRings(x,y,age,hit.power);
+    if(age<.65)spray(hit,x,y,age);
+  }
+  if(hit.rescued!==null){
+    const p=s.p;
+    for(let i=0;i<4;i++){
+      const u=s.t-hit.rescued-i*.085;
+      if(u<0||u>.19)continue;
+      const by=p.y-13+u*43+u*u*185;
+      if(by<p.y-1){
+        const bx=p.x-camera+(i%2?8:-9)-p.vx*u*.28;
+        box(bx,by,2,3,teal);box(bx,by,2,2,foam);
+      }
+    }
+  }
 }
 function drawShadow(s){
   if(!s.opponent||still||s.phase==='won')return;
@@ -1010,13 +1132,13 @@ function drawShadow(s){
   g.restore();
 }
 function draw(s){
-  const t=still?0:s.t, p=s.p;
+  const t=still?0:s.t, p=s.p,hit=s.dunk,age=hit?s.t-hit.t:0;
   g.save();g.translate(0,offset);
   backdrop(t,round(s.water));
   g.save();g.translate(-camera,0);
   const visible=b=>b.x+b.w>camera-16 && b.x<camera+W+16;
   for(const b of s.platforms)if(visible(b)){
-    if(b.kind==='crate')crate(b.x,b.y,b.w);
+    if(b.kind==='crate')crate(b.x,b.y+(hit&&!still&&p.on!==b?crateLift(b,hit,age):0),b.w);
     else if(b.kind==='ferry'){boat(b,t);signal(b)}
     else if(b.kind==='dock')tile(b.w,b.x-1,b.y-1,b.w+22,112,dock,b);
     else{
@@ -1056,6 +1178,12 @@ function draw(s){
   if(!s.fall){
     if(p.on)box(p.x-5,p.y-1,11,1,wood);
     courier(p,t,s.phase==='won');
+  }else if(hit){
+    if(!still)sink(s,hit,age);
+    g.save();
+    if(!still&&age>.51)g.globalAlpha=clamp(s.fall/.10,0,1);
+    flotsam(hit,hit.x,round(s.water),still?.46:age);
+    g.restore();
   }
   if(s.phase==='won')finish(t+celebration);
   g.restore();
@@ -1071,10 +1199,7 @@ function draw(s){
       }
     }
   }
-  if(s.fall){
-    const u=.61-s.fall;
-    for(let i=-4;i<=4;i++)box(p.x-camera+i*u*17,s.water-110*u+215*u*u+Math.abs(i)*2,3,4,foam);
-  }
+  if(hit)afterSplash(s,hit,age);
   g.restore();
 }
 </script>
@@ -1257,7 +1382,10 @@ const audio=(()=>{
     if(quiet||!ctx||ctx.state!=='running'||!sfx.enabled)return;
     const p=s.p;
     if(s.line.gates[s.line.gates.length-1]===s.line.steps&&$('timeClick').checked)hit('watch',.58,1);
-    if(s.fall&&!falling){hit('splash',.80,.89);stride=0;return}
+    if(s.fall&&!falling){
+      const power=s.dunk.power;
+      hit('splash',.51+.39*power,1.14-.34*power);stride=0;return;
+    }
     if(!p.on||falling){stride=0;return}
     if(!wasOn){
       const power=clamp((vy-p.on.dy/STEP)/235,.15,1);
@@ -2223,11 +2351,16 @@ function frame(now){
     const axis=Number(pressed('right'))-Number(pressed('left'));
     let budget=10;
     while(debt>=STEP&&budget-->0){
-      const wasOn=world.p.on,velocity=world.p.vy,falling=world.fall;
+      const wasOn=world.p.on,velocity=world.p.vy,falling=world.fall,surface=world.water;
       // A shared start phase for all contenders, independent of idle wait.
       if(world.phase==='ready'&&!axis&&!queued){debt=0;break}
       if(world.line.steps<MAX_TICKS)world.inputs[world.line.steps]=(axis+1)|(queued?4:0);
       step(world,axis,queued);queued=false;debt-=STEP;
+      if(!falling&&world.fall)world.dunk=waterImpact(world,surface);
+      else if(world.dunk){
+        if(falling&&!world.fall)world.dunk.rescued=world.t;
+        if(world.t-world.dunk.t>1.1)world.dunk=null;
+      }
       if(world.phase==='run')audio.motion(world,wasOn,velocity,falling);
       if(world.phase==='won'){deliver(world);break}
     }

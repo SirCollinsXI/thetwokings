@@ -253,6 +253,25 @@ for(const index of [0,1]){
   });
   for(const src of scripts)vm.runInContext(src,ctx);
   const run=source=>vm.runInContext(source,ctx);
+  // The same impact relative to a rising waterline must throw more spray.
+  // Drawing the wave or a crate response must never move a contact surface.
+  const impact=run('waterImpact'),lift=run('crateLift');
+  const splashState=harbour(true);
+  Object.assign(splashState.p,{x:150,vx:-84,vy:180,face:-1,parcel:true,y:splashState.water+7});
+  const beforeImpact=JSON.stringify(splashState);
+  const impactUp=impact(splashState,splashState.water+.05);
+  const impactDown=impact(splashState,splashState.water-.05);
+  assert.ok(impactUp.power>impactDown.power);
+  assert.equal(impactUp.depth,7);
+  assert.equal(impactUp.vx,-84);
+  const crate=splashState.path[0],far=splashState.path[2];
+  const samples=Array.from({length:121},(_,i)=>lift(crate,impactUp,i/120));
+  assert.ok(samples.some(y=>y<0)&&samples.some(y=>y>0));
+  assert.ok(samples.every(y=>Number.isInteger(y)&&Math.abs(y)<=4));
+  assert.equal(lift(far,impactUp,.4),0);
+  assert.equal(JSON.stringify(splashState),beforeImpact);
+  assert.equal(impact({...splashState,p:{...splashState.p,vy:500}},splashState.water).power,1);
+  assert.equal(impact({...splashState,p:{...splashState.p,vy:10}},splashState.water).power,0);
   // Goals must respond to the way a time was achieved. No direct position
   // changes: these recordings are accepted by the same verifier as real runs.
   const coach=run('nextChallenge');
