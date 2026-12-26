@@ -1,5 +1,5 @@
-import {moments as existingMoments} from './moments.js?v=garden-1';
-import {recipes as existingRecipes} from './recipes.js';
+import {moments as existingMoments} from './moments.js?v=baggers-2';
+import {recipes as existingRecipes} from './recipes.js?v=baggers-2';
 import {roast, roastMoments} from './rinderbraten.js';
 
 const recipes = {...existingRecipes, rinderbraten:roast};
@@ -128,12 +128,10 @@ function stepText(index) {
   const body = t(recipe.steps[index])[1];
   const weight = recipe.weights?.[index + 1];
   if (!weight) return body;
-  const scale = states.get(selected).scale;
-  const grams = weight.grams * scale;
-  const value = scale === 1
-    ? t([`${grams} g (gewogen)`, `${grams} g (measured)`, `${grams} 克（实测）`])
-    : t([`ca. ${grams} g (hochgerechnet)`, `about ${grams} g (scaled estimate)`, `约 ${grams} 克（按比例估算）`]);
-  return body + ' ' + t(weight.label) + ' · ' + value;
+  const value = t([`${weight.grams} g (gewogen)`, `${weight.grams} g (measured)`, `${weight.grams} 克（实测）`]);
+  const context = t(['Unser damaliger Versuch mit der Originalmenge, kein Zielgewicht:',
+    'Our original batch observation, not a target weight:', '当时原始份量的记录，并非目标重量：']);
+  return body + ' ' + context + ' ' + t(weight.label) + ' · ' + value;
 }
 
 function fillQuantities() {
@@ -217,7 +215,8 @@ const labels = {
   rinderbraten:['Rinderbraten auf dem Holzbrett neben einer gesprenkelten Kanne mit dunkler Soße','Roast beef on a wooden board beside a speckled jug of dark gravy','木砧板上的炖牛肉，旁边是装满深色肉汁的斑点瓷壶'],
   baggers:['Goldbrauner Bagger mit Kräuterquark und Apfelmus','A golden potato pancake with herb quark and apple sauce','金黄的土豆饼配香草夸克乳酪和苹果泥'],
   spaghetti:['Spaghetti mit stückiger Tomatensoße in einer blau geblümten Schale','Spaghetti in chunky tomato sauce in a blue floral bowl','蓝花碗里的番茄意面'],
-  zoom:['Detail ansehen','Zoom in','查看细节']
+  zoom:['Detail ansehen','Zoom in','查看细节'],
+  zoomOut:['Ganzes Bild ansehen','Show whole photo','查看完整照片']
 };
 const word = key => t(labels[key]);
 // Documentary photos are separate from ingredient quantities: they record one real batch.
@@ -301,9 +300,9 @@ function guidance(index, compact=false) {
   const box = document.createElement('div');
   box.dataset.guidance = index;
   box.innerHTML = `<div class="observation">
-    <button class="detail ${item.fullFrame ? 'full-frame' : ''}" type="button" aria-label="${word('zoom')}" aria-pressed="false">
+    <button class="detail ${item.fullFrame ? 'full-frame' : ''} ${item.turn === 'left' ? 'turn-left' : ''}" type="button" aria-label="${t(item.label)} · ${word('zoom')}" aria-pressed="false">
       <img class="scene-photo" alt="${t(item.alt)}" src="./${item.photo}.webp" decoding="async"
-        ${item.responsive ? `srcset="./${item.photo}-small.webp 480w, ./${item.photo}.webp 960w" sizes="(max-width:48rem) 92vw, 440px" width="960" height="972"` : ''}>
+        ${item.responsive ? `srcset="./${item.photo}-small.webp 480w, ./${item.photo}.webp 960w" sizes="(max-width:48rem) 92vw, 440px" width="960" height="972"` : item.turn === 'left' ? 'width="540" height="720"' : ''}>
       <span aria-hidden="true">+</span>
     </button>
     <div class="decision">
@@ -317,7 +316,8 @@ function guidance(index, compact=false) {
   </div>`;
   const detail = box.querySelector('.detail');
   const img = detail.querySelector('img');
-  img.style.objectPosition = img.style.transformOrigin = item.focus;
+  img.style.objectPosition = item.turn === 'left' ? 'center' : item.focus;
+  img.style.transformOrigin = item.turn === 'left' ? 'center' : item.focus;
   img.onerror = () => {
     detail.hidden = true;
     detail.parentElement.classList.add('text-only');
@@ -325,6 +325,7 @@ function guidance(index, compact=false) {
   detail.onclick = () => {
     const zoom = detail.getAttribute('aria-pressed') !== 'true';
     detail.setAttribute('aria-pressed',String(zoom));
+    detail.setAttribute('aria-label', t(item.label) + ' · ' + word(zoom ? 'zoomOut' : 'zoom'));
     detail.querySelector('span').textContent = zoom ? '−' : '+';
   };
   for (const button of box.querySelectorAll('[data-choice]')) {

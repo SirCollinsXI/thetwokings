@@ -230,4 +230,11 @@ dialog::backdrop { background:#182c22bf }
 .garden-origin summary { min-height:46px; padding:.7rem 0; cursor:pointer; font-weight:700; color:var(--green) }
 .garden-origin figure { margin:.2rem 0 .9rem }
 .detail.full-frame img { object-fit:contain }
+/* Rotate the original 540x720 documentary photo without cropping or re-encoding it.
+   Keep rotation and zoom together so both the recipe and cooking help stay upright. */
+.detail.turn-left { aspect-ratio:4/3; max-height:none }
+.detail.turn-left img { position:absolute; left:50%; top:50%; width:75%; height:133.333333%;
+  object-fit:contain; transform:translate(-50%,-50%) rotate(-90deg) scale(var(--photo-scale,1)) }
+.detail.turn-left[aria-pressed=true] { --photo-scale:1.8 }
+#step-help .detail.turn-left { aspect-ratio:4/3; max-height:none; max-width:22rem; margin-inline:auto }
 @media print { .garden-story { display:none!important } }

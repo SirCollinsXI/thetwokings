@@ -4,15 +4,15 @@
 export const moments = {
   baggers: [
     {
-      step:4, photo:'tuch', focus:'46% 37%',
+      step:4, photo:'tuch', focus:'50% 50%', turn:'left',
       label:['Auswringen','Squeeze','挤水'],
       alt:['Geriebene Kartoffeln und Zwiebeln fest im Küchentuch eingedreht','Grated potatoes and onions twisted tightly in a tea towel','土豆和洋葱丝紧紧裹在拧起的厨房布里'],
       question:['Wann hörst du auf zu drücken?','When should you stop squeezing?','挤到什么程度刚好？'],
-      note:['Bei uns blieben von 1,5 kg Kartoffeln mit Zwiebeln 550 g übrig. Mach die Probe mit einer Handvoll.','Our 1.5 kg of potatoes plus onions gave 550 g after squeezing. Try squeezing a handful.','这次用 1.5 公斤土豆加洋葱，挤完剩 550 克。抓一把捏捏看。'],
+      note:['Unsere ursprüngliche Menge: 1,5 kg Kartoffeln vor dem Schälen, dazu Zwiebeln. Nach dem Auswringen waren es 550 g – ein Messwert, kein Zielgewicht. Entscheidend ist, dass nur noch wenig Flüssigkeit austritt.','Our original batch used 1.5 kg of potatoes before peeling, plus onions. It weighed 550 g after squeezing: a measurement, not a target. Stop when only a little liquid comes out.','当时用了去皮前重 1.5 公斤的土豆，另加洋葱。挤水后是 550 克，这是实测值，不是目标重量。只有少量液体流出时即可停止。'],
       choices:[
         [['Es tropft noch','Still dripping','还在滴水'],['Teile die Masse auf. In kleinen Portionen lässt sich das Tuch leichter auswringen.','Work in smaller batches so the cloth is easier to twist.','分成小份再拧，省力也更容易挤匀。']],
-        [['Hält beim Drücken','Holds together','一捏成团'],['Hör auf, wenn die feuchten Krümel zusammenhalten und kaum noch Wasser kommt. Jetzt die Eier einrühren.','Stop when the moist shreds hold together and barely drip. Mix in the eggs now.','捏得成团、微湿松散，几乎不再滴水就可以了。现在拌入鸡蛋。']],
-        [['Mehr als 550 g','Over 550 g','超过 550 克'],['Die Zahl stammt aus einer einzigen Schüssel. Hält deine Masse zusammen und tropft kaum, kannst du sie so verwenden.','That was one batch. If yours holds together and barely drips, use it as it is.','这个数字只记录了当时那一盆。只要能捏成团、几乎不滴水，就可以继续。']]
+        [['Kaum noch Flüssigkeit','Very little liquid','只有少量液体'],['Dann kannst du aufhören. Die Masse darf feucht und krümelig bleiben. Jetzt die Eier einrühren.','You can stop now. The mixture can stay moist and crumbly. Mix in the eggs next.','这时就可以停止，混合物可以保持微湿松散。接着拌入鸡蛋。']],
+        [['Mehr als 550 g','Over 550 g','超过 550 克'],['Die 550 g stammen aus unserer ursprünglichen Menge und sind kein Zielgewicht. Tritt beim Drücken nur noch wenig Flüssigkeit aus, kannst du die Masse so verwenden.','The 550 g came from our original batch and is not a target. If only a little liquid comes out when you squeeze, use the mixture as it is.','550 克只是当时那一盆的实测值，不是目标重量。挤压时只有少量液体流出，就可以继续下一步。']]
       ]
     },
     {
