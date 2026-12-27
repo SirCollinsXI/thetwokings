@@ -570,6 +570,9 @@ async function checkFiete(browser){
   await page.locator('#fiete').tap();
   assert.ok(await page.evaluate(()=>!$('dynamic').checked&&$('showPacer').checked));
   await page.locator('#deckClose').tap();
+  // Return from compact landscape practice to a portrait delivery. This
+  // also bounds the visible scenery during the accelerated WebKit run.
+  await page.setViewportSize({width:390,height:844});
   await page.goto(url+'?route=cycle&ghost=dlh&training=3');
   assert.ok(await page.evaluate(()=>world.practice?.from===1007&&world.practice.gate===2&&
     world.opponent.ai&&world.phase==='ready'&&$('hint').textContent==='DLH · 5,57 s'));
@@ -743,7 +746,7 @@ async function checkPost(browser){
 }
 
 async function run(){
-  let browser=await require('playwright-core')[engine].launch({headless:true});
+  const browser=await require('playwright-core')[engine].launch({headless:true});
   try{
     for(const [width,height,high] of [[844,390,true],[390,844,false]]){
       const errors=[];
@@ -1034,12 +1037,6 @@ async function run(){
     }
     await checkStory(browser);await checkPost(browser);
     await checkMix(browser);
-    // Release the previous WebKit compositing and audio processes before
-    // running the full delivery and lighthouse tests in a fresh browser.
-    if(engine==='webkit'){
-      await browser.close();
-      browser=await require('playwright-core')[engine].launch({headless:true})
-    }
     await checkFiete(browser);
     const perf=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
     const unexpected=[];await serveFixture(perf,unexpected);
