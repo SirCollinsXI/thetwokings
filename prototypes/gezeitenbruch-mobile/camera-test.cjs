@@ -100,7 +100,8 @@ async function run(){
    })),width+'×'+height);
    await p.evaluate(()=>{
     const el=document.getElementById('lookBack');el.setPointerCapture=()=>{};
-    el.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',pointerId:6}))
+    try{el.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',pointerId:6}))}
+    finally{delete el.setPointerCapture}
    });
    await check('rear');
    await p.evaluate(()=>document.getElementById('lookBack').dispatchEvent(new PointerEvent('pointercancel',{pointerType:'touch',pointerId:6})));
@@ -112,6 +113,12 @@ async function run(){
   await p.click('#close');
   await p.tap('#lookBack');await check('rear');
   await p.tap('#lookBack');await check('cockpit');
+  // A zero-detail touch click already went through pointerup. A click
+  // with no pointer still needs to work for assistive input.
+  await p.locator('#lookBack').evaluate(b=>b.dispatchEvent(new PointerEvent('click',{pointerType:'touch',detail:0})));
+  await check('cockpit');
+  await p.locator('#lookBack').evaluate(b=>b.click());await check('rear');
+  await p.locator('#lookBack').evaluate(b=>b.click());await check('cockpit');
   // A passed vehicle remains visible in the rear view on both courses.
   for(const name of ['tour','scenic'])assert.ok(await p.evaluate(async route=>{
    const {createRide}=await import('./vfr-core.js');

@@ -101,7 +101,9 @@ backButton.onpointerup=backButton.onpointercancel=backButton.onlostpointercaptur
  rearTap=e.type==='pointerup'&&e.timeStamp-downAt<230&&!rearTap;
  rearPointer=null;lookBack()
 };
-backButton.onclick=e=>{if(e.detail===0){rearTap=!rearTap;lookBack()}};
+// A touch tap can synthesize a click with detail 0. Only non-pointer
+// activations (e.g. assistive technology) need the separate click path.
+backButton.onclick=e=>{if(!e.pointerType&&e.detail===0){rearTap=!rearTap;lookBack()}};
 backButton.oncontextmenu=e=>e.preventDefault();
 const lines=[
  tr('Kamerasymbol oder C · Ansicht wechseln. Tippe für den Rückblick auf den Spiegel. Halte den Spiegel oder B für einen kurzen Blick zurück. Nach dem Überholen erscheint kurz ein Spiegel.','Tap the camera or press C to switch views. Tap the mirror to toggle the rear view or hold it or B to glance back. A mirror appears briefly after passing.','点相机或按 C 切换视角。轻点后视镜切换，按住后视镜或 B 向后看。超车后会短暂显示后视镜。'),
