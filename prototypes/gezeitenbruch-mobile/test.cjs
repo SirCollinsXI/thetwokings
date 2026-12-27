@@ -353,18 +353,20 @@ for(const index of [0,1]){
   assert.equal(run('bothTides()'),false);
   // Follow the HUD on both ferries, with immediate and delayed jumps.
   const ferryHint=run('hint');
-  for(const offset of [-34,0,34])for(const delay of [0,36,72])
+  for(const steerDelay of [0,24])for(const offset of [-34,0,34])for(const delay of [0,36,72])
   for(const [index,dock] of [[1,1],[4,4]])for(let wave=0;wave<24;wave++){
     const s=run('harbour(true)'),b=s.path[index];
     s.t=wave*STEP*27;s.phase='run';s.p.parcel=true;
     Object.assign(s.p,{on:b,x:centre(b)+offset,y:b.y});
+    const steering=[];
     let jumpAt=-1;
     for(let i=0;i<720&&b.travel<5.2;i++){
       const cue=ferryHint(s);
       if(jumpAt<0&&cue==='↑ Brief holen')jumpAt=i+delay;
-      tick(s,cue==='Zur Mitte →'?1:cue==='← Zur Mitte'?-1:0,i===jumpAt);
+      steering.push(cue==='Zur Mitte →'?1:cue==='← Zur Mitte'?-1:0);
+      tick(s,steering[i-steerDelay]??0,i===jumpAt);
     }
-    assert.ok(s.marks[index===1?0:1].got,`Missed letter on ferry ${index}, wave ${wave}, delay ${delay}, offset ${offset}`);
+    assert.ok(s.marks[index===1?0:1].got,`Missed letter on ferry ${index}, wave ${wave}, delay ${delay}, offset ${offset}, steer delay ${steerDelay}`);
     assert.equal(s.dips,0);
     assert.equal(s.p.on,b);
     assert.equal(ferryHint(s),s.p.x<b.x+b.w-12?'Zum Bug →':'Jetzt springen ↗');
@@ -375,7 +377,7 @@ for(const index of [0,1]){
     for(let i=0;i<120&&!s.p.on;i++)tick(s,1,false);
     assert.equal(s.p.on,s.land[dock]);
   }
-  console.log('PASS ferry letters and quay landings · 3 positions × 2 ferries × 24 phases × 0/300/600 ms');
+  console.log('PASS ferry letters and quay landings · 3 positions × 2 ferries × 24 phases × 0/300/600 ms jump × 0/200 ms steering');
   // Checkpoint feedback is separate from movement progress and route best times.
   for(const route of [false,true,'cycle']){
     ctx.route=route;run('start(route)');
@@ -547,7 +549,7 @@ for(const index of [0,1]){
   assert.ok(run('logs[2].runs.at(-1).tape===null&&!eligible(logs[2].runs.at(-1))'));
 
 }
-console.log('PASS: 26 crossings, 432 guided ferry rides, both shadow races, splits, bounded memory, stamps, jump timing, load, respawn, thumb slide, finish, double delivery');
+console.log('PASS: 26 crossings, 864 guided ferry rides, both shadow races, splits, bounded memory, stamps, jump timing, load, respawn, thumb slide, finish, double delivery');
 // Start every quarter second across a full cycle, taking every landing and
 // stamp without respawning. Race a recording from a different idle phase.
 {

@@ -2803,7 +2803,9 @@ function hint(s){
     // At the stern the ferry can sail out from under a vertical jump.
     // At the bow a rider may already be past the letter when boarding.
     if(boat.travel<5.2&&s.p.x<mid-8)return tr('Zur Mitte →','To the middle →','向中间走 →');
-    if(s.p.x>mid+8&&s.marks.some(m=>!m.got&&m.x>=mid&&m.x<mid+boat.w/2))
+    // Both letters are ahead of the initial centre. Allow a thumb time to
+    // release the direction button without being sent back across the deck.
+    if(s.p.x>mid+18&&s.marks.some(m=>!m.got&&m.x>=mid&&m.x<mid+boat.w/2))
       return tr('← Zur Mitte','← To the middle','← 向中间走');
     // A vertical jump leaves the moving deck. Wait until it can collect the
     // letter immediately, with one pixel of margin inside the pickup radius.
