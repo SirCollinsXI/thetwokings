@@ -101,12 +101,12 @@ async function run(){
   await go('de');await advance(5);
   await checkProjection('pixel');
   await check('chase');
-  assert.equal(await p.locator('#cameraText').innerText(),'Kamera');
+  assert.equal(await p.locator('#cameraText').innerText(),'Sicht 1/4');
   await p.tap('#pause');await p.tap('#gb-camera');
   assert.match(await p.locator('#cameraLabel').innerText(),/Kamera/);
   assert.equal(await p.locator('#cameraChoice').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),true);
   await p.selectOption('#cameraChoice','helmet');await p.tap('#close');await check('helmet');
-  for(const lens of ['pan','chase','near','cockpit','helmet','pan','chase']){
+  for(const lens of ['chase','near','cockpit','helmet','chase']){
    await p.tap('#camera');await check(lens)
   }
   assert.equal(await p.evaluate(()=>visualViewport.scale),1);
@@ -122,8 +122,7 @@ async function run(){
   await p.keyboard.up('b');await check('helmet');assert.equal(await timer(),'0:00,00');
   await p.reload();await check('helmet');
   await p.evaluate(()=>{gamepad.buttons[2].value=1;advance();gamepad.buttons[2].value=0});
-  await check('pan');views.add(await pixels());assert.equal(views.size,6);
-  await p.tap('#camera');await check('chase');
+  await check('chase');assert.equal(await p.locator('#cameraText').innerText(),'Sicht 1/4');
   await p.evaluate(()=>{gamepad.buttons[1].value=1;advance()});await check('rear');
   await p.evaluate(()=>{gamepad.buttons[1].value=0;advance()});await check('chase');
   await p.click('#help');await p.selectOption('#cameraChoice','cockpit');
@@ -171,7 +170,7 @@ async function run(){
    await p.evaluate(()=>document.getElementById('lookBack').dispatchEvent(new PointerEvent('pointercancel',{pointerType:'touch',pointerId:6})));
    await check('cockpit');
    await p.tap('#help');
-   assert.equal(await p.locator('#cameraChoice option').count(),5);
+   assert.equal(await p.locator('#cameraChoice option').count(),4);
    assert.ok(await p.locator('#menu').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   }
   await p.click('#close');

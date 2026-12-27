@@ -2,6 +2,7 @@
 // Pixel coordinates are independent of devicePixelRatio. The mountains and town
 // skylines live on two small, repeating canvases, rebuilt only at biome changes.
 function italiaArt(canvas, stops, length) {
+  const family=document.getElementById('journeyCast'),post=document.getElementById('couriers');
   const view = canvas.getContext('2d',{alpha:false});
   const navy='#17303b', cream='#fff1cc', gold='#ffc35e', rust='#cc5637', teal='#14847c';
   const {sin,cos,round,floor,max,min}=Math;
@@ -474,6 +475,42 @@ function italiaArt(canvas, stops, length) {
       }
     }
   }
+  // Keep the hands on the same parcel. Between the two transfers
+  // Elke carries it to the camper. Origin at her feet.
+  function delivery(finish=false,departure=false){
+    if(!family?.naturalWidth||(!departure&&!post?.naturalWidth))return false;
+    c.save();c.imageSmoothingEnabled=true;
+    function figure(sheet,right,x,anchor,flip){
+      const key=sheet.id+Number(right);
+      let figure=sprites.get(key);
+      if(!figure){
+        // The extra pixels in the left cell include the outstretched hand.
+        const left=right?325:0,width=right?sheet.naturalWidth-325:325;
+        figure=document.createElement('canvas');
+        figure.width=round(width*184/sheet.naturalHeight);figure.height=184;
+        const brush=figure.getContext('2d');
+        brush.imageSmoothingQuality='high';
+        brush.drawImage(sheet,left,0,width,sheet.naturalHeight,0,0,figure.width,figure.height);
+        sprites.set(key,figure)
+      }
+      c.save();c.translate(x,0);
+      if(flip)c.scale(-1,1);
+      c.drawImage(figure,-anchor*46/sheet.naturalHeight,-45,figure.width/4,46);
+      c.restore()
+    }
+    figure(family,true,-23,121,false);
+    figure(family,false,0,151,false);
+    if(!departure)figure(post,finish,26,finish?112:145,true);
+    c.save();c.translate(departure?3:7,-35);c.scale(.5,.5);
+    rect(0,0,28,21,navy);rect(1,1,26,19,'#9b5038');
+    rect(1,1,22,18,'#df8a3d');rect(1,1,22,3,'#ffcb71');
+    rect(1,17,22,2,'#b56337');rect(23,1,4,3,'#b97340');
+    rect(7,1,4,18,'#943d30');rect(7,1,4,3,'#ce6944');
+    rect(13,6,8,7,cream);rect(14,8,6,1,'#b98d62');rect(14,10,4,1,'#b98d62');
+    rect(24,5,2,12,'#b2663c');rect(2,5,1,10,'#eeaa50');
+    c.restore();
+    c.restore();return true
+  }
   function postcard(finish) {
     const y=h-36;
     rect(0,verge,w,h-verge,finish?'#c98662':'#8ba4a3');
@@ -487,6 +524,14 @@ function italiaArt(canvas, stops, length) {
       house(w*.74,verge,51,28,'#b97648','#874331');
       for(let j=0;j<6;j++)rect(w*.74-2+j,verge-29-j,55-2*j,2,'#fffbdd');
       tree(w*.27,verge,'pine');
+    }
+    if(family?.naturalWidth&&(!finish||post?.naturalWidth)){
+      const scale=min(w/125,h/90,2.65),k=min(w/(finish?141:111),h/68,4.1);
+      c.save();c.translate(round(w*.24),y-13);c.scale(scale,scale);
+      van(0,0,0,false,false,false);c.restore();
+      c.save();c.translate(round(w*(finish?.61:.69)),y+6);c.scale(k,k);
+      rect(-31,-1,finish?67:42,2,finish?'#905246':'#587580');
+      delivery(finish,!finish);c.restore();return
     }
     const k=min(w/192,h/83,2.95);
     c.save();c.translate(round(w/2),y);c.scale(k,k);
@@ -503,7 +548,7 @@ function italiaArt(canvas, stops, length) {
     canvas.width=w;canvas.height=h;laneHeight=max(22,min(39,round(h*.084)));verge=h-10-laneHeight*3;vanX=round(min(w*.23,126));cache.clear();sprites.delete('line');
     view.imageSmoothingEnabled=false;
   }
-  return {resize,van,person,parcel,draw(state,objects) {
+  return {resize,van,person,parcel,delivery,draw(state,objects) {
     quality=Reise.quality();
     scenery(state.phase==='finish'?length:state.x);
     if(state.phase==='play')road(state,objects);

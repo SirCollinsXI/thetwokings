@@ -2,7 +2,7 @@
 
 ## 27.12.2026 · Ausfahrt in Thann und Touchbedienung
 
-Die Reisefahrt mit `VFR?lang=de&enter=scenic` startet in der Einstellung „Verfolgung“ seitlich an Petes Werkstatt. Die Kamera schwenkt in der ersten Linkskurve hinter Werner. Wer Cockpit oder Helm gespeichert hat, sieht diese Ansicht gleich beim Start. Die Kamera oben rechts wechselt die Ansicht. Über Pause → Kamera lassen sich Cockpit und Helm direkt auswählen. Die Blickrichtung folgt der nächsten Kurve. Der Spiegel reagiert auf kurzes Tippen und auf Halten.
+Die Reisefahrt mit `VFR?lang=de&enter=scenic` startet in der Einstellung „Verfolgung“ seitlich an Petes Werkstatt. Die Kamera schwenkt in der ersten Linkskurve hinter Werner. Wer Cockpit oder Helm gespeichert hat, sieht diese Ansicht gleich beim Start. Das Augensymbol wechselt zwischen vier Ansichten. Über Pause → Kamera lassen sich Cockpit und Helm direkt auswählen. Die Blickrichtung folgt der nächsten Kurve. Der Spiegel reagiert auf kurzes Tippen und auf Halten.
 
 Mit dem linken Daumen ins Bild greifen und seitlich ziehen. Rechts nach oben ziehen gibt Gas, nach unten bremst. Bei linkshändiger Belegung sind die Seiten vertauscht. Die Achsen erscheinen erst bei Berührung. Für feste Regler im Streckenmenü die entsprechende Option auswählen. Am Berg springt oder repariert die Aktionstaste. Beim Skifahren steuert die senkrechte Geste Hocke und Bremse.
 
@@ -16,6 +16,10 @@ Für den Export in `godot/gezeitenbruch-vfr` mit Godot 4.8 und den offiziellen W
 
 ### Prüfungen
 
+* `node post-test.cjs chromium` und `node post-test.cjs webkit` messen in der Pixelansicht bei 93, 120 und 180 km/h, wann sechs rechte Reflektoren ein festes Bildfeld passieren. Die fünf Abstände ergeben 250 m. Für den Vergleich mit dem Tacho gilt 900 geteilt durch die verstrichene Spielzeit in Sekunden. Auf der Testgeraden gibt es eine weitere Messung bei 120 km/h.
+* In der Reisefahrt zählt eine Kurve nur bei passender Schräglage über den Kurvenverlauf. Die Tests fahren die Strecke mit Lenkung und zum Vergleich die ersten drei Kurven ohne Lenkung.
+* Für die Abfahrt mit 16 Toren zwei Läufe mit durchgehender Hocke vergleichen. Geradeaus werden acht Tore verpasst, entsprechend 16 Strafsekunden. Bei 16 Treffern bleibt die Fahrzeit unverändert. Nach dem Neustart müssen alle Tormarkierungen und die Serie zurückgesetzt sein.
+* Bei Pete, am Ziel der Abfahrt und in Fermo die Figuren prüfen. Der Alpenbote überreicht ein Paket. Vor dem Wohnmobil trägt Elke es bereits. Die Live-Prüfung vergleicht auch die drei WebP-Dateien.
 * `node test.cjs` prüft auch Federn, Lastwechsel, Neustart und V2/V3-Zwischenzeiten.
 * `node godot-test.cjs chromium` und `node godot-test.cjs webkit` benötigen WebGL 2. Sie starten die mitgelieferte Engine ohne Kontakt zu Produktionsdiensten und prüfen auch den Ausfall der 3D-Ansicht.
 * Die regulären Browserläufe prüfen Touch, Kurvenblick, Schweißszene, Übergabe am Brenner und 16 Skitore. Im Spiel verwendet der Brenner den früheren Film mit der Paketübergabe als zusätzlicher Nahaufnahme. Die Galerie zeigt die Originalfassung.
@@ -38,7 +42,7 @@ Nach der Reparatur bleibt die VFR bei Pete im Leerlauf. Vor dem Schlüsseldreh l
 | Tunnel | Gegenverkehr, Wechsel zwischen Licht und Schatten, Reflexionen |
 | Brenner | Drei enge Kurven mit Bremshinweisen |
 
-Die Kamera wechselt per Symbol, C oder X am Gamepad. Zur Auswahl stehen die reguläre und die nahe Verfolgung, das Pixelcockpit mit zwei Rundinstrumenten, die Helmansicht und der Kameraschwenk. Für den Rückblick die Spiegeltaste, B oder die B-Taste am Gamepad halten. Kurzes Antippen des Spiegels schaltet den Rückblick dauerhaft ein oder aus. Nach einem sauberen Überholvorgang erscheint kurz der Rückspiegel.
+Das Augensymbol, C oder X am Gamepad wechseln zwischen Verfolgung, naher Verfolgung, Cockpit mit zwei Rundinstrumenten und Helm. Der Schwenk beim Verlassen der Werkstatt gehört zur Verfolgung. Für den Rückblick die Spiegeltaste, B oder die B-Taste am Gamepad halten. Kurzes Antippen des Spiegels schaltet den Rückblick dauerhaft ein oder aus. Nach einem sauberen Überholvorgang erscheint kurz der Rückspiegel.
 
 ### Gespeicherte Zeiten und Geister
 

@@ -22,6 +22,8 @@ async function suite(){
   p.setDefaultTimeout(7500);p.on('pageerror',e=>errors.push(e.message));
   await p.route('**/*',r=>{
    const u=new URL(r.request().url()),leaf=u.pathname.split('/').pop().replace(/\.html$/,'');
+   if(u.origin+'/'===origin&&['pete.webp','ankunft.webp','bergpost.webp'].includes(leaf)&&r.request().method()==='GET')
+    return r.fulfill({path:path.join(__dirname,leaf),contentType:'image/webp'});
    if(u.origin+'/'===origin&&['reise.js','vfr-audio.js','vfr-last.mp3','alpen-game.js','alpen-course.js','italia-kulisse.js','brenner.js'].includes(leaf))
     return r.fulfill({path:path.join(__dirname,leaf),contentType:leaf.endsWith('.js')?'application/javascript':'audio/mpeg'});
    if(u.protocol==='blob:')return r.continue();

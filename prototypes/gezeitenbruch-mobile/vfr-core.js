@@ -10,6 +10,21 @@ export const scenicBends=[1630,1970,2300,6090,6500,6920];
 export const scenicRadii=[154,158,145,176,185,173];
 const scenicSpeeds=[122,108,116,104,89,82];
 export const scenicScale=.41;
+// A world station is measured along the route, not in screen pixels.
+// One simulated metre advances 2.5 layout units before route scaling.
+export const postInterval=50;
+export function stationAt(metres,scenic,straight){
+ const d=metres*2.5;
+ if(scenic)return d*scenicScale;
+ if(straight||d<=2250)return d;
+ const compressed=Math.min(d-2250,1150/.55);
+ return d-compressed*.45
+}
+export function metresAt(d,scenic,straight){
+ if(scenic)return d/(2.5*scenicScale);
+ const compressed=straight?0:Math.min(1150,Math.max(0,d-2250));
+ return (d+compressed*(1/.55-1))/2.5
+}
 const fade=(d,start,end,k)=>clamp(Math.min((d-start)/k,(end-d)/k),0,1);
 export const bridgeAt=d=>fade(d,950,1360,84);
 // The exit is a guided left bend, not an extra scored corner. Share
@@ -179,7 +194,7 @@ function reset(course='tour'){
  tourScene=1;meters=local=0;traffic.reset(course==='scenic');
  Object.assign(m,{stage:course==='scenic'?0:-1,tunnel:0,cobbles:course==='scenic'?1:0,grade:0,bridge:0,
   shoulder:0,trafficClock:0,compression:course==='scenic'?scenicScale:1});
- Object.assign(m,{scenic:course==='scenic',elapsed:0,splitTicks:[],gears:0,wetError:false,finished:false,rain:0,grip:1,braking:0,maxTilt:0,maxBrake:0,peakRpm:0,v:0,peak:0,time100:null,time200:null,dir:0,pedal:0,tilt:0,lateral:54,dx:0,pitch:0,rpm:1350,neutral:false,gear:1,shift:0,wait:0,old:1350,blip:0,bump:0,hits:0,passed:0,clean:0,edge:false,spark:false,curve:0,dirty:false,started:false,feedback:'',noteTime:0,curveDir:0,limit:0,distance:0,skid:0})
+ Object.assign(m,{turnLoad:0,turnIntegral:0,scenic:course==='scenic',elapsed:0,splitTicks:[],gears:0,wetError:false,finished:false,rain:0,grip:1,braking:0,maxTilt:0,maxBrake:0,peakRpm:0,v:0,peak:0,time100:null,time200:null,dir:0,pedal:0,tilt:0,lateral:54,dx:0,pitch:0,rpm:1350,neutral:false,gear:1,shift:0,wait:0,old:1350,blip:0,bump:0,hits:0,passed:0,clean:0,edge:false,spark:false,curve:0,dirty:false,started:false,feedback:'',noteTime:0,curveDir:0,limit:0,distance:0,skid:0})
  if(course==='practice'){
   tourScene=2;meters=510;
   Object.assign(m,{curve:3,gear:2,v:88,rpm:rpmFor(88,2),distance:meters+leg})
@@ -256,8 +271,19 @@ function tick(word){
  m.edge=Math.abs(m.lateral)>boundary-9&&m.v>3;
  m.spark=Math.abs(m.tilt)>.945&&m.v>76&&!m.edge&&d>490;
  if(m.edge&&f>0)m.dirty=true;
+ // Scenic only. Measure the support provided by the rider throughout
+ // the bend. Steering briefly on the straight cannot buy a clean bend.
+ if(m.scenic&&f>.15&&m.v>1){
+  const ds=m.v/3.6*dt;
+  const need=Math.max(.035,Math.abs(banking));
+  m.turnLoad+=need*ds;
+  m.turnIntegral+=clamp(turn*m.tilt*grip,0,need)*ds
+ }
  if(enabled&&offset< -radius){
-  if(!m.dirty){m.clean++;message('clean',1.25)}
+  const supported=!m.scenic||m.turnLoad>0&&m.turnIntegral>=m.turnLoad*.50;
+  if(!m.dirty&&supported){m.clean++;message('clean',1.25)}
+  else if(!m.dirty&&!supported)message('wide',1.25);
+  m.turnLoad=m.turnIntegral=0;
   m.splitTicks.push(m.elapsed);m.curve++;m.dirty=false
  }
  m.wait=Math.max(0,m.wait-dt);

@@ -18,6 +18,9 @@ function set(key,v){try{localStorage.setItem(key,JSON.stringify(v))}catch{}}
 const mix=get('gb.mix.v1',{}),mixVolume=Number((mix.volume??.55)*(mix.sfx?.level??1));
 const soundV4=createMotor(mixVolume>0?clamp(mixVolume,0,1):.55);
 let silent=mix.muted||mix.sfx?.enabled===false||mixVolume===0;
+// Transfer the second bank before the first throttle gesture. Decoding
+// and AudioContext activation still happen inside unlock().
+if(!silent)soundV4.prepare();
 const ride=createRide(),m=ride.m,canvas=$('view'),road=createRoad(canvas,ride);
 let ghostAhead=false,course='tour',mode='ready',auto=true,command=0,dirty=true,last=0,bank=0;
 const queue=new URLSearchParams(location.search);
@@ -53,6 +56,7 @@ const tips={
  gear:tr('Gang','Gear','挡'),
  neutral:tr('N · − für Gang 1','N · − for first gear','N · − 挂一挡'),
  redline:tr('Drehzahl zu hoch','RPM too high','转速过高'),
+ wide:tr('Früher einlenken','Lean in sooner','提早入弯'),
  clean:tr('Saubere Kurve','Clean bend','完美过弯'),
  hit:tr('Kontakt · Tempoverlust','Contact · Speed loss','碰撞减速'),
  pass:tr('Überholt +1','Overtake +1','超车 +1'),
@@ -63,8 +67,7 @@ const cameras={
  chase:tr('Verfolgung','Chase','跟车视角'),
  near:tr('Verfolgung nah','Close chase','近距跟车'),
  cockpit:tr('Cockpit','Cockpit','仪表视角'),
- helmet:tr('Helm','Helmet','头盔'),
- pan:tr('Kameraschwenk','Ride-in pan','开场环绕')
+ helmet:tr('Helm','Helmet','头盔')
 };
 const rearName=tr('Rückblick','Rear view','后视');
 const side=get('WernerMuehlen02.side',null);
@@ -82,6 +85,7 @@ let passed=0,mirrorUntil=0,viewNotice='',noticeTimer,rearTap=false,downAt=0;
 function selectView(next,remember=true){
  camera=next;
  cameraChoice.value=camera;
+ text('cameraText',tr('Sicht','View','视角')+' '+(viewNames.indexOf(camera)+1)+'/4');
  text('cameraName',cameras[camera]);
  label('camera',tr('Kamera wechseln','Switch camera','切换视角')+' (C) · '+cameras[camera]);
  if(remember){
@@ -113,7 +117,7 @@ backButton.onpointerup=backButton.onpointercancel=backButton.onlostpointercaptur
 backButton.onclick=e=>{if(!e.pointerType&&e.detail===0){rearTap=!rearTap;lookBack()}};
 backButton.oncontextmenu=e=>e.preventDefault();
 const lines=[
- tr('Kamerasymbol oder C · Ansicht wechseln. Tippe für den Rückblick auf den Spiegel. Halte den Spiegel oder B für einen kurzen Blick zurück. Nach dem Überholen erscheint kurz ein Spiegel.','Tap the camera or press C to switch views. Tap the mirror to toggle the rear view or hold it or B to glance back. A mirror appears briefly after passing.','点相机或按 C 切换视角。轻点后视镜切换，按住后视镜或 B 向后看。超车后会短暂显示后视镜。'),
+ tr('Auge oder C · Ansicht wechseln. Tippe für den Rückblick auf den Spiegel. Halte den Spiegel oder B für einen kurzen Blick zurück. Nach dem Überholen erscheint kurz ein Spiegel.','Tap the eye or press C to switch views. Tap the mirror to toggle the rear view or hold it or B to glance back. A mirror appears briefly after passing.','点眼睛图标或按 C 切换视角。轻点后视镜切换，按住后视镜或 B 向后看。超车后会短暂显示后视镜。'),
  tr('Gamepad · X / □ wechselt die Kamera. Halte B / ○ für den Rückblick.','Controller · X / □ switches camera. Hold B / ○ to look back.','手柄 · X / □ 切换视角，按住 B / ○ 向后看。'),
  tr('Setze die Daumen frei ins Bild. Ziehe '+steerSide+' seitwärts zum Lenken. Ziehe '+throttleSide+' nach oben für Gas oder nach unten zum Bremsen. Lass los zum Rollen. Mit festen Reglern tippst du stattdessen direkt auf die gewünschte Position.','Place your thumbs anywhere on the road. Slide sideways on the '+steerSide+' to steer. Slide up on the '+throttleSide+' for throttle or down to brake. Release to coast. With fixed sliders, tap a position directly.','双指可在画面上自由落点。'+steerSide+'侧横移转向，'+throttleSide+'侧上推加速，下拉刹车，松开滑行。选择固定滑杆后可直接点击位置。'),
  tr('Peile das Tempo neben dem Pfeil an. Bremse vor der Kurve und lenke sanft ein. Bei Regen bleibt weniger Grip. Bleib innerhalb der Linien und überhole vier Fahrzeuge ohne Kontakt.','Aim for the speed by the arrow. Brake before a bend and ease into the turn. Rain reduces grip. Stay inside the lines and pass four vehicles without contact.','按箭头旁的建议速度行驶。入弯前减速，平稳转向。雨天抓地力减弱。保持在路内，安全超越四辆车。'),
@@ -156,7 +160,6 @@ function localize(){
   scenic:tr('Reisefahrt · 3–5 min','Scenic ride · 3–5 min','观光骑行 · 3–5 分钟'),
   withGhost:tr('Mit Geist fahren','Race a ghost','挑战幽灵'),
   cameraLabel:tr('Kamera','Camera','视角'),
-  cameraText:tr('Kamera','Camera','视角'),
   fixedLabel:tr('Feste Regler statt freier Daumensteuerung','Fixed sliders instead of floating sticks','使用固定滑杆代替自由摇杆'),
   awardsTitle:tr('Trophäen','Trophies','奖杯'),controlsTitle:tr('Fahrhilfen & Steuerung','Riding tips & controls','驾驶技巧与操作'),
   continue:tr('Weiterfahren','Resume','继续'),how:tr('Steuerung ≡','Controls ≡','操作 ≡'),
@@ -562,7 +565,7 @@ function draw(){
  const lens=rear?'rear':camera,mirror=!rear&&m.elapsed<mirrorUntil;
  if(canvas.dataset.camera!==lens)canvas.dataset.camera=lens;
  if(canvas.hasAttribute('data-mirror')!==mirror)canvas.toggleAttribute('data-mirror',mirror);
- road.render(course,rider,lens!=='pan',Reise.quality(),lens==='pan'?'chase':lens,mirror);
+ road.render(course,rider,true,Reise.quality(),lens,mirror);
  knobs[0].style.transform='translate(-50%,-50%) translateX('+r(34*u[0]*padBoxes[0]/100)+'px)';
  knobs[1].style.transform='translate(-50%,-50%) translateY('+r(-(wide.matches?30:34)*u[1]*padBoxes[1]/100)+'px)';
  knobs[1].style.background=u[1]<-.05?'var(--red)':'var(--gold)';

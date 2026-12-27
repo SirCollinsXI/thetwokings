@@ -36,6 +36,7 @@ if(process.argv.includes('--self-test')){
   assert.ok(!matches(Buffer.from('<html>game<script src="https://example.com/other.js"></script></html>'),b));
   console.log('PASS: live comparison self-test');
 }else Promise.all(['Gezeitenbruch.html','Franken.html','Reisepost.html','reise.js',
+ 'pete.webp','ankunft.webp','bergpost.webp',
  'motor3d/terrain.html','motor3d/thann.js','motor3d/thann.pck','motor3d/thann-4.8.bin',
  'VFR.html','vfr-audio.js','vfr-last.mp3','vfr-core.js','vfr-road.js','vfr-scenery.js','vfr-league.js','vfr-game.js',
  'Alpen.html','alpen-course.js','alpen-game.js','brenner.js','brenner-cool.mp3','brenner-funk.mp3','brenner-werner.mp3',

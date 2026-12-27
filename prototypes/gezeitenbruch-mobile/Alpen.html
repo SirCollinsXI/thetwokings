@@ -129,6 +129,16 @@ p{font:500 clamp(15px,2vw,17px)/1.45 system-ui,sans-serif;margin:0 0 14px}
 @media(max-height:590px) and (orientation:portrait){
  .result #radio{font-size:12px}.result #tag{letter-spacing:0;font-size:10px}
 }
+
+#trace{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:5px 9px;border-radius:7px;background:#0d2435ef;font:bold 13px/1.1 var(--mono);color:#89efd1;white-space:nowrap;pointer-events:none}
+#trace[hidden]{display:none}
+#marks{display:flex;gap:3px}
+#marks i{width:clamp(7px,1.3vw,12px);height:10px;background:#426176;border-radius:2px}
+#marks i.ok{background:#75e8cc}
+#marks i.missed{background:linear-gradient(45deg,#ff936c 42%,#682b19 42% 58%,#ff936c 58%)}
+#trace.bad #penalty{color:#ffb48e}
+#notice.miss{background:#8c2c19;color:#fff4db}
+@media(orientation:landscape) and (max-height:550px){#trace{bottom:4px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -139,7 +149,7 @@ p{font:500 clamp(15px,2vw,17px)/1.45 system-ui,sans-serif;margin:0 0 14px}
 </header>
 <div id="hud" class="hud" hidden><span id="sector"></span><span id="split"></span><span id="time"></span></div>
 <section id="scene" class="card">
- <div class="screen"><canvas id="view" width="384" height="216"></canvas><div id="progress" hidden></div><div id="notice" role="status" hidden></div></div>
+ <div class="screen"><canvas id="view" width="384" height="216"></canvas><div id="progress" hidden></div><div id="trace" hidden><div id="marks" aria-hidden="true"></div><span id="penalty"></span></div><div id="notice" role="status" hidden></div></div>
  <div class="sheet" id="sheet"><div id="tag"></div><h1 id="title"></h1><div id="radio"></div><p id="copy"></p><div class="row"><button id="go"></button><button id="other"></button></div><div id="finishNav" hidden></div></div>
 </section>
 <section id="play" hidden>
@@ -149,6 +159,8 @@ p{font:500 clamp(15px,2vw,17px)/1.45 system-ui,sans-serif;margin:0 0 14px}
  <span id="turn" class="axis" aria-hidden="true" hidden></span><span id="pace" class="axis" aria-hidden="true" hidden></span>
 </section>
 </main>
+<img id="couriers" src="bergpost.webp" alt="" hidden decoding="async">
+<img id="journeyCast" src="ankunft.webp" alt="" hidden decoding="async">
 <script src="reise.js"></script>
 <script src="brenner.js"></script>
 <script src="italia-kulisse.js"></script>

@@ -43,6 +43,13 @@ async function run(){
   };
   await p.keyboard.down('w');await advance(66);assert.equal(await phase(),'turn');
   await advance(40);await rendered();
+  // A missing component invalidates the entire 'way' vector in Godot,
+  // leaving the material on the opening cobblestones even after Thann.
+  const way=()=>p.evaluate(()=>{
+   const {d,rain,bridge,scenic}=document.querySelector('iframe').contentWindow.trackFrame;
+   return [d,rain,bridge,scenic]
+  });
+  assert.ok((await way()).every(Number.isFinite));
   for(const name of ['near','cockpit','helmet']){
    await p.keyboard.press('c');await advance(1);await rendered();
    assert.equal(await scene.getAttribute('data-camera'),name);
@@ -51,6 +58,12 @@ async function run(){
   assert.ok(await p.evaluate(()=>document.querySelector('iframe').contentWindow.sag>.3));
   await p.keyboard.up('s');await p.keyboard.down('b');await advance(2);assert.equal(await phase(),'mirror');
   await p.keyboard.up('b');await advance(2);await rendered();
+  await p.keyboard.down('a');await advance(2);await rendered();
+  const lean=()=>p.evaluate(()=>document.querySelector('iframe').style.transform);
+  assert.match(await lean(),/rotate\(/);
+  await p.emulateMedia({reducedMotion:'reduce'});await advance(1);await rendered();
+  assert.equal(await lean(),'');
+  await p.keyboard.up('a');await p.emulateMedia({reducedMotion:'no-preference'});
   // Loss of the WebGL context must release the optional frame without
   // resetting the timer, camera or controls.
   const before=await p.innerText('#timer');

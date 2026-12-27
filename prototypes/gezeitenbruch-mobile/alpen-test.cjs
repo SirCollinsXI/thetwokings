@@ -18,6 +18,13 @@ assert.equal(s.scene,'ski');
 for(let i=0;i<4600&&s.scene==='ski';i++)go(s);
 assert.equal(s.scene,'finish');assert.equal(s.hits,16);
 assert.equal(C.time(s),s.steps/120);
+const line=C.reset(true),carve=C.reset(true);
+while(line.scene==='ski')C.step(line,{dir:0,tuck:true});
+while(carve.scene==='ski')go(carve);
+assert.equal(line.hits,8);assert.equal(C.penalty(line),16);
+assert.equal(carve.hits,16);assert.equal(C.penalty(carve),0);
+assert.equal(carve.longest,16);assert.equal(carve.marks,65535);
+assert.equal(line.steps,carve.steps);assert.ok(Math.abs(C.time(line)-C.time(carve)-16)<1e-8);
 const miss=C.reset(true);
 for(let i=0;i<4800&&miss.scene==='ski';i++)C.step(miss,{dir:1,tuck:true});
 assert.ok(miss.speed<8&&miss.hits<miss.gate);
@@ -97,7 +104,7 @@ async function browserRun(name){
     const errors=[];page.on('pageerror',err=>errors.push(err.message));
     await page.route('**/*',route=>{
       const file=new URL(route.request().url()).pathname.slice(1);
-      if(!/^(?:Alpen\.html|reise\.js|brenner\.js|italia-kulisse\.js|alpen-(game|course)\.js)$/.test(file))return route.abort();
+      if(!/^(?:ankunft\.webp|bergpost\.webp|Alpen\.html|reise\.js|brenner\.js|italia-kulisse\.js|alpen-(game|course)\.js)$/.test(file))return route.abort();
       return route.fulfill({path:path.join(__dirname,file)})
     });
     await page.addInitScript(()=>{
@@ -179,6 +186,10 @@ async function browserRun(name){
       key('Space',true);pump(720,1000/30);key('Space',false);
       return [document.body.className,+localStorage.getItem('gb.journey.1'),+localStorage.getItem('gb.best.1.alpen')]
     });
+    assert.ok(await page.evaluate(async()=>{
+      await Promise.all(['journeyCast','couriers'].map(id=>document.getElementById(id).decode()));
+      return document.getElementById('journeyCast').naturalWidth===627
+    }));
     assert.equal(result[0],'result');assert.ok(result[1]&2);assert.ok(result[2]>35);
     assert.ok(await page.evaluate(()=>{
       if(document.getElementById('finishNav').hidden)return false;
@@ -198,6 +209,9 @@ async function browserRun(name){
       return !localStorage.getItem('gb.journey.1')&&localStorage.getItem('gb.best.1.alpen')===previous&&+localStorage.getItem('gb.ski.practice.v1')>0
     });
     assert.ok(run);assert.deepEqual(errors,[]);
+    assert.match(await page.locator('#radio').innerText(),/8\/16 gates.*16 s/);
+    await page.click('#go');
+    assert.ok(await page.evaluate(()=>{pump(2);return document.querySelectorAll('#marks .missed').length===0&&document.querySelector('#penalty').textContent==='+0 s'}));
     console.log(name,'DE/EN/ZH, 5 layouts, cinema, gamepad, pause/restart, full keyboard finish, separate practice verified',result);
   }finally{await browser.close()}
 }

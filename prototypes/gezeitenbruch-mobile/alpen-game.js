@@ -345,10 +345,25 @@ function handoff(){
   oval(155,186,126,5,'#8599bb');
   line(20,92,27,186,ink,4);line(18,104,23,183,red,2);
   line(32,93,38,185,ink,4);line(30,106,35,181,red,2);
-  courier(72,184,1,'idle',3.3);
-  g.save();g.translate(161,184);g.scale(3.35,3.35);
-  camper.person(0,0,1,-1);camper.person(23,0,2,-1);camper.parcel(-21,-18);
-  g.restore();flakes()
+  g.save();g.translate(161,184);g.scale(-3.35,3.35);
+  const ready=camper.delivery();g.restore();
+  if(!ready){
+    courier(72,184,1,'idle',3.3);
+    g.save();g.translate(161,184);g.scale(3.35,3.35);
+    camper.person(0,0,1,-1);camper.person(23,0,2,-1);camper.parcel(-21,-18);
+    g.restore()
+  }
+  flakes()
+}
+const marks=C.gates.map(()=>$('marks').appendChild(document.createElement('i')));
+let recent=-1;
+function showMarks(){
+  if(recent===s.gate)return;
+  recent=s.gate;
+  for(let i=0;i<marks.length;i++)marks[i].className=i>=s.gate?'':s.marks&(1<<i)?'ok':'missed';
+  const extra=C.penalty(s);
+  $('trace').classList.toggle('bad',!!extra);
+  put('penalty',extra?'+'+extra+' s':s.streak>=3?'×'+s.streak:'+0 s')
 }
 const notices={
  flag:text('Kontrollpunkt','Checkpoint','检查点'),
@@ -385,7 +400,10 @@ function updateSound(){
 }
 $('sfx').onclick=()=>{muted=!muted;updateSound();wake();fx(800,360)};
 updateSound();
-const time=v=>floor(v/60)+':'+String(floor(v)%60).padStart(2,'0')+'.'+String(floor(v*100+1e-6)%100).padStart(2,'0');
+const time=v=>{
+  const cs=Math.round(v*100);
+  return floor(cs/6000)+':'+String(floor(cs/100)%60).padStart(2,'0')+'.'+String(cs%100).padStart(2,'0')
+};
 const input=new Map(),edges=new Map(),actionButtons=[...document.querySelectorAll('.keys button')];
 const thumbs=[null,null],axes=[$('turn'),$('pace')];
 let s=C.reset(practice),screen='intro',paused=false,then=0,bankTime=0,oldPad=0,freezePad=false,deviceX=0,lastPaint=-1e4;
@@ -417,7 +435,7 @@ addEventListener('pageshow',e=>{if(e.persisted){fitKeys();clear()}});
 addEventListener('orientationchange',clear);
 function resetClock(){then=bankTime=0;lastPaint=-1e4}
 function display(name){
-  screen=name;
+  screen=name;$('trace').hidden=true;recent=-1;
   document.body.className=name==='play'?'play':name;
   $('scene').classList.toggle('card',name!=='play');
   $('sheet').hidden=name!=='intro'&&name!=='result';
@@ -452,7 +470,7 @@ function syncedName(){
 }
 function sync(){
   const ski=s.scene==='ski',fix=s.scene==='repair',lift=s.scene==='lift';
-  document.body.classList.toggle('ski',ski);
+  document.body.classList.toggle('ski',ski);$('trace').hidden=!ski;
   $('play').classList.toggle('guide',navigator.maxTouchPoints>0&&!s.started);
   $('brake').hidden=!ski;
   for(const b of actionButtons)b.disabled=lift||(fix&&b.id!=='act');
@@ -481,11 +499,13 @@ function hud(){
   const p=practice?s.z/C.finish:ski?.48+.52*s.z/C.finish:s.scene==='lift'?.41+.07*s.flight/420:.41*s.x/C.station;
   $('progress').style.transform='scaleX('+clamp(p,0,1).toFixed(4)+')';
   put('time',time(C.time(s)));
+  if(ski)showMarks();
   put('split',ski?r(s.speed*3.6)+' km/h · '+s.hits+'/'+C.gates.length:'✿ '+count(s.flowers)+'/4');
   const msg=s.ttl?notices[s.notice]:s.scene==='repair'?text('Lift reparieren','Repair the lift','修理缆车'):
     !s.started&&ski?text('Hocke zum Start','Tuck to start','蹲下出发'):
     ski&&abs(s.skier)>9?text('Tiefschnee','Deep snow','深雪'):'';
-  $('notice').hidden=!msg;if(msg)put('notice',msg)
+  $('notice').hidden=!msg;$('notice').classList.toggle('miss',s.ttl>0&&s.notice==='miss');
+  if(msg)put('notice',msg+(s.ttl&&s.notice==='clean'&&s.streak>=3?' ×'+s.streak:''))
 }
 function result(){
   const score=C.time(s),ski=(s.steps-s.splits)/120;
@@ -496,8 +516,9 @@ function result(){
   const pb=+read(key);
   display('result');
   put('tag',text('Zielzeit','Finish','完赛时间')+' '+time(score)+(pb>0?' · '+text('Bestzeit','Best','最佳')+' '+time(pb):''));
-  put('title',practice?text('Training geschafft','Practice complete','练习完成'):text('Elke und Horst warten!','Elke and Horst are here!','埃尔克和霍斯特在等你！'));
-  put('radio',(practice?'':'✿ '+count(s.flowers)+'/4 · ')+s.hits+'/'+C.gates.length+' '+text('Tore','gates','旗门')+' · '+skiTitle+' '+time(ski)+' (+'+2*(s.gate-s.hits)+'\u00a0s)');
+  put('title',practice?text('Training geschafft','Practice complete','练习完成'):text('Elke und Borsti warten!','Elke and Borsti are here!','埃尔克和霍斯特在等你！'));
+  const streak=s.longest===C.gates.length?text('Perfekter Lauf','Perfect run','全门通过'):text('Serie','Streak','连过')+' ×'+s.longest;
+  put('radio',(practice?'':'✿ '+count(s.flowers)+'/4 · ')+s.hits+'/'+C.gates.length+' '+text('Tore','gates','旗门')+' · '+streak+' · '+time(ski)+' + '+C.penalty(s)+' s');
   put('copy',practice?text('Im Training zählt nur die Abfahrt.','Practice only times your descent.','练习只记录速降时间。'):
     text('„Borsti, mach den Kofferraum auf! Das Paket muss mit nach Fermo.“',
       '“Borsti, open the boot! This parcel is going to Fermo.”','“博尔斯蒂，打开后备厢！这个包裹要送到费尔莫。”'));

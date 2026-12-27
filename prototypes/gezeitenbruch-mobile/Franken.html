@@ -348,9 +348,16 @@ body:not(.playing) .poster{width:46%;align-self:center;border-radius:7px}body:no
  #vfrBoard button{font-size:12px;padding:5px}
 }
 
+
+#benchGuide{display:flex;align-items:center;text-align:left;gap:12px;margin:6px 0 12px}
+#benchGuide #benchHelp{margin:0;flex:1}
+#benchPete{position:relative;flex:0 0 clamp(69px,19vw,108px);aspect-ratio:1;border:1px solid #6f8686;background:#26404b url("pete.webp") center / cover no-repeat;border-radius:10px;overflow:hidden}
+#benchPete b{font:800 11px/1.4 var(--mono);position:absolute;bottom:0;left:0;right:0;text-align:center;background:#091c27e8;color:var(--gold);letter-spacing:.1em}
+@media (orientation:landscape) and (max-height:510px){#benchPete{flex-basis:54px}#benchGuide{gap:7px;margin:4px 0 7px}#benchGuide #benchHelp{font-size:12px}}
 </style>
 </head>
 <body class="cover">
+<img id="journeyCast" src="pete.webp" alt="" hidden decoding="async">
 <main>
 <header>
 <div class="badge"><svg viewBox="0 0 32 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M1 3h30v19H1zM4 5l12 9L28 5zm0 3v11h24V8l-12 9z"/></svg><span>GEZEITENBRUCH</span></div>
@@ -386,7 +393,7 @@ body:not(.playing) .poster{width:46%;align-self:center;border-radius:7px}body:no
 <aside id="keysHelp"></aside>
 <section id="tools" hidden>
 <div id="benchTach" hidden><span id="benchNeutral">N</span><span id="benchRPM">0</span><span id="benchUnits"></span><span id="benchTrack" aria-hidden="true"><i id="benchCover"></i></span></div>
-<div id="benchHelp" role="status"></div>
+<div id="benchGuide"><div id="benchPete"><b>PETE</b></div><div id="benchHelp" role="status"></div></div>
 <div class="actions"><button id="stripGear" class="primary" hidden></button><button id="turnGear" class="green"></button><button id="fitGear" class="primary"></button>
 <button id="benchGas" class="green" data-k="bench" aria-pressed="false" aria-describedby="benchHelp" hidden></button><button id="keyStart" class="primary"></button><button id="benchDepart" class="primary" hidden></button><button id="toMenu"></button></div></section>
 <section id="finish" hidden>
@@ -6102,6 +6109,11 @@ const alpenPost=(()=>{
   rect(-12,-37,24,21,night);rect(-9,-40,18,5,night);rect(-11,-36,22,18,'#2d4764');
   rect(-9,-37,8,15,'#527598');rect(-3,-34,1,16,night);
   rect(-10,-23,18,4,night);rect(-6,-22,5,2,'#acb3bc');
+  const family=document.getElementById('journeyCast');
+  if(family.naturalWidth){
+   g.save();g.imageSmoothingEnabled=true;
+   g.drawImage(family,-16,-66,31,31);g.restore()
+  }else{
   rect(-12,-56,23,14,night);rect(-10,-47,16,10,night);rect(-11,-54,19,10,'#d28152');
   rect(-10,-52,14,10,'#ffb56f');rect(-9,-48,10,9,'#895148');rect(-10,-47,10,5,'#ffb56f');
   rect(-12,-47,5,3,'#c56040');rect(-11,-47,4,2,'#ff9b59');
@@ -6113,6 +6125,7 @@ const alpenPost=(()=>{
   rect(2,-52,5,1,night);rect(-10,-61,20,7,night);rect(-7,-63,14,3,night);
   rect(-9,-60,18,5,'#9b3024');rect(-7,-62,11,5,'#db4736');rect(-15,-56,27,3,night);
   rect(-14,-56,23,1,'#ff8242');rect(-7,-60,5,2,sun);
+  }
   const j=handX-x,k=handY-y-nod;
   const lx=r(-9+(j+9)*.58),ly=r(-27+(k+27)*.35);
   stroke(-9,-37,lx,ly,night,7);stroke(lx,ly,j,k-2,night,7);

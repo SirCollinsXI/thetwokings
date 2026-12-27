@@ -14,7 +14,7 @@ async function suite(){
   const site='https://post.test/';
   await p.route('**/*',r=>{
    const url=new URL(r.request().url()),leaf=url.pathname.slice(1);
-   if(url.origin+'/'!==site||!/^(?:[a-z0-9-]+\.(?:js|html|mp3)|(?:kino\/)?Brennerpost(?:-Abend)?\.mp4)$/i.test(leaf)||r.request().method()!=='GET'){
+   if(url.origin+'/'!==site||!/^(?:[a-z0-9-]+\.(?:js|html|mp3)|(?:pete|ankunft|bergpost)\.webp|(?:kino\/)?Brennerpost(?:-Abend)?\.mp4)$/i.test(leaf)||r.request().method()!=='GET'){
     errors.push(leaf);return r.abort()
    }
    return r.fulfill({path:path.join(__dirname,leaf)})
