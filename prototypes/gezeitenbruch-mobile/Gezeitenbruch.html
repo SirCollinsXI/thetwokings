@@ -2684,9 +2684,9 @@ window.addEventListener('pointerup',e=>{
   if(e.isTrusted&&e.target?.closest?.('[data-key]')&&!mix.open&&(world.phase==='run'||queued))audio.unlock();
 });
 
-const held=new Set(), pointers=new Map(), controls=[...document.querySelectorAll('[data-key]')];
+const held=new Set(), pointers=new Map(), jumpTouches=new Set(), controls=[...document.querySelectorAll('[data-key]')];
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:'jump',KeyW:'jump'};
-let queued=false, last=0, debt=0;
+let queued=false, pendingPointerJump=false, last=0, debt=0;
 // Opt-in only: raw animation-frame intervals, not simulation ticks or render CPU time.
 const perfEnabled=/(?:^|[?&])perf=1(?:&|$)/.test(window.location?.search||'');
 let perfLast=null,perfElapsed=0,perfFrames=0,perfMax=0,perfSlow=0;
@@ -2715,7 +2715,7 @@ function paintButtons(){
   for(const b of controls)b.classList.toggle('down',pressed(b.dataset.key));
 }
 function release(){
-  held.clear();pointers.clear();queued=false;paintButtons();
+  held.clear();pointers.clear();jumpTouches.clear();queued=pendingPointerJump=false;paintButtons();
 }
 function stampCount(s){return s.marks.filter(m=>m.got).length}
 function format(t){
@@ -2799,8 +2799,17 @@ function hint(s){
   if(!s.p.parcel)return s.high?tr('Kiste → Fähre'):tr('Über die Pfähle');
   if(s.p.x>1175)return tr('Zur roten Postbox');
   if(s.p.on?.kind==='ferry'){
-    if(s.marks.some(m=>!m.got&&m.x-s.p.x>0&&m.x-s.p.x<15))return tr('↑ Brief holen');
-    const boat=s.p.on;
+    const boat=s.p.on,mid=boat.x+boat.w/2;
+    // At the stern the ferry can sail out from under a vertical jump.
+    // At the bow a rider may already be past the letter when boarding.
+    if(boat.travel<5.2&&s.p.x<mid-8)return tr('Zur Mitte →','To the middle →','向中间走 →');
+    // Both letters are ahead of the initial centre. Allow a thumb time to
+    // release the direction button without being sent back across the deck.
+    if(s.p.x>mid+18&&s.marks.some(m=>!m.got&&m.x>=mid&&m.x<mid+boat.w/2))
+      return tr('← Zur Mitte','← To the middle','← 向中间走');
+    // A vertical jump leaves the moving deck. Wait until it can collect the
+    // letter immediately, with one pixel of margin inside the pickup radius.
+    if(!s.p.vx&&s.marks.some(m=>!m.got&&Math.abs(m.x-s.p.x)<10))return tr('↑ Brief holen');
     if(boat.travel<5.2)return tr('Loslassen · mitfahren');
     return s.p.x<boat.x+boat.w-12?tr('Zum Bug →'):tr('Jetzt springen ↗');
   }
@@ -3920,14 +3929,33 @@ function pause(){
   else{world.savedPhase=world.phase;world.phase='paused'}
   last=0;if(perfEnabled)perfReset();panel();hud();audio.update(world);
 }
+function endJumpInput(cancelled){
+  if(!pendingPointerJump)return;
+  if(!cancelled)pendingPointerJump=false;
+  else if(!jumpTouches.size&&!pressed('jump'))queued=pendingPointerJump=false;
+}
 for(const b of controls){
+  // A browser can end its pointer stream before the corresponding finger
+  // leaves the screen. Track that contact until touchend or touchcancel.
+  if(b.dataset.key==='jump'){
+    b.addEventListener('touchstart',e=>{
+      if(world.phase==='paused'||world.phase==='won')return;
+      if(e.cancelable)e.preventDefault();
+      for(const touch of e.changedTouches)jumpTouches.add(touch.identifier);
+    },{passive:false});
+    for(const type of ['touchend','touchcancel'])b.addEventListener(type,e=>{
+      for(const touch of e.changedTouches){
+        if(jumpTouches.delete(touch.identifier))endJumpInput(type==='touchcancel');
+      }
+    });
+  }
   b.addEventListener('pointerdown',e=>{
     if(e.button!==0 || world.phase==='paused' || world.phase==='won')return;
     e.preventDefault();
     if(e.isTrusted)audio.unlock();
     if(e.isTrusted)b.setPointerCapture(e.pointerId);
     // Queue only the rising edge of the shared action (touch and keyboard).
-    if(b.dataset.key==='jump'&&!pressed('jump'))queued=true;
+    if(b.dataset.key==='jump'&&!queued&&!pressed('jump'))queued=pendingPointerJump=true;
     pointers.set(e.pointerId,b.dataset.key);paintButtons();
   });
   // Keep the jump finger independent when the running thumb changes direction.
@@ -3939,7 +3967,12 @@ for(const b of controls){
     }
   });
   for(const type of ['pointerup','pointercancel','lostpointercapture']){
-    b.addEventListener(type,e=>{pointers.delete(e.pointerId);paintButtons()});
+    b.addEventListener(type,e=>{
+      const jump=pointers.get(e.pointerId)==='jump';
+      pointers.delete(e.pointerId);
+      if(jump)endJumpInput(type==='pointercancel');
+      paintButtons();
+    });
   }
   b.addEventListener('contextmenu',e=>e.preventDefault());
 }
@@ -3950,7 +3983,10 @@ window.addEventListener('keydown',e=>{
   if(world.phase==='paused'||world.phase==='won'||!keys[e.code])return;
   e.preventDefault();if(e.repeat)return;
   if(e.isTrusted)audio.unlock();
-  if(keys[e.code]==='jump'&&!pressed('jump'))queued=true;
+  if(keys[e.code]==='jump'){
+    if(!pressed('jump'))queued=true;
+    pendingPointerJump=false;
+  }
   held.add(e.code);paintButtons();
 });
 window.addEventListener('keyup',e=>{held.delete(e.code);paintButtons()});
@@ -3991,7 +4027,8 @@ window.Reise?.init({
  pause(){if(world.phase!=='paused')pause()},
  resume(){if(world.phase==='paused')pause()},
  restart,
- race(){speedrunOn=true;start(world.story?'cycle':routeOf(world))},
+ canRace:()=>unlocked,
+ race(){if(!unlocked)return;speedrunOn=true;start(world.story?'cycle':routeOf(world))},
  extra(){
   const more=[[ 'details',tr('Pausendetails','Pause details','暂停详情'),()=>$('resume').focus() ]];
   if(world.opponent)more.push(['solo',tr('Solo weiter'),()=>$('race').click()]);
@@ -4009,7 +4046,7 @@ function northPad(mask,edge){
   for(const [i,key] of ['left','right','jump'].entries()){
     if(mask&(1<<i))pointers.set(-1-i,key);else pointers.delete(-1-i)
   }
-  if(edge&4)queued=true;
+  if(edge&4){queued=true;pendingPointerJump=false}
   if(edge)audio.unlock();
   paintButtons()
 }
@@ -4035,7 +4072,7 @@ function frame(now){
         if(world.line.steps<MAX_TICKS)world.inputs[world.line.steps]=(axis+1)|(queued?4:0);
         step(world,axis,queued);
       }
-      queued=false;debt-=STEP;
+      queued=pendingPointerJump=false;debt-=STEP;
       if(!still&&keyPrefs.lead){
         const aim=world.p.vx/84;
         world.lead=falling?0:world.lead+(aim-world.lead)*.043;
@@ -4070,7 +4107,7 @@ function frame(now){
 $('perf').hidden=!perfEnabled;
 const launchQuery=window.location?.search||'';
 const cycleStart=/(?:^|[?&])route=cycle(?:&|$)/.test(launchQuery);
-if(window.Reise&&new URLSearchParams(launchQuery).has('play')&&new URLSearchParams(launchQuery).has('mode'))speedrunOn=Reise.speed();
+if(unlocked&&window.Reise&&new URLSearchParams(launchQuery).has('play')&&new URLSearchParams(launchQuery).has('mode'))speedrunOn=Reise.speed();
 resize();
 if(unlocked&&cycleStart&&/(?:^|[?&])ghost=dlh(?:&|$)/.test(launchQuery)){
   const dlh=replay('cycle',dlhTape());

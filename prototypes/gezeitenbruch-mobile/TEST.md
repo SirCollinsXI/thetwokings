@@ -1,5 +1,12 @@
 # Gezeitenbruch · Paket zum Leuchtturm
 
+## Hafen · Fähren, Touch und Neustart · 27.12.2026
+
+* Bei Flut kam „↑ Brief holen“ bis zu vier Pixel vor der Sammelzone. Beim sofortigen senkrechten Sprung aus der Fährmitte verfehlte Fiete beide Briefe in allen 48 Ausgangsversuchen. Jetzt erscheint der Hinweis mit einem Pixel Reserve innerhalb der Sammelzone. Die Simulation, die Wertung und die gespeicherten Geister bleiben unverändert.
+* `node test.cjs` prüft auf beiden Fähren die Startpositionen Heck, Mitte und Bug in je 24 Wellenphasen. Die Figur folgt dem Richtungshinweis zur Mitte sofort oder nach 200 ms. Auf das Sprungsignal reagiert sie nach 0, 300 oder 600 ms. In allen 864 Fällen muss Fiete den Brief auf dem Weg einsammeln, ohne Sturz auf der Fähre bleiben oder landen und vom Bug zum vorgesehenen Kai gelangen. Bei günstiger Welle bekommt er den Brief bereits ohne Sprung.
+* Wird die Berührung vor dem ersten Physikschritt abgebrochen, bleibt die Uhr stehen. Ein beendeter kurzer Tipp zählt auch bei anschließendem Verlust des Zeigerkontakts. Die Tests kombinieren mehrere Finger und Tastatur. Mit neuem Profil bleiben Pause und Direktlink im Storymodus, bis das erste Paket zugestellt ist.
+* `browser.cjs` prüft pro Browser zehn Neustarts je Hafenroute bei 390 × 844 mit abgebrochenem Kontakt, kurzem Tipp und einem beim Neustart gehaltenen Finger. Die Ausgabe „Restart PASS“ misst Median, 95. Perzentil und Maximum der synchronen Neustartfunktion mit der Browseruhr. Eingabeverzögerung und Bildausgabe am Gerät sind separat zu messen.
+
 ## Pete’s Motorrad Werkstatt und VFR-Zeitfahren
 
 * In der Story gibt es in zwölf Abschnitten freiwillige Aufgaben. Am höchsten Punkt vom Aufzug springen, ein Boot in Fahrtrichtung verlassen, zwei Pfähle in Folge oder zwei hohe Balken treffen. Nach zwei Stürzen im selben Abschnitt zeigt ein Pfeil den nächsten trockenen Tritt oder der Funkknopf leuchtet. Die Hilfe endet am Kontrollpunkt. Der Speedrun bleibt ohne diese Einblendungen.
