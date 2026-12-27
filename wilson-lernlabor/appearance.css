@@ -20,12 +20,12 @@
 }
 
 [data-theme="dark"] :is(.topbar, .mission-panel, .part-button, dialog, .skip-link,
-    .scene-fallback, .cycle-overlay, .cl-readout, #cycle-learning, .noscript,
+    .scene-fallback, .cycle-overlay, .cl-readout, .noscript, .highlight-options, .guide-bar,
     .studio-thumb, .studio-thumb span, .secondary-button) {
   background: var(--panel);
 }
 [data-theme="dark"] :is(.panel-footer, .vocab-card, .safety-check, .sequence-slot,
-    .progress-track, .point-icon, .mini-count, .stat, .result-word,
+    .progress-track, .point-icon, .sequence-slot .slot-index, .mini-count, .stat, .result-word,
     .level-card.active, .cl-motion, .cl-practice, .cl-charge i) {
   background: var(--well);
   border-color: var(--line);
@@ -34,6 +34,7 @@
     .sequence-slot.empty, .cl-legend time) {
   color: var(--muted);
 }
+[data-theme="dark"] #cycle-learning { background: var(--panel); }
 [data-theme="dark"] .badge-illustration {
   background: var(--mint);
   box-shadow: 0 0 0 9px var(--well);
