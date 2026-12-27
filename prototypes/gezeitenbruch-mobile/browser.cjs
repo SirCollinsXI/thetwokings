@@ -787,8 +787,15 @@ async function run(){
       assert.deepEqual(layout,{painted:true,space:true,fits:true});
       // Playwright's touchscreen sends a genuine single tap. Two concurrent
       // fingers below are simulated DOM events and do not test physical hardware.
+      // Present the selected route once before tapping on a rotated viewport.
+      await page.evaluate(()=>nextPaint());
       await tap('[data-key="jump"]');
-      assert.ok(await page.evaluate(()=>{advance();advance();return world.p.vy<0}));
+      const tapped=await page.evaluate(()=>{
+        const pending=queued;
+        advance();advance();
+        return {pending,phase:world.phase,vy:world.p.vy,steps:world.line.steps};
+      });
+      assert.ok(tapped.pending&&tapped.vy<0,JSON.stringify(tapped));
       assert.ok(await page.evaluate(()=>{
         if(world.delayed)return false;
         const before=world.line.steps,partial=debt;

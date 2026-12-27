@@ -2799,10 +2799,15 @@ function hint(s){
   if(!s.p.parcel)return s.high?tr('Kiste → Fähre'):tr('Über die Pfähle');
   if(s.p.x>1175)return tr('Zur roten Postbox');
   if(s.p.on?.kind==='ferry'){
+    const boat=s.p.on,mid=boat.x+boat.w/2;
+    // At the stern the ferry can sail out from under a vertical jump.
+    // At the bow a rider may already be past the letter when boarding.
+    if(boat.travel<5.2&&s.p.x<mid-8)return tr('Zur Mitte →','To the middle →','向中间走 →');
+    if(s.p.x>mid+8&&s.marks.some(m=>!m.got&&m.x>=mid&&m.x<mid+boat.w/2))
+      return tr('← Zur Mitte','← To the middle','← 向中间走');
     // A vertical jump leaves the moving deck. Wait until it can collect the
     // letter immediately, with one pixel of margin inside the pickup radius.
-    if(s.marks.some(m=>!m.got&&Math.abs(m.x-s.p.x)<10))return tr('↑ Brief holen');
-    const boat=s.p.on;
+    if(!s.p.vx&&s.marks.some(m=>!m.got&&Math.abs(m.x-s.p.x)<10))return tr('↑ Brief holen');
     if(boat.travel<5.2)return tr('Loslassen · mitfahren');
     return s.p.x<boat.x+boat.w-12?tr('Zum Bug →'):tr('Jetzt springen ↗');
   }
@@ -3944,10 +3949,10 @@ for(const b of controls){
     b.addEventListener(type,e=>{
       const jump=pointers.get(e.pointerId)==='jump';
       pointers.delete(e.pointerId);
-      // An ordinary tap counts even between ticks. Only retract an unconsumed
-      // jump if its last pointer was interrupted before any input confirmed it.
+      // Capture loss alone does not cancel a tap. Only an explicit cancellation
+      // can retract a pending jump before a release or another input confirms it.
       if(jump&&pendingPointerJump){
-        if(type==='pointerup')pendingPointerJump=false;
+        if(type!=='pointercancel')pendingPointerJump=false;
         else if(!pressed('jump'))queued=pendingPointerJump=false;
       }
       paintButtons();
