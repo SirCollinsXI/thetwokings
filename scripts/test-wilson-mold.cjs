@@ -17,7 +17,7 @@ async function waitForRelease() {
       assert.equal(response.status, 200);
       assert(html.includes('V0.1.14'));
       assert(html.includes('app.js?v=0.1.14'));
-      assert(html.includes('appearance.css?v=1'));
+      assert(html.includes('appearance.css?v=2'));
       return;
     } catch (error) {
       if (attempt === 29) throw error;
@@ -263,6 +263,21 @@ async function runAppearanceCase(browser, lang, width, startsDark) {
   const assertAppearance = async mode => {
     await get('html[data-theme="' + mode + '"]').waitFor({ state: 'attached' });
     assert.equal(await get('html').evaluate(node => getComputedStyle(node).colorScheme), mode);
+    if (mode === 'dark') {
+      const contrast = await get('.highlight-options button[aria-pressed="false"]').first().evaluate(button => {
+        const luminance = value => {
+          const [red, green, blue] = value.match(/\d+/g).map(channel => {
+            const amount = Number(channel) / 255;
+            return amount <= 0.04045 ? amount / 12.92 : ((amount + 0.055) / 1.055) ** 2.4;
+          });
+          return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+        };
+        const fg = luminance(getComputedStyle(button).color);
+        const bg = luminance(getComputedStyle(button.closest('.highlight-options')).backgroundColor);
+        return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+      });
+      assert(contrast >= 4.5, 'inactive highlight label contrast: ' + contrast);
+    }
     const background = await panel.evaluate(node => getComputedStyle(node).backgroundColor);
     assert.equal(background, mode === 'dark' ? 'rgb(24, 43, 41)' : 'rgb(255, 255, 255)');
     assert(await get('html').evaluate(node => node.scrollWidth <= node.clientWidth + 1));
