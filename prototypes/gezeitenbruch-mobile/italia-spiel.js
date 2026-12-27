@@ -264,6 +264,9 @@
     resume(){paused=false;previous=null;dirty=true;updateAudio()},
     restart(){paused=false;reset()}
   });
+  for(const id of ['journeyCast','couriers']){
+    $(id)?.addEventListener('load',()=>{if(s.phase!=='play')resize()},{once:true})
+  }
   reset(!speedrun);
   new ResizeObserver(resize).observe($('screen'));
   requestAnimationFrame(frame);

@@ -20,7 +20,7 @@ async function suite(){
    const result=await p.evaluate(async rich=>{
     const {createMotor}=await import('./vfr-audio.js');
     const rate=44100,ac=new OfflineAudioContext(1,rate*4,rate);
-    const sources=[];
+    const sources=[],epochs=[];
     let now=0;
     // Schedule a complete sequence of inputs before rendering offline.
     const clock=new Proxy(ac,{get(target,key){
@@ -28,7 +28,7 @@ async function suite(){
      if(key==='state')return 'running';
      if(key==='createBufferSource')return ()=>{
       const v=ac.createBufferSource(),start=v.start.bind(v);
-      v.start=(at,offset)=>start(at||now,offset||0);sources.push(v);return v
+      v.start=(at,offset)=>{if(v.loop)epochs.push(at);start(at||now,offset||0)};sources.push(v);return v
      };
      const x=target[key];return typeof x==='function'?x.bind(target):x
     }});
@@ -54,7 +54,7 @@ async function suite(){
      const x=audio.subarray(Math.round(a*rate),Math.round(b*rate));
      return Math.sqrt(x.reduce((s,v)=>s+v*v,0)/x.length)
     };
-    const stats={loops,shots:sources.length-loops,idle:rms(.15,.43),power:rms(1.84,2.13),
+    const stats={loops,epochs,shots:sources.length-loops,idle:rms(.15,.43),power:rms(1.84,2.13),
      coast:rms(2.84,3.18),muted:rms(3.77,3.99),peak:audio.reduce((s,v)=>Math.max(s,Math.abs(v)),0)};
     if(rich){
      const cool=await ac.decodeAudioData(await (await fetch('./brenner-cool.mp3')).arrayBuffer());
@@ -63,12 +63,47 @@ async function suite(){
     motor.dispose();return stats
    },rich);
    assert.equal(result.loops,rich?12:5);
+   assert.equal(new Set(result.epochs.slice(0,5)).size,1);
+   if(rich)assert.equal(new Set(result.epochs.slice(5)).size,1);
    assert.equal(result.shots,rich?2:1,'one downshift, one pass only with the extra bank');
    assert.ok(result.idle>.001&&result.power>.005&&result.coast>.001,JSON.stringify(result));
    assert.ok(result.muted<.0001&&result.peak<1,JSON.stringify(result));
    if(rich)assert.ok(result.ticks>3&&result.ticks<4);
   }
   assert.equal(requests,2);
+  // One common start clock when ready, independent fallback after
+  // a failed request, then exactly seven extra loops after reset.
+  await p.unrouteAll();
+  let attempts=0;
+  await p.route('**/*',r=>{
+   const name=new URL(r.request().url()).pathname.slice(1);
+   if(name!=='vfr-last.mp3')return r.abort();
+   return ++attempts===1?r.abort():r.fulfill({path:path.join(__dirname,name)})
+  });
+  const starts=await p.evaluate(async()=>{
+   const {createMotor}=await import('./vfr-audio.js');
+   const ac=new OfflineAudioContext(1,44100,44100),times=[];
+   const create=ac.createBufferSource.bind(ac);
+   ac.createBufferSource=()=>{
+    const s=create(),start=s.start.bind(s);
+    s.start=(at,offset)=>{if(s.loop)times.push(at);start(at,offset)};
+    return s
+   };
+   const engine=createMotor(.7,ac);
+   await engine.prepare();await engine.unlock();await engine.unlock();
+   const fallback=times.length;
+   engine.reset();await Promise.all([engine.unlock(),engine.unlock()]);
+   const recovered=times.slice();
+   engine.reset();await engine.unlock();
+   const final=times.length;
+   engine.dispose();
+   return {fallback,recovered,final}
+  });
+  assert.equal(attempts,2);
+  assert.equal(starts.fallback,5);
+  assert.equal(starts.recovered.length,12);
+  assert.equal(new Set(starts.recovered.slice(5)).size,1);
+  assert.equal(starts.final,12);
   console.log(engine,'PASS V4 · MP3 decode, idle, throttle, downshift, pass, mute, cooling and offline fallback')
  }finally{await browser.close()}
 }

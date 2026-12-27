@@ -1,4 +1,31 @@
 'use strict';
+// iOS can classify fast taps (also on an SVG or label inside a key)
+// as a zoom gesture. These controls already use pointerdown/up for play.
+// Cancel only the browser gesture, never the second input or a menu click.
+(()=>{
+ const keys='#keyRow [data-key],#walk [data-k],#drive [data-k],#benchGas,.keys [data-action],#trip .cluster button,#steer,#power,#lookBack,#freeSteer,#freePower';
+ const surfaces='#view,canvas#game,#game>canvas,.screen,.scene';
+ const controls=keys+','+surfaces;
+ const style=document.createElement('style');
+ style.textContent=`
+ button,button *{touch-action:manipulation}
+ :is(#plus,#minus,#switchGear,#again,#camera,#cup,#wehr,#turnGear,#stripGear),
+ :is(#plus,#minus,#switchGear,#again,#camera,#cup,#wehr,#turnGear,#stripGear) *{touch-action:none;-webkit-touch-callout:none}
+ :is(${controls}),:is(${keys}) *{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+ `;
+ document.head.append(style);
+ function protect(e){
+  if(!e.cancelable||!e.target.closest)return;
+  const control=e.target.closest(controls);
+  if(!control||e.target.closest('dialog,input,select,a,textarea,[contenteditable]'))return;
+  if(e.target.closest('button')&&!e.target.closest(keys))return;
+  e.preventDefault()
+ }
+ if(window.PointerEvent){
+  for(const name of ['touchstart','gesturestart','dblclick'])
+   document.addEventListener(name,protect,{capture:true,passive:false});
+ }
+})();
 // Memory Card v1. Share only campaign progress. Racing profiles and tapes stay separate.
 window.postCard=(()=>{
  const P='WernerMuehlen02.',slot='gb.card.v1',meta='gb.trip.v1';

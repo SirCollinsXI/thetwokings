@@ -20,6 +20,8 @@ async function suite(){
   await page.route('**/*',r=>{
    const u=new URL(r.request().url()),leaf=u.pathname.split('/').pop().replace(/\.html$/,'');
    if(u.origin+'/'===origin&&leaf==='reise.js')return r.fulfill({path:path.join(__dirname,'reise.js'),contentType:'application/javascript'});
+   if(u.origin+'/'===origin&&leaf==='pete.webp'&&r.request().method()==='GET')
+    return r.fulfill({path:path.join(__dirname,leaf),contentType:'image/webp'});
    if(u.protocol==='blob:')return r.continue();
    if(!['Gezeitenbruch','Franken'].includes(leaf)||u.origin+'/'!==origin||r.request().method()!=='GET'){
     errors.push(u.pathname);return r.abort()

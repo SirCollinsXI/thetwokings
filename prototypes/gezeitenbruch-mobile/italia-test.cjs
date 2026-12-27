@@ -14,7 +14,7 @@ async function suite(){
   page.on('pageerror',err=>errors.push(err.message));
   await page.route('**/*',r=>{
    const f=new URL(r.request().url()).pathname.slice(1);
-   if(!['reise.js','Italia.html','italia-kulisse.js','italia-spiel.js'].includes(f)){
+   if(!['ankunft.webp','bergpost.webp','reise.js','Italia.html','italia-kulisse.js','italia-spiel.js'].includes(f)){
     errors.push(f);return r.abort();
    }
    return r.fulfill({path:path.join(__dirname,f)});

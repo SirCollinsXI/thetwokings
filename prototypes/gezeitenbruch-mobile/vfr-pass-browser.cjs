@@ -18,7 +18,7 @@ async function check(){
     calls.push(req.method()+' '+url.search);
     return r.fulfill({json:{rows:[],total:0,me:null,next:null}})
    }
-   if(!/^(?:VFR\.html|reise\.js|vfr-(?:game|audio|core|road|league|scenery)\.js)$/.test(name))return r.abort();
+   if(!/^(?:VFR\.html|reise\.js|vfr-[a-z-]+\.js)$/.test(name))return r.abort();
    return r.fulfill({path:path.join(__dirname,name)})
   });
   await p.addInitScript(()=>{
@@ -45,19 +45,69 @@ async function check(){
   await p.goto(url+'de');await a(5);
   assert.equal(await el('ideal').isChecked(),false);
   assert.equal(await label('timer'),'0:00,00');
+  // Both thumbs start in the picture itself. Replay the same gestures with
+  // the handedness chosen in the harbour and the Franconian override.
+  for(const [width,height,mirror] of [[393,852,false],[1024,768,true],[844,390,false]]){
+   await p.setViewportSize({width,height});
+   await p.evaluate(mirror=>{
+    localStorage.setItem('gb.controls.v1',JSON.stringify({leftHand:true}));
+    if(mirror)localStorage.removeItem('WernerMuehlen02.side');
+    else localStorage.setItem('WernerMuehlen02.side','0');
+   },mirror);
+   await p.goto(url+'de&enter=scenic');await a(3);
+   assert.equal(await el('fixedPads').isChecked(),false);
+   const run=await p.evaluate(mirror=>{
+    const $=id=>document.getElementById(id);
+    const values=()=>['steer','power'].map(id=>Number($(id).getAttribute('aria-valuenow')));
+    const paused=()=>!!$('gbPause')?.open;
+    const y=innerHeight*.47,sx=innerWidth*(mirror?.72:.28),px=innerWidth-sx;
+    function point(type,id,x,cy=y){
+     $('view').dispatchEvent(new PointerEvent('pointer'+type,{pointerType:'touch',pointerId:id,clientX:x,clientY:cy,bubbles:true,cancelable:true}));
+    }
+    point('down',41,sx);point('move',41,sx-30);advance(6);
+    const left=values();
+    point('move',41,sx+30);advance(6);
+    const right=values();
+    // At rest an incidental blur after steering must not create a pause.
+    window.dispatchEvent(new Event('blur'));advance(3);
+    const idle=!paused()&&$('timer').innerText==='0:00,00'&&$('freeSteer').hidden;
+    point('down',42,sx);point('down',43,px);advance(3);
+    const centre=values();
+    point('move',43,px,y-100);point('move',42,px);advance(80);
+    const both=values(),visible=!$('freeSteer').hidden&&!$('freePower').hidden;
+    point('move',43,px,y+100);advance(3);
+    const braking=values();
+    point('cancel',43,px);point('move',42,sx-105);advance(6);
+    const roll=values(),rolling=+($('speed').innerText)>0&&!paused();
+    point('up',42,sx);advance(3);
+    return {left,right,idle,centre,both,visible,braking,roll,rolling,stop:values(),hidden:$('freeSteer').hidden&&$('freePower').hidden}
+   },mirror);
+   assert.ok(run.left[0]<0&&run.left[0]>-100&&run.right[0]===-run.left[0]);
+   assert.ok(run.idle&&run.visible&&run.rolling&&run.hidden);
+   assert.deepEqual(run.centre,[0,0]);assert.deepEqual(run.stop,[0,0]);
+   assert.deepEqual(run.both,[mirror?-100:100,100]);
+   assert.deepEqual(run.braking,[mirror?-100:100,-100]);assert.deepEqual(run.roll,[-100,0]);
+  }
+  await p.evaluate(()=>{
+   localStorage.removeItem('gb.controls.v1');localStorage.removeItem('WernerMuehlen02.side')
+  });
+  await p.setViewportSize({width:393,height:852});
+  await click('help');await click('fixedPads');await click('close');
+  await p.goto(url+'de');await a(5);
+  assert.equal(await el('fixedPads').isChecked(),true);
   // Simultaneous absolute touch zones, pointer loss, no stuck throttle.
   await p.evaluate(()=>{
    for(const [id,n,x,y] of [['steer',31,.3,.5],['power',32,.5,.1]]){
     const target=document.getElementById(id),b=target.getBoundingClientRect();
     target.setPointerCapture=()=>{};
-    target.dispatchEvent(new PointerEvent('pointerdown',{pointerId:n,pointerType:'touch',clientX:b.x+b.width*x,clientY:b.y+b.height*y}))
+    target.dispatchEvent(new PointerEvent('pointerdown',{pointerId:n,pointerType:'touch',bubbles:true,clientX:b.x+b.width*x,clientY:b.y+b.height*y}))
    }
    advance(125);
   });
   assert.ok(+await label('speed')>35);
   assert.ok(+await el('steer').getAttribute('aria-valuenow')<0);
   assert.equal(await el('power').getAttribute('aria-valuenow'),'100');
-  await p.evaluate(()=>{for(const [id,n] of [['steer',31],['power',32]])document.getElementById(id).dispatchEvent(new PointerEvent('pointercancel',{pointerId:n}));advance(2)});
+  await p.evaluate(()=>{for(const [id,n] of [['steer',31],['power',32]])document.getElementById(id).dispatchEvent(new PointerEvent('pointercancel',{pointerId:n,bubbles:true}));advance(2)});
   assert.equal(await el('power').getAttribute('aria-valuenow'),'0');
   await p.keyboard.press('p');await a(1);
   assert.deepEqual(await p.locator('#gbPause .gbItems button').allTextContents().then(x=>x.slice(0,5)),['Weiter','Neustart','Speedrun','Levelwahl','Hauptmenü']);
@@ -158,7 +208,7 @@ async function check(){
   assert.match(await label('rival'),/Trainingsgeist/);
   assert.equal(await label('zone'),'Thann');
   assert.ok(calls.every(s=>s==='GET ?v=3'));assert.deepEqual(errors,[]);
-  console.log(engine,'PASS VFR pass v3, analog touch, gamepad, keyboard, pause, 11,856 ticks, PB ghost, splits, theoretical best, 5-channel comparison, scenic, training, 6 gears, 225, neutral, DE/EN/ZH')
+  console.log(engine,'PASS VFR pass v3, floating and fixed touch, mirrored thumbs, coasting, gamepad, keyboard, pause, 11,856 ticks, PB ghost, splits, theoretical best, 5-channel comparison, scenic, training, 6 gears, 225, neutral, DE/EN/ZH')
  }finally{await browser.close()}
 }
 if(require.main===module)check().catch(e=>{console.error(e);process.exitCode=1});

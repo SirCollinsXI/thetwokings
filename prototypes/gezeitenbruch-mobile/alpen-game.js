@@ -342,13 +342,28 @@ function handoff(){
   box(0,160,384,56,ice);box(0,160,384,4,snow);
   oval(278,168,91,5,blue);
   g.save();g.translate(282,166);g.scale(2.35,2.35);camper.van(0,0,0,false,false,false);g.restore();
-  oval(129,185,101,5,'#8599bb');
-  line(46,111,53,186,ink,4);line(42,122,48,183,red,2);
-  line(56,112,62,185,ink,4);line(54,125,59,181,red,2);
-  courier(85,183,1,'idle',2.15);
-  g.save();g.translate(154,183);g.scale(2.4,2.4);
-  camper.person(0,0,1,-1);camper.person(23,0,2,-1);camper.parcel(-19,-18);
-  g.restore();flakes()
+  oval(155,186,126,5,'#8599bb');
+  line(20,92,27,186,ink,4);line(18,104,23,183,red,2);
+  line(32,93,38,185,ink,4);line(30,106,35,181,red,2);
+  g.save();g.translate(161,184);g.scale(-3.35,3.35);
+  const ready=camper.delivery();g.restore();
+  if(!ready){
+    courier(72,184,1,'idle',3.3);
+    g.save();g.translate(161,184);g.scale(3.35,3.35);
+    camper.person(0,0,1,-1);camper.person(23,0,2,-1);camper.parcel(-21,-18);
+    g.restore()
+  }
+  flakes()
+}
+const marks=C.gates.map(()=>$('marks').appendChild(document.createElement('i')));
+let recent=-1;
+function showMarks(){
+  if(recent===s.gate)return;
+  recent=s.gate;
+  for(let i=0;i<marks.length;i++)marks[i].className=i>=s.gate?'':s.marks&(1<<i)?'ok':'missed';
+  const extra=C.penalty(s);
+  $('trace').classList.toggle('bad',!!extra);
+  put('penalty',extra?'+'+extra+' s':s.streak>=3?'×'+s.streak:'+0 s')
 }
 const notices={
  flag:text('Kontrollpunkt','Checkpoint','检查点'),
@@ -385,15 +400,42 @@ function updateSound(){
 }
 $('sfx').onclick=()=>{muted=!muted;updateSound();wake();fx(800,360)};
 updateSound();
-const time=v=>floor(v/60)+':'+String(floor(v)%60).padStart(2,'0')+'.'+String(floor(v*100+1e-6)%100).padStart(2,'0');
-const input=new Map();
-let s=C.reset(practice),screen='intro',paused=false,queued=false,then=0,bankTime=0,oldPad=0,freezePad=false,deviceX=0,lastPaint=-1e4;
-const held=action=>{for(const key of input.values())if(key===action)return true;return false};
-function highlight(){for(const b of document.querySelectorAll('.keys button'))b.classList.toggle('down',held(b.dataset.action))}
-function clear(){input.clear();queued=false;deviceX=0;freezePad=true;highlight()}
+const time=v=>{
+  const cs=Math.round(v*100);
+  return floor(cs/6000)+':'+String(floor(cs/100)%60).padStart(2,'0')+'.'+String(cs%100).padStart(2,'0')
+};
+const input=new Map(),edges=new Map(),actionButtons=[...document.querySelectorAll('.keys button')];
+const thumbs=[null,null],axes=[$('turn'),$('pace')];
+let s=C.reset(practice),screen='intro',paused=false,then=0,bankTime=0,oldPad=0,freezePad=false,deviceX=0,lastPaint=-1e4;
+let touchX=0,mirrored=false;
+function fitKeys(){
+  const el=document.querySelector('main');
+  let prefs;
+  try{prefs=JSON.parse(read('gb.controls.v1'))}catch{}
+  const side=read('WernerMuehlen02.side');
+  mirrored=side==='1'||(side!=='0'&&prefs?.leftHand===true);
+  el.classList.toggle('mirrored',mirrored);
+  const inset=Number.isInteger(prefs?.inset)?clamp(prefs.inset,0,10):1;
+  el.style.setProperty('--thumb',Number.isInteger(prefs?.keySize)?clamp(prefs.keySize,80,120)/100:1);
+  el.style.setProperty('--padInset',inset+'%');
+  el.style.setProperty('--railInset',3+inset+'px')
+}
+fitKeys();
+function held(a,set=input){for(const key of set.values())if(key===a)return true;return false}
+const active=a=>held(a)||held(a,edges);
+function highlight(){
+  for(const b of actionButtons)b.classList.toggle('down',held(b.dataset.action)||(b.id==='left'&&touchX<0)||(b.id==='right'&&touchX>0))
+}
+function clear(){
+  input.clear();edges.clear();touchX=deviceX=0;freezePad=true;
+  thumbs.fill(null);for(const axis of axes)axis.hidden=true;
+  highlight()
+}
+addEventListener('pageshow',e=>{if(e.persisted){fitKeys();clear()}});
+addEventListener('orientationchange',clear);
 function resetClock(){then=bankTime=0;lastPaint=-1e4}
 function display(name){
-  screen=name;
+  screen=name;$('trace').hidden=true;recent=-1;
   document.body.className=name==='play'?'play':name;
   $('scene').classList.toggle('card',name!=='play');
   $('sheet').hidden=name!=='intro'&&name!=='result';
@@ -428,9 +470,10 @@ function syncedName(){
 }
 function sync(){
   const ski=s.scene==='ski',fix=s.scene==='repair',lift=s.scene==='lift';
-  document.body.classList.toggle('ski',ski);
+  document.body.classList.toggle('ski',ski);$('trace').hidden=!ski;
+  $('play').classList.toggle('guide',navigator.maxTouchPoints>0&&!s.started);
   $('brake').hidden=!ski;
-  for(const b of document.querySelectorAll('.keys button'))b.disabled=lift||(fix&&b.id!=='act');
+  for(const b of actionButtons)b.disabled=lift||(fix&&b.id!=='act');
   put('act',ski?text('Hocke','Tuck','蹲姿'):fix?text('Einbauen','Fit','安装'):lift?text('Fahrt','Lift','缆车'):text('Springen','Jump','跳跃'));
   put('brake',text('Bremsen','Brake','刹车'));
   put('sector',syncedName());
@@ -442,13 +485,13 @@ function sync(){
       'Run right. Jump at the yellow marks to reach the next ledge.','向右跑，在黄色标记处跳到下一个平台。'));
   put('help',ski?text('← → lenken · ↑ / A am Pad für Hocke · ↓ / B bremsen','← → steer · ↑ / gamepad A tuck · ↓ / B brake','← → 转向 · ↑ / 手柄 A 蹲姿 · ↓ / B 刹车'):
     text('← → laufen · Leertaste / A am Pad für Aktion · P Pause','← → move · Space / gamepad A for action · P pause','← → 移动 · 空格 / 手柄 A 动作 · P 暂停'));
-  if(navigator.maxTouchPoints>0)put('help',ski?text(
-    'Mit links lenken. Mit rechts in die Hocke gehen oder bremsen.',
-    'Steer with your left thumb. Tuck or brake with your right.',
-    '左手控制方向，右手蹲下或刹车。'):lift||fix?'':text(
-    'Halte ▶ mit dem linken Daumen und springe mit dem rechten.',
-    'Hold ▶ with your left thumb and jump with your right.',
-    '左手按住 ▶，右手点击跳跃。'));
+  if(navigator.maxTouchPoints>0){
+    const steer=mirrored?text('Rechts','Right','右侧'):text('Links','Left','左侧');
+    const action=mirrored?text('Links','Left','左侧'):text('Rechts','Right','右侧');
+    put('help',lift||fix?'':steer+text(' ziehen ↔',' drag ↔','拖动 ↔')+' · '+action+
+      (ski?text(' ↑ Hocke / ↓ Bremsen',' ↑ tuck / ↓ brake',' ↑ 蹲姿 / ↓ 刹车'):
+           text(' tippen zum Springen',' tap to jump','点击跳跃')))
+  }
   hud()
 }
 function hud(){
@@ -456,11 +499,13 @@ function hud(){
   const p=practice?s.z/C.finish:ski?.48+.52*s.z/C.finish:s.scene==='lift'?.41+.07*s.flight/420:.41*s.x/C.station;
   $('progress').style.transform='scaleX('+clamp(p,0,1).toFixed(4)+')';
   put('time',time(C.time(s)));
+  if(ski)showMarks();
   put('split',ski?r(s.speed*3.6)+' km/h · '+s.hits+'/'+C.gates.length:'✿ '+count(s.flowers)+'/4');
   const msg=s.ttl?notices[s.notice]:s.scene==='repair'?text('Lift reparieren','Repair the lift','修理缆车'):
     !s.started&&ski?text('Hocke zum Start','Tuck to start','蹲下出发'):
     ski&&abs(s.skier)>9?text('Tiefschnee','Deep snow','深雪'):'';
-  $('notice').hidden=!msg;if(msg)put('notice',msg)
+  $('notice').hidden=!msg;$('notice').classList.toggle('miss',s.ttl>0&&s.notice==='miss');
+  if(msg)put('notice',msg+(s.ttl&&s.notice==='clean'&&s.streak>=3?' ×'+s.streak:''))
 }
 function result(){
   const score=C.time(s),ski=(s.steps-s.splits)/120;
@@ -471,8 +516,9 @@ function result(){
   const pb=+read(key);
   display('result');
   put('tag',text('Zielzeit','Finish','完赛时间')+' '+time(score)+(pb>0?' · '+text('Bestzeit','Best','最佳')+' '+time(pb):''));
-  put('title',practice?text('Training geschafft','Practice complete','练习完成'):text('Elke und Horst warten!','Elke and Horst are here!','埃尔克和霍斯特在等你！'));
-  put('radio',(practice?'':'✿ '+count(s.flowers)+'/4 · ')+s.hits+'/'+C.gates.length+' '+text('Tore','gates','旗门')+' · '+skiTitle+' '+time(ski)+' (+'+2*(s.gate-s.hits)+'\u00a0s)');
+  put('title',practice?text('Training geschafft','Practice complete','练习完成'):text('Elke und Borsti warten!','Elke and Borsti are here!','埃尔克和霍斯特在等你！'));
+  const streak=s.longest===C.gates.length?text('Perfekter Lauf','Perfect run','全门通过'):text('Serie','Streak','连过')+' ×'+s.longest;
+  put('radio',(practice?'':'✿ '+count(s.flowers)+'/4 · ')+s.hits+'/'+C.gates.length+' '+text('Tore','gates','旗门')+' · '+streak+' · '+time(ski)+' + '+C.penalty(s)+' s');
   put('copy',practice?text('Im Training zählt nur die Abfahrt.','Practice only times your descent.','练习只记录速降时间。'):
     text('„Borsti, mach den Kofferraum auf! Das Paket muss mit nach Fermo.“',
       '“Borsti, open the boot! This parcel is going to Fermo.”','“博尔斯蒂，打开后备厢！这个包裹要送到费尔莫。”'));
@@ -494,10 +540,17 @@ Reise.init({
   restart(){paused=false;wake();start()}
 });
 function press(k,a){
-  if(paused||screen!=='play'||input.has(k))return;
-  input.set(k,a);if(a==='jump')queued=true;highlight()
+  if(paused||screen!=='play'||s.scene==='lift'||(s.scene==='repair'&&a!=='jump')||input.get(k)===a)return;
+  if(a==='brake'&&s.scene!=='ski')return;
+  // A tap may start and finish between two simulation ticks. Keep its
+  // rising edge for exactly one step, unless the browser cancels it.
+  if(!held(a))edges.set(k,a);
+  input.set(k,a);highlight()
 }
-function release(k){if(input.delete(k))highlight()}
+function release(k,cancelled=false){
+  if(cancelled)edges.delete(k);
+  if(input.delete(k))highlight()
+}
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',ArrowDown:'brake',KeyS:'brake'};
 addEventListener('keydown',e=>{
   if(paused||screen==='cinema'||e.altKey||e.ctrlKey||e.metaKey)return;
@@ -513,19 +566,64 @@ addEventListener('keydown',e=>{
   if(keys[e.code]){e.preventDefault();if(!e.repeat){wake();press(e.code,keys[e.code])}}
 });
 addEventListener('keyup',e=>release(e.code));
-for(const b of document.querySelectorAll('.keys button')){
-  b.oncontextmenu=e=>e.preventDefault();
-  b.onpointerdown=e=>{
-    if(e.button!==0)return;
-    e.preventDefault();wake();b.setPointerCapture(e.pointerId);press(e.pointerId,b.dataset.action)
-  };
-  b.onpointermove=e=>{
-    if(!input.has(e.pointerId)||!['left','right'].includes(b.dataset.action))return;
-    const dest=document.elementFromPoint(e.clientX,e.clientY)?.dataset.action;
-    if((dest==='left'||dest==='right')&&input.get(e.pointerId)!==dest){input.set(e.pointerId,dest);highlight()}
-  };
-  b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>release(e.pointerId);
-}
+// A thumb owns its half until release, even when crossing the centre.
+// The labelled controls remain available for taps and digital input.
+const playing=()=>screen==='play'&&!paused&&s.scene!=='lift';
+addEventListener('pointerdown',e=>{
+  if(!playing()||e.button!==0||!e.target.closest)return;
+  const b=e.target.closest('button');
+  if(b){
+    if(b.disabled||!b.dataset.action)return;
+    press(e.pointerId,b.dataset.action)
+  }else{
+    if(!['touch','pen'].includes(e.pointerType)||e.target.closest('a,select,input,dialog'))return;
+    const side=Number((e.clientX>=innerWidth/2)!==mirrored);
+    if(thumbs[side]||(!side&&s.scene==='repair'))return;
+    thumbs[side]={id:e.pointerId,x:e.clientX,y:e.clientY};
+    if(side&&s.scene!=='ski')press(e.pointerId,'jump');
+    else{
+      const axis=axes[side];
+      axis.style.left=e.clientX+'px';axis.style.top=e.clientY+'px';
+      axis.style.setProperty('--shift','0px');axis.classList.remove('slow');axis.hidden=false
+    }
+  }
+  e.preventDefault();wake();
+  try{e.target.setPointerCapture(e.pointerId)}catch{}
+});
+addEventListener('pointermove',e=>{
+  if(!playing())return;
+  const k=e.pointerId,i=thumbs.findIndex(t=>t?.id===k);
+  if(i===-1){
+    const a=input.get(k);if(!a)return;
+    const next=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-action]')?.dataset.action;
+    const pair=a==='left'||a==='right'?['left','right']:['jump','brake'];
+    if(next!==a&&pair.includes(next))press(k,next);
+    return
+  }
+  if(i===1&&s.scene!=='ski')return;
+  const {x,y}=thumbs[i],axis=axes[i],d=i?e.clientY-y:e.clientX-x;
+  const value=Math.sign(d)*clamp((abs(d)-5)/32,0,1);
+  if(i===0){
+    const changed=Math.sign(touchX)!==Math.sign(value);
+    touchX=value;if(changed)highlight()
+  }else{
+    if(value===0)release(k,true);else press(k,value<0?'jump':'brake');
+    axis.classList.toggle('slow',value>0)
+  }
+  axis.style.setProperty('--shift',r(clamp(d,-37,37))+'px')
+});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])addEventListener(name,e=>{
+  const k=e.pointerId,i=thumbs.findIndex(t=>t?.id===k);
+  if(i!==-1){
+    thumbs[i]=null;axes[i].hidden=true;
+    if(i===0){touchX=0;highlight()}
+  }
+  if(input.has(k))release(k,name!=='pointerup')
+});
+addEventListener('contextmenu',e=>{if(playing())e.preventDefault()});
+for(const b of actionButtons)b.onclick=e=>{
+  if(!e.pointerType&&e.detail===0){wake();press(b,b.dataset.action);release(b)}
+};
 function blur(){
   clear();resetClock();
   if(screen==='play'&&!paused)Reise.open()
@@ -559,11 +657,13 @@ function draw(){
   }
 }
 function tick(){
-  const dir=Number(held('right'))-Number(held('left'))||deviceX;
-  const old=s.scene,gate=s.gate,flowers=s.flowers;
-  C.step(s,{dir,jump:queued,tuck:held('jump'),brake:held('brake')});
+  const dir=Number(active('right'))-Number(active('left'))||touchX||deviceX;
+  const old=s.scene,gate=s.gate,flowers=s.flowers,started=s.started;
+  const queued=held('jump',edges);
+  C.step(s,{dir,jump:queued,tuck:active('jump'),brake:active('brake')});
+  if(!started&&s.started)$('play').classList.remove('guide');
   if(queued&&old==='pass'&&s.vy<0)fx(180,530);
-  queued=false;
+  edges.clear();
   if(s.gate!==gate){if(s.notice==='clean')fx(1150,660);else fx(160,63,.18)}
   if(s.flowers!==flowers)fx(900,1500,.18);
   if(old!==s.scene){

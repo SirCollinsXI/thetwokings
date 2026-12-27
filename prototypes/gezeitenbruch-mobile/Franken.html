@@ -348,9 +348,16 @@ body:not(.playing) .poster{width:46%;align-self:center;border-radius:7px}body:no
  #vfrBoard button{font-size:12px;padding:5px}
 }
 
+
+#benchGuide{display:flex;align-items:center;text-align:left;gap:12px;margin:6px 0 12px}
+#benchGuide #benchHelp{margin:0;flex:1}
+#benchPete{position:relative;flex:0 0 clamp(69px,19vw,108px);aspect-ratio:1;border:1px solid #6f8686;background:#26404b url("pete.webp") center / cover no-repeat;border-radius:10px;overflow:hidden}
+#benchPete b{font:800 11px/1.4 var(--mono);position:absolute;bottom:0;left:0;right:0;text-align:center;background:#091c27e8;color:var(--gold);letter-spacing:.1em}
+@media (orientation:landscape) and (max-height:510px){#benchPete{flex-basis:54px}#benchGuide{gap:7px;margin:4px 0 7px}#benchGuide #benchHelp{font-size:12px}}
 </style>
 </head>
 <body class="cover">
+<img id="journeyCast" src="pete.webp" alt="" hidden decoding="async">
 <main>
 <header>
 <div class="badge"><svg viewBox="0 0 32 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M1 3h30v19H1zM4 5l12 9L28 5zm0 3v11h24V8l-12 9z"/></svg><span>GEZEITENBRUCH</span></div>
@@ -386,7 +393,7 @@ body:not(.playing) .poster{width:46%;align-self:center;border-radius:7px}body:no
 <aside id="keysHelp"></aside>
 <section id="tools" hidden>
 <div id="benchTach" hidden><span id="benchNeutral">N</span><span id="benchRPM">0</span><span id="benchUnits"></span><span id="benchTrack" aria-hidden="true"><i id="benchCover"></i></span></div>
-<div id="benchHelp" role="status"></div>
+<div id="benchGuide"><div id="benchPete"><b>PETE</b></div><div id="benchHelp" role="status"></div></div>
 <div class="actions"><button id="stripGear" class="primary" hidden></button><button id="turnGear" class="green"></button><button id="fitGear" class="primary"></button>
 <button id="benchGas" class="green" data-k="bench" aria-pressed="false" aria-describedby="benchHelp" hidden></button><button id="keyStart" class="primary"></button><button id="benchDepart" class="primary" hidden></button><button id="toMenu"></button></div></section>
 <section id="finish" hidden>
@@ -5183,7 +5190,7 @@ const words={
   "tagEnd": "Päckla zugestellt",
   "yard": "Feierabend, Werner.",
   "fixed": "„Etz fahr mer.“",
-  "pit": "Pete nimmt das Zahnrad und gibt Werner die geschweißte Halterung für den Lift am Brenner.",
+  "pit": "Pete schweißt die Halterung für den Lift am Brenner. Setz du das Zahnrad in die VFR ein.",
   "go": "„Etz fahr mer.“ Die Halterung muss zum Brenner.",
   "unlocked": "Speedrun freigeschaltet",
   "post": "Karten",
@@ -5254,7 +5261,7 @@ const words={
   "turn": "↻ Drehen",
   "fit": "Einsetzen",
   "key": "Schlüssel drehen",
-  "unpack": "Pete nimmt das Zahnrad und gibt Werner die geschweißte Halterung für den Lift am Brenner.",
+  "unpack": "Pete schweißt die Halterung für den Lift am Brenner. Setz du das Zahnrad in die VFR ein.",
   "mark": "Richte die Markierung am Pfeil aus.",
   "mismatch": "Noch nicht ganz. Der Punkt muss nach oben.",
   "meshed": "Passt! Pete hat die Steuerzeiten geprüft. Zündung an!",
@@ -5334,7 +5341,7 @@ const words={
   "tagEnd": "Parcel delivered",
   "yard": "Off duty, Werner.",
   "fixed": "“Let’s ride.”",
-  "pit": "Pete takes the gear and hands Werner a welded bracket for the broken lift at the Brenner.",
+  "pit": "Pete is welding a bracket for the lift at the Brenner. Fit the new gear in the VFR.",
   "go": "“Let’s go.” The bracket is bound for the Brenner Pass.",
   "unlocked": "Speedrun unlocked",
   "post": "Postcards",
@@ -5405,7 +5412,7 @@ const words={
   "turn": "↻ Rotate",
   "fit": "Fit gear",
   "key": "Turn the key",
-  "unpack": "Pete takes the gear and hands Werner a welded bracket for the broken lift at the Brenner.",
+  "unpack": "Pete is welding a bracket for the lift at the Brenner. Fit the new gear in the VFR.",
   "mark": "Rotate the gold dot to the arrow. Then fit the idler gear.",
   "mismatch": "Almost. The dot needs to point up.",
   "meshed": "Perfect fit! Pete checked the timing. Start the engine!",
@@ -5485,7 +5492,7 @@ const words={
   "tagEnd": "包裹已送达",
   "yard": "维尔纳，下班啦！",
   "fixed": "“走，出发！”",
-  "pit": "皮特接过齿轮，把修理布伦纳缆车用的焊接支架交给维尔纳。",
+  "pit": "皮特正在焊接布伦纳缆车的支架。你来把新齿轮装进 VFR。",
   "go": "“出发！”把支架送到布伦纳山口。",
   "unlocked": "已解锁速通模式",
   "post": "明信片",
@@ -5556,7 +5563,7 @@ const words={
   "turn": "↻ 旋转",
   "fit": "装入齿轮",
   "key": "拧钥匙",
-  "unpack": "皮特接过齿轮，把修理布伦纳缆车用的焊接支架交给维尔纳。",
+  "unpack": "皮特正在焊接布伦纳缆车的支架。你来把新齿轮装进 VFR。",
   "mark": "将金点转到箭头处，再装入惰轮。",
   "mismatch": "差一点。把标记转到正上方。",
   "meshed": "装好了！皮特已检查正时。可以点火了！",
@@ -6046,7 +6053,7 @@ function benchDraw(){
  }
  g.save();
  if(box){
-  g.drawImage(view,0,0);drawVFR(g,282,172);takeBracket(local);bigWerner(110,174,1,'idle',local);
+  g.drawImage(view,0,0);drawVFR(g,256,172);alpenPost.weld(local);bigWerner(110,174,1,'idle',local);
   const x=184,y=145-r(Math.max(0,1.3-local)*22);
   rect(x-20,y,40,27,'#563431');rect(x-19,y+1,38,23,'#d49551');rect(x-13,y+1,4,23,'#f8dc9c');rect(x+1,y+5,14,8,ice);
   if(local>1){rect(x-24,y-1,48,3,'#ebbc78');parcelWheel(x,y-24+Math.max(0,1.5-local)*40,19)}
@@ -6088,13 +6095,13 @@ const alpenPost=(()=>{
   rect(x-15,y,30,3,night);rect(x-14,y,28,1,'#f3d9ab');
   stroke(x-7,y+3,x-12,y+10,night,2);stroke(x+7,y+2,x+10,y+7,night,2)
  }
- // The mechanic brings the repaired lift clevis to the bike.
+ // Pete stays at his bench. Only the ignition reel loads the part onto the VFR.
  function mechanic(x,t,y,handX,handY){
   g.save();g.translate(r(x),y);
-  const nod=r(3*sin(PI*ease((t-1.25)/.8))),sway=r(4*sin(t*12));
+  const nod=r(2*sin(PI*ease(t/2.5)));
   rect(-17,-2,34,4,'#37283590');
   for(const s of [-1,1]){
-   const j=s*sway,u=s*6+j;
+   const u=s*6;
    stroke(s*5-3,-20,u-3,-8,night,7);stroke(s*5-2,-20,u-2,-8,'#425978',5);
    rect(u-7,-6,11,6,night);rect(u-6,-5,9,3,'#574353');rect(u-6,-5,4,1,'#bf8e73')
   }
@@ -6102,6 +6109,11 @@ const alpenPost=(()=>{
   rect(-12,-37,24,21,night);rect(-9,-40,18,5,night);rect(-11,-36,22,18,'#2d4764');
   rect(-9,-37,8,15,'#527598');rect(-3,-34,1,16,night);
   rect(-10,-23,18,4,night);rect(-6,-22,5,2,'#acb3bc');
+  const family=document.getElementById('journeyCast');
+  if(family.naturalWidth){
+   g.save();g.imageSmoothingEnabled=true;
+   g.drawImage(family,-16,-66,31,31);g.restore()
+  }else{
   rect(-12,-56,23,14,night);rect(-10,-47,16,10,night);rect(-11,-54,19,10,'#d28152');
   rect(-10,-52,14,10,'#ffb56f');rect(-9,-48,10,9,'#895148');rect(-10,-47,10,5,'#ffb56f');
   rect(-12,-47,5,3,'#c56040');rect(-11,-47,4,2,'#ff9b59');
@@ -6113,6 +6125,7 @@ const alpenPost=(()=>{
   rect(2,-52,5,1,night);rect(-10,-61,20,7,night);rect(-7,-63,14,3,night);
   rect(-9,-60,18,5,'#9b3024');rect(-7,-62,11,5,'#db4736');rect(-15,-56,27,3,night);
   rect(-14,-56,23,1,'#ff8242');rect(-7,-60,5,2,sun);
+  }
   const j=handX-x,k=handY-y-nod;
   const lx=r(-9+(j+9)*.58),ly=r(-27+(k+27)*.35);
   stroke(-9,-37,lx,ly,night,7);stroke(lx,ly,j,k-2,night,7);
@@ -6124,16 +6137,56 @@ const alpenPost=(()=>{
   rect(2,-26,8,7,night);rect(3,-25,6,5,'#d48943');rect(4,-25,4,1,sun);
   g.restore()
  }
- function take(t){
-  const u=ease((t-.05)/1.49),h=sin(u*PI),x=390-80*u,y=142-19*u+2*h;
-  const away=ease((t-1.71)/1.05),b=ease((t-1.58)/.46),xx=x+9+11*b+60*away;
-  rack(310,128);
-  if(t<2.76)mechanic(x+35+60*away,t,174,xx,y+4+21*b);
-  steel(x,y,r(19*ease((t-1.68)/.42)));
-  if(t>2.1&&t<2.58){
-   const k=r(5*sin((t-2.1)*PI/.48));
-   rect(322-k,110,2*k+1,1,light);rect(322,110-k,1,k*2+1,light)
+ function weld(t){
+  // The wheel and the bracket have separate jobs. The bracket stays
+  // clamped here even after the player lets the scene come to rest.
+  const hot=t>.24&&t<2.31,u=ease((t-.24)/2.07),lift=ease((t-2.31)/.5);
+  const x=r(293+12*u),y=144,tipY=y-r(7*lift);
+  const handX=x+12+r(5*lift),handY=tipY-11;
+  g.save();
+  // Workbench, rubber feet and lead from the welder to the electrode.
+  rect(270,174,103,4,'#35253b88');
+  for(const a of [276,331]){
+   rect(a,154,7,23,night);rect(a+1,158,3,17,'#896156');rect(a-2,175,10,3,night)
   }
+  rect(280,164,45,3,night);rect(281,164,43,1,'#c28760');
+  rect(316,158,15,17,night);rect(318,160,11,12,'#a4382d');
+  for(let i=0;i<3;i++)rect(320,162+2*i,7,1,night);
+  rect(319,169,3,2,hot?'#c3fcfc':sun);
+  mechanic(345,t,176,handX,handY);
+  stroke(327,170,338,164,night,2);stroke(338,164,handX+6,handY,night,2);
+  // Drop the dark shield before striking the arc, raise it as the seam cools.
+  const visor=1-ease((t-2.36)/.47);
+  if(visor>0){
+   const top=r(122-16*(1-visor))+r(2*sin(PI*ease(t/2.5)));
+   rect(330,top,19,17,night);rect(331,top+1,16,14,'#384664');
+   rect(328,top+2,16,8,night);rect(329,top+3,14,5,hot?'#4bcbda':'#297788');
+   rect(329,top+3,4,4,'#a2f5ee');rect(330,top+11,8,1,'#8293ac');
+   rect(347,top+4,4,4,night);rect(348,top+5,2,2,sun)
+  }
+  rect(270,153,70,6,night);rect(271,154,68,2,'#eeaa70');
+  steel(298,149);
+  // Clamps and a blue MIG torch. The arc follows the bead, with sparks
+  // falling on ballistic paths. All flashes are confined to the weld.
+  for(const a of [279,312]){
+   rect(a,147,7,8,night);rect(a+1,148,5,4,'#737e92');rect(a+1,148,5,1,light)
+  }
+  stroke(handX,handY,x+4,tipY-5,night,5);
+  stroke(handX,handY,x+4,tipY-5,'#488da3',3);
+  stroke(x+5,tipY-4,x,tipY-1,night,3);stroke(x+5,tipY-4,x,tipY-1,'#cfc7ab',2);
+  for(let i=0;i<12*u;i+=2)rect(293+i,y,2,1,i>12*u-4&&hot?'#fffbd1':'#ffd377');
+  if(hot){
+   const size=3+r(sin(53*t));
+   rect(x-10,y-8,20,16,'#42baff36');rect(x-5,y-5,11,10,'#86effa74');
+   for(let j=0;j<14;j++){
+    const a=(t*2.7+j*.37)%1,dx=sin(j*3.4)*23,dy=-30-12*cos(j);
+    const sx=x+a*dx,sy=y+a*(dy+44*a);
+    stroke(sx,sy,sx-dx*.09,sy-(dy+88*a)*.09,a<.44?'#fffad9':'#ffb247')
+   }
+   rect(x-size,y-1,size*2+1,3,'#9cebff');rect(x-1,y-size,3,size*2+1,'#b3fffd');
+   rect(x-1,y-1,3,3,'#ffffff')
+  }
+  g.restore()
  }
  let alpineView=null;
  function viewOfPass(source){
@@ -6308,10 +6361,10 @@ const alpenPost=(()=>{
   if(rest)flask(221,185,sip);
 
  }
- return {summit,take}
+ return {summit,weld}
 })();
 function passScene(source){alpenPost.summit(source)}
-function takeBracket(t){alpenPost.take(t)}
+
 
 ;
 // The gate changes the route, so the former personal record stays separate.

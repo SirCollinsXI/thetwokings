@@ -16,7 +16,7 @@
   function reset(practice=false){
     return {scene:practice?'ski':'pass',x:42,y:178,face:1,floor:0,vx:0,vy:0,grace:12,buffer:0,
       steps:0,started:false,checkpoint:0,flowers:0,falls:0,delay:0,flight:0,walk:0,notice:'',ttl:0,
-      z:0,skier:0,lateral:0,speed:0,gate:0,hits:0,splits:0,brake:false,tuck:false};
+      z:0,skier:0,lateral:0,speed:0,gate:0,hits:0,marks:0,streak:0,longest:0,splits:0,brake:false,tuck:false};
   }
   function feedback(s,name,t=54){s.notice=name;s.ttl=t*2}
   function hike(s,u){
@@ -66,8 +66,12 @@
     if(g&&s.z>=g.z){
       // Interpolate at the exact gate plane instead of using the next frame.
       const x=s.skier-(s.z-g.z)*s.lateral*dt/(s.z-prev);
-      if(Math.abs(x-g.x)<=g.w){s.hits++;feedback(s,'clean',34)}
-      else feedback(s,'miss',46);
+      if(Math.abs(x-g.x)<=g.w){
+        s.hits++;s.marks|=1<<s.gate;s.streak++;
+        s.longest=Math.max(s.longest,s.streak);feedback(s,'clean',34)
+      }else{
+        s.streak=0;feedback(s,'miss',46)
+      }
       s.gate++;
     }
     if(s.z===finish){s.scene='finish';s.ttl=0}
@@ -87,8 +91,9 @@
       if(++s.flight>=420){s.scene='ski';s.splits=s.steps;feedback(s,'start',85)}
     }else race(s,u);
   }
-  const time=s=>s.steps*dt+2*(s.gate-s.hits);
-  const api={path,height,flowers,checkpoints,gates,finish,station,reset,step,time};
+  const penalty=s=>2*(s.gate-s.hits);
+  const time=s=>s.steps*dt+penalty(s);
+  const api={path,height,flowers,checkpoints,gates,finish,station,reset,step,time,penalty};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.AlpenCourse=api;
 })(globalThis);

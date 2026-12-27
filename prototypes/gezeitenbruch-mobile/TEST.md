@@ -1,5 +1,30 @@
 # Gezeitenbruch · Paket zum Leuchtturm
 
+## 27.12.2026 · Ausfahrt in Thann und Touchbedienung
+
+Die Reisefahrt mit `VFR?lang=de&enter=scenic` startet in der Einstellung „Verfolgung“ seitlich an Petes Werkstatt. Die Kamera schwenkt in der ersten Linkskurve hinter Werner. Wer Cockpit oder Helm gespeichert hat, sieht diese Ansicht gleich beim Start. Das Augensymbol wechselt zwischen vier Ansichten. Über Pause → Kamera lassen sich Cockpit und Helm direkt auswählen. Die Blickrichtung folgt der nächsten Kurve. Der Spiegel reagiert auf kurzes Tippen und auf Halten.
+
+Mit dem linken Daumen ins Bild greifen und seitlich ziehen. Rechts nach oben ziehen gibt Gas, nach unten bremst. Bei linkshändiger Belegung sind die Seiten vertauscht. Die Achsen erscheinen erst bei Berührung. Für feste Regler im Streckenmenü die entsprechende Option auswählen. Am Berg springt oder repariert die Aktionstaste. Beim Skifahren steuert die senkrechte Geste Hocke und Bremse.
+
+### Godot und Fahrwerk
+
+Mit `VFR?lang=de&enter=scenic&godot=1` oder dem Schalter „Godot 3D“ im Kameramenü wird die optionale 3D-Fahrbahn geladen. Der Download umfasst rund 10 MB. Ohne Auswahl bleibt die mobile Darstellung aktiv. Die Entscheidung gilt im aktuellen Tab. Die 3D-Szene übernimmt nach dem Schwenk die Straßenoberfläche, Böschungen und Brüstungen. Tunnel, Rückblick, Testgerade, Figuren, Verkehr und Instrumente bleiben im Pixelrenderer. Bei fehlendem WebGL 2, Fehler beim Laden oder Kontextverlust läuft die Pixelfahrt weiter.
+
+Die 120-Hz-Simulation der Reisefahrt berechnet den Federweg beider Räder, Lastwechsel und den zeitversetzten Kontakt mit dem Kopfsteinpflaster. Godot übernimmt den Straßenverlauf und federt die Kamera mit einer eigenen gedämpften Aufhängung. Der Ranglistenserver verwendet weiter die bisherige Simulation für Zeitfahrten. Die Parameter sind fürs Spiel abgestimmt, keine Messwerte einer realen VFR.
+
+Für den Export in `godot/gezeitenbruch-vfr` mit Godot 4.8 und den offiziellen Web-Vorlagen `sh build.sh` ausführen. Die komprimierte WebAssembly-Datei ist für den statischen Host bestimmt. Der Browser entpackt sie lokal. Die Lizenztexte liegen unter `motor3d/LICENSE.txt`.
+
+### Prüfungen
+
+* `node post-test.cjs chromium` und `node post-test.cjs webkit` messen in der Pixelansicht bei 93, 120 und 180 km/h, wann sechs rechte Reflektoren ein festes Bildfeld passieren. Die fünf Abstände ergeben 250 m. Für den Vergleich mit dem Tacho gilt 900 geteilt durch die verstrichene Spielzeit in Sekunden. Auf der Testgeraden gibt es eine weitere Messung bei 120 km/h.
+* In der Reisefahrt zählt eine Kurve nur bei passender Schräglage über den Kurvenverlauf. Die Tests fahren die Strecke mit Lenkung und zum Vergleich die ersten drei Kurven ohne Lenkung.
+* Für die Abfahrt mit 16 Toren zwei Läufe mit durchgehender Hocke vergleichen. Geradeaus werden acht Tore verpasst, entsprechend 16 Strafsekunden. Bei 16 Treffern bleibt die Fahrzeit unverändert. Nach dem Neustart müssen alle Tormarkierungen und die Serie zurückgesetzt sein.
+* Bei Pete, am Ziel der Abfahrt und in Fermo die Figuren prüfen. Der Alpenbote überreicht ein Paket. Vor dem Wohnmobil trägt Elke es bereits. Die Live-Prüfung vergleicht auch die drei WebP-Dateien.
+* `node test.cjs` prüft auch Federn, Lastwechsel, Neustart und V2/V3-Zwischenzeiten.
+* `node godot-test.cjs chromium` und `node godot-test.cjs webkit` benötigen WebGL 2. Sie starten die mitgelieferte Engine ohne Kontakt zu Produktionsdiensten und prüfen auch den Ausfall der 3D-Ansicht.
+* Die regulären Browserläufe prüfen Touch, Kurvenblick, Schweißszene, Übergabe am Brenner und 16 Skitore. Im Spiel verwendet der Brenner den früheren Film mit der Paketübergabe als zusätzlicher Nahaufnahme. Die Galerie zeigt die Originalfassung.
+* Auf echten iPhones und iPads in Safari noch prüfen, ob schnelles Tippen in beiden Ausrichtungen ohne Zoom bleibt. Erst im Stand lenken, dann Gas geben, den Gasdaumen abheben und weiterlenken. Bei gleicher Kamerawahl die Bildrate mit und ohne Godot vergleichen. Am Ende auf eine einzelne Übergabe der Halterung und die Übergabe des Pakets für Fermo achten.
+
 ## 27.12.2026 · Die neue Reisefahrt und die Laufbänder
 
 Die sechs oberen Bänder in Franken bewegen die Figur bei geschlossenem Wehr auch ohne Eingabe nach rechts. Gegen die Laufrichtung kann sie zurücklaufen. Kaffee verlangsamt Pfeile und Transport gemeinsam. Vier neue Landungen füllen im Storymodus die Kanne wieder auf. Die Schlauersbacher Kunstmühle bleibt an der Floßpassage sichtbar. Beim Öffnen des Wehrs halten die Bänder an.
@@ -17,7 +42,7 @@ Nach der Reparatur bleibt die VFR bei Pete im Leerlauf. Vor dem Schlüsseldreh l
 | Tunnel | Gegenverkehr, Wechsel zwischen Licht und Schatten, Reflexionen |
 | Brenner | Drei enge Kurven mit Bremshinweisen |
 
-Die Kamera wechselt per Symbol, C oder X am Gamepad. Zur Auswahl stehen die reguläre und die nahe Verfolgung, das Pixelcockpit mit zwei Rundinstrumenten, die Helmansicht und der Kameraschwenk. Für den Rückblick die Spiegeltaste, B oder die B-Taste am Gamepad halten. Kurzes Antippen des Spiegels schaltet den Rückblick dauerhaft ein oder aus. Nach einem sauberen Überholvorgang erscheint kurz der Rückspiegel.
+Das Augensymbol, C oder X am Gamepad wechseln zwischen Verfolgung, naher Verfolgung, Cockpit mit zwei Rundinstrumenten und Helm. Der Schwenk beim Verlassen der Werkstatt gehört zur Verfolgung. Für den Rückblick die Spiegeltaste, B oder die B-Taste am Gamepad halten. Kurzes Antippen des Spiegels schaltet den Rückblick dauerhaft ein oder aus. Nach einem sauberen Überholvorgang erscheint kurz der Rückspiegel.
 
 ### Gespeicherte Zeiten und Geister
 

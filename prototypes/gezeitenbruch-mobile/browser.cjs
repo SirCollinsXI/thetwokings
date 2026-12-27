@@ -1113,7 +1113,7 @@ async function run(){
 async function journey(){
   await run();
   for(const name of ['campaign','franken','cinema','mail','rides','mixer','vfr-browser','mill-flow',
-                     'band-test','camera-test','vfr-pass-browser','vfr-sound-test','alpen-test','italia-test','reise-test']){
+                     'band-test','camera-test','post-test','vfr-pass-browser','vfr-sound-test','alpen-test','italia-test','reise-test']){
     await require('./'+name+'.cjs')();
   }
 }
