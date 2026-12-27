@@ -694,3 +694,5 @@ require('./ranking-test.cjs');
 // Exercise the private save handler on the Node 22 CI runner.
 if(+process.versions.node.split('.')[0]>=22)require('./save-test.cjs');
 if(+process.versions.node.split('.')[0]>=22)require('./vfr-ranking-test.cjs');
+
+require('./vfr-stages-test.cjs');

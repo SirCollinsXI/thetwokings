@@ -1,90 +1,140 @@
 'use strict';
-// Local intercepted origin, no replay uploads. Run with chromium or webkit.
-const {join}=require('node:path');
-const assert=require('node:assert/strict');
+// Offline, against the production game. No score uploads, no fake ride state.
+// node camera-test.cjs chromium|webkit
+const assert=require('node:assert/strict'),path=require('node:path');
 const engine=process.argv[2]||'chromium';
-async function check(){
+async function run(){
  const browser=await require('playwright-core')[engine].launch();
- try {
-  const page=await browser.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true});
-  const errors=[];
-  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
-  await page.route('**/*',r=>{
-   const name=new URL(r.request().url()).pathname.slice(1);
-   if(!/^(?:VFR\.html|reise\.js|vfr-[a-z-]+\.js)$/.test(name))return r.abort();
-   return r.fulfill({path:join(__dirname,name)})
+ try{
+  const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:393,height:852}});
+  const failures=[];
+  p.setDefaultTimeout(5000);
+  p.on('pageerror',err=>{failures.push(err.message);console.error(err.message)});
+  await p.route('**/*',route=>{
+   const name=new URL(route.request().url()).pathname.slice(1);
+   if(!/^(?:VFR\.html|reise\.js|vfr-[a-z-]+\.js)$/.test(name))return route.abort();
+   return route.fulfill({path:path.join(__dirname,name)})
   });
-  await page.addInitScript(()=>{
-    localStorage.setItem('gb.mix.v1',JSON.stringify({muted:true}));
-    const fns=new Map();let n=0,t=0;
-    window.requestAnimationFrame=f=>{fns.set(++n,f);return n};
-    window.cancelAnimationFrame=i=>fns.delete(i);
-    window.advance=frames=>{for(let i=0;i<frames;i++){t+=1000/60;const batch=Array.from(fns.values());fns.clear();for(const f of batch)f(t)}};
+  await p.addInitScript(()=>{
+   let frames=[],time=0;
+   window.requestAnimationFrame=f=>frames.push(f);
+   window.advance=(n=1,dt=1000/60)=>{
+    for(let i=0;i<n;i++){
+     time+=dt;const batch=frames;frames=[];for(const f of batch)f(time)
+    }
+   };
+   localStorage.setItem('gb.mix.v1',JSON.stringify({muted:true}));
+   window.gamepad={mapping:'standard',connected:true,axes:[0,0],buttons:Array.from({length:17},()=>({value:0}))};
+   Object.defineProperty(navigator,'getGamepads',{value:()=>[window.gamepad]});
   });
-  await page.goto('https://vfr.test/VFR.html?lang=de');
-  const advance=frames=>page.evaluate(n=>advance(n),frames);
-  const click=id=>page.evaluate(id=>document.getElementById(id).click(),id);
-  const states=new Set();
-  const shot=async(name,mode)=>{
-   await advance(2);
-   assert.equal(await page.locator('.scene').getAttribute('data-view'),mode);
-   assert.ok(await page.evaluate(()=>['camera','rear','pause','help','gear'].every(id=>{
-    const b=document.getElementById(id).getBoundingClientRect();
-    return b.width>=20&&b.height>=20&&b.top>=0&&b.left>=0&&b.right<=innerWidth+.1&&b.bottom<=innerHeight+.1
-   })),name);
-   states.add(await page.evaluate(()=>document.querySelector('#view').toDataURL()));
-   if(process.env.CAM_SHOTS)await page.screenshot({path:join(process.env.CAM_SHOTS,'cam-'+engine+'-'+name+'.png')})
-  };
-  await shot('chase','chase');
-  await click('camera');await shot('near','near');
-  await page.keyboard.press('c');await shot('cockpit','cockpit');
-  const needles=()=>page.evaluate(()=>{
-   const c=document.querySelector('#view').getContext('2d');
-   return [158,226].map(x=>{
-    const p=c.getImageData(x-25,160,52,52).data;
-    let x0=0,y0=0,n=0;
-    for(let i=0;i<p.length;i+=4)if(p[i]===255&&p[i+1]===98&&p[i+2]===62){x0+=(i/4)%52;y0+=Math.floor(i/4/52);n++}
-    return [x0/n,y0/n,n]
+  const scene=p.locator('#view');
+  const advance=(n=1,dt)=>p.evaluate(([n,dt])=>advance(n,dt),[n,dt]);
+  const check=async camera=>{await advance();assert.equal(await scene.getAttribute('data-camera'),camera)};
+  const snap=async name=>{if(process.env.VFR_SHOTS)await p.screenshot({path:path.join(process.env.VFR_SHOTS,name+'.png')})};
+  const pixels=()=>scene.evaluate(el=>el.toDataURL());
+  const timer=()=>p.locator('#timer').innerText();
+  const go=lang=>p.goto('https://vfr.test/VFR.html?lang='+lang);
+  const position=()=>scene.evaluate(el=>{
+   const g=el.getContext('2d'),d=g.getImageData(0,0,384,216).data;
+   // Count needle highlights and average their direction on each dial.
+   return [147,237].map(x=>{
+    let n=0,a=0,b=0;
+    for(let y=-29;y<=29;y++)for(let u=-29;u<=29;u++){
+     const i=((172+y)*384+x+u)*4;
+     if(d[i]===255&&d[i+1]===190&&d[i+2]===114){n++;a+=u;b+=y}
+    }
+    return [n,Math.sign(a),Math.sign(b)]
    })
   });
-  const a=await needles();
-  await page.keyboard.down('w');await advance(280);await shot('clocks','cockpit');
-  const b=await needles();
-  for(let i=0;i<2;i++){
-   assert.ok(a[i][2]>20&&b[i][2]>20);
-   assert.ok(Math.hypot(a[i][0]-b[i][0],a[i][1]-b[i][1])>5)
+  await go('de');await advance(5);
+  await check('chase');
+  const views=new Set([await pixels()]);await snap('chase');
+  await p.tap('#camera');await check('near');views.add(await pixels());await snap('near');
+  await p.keyboard.press('c');await check('cockpit');views.add(await pixels());await snap('cockpit');
+  const needles=await position();
+  assert.ok(needles.every(([n,x])=>n>15&&x<0),JSON.stringify(needles));
+  await p.keyboard.press('c');await check('helmet');views.add(await pixels());await snap('helmet');
+  await p.keyboard.down('b');await check('rear');views.add(await pixels());await snap('rear');
+  assert.equal(views.size,5);
+  await p.keyboard.up('b');await check('helmet');assert.equal(await timer(),'0:00,00');
+  await p.reload();await check('helmet');
+  await p.evaluate(()=>{gamepad.buttons[2].value=1;advance();gamepad.buttons[2].value=0});
+  await check('pan');views.add(await pixels());assert.equal(views.size,6);
+  await p.tap('#camera');await check('chase');
+  await p.evaluate(()=>{gamepad.buttons[1].value=1;advance()});await check('rear');
+  await p.evaluate(()=>{gamepad.buttons[1].value=0;advance()});await check('chase');
+  await p.click('#help');await p.selectOption('#cameraChoice','cockpit');
+  await p.click('#straight');await check('cockpit');
+  await p.keyboard.press('q');await advance(2);await p.keyboard.down('w');await advance(14,100);
+  const neutral=await position();
+  assert.equal(await p.locator('#gear').innerText(),'N');assert.equal(await p.locator('#speed').innerText(),'0');
+  assert.deepEqual(neutral[0],needles[0]);assert.equal(neutral[1][1],1);
+  await p.keyboard.up('w');await p.click('#again');await p.click('#switchGear');
+  await p.keyboard.down('w');await advance(231,100);
+  const speed=await position();
+  assert.ok(+await p.locator('#speed').innerText()>180);
+  assert.equal(speed[0][1],1);assert.equal(speed[1][1],1);await snap('cockpitFast');
+  await p.keyboard.down('b');await check('rear');await p.keyboard.press('p');await check('cockpit');
+  const stop=await timer();await advance(40);assert.equal(stop,await timer());
+  await p.keyboard.up('w');await p.keyboard.up('b');await p.click('#gb-resume');await check('cockpit');
+  // Follow a real overtake and verify the automatic mirror's appearance
+  // and expiry without releasing the throttle or changing the saved lens.
+  await p.setViewportSize({width:844,height:390});await go('de&enter=scenic');await advance(4);
+  await p.keyboard.down('w');
+  const passes=await p.evaluate(()=>{
+   const count=()=>parseInt(document.getElementById('passes').textContent,10);
+   for(let i=0;i<300&&!count();i++)advance(5,100);
+   return count()
+  });
+  assert.ok(passes>0,'Expected a clean pass');
+  const mirror=()=>scene.evaluate(el=>Array.from(el.getContext('2d').getImageData(134,42,1,1).data).slice(0,3));
+  assert.deepEqual(await mirror(),[11,23,37]);await snap('passed');
+  await p.keyboard.down('b');await check('rear');await snap('overtake');await p.keyboard.up('b');
+  await advance(80,100);await p.keyboard.up('w');await check('cockpit');
+  assert.notDeepEqual(await mirror(),[11,23,37]);
+  for(const [width,height,lang] of [[320,568,'de'],[360,640,'en'],[390,844,'zh'],[568,320,'en'],[844,390,'de'],[1024,768,'zh']]){
+   await p.setViewportSize({width,height});await go(lang);await check('cockpit');await snap('camera'+width);
+   assert.ok(await p.evaluate(()=>['camera','lookBack','pause','help','steer','power'].every(id=>{
+    const el=document.getElementById(id),b=el.getBoundingClientRect();
+    return b.width>=32&&b.height>=34&&b.left>=0&&b.top>=0&&b.bottom<=innerHeight+.1&&b.right<=innerWidth+.1&&el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
+   })),width+'×'+height);
+   await p.evaluate(()=>{
+    const el=document.getElementById('lookBack');el.setPointerCapture=()=>{};
+    try{el.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',pointerId:6}))}
+    finally{delete el.setPointerCapture}
+   });
+   await check('rear');
+   await p.evaluate(()=>document.getElementById('lookBack').dispatchEvent(new PointerEvent('pointercancel',{pointerType:'touch',pointerId:6})));
+   await check('cockpit');
+   await p.tap('#help');
+   assert.equal(await p.locator('#cameraChoice option').count(),5);
+   assert.ok(await p.locator('#menu').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   }
-  await click('camera');await shot('helmet','helmet');
-  await page.keyboard.down('b');await shot('back','rear');
-  await page.keyboard.up('b');await shot('return','helmet');
-  await page.keyboard.up('w');await click('camera');await shot('pan','pan');
-  await click('camera');await shot('again','chase');
-  assert.ok(states.size>=6);
-  for(const [w,h] of [[320,568],[568,320],[844,390],[1024,768]]){
-   await page.setViewportSize({width:w,height:h});
-   await click('again');await click('help');
-   await page.selectOption('#cameraMode','2');await click('close');
-   await shot('dash'+w,'cockpit');
-   await click('rear');await shot('reverse'+w,'rear');await click('rear')
-  }
-  // A passed vehicle is no longer in the forward collision list. It must
-  // still be visible at its simulated distance in the rear-view mirror.
-  assert.ok(await page.evaluate(async()=>{
+  await p.click('#close');
+  await p.tap('#lookBack');await check('rear');
+  await p.tap('#lookBack');await check('cockpit');
+  // A zero-detail touch click already went through pointerup. A click
+  // with no pointer still needs to work for assistive input.
+  await p.locator('#lookBack').evaluate(b=>b.dispatchEvent(new PointerEvent('click',{pointerType:'touch',detail:0})));
+  await check('cockpit');
+  await p.locator('#lookBack').evaluate(b=>b.click());await check('rear');
+  await p.locator('#lookBack').evaluate(b=>b.click());await check('cockpit');
+  // A passed vehicle remains visible in the rear view on both courses.
+  for(const name of ['tour','scenic'])assert.ok(await p.evaluate(async route=>{
    const {createRide}=await import('./vfr-core.js');
    const {createRoad}=await import('./vfr-road.js');
-   const ride=createRide();ride.reset();
+   const ride=createRide();ride.reset(route);
    const c=document.createElement('canvas');c.width=384;c.height=216;
    const road=createRoad(c,ride),a=ride.fleet.find(x=>!x.front);
-   a.done=true;
-   ride.m.distance=a.start+55;
-   road.render('tour',null,true,2,0,true);
-   const pixels=c.toDataURL();
-   a.start+=500;road.render('tour',null,true,2,0,true);
-   return pixels!==c.toDataURL()
-  }));
-  assert.deepEqual(errors,[]);
-  console.log(engine,'PASS VFR chase default, close chase, cockpit, both needles, helmet, rear, pan, 5 viewport sizes')
- } finally{await browser.close()}
+   a.done=true;a.gap=-55;ride.m.distance=a.start+55;
+   road.render('tour',null,true,2,'rear',false);
+   const first=c.toDataURL();
+   a.start+=500;a.gap+=500;road.render('tour',null,true,2,'rear',false);
+   return first!==c.toDataURL()
+  },name),name);
+  assert.deepEqual(failures,[]);
+  console.log(engine,'PASS VFR chase, near, cockpit, helmet, rear, automatic pass mirror, idle/neutral/speed needles, touch, keyboard, controller, pause, persistence, DE/EN/ZH')
+ }finally{await browser.close()}
 }
-if(require.main===module)check().catch(e=>{console.error(e);process.exitCode=1});
-module.exports=check;
+module.exports=run;
+if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1});

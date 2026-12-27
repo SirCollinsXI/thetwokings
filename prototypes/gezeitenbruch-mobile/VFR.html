@@ -31,12 +31,12 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .clock{text-align:right}
 .scene{position:relative;overflow:hidden;height:100%;min-height:0;border-radius:8px;background:#0b1c28;border:1px solid #37515a;display:grid;place-items:center;container-type:size}
 #view{display:block;width:min(100cqw,177.777cqh);height:auto;max-height:100%;image-rendering:pixelated;cursor:crosshair}
-#landscapeZone{display:none}
 .stage{position:absolute;top:10px;left:10px;color:#fff4d6;background:#0b1f2de8;border-left:3px solid var(--gold);font-size:12px;padding:6px 9px;text-transform:uppercase;letter-spacing:.8px}
 #bend{position:absolute;top:10px;right:10px;background:#091c28ed;color:var(--mint);padding:5px 9px;font-size:15px}
 #bend.warn{color:var(--gold)}
 #status{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(12px,2vw,17px);background:#091c28e0;color:var(--ice);padding:6px 11px;border-radius:5px;pointer-events:none}
 #progress{height:4px;background:var(--mint);position:absolute;bottom:0;left:0;width:100%;transform-origin:left;transform:scaleX(0)}
+#landscapeZone{display:none}
 .band{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;padding:1px 5px}
 #angle{color:var(--mint)}
 .pads{position:relative;display:grid;grid-template-columns:1.6fr 1fr .85fr;align-items:stretch;gap:12px}
@@ -266,23 +266,26 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
  #summary #logger canvas{max-width:560px;margin:6px auto}
 }
 @media (max-width:360px){#summary{padding:10px}#summary dl{gap:5px}}
-#cameraMode{font:inherit;background:#183847;color:var(--ice);border:1px solid var(--rule);border-radius:7px;min-height:44px;padding:4px 8px}
 #cameraName{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#rearHint{position:absolute;top:24%;left:50%;transform:translateX(-50%);z-index:1;background:#0c1b2f;color:var(--gold);font-size:12px;padding:5px 10px;letter-spacing:1px;border:1px solid #977756;pointer-events:none}
-#rear[aria-pressed=true]{color:#102534;background:var(--gold)}
-@media(max-width:385px) and (orientation:portrait){.brand small{display:none}.icons button{min-width:33px;padding:0 3px}.icons{gap:3px}.brand{font-size:15px;letter-spacing:-.7px}}
-@media(max-width:530px) and (orientation:landscape){.icons button{min-width:29px;padding:0 3px}.icons{gap:3px}}
-@media(max-width:655px) and (orientation:landscape){#bend{top:47px}}
-.scene:is([data-view=cockpit],[data-view=helmet]) #status{top:27%;bottom:auto}
-.scene[data-view=rear] #bend,.scene[data-view=rear] #status{display:none}
-@container(max-aspect-ratio:11/10){.scene:is([data-view=cockpit],[data-view=helmet]) #status{top:auto;bottom:4%}}
-@media(orientation:landscape) and (max-height:620px), (orientation:landscape) and (pointer:coarse){.scene:is([data-view=cockpit],[data-view=helmet]) #view{object-fit:contain}}
+#cameraChoice{font:inherit;color:var(--ice);background:var(--panel);border:1px solid var(--rule);border-radius:8px;min-height:44px;padding:4px 8px;max-width:70%}
+#lookBack{touch-action:none;-webkit-touch-callout:none}
+#lookBack[aria-pressed=true]{color:var(--panel);background:var(--mint)}
+#view:is([data-camera=cockpit],[data-camera=helmet],[data-camera=rear]) ~ #status{bottom:auto;top:15%}
+#view[data-camera=rear] ~ :is(#split,#rival,#bend),#view[data-camera]:not([data-camera=chase],[data-camera=near]) ~ #split:not([hidden]) ~ #status{display:none}
+#view[data-camera][data-mirror] ~ :is(#status,#split){left:auto;right:2%;transform:none;max-width:27%;top:16%;bottom:auto;white-space:normal;padding:3px 4px;font-size:11px}
+#view[data-mirror] ~ #split:not([hidden]) ~ #status{display:none}
+@media(max-width:415px) and (orientation:portrait){.brand small{display:none}.icons button{min-width:36px;padding:0 6px}}
+@media(max-width:345px) and (orientation:portrait){.brand{display:none}.icons{width:100%}.icons button{flex:1}}
+@media(max-height:360px) and (orientation:landscape){
+ #view:is([data-camera=cockpit],[data-camera=helmet],[data-camera=rear]) ~ #status{top:26%}
+ #view[data-mirror] ~ #bend{left:26%;transform:translateX(-50%)}
+}
 </style></head>
 <body><main>
 <header><div class="brand">VFR <b>750 F</b><small>Werners Passfahrt</small></div>
 <div class="icons">
-<button id="camera" aria-keyshortcuts="C"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
-<button id="rear" aria-keyshortcuts="B" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v5M2 8l2-1h16l2 1v9l-3 1H5l-3-1Z M9 17l2-5h2l2 5"/></svg></button>
+<button id="camera" aria-keyshortcuts="C" aria-label="Kamera wechseln"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<button id="lookBack" aria-keyshortcuts="B" aria-pressed="false" aria-label="Rückblick"><svg viewBox="0 0 24 24"><path d="M2 5h20l-2 9H4ZM12 10v11m-4-4 4 4 4-4"/></svg></button>
 <button id="sound" title="Motor an oder aus" aria-label="Ton"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
 <button id="again" aria-label="Neustart" title="Neustart"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M5 10a8 8 0 1 1 1 7"/></svg></button>
 <button id="pause" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24"><path id="pauseIcon" d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
@@ -292,7 +295,7 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
 <div class="rev"><div class="row"><span id="revNum">1.350</span><span class="unitrpm">U/min</span></div><div class="bar"><div id="mask"></div></div></div>
 <div class="clock"><strong id="timer">0:00,00</strong><span class="micro" id="route">Passfahrt</span></div></div>
 <div class="scene">
-<span id="cameraName" aria-live="polite"></span><span id="rearHint" hidden></span>
+<span id="cameraName" aria-live="polite"></span>
 <canvas width="384" height="216" id="view" aria-label="Werners VFR auf der Straße"></canvas>
 <div class="stage" id="zone">Thann</div><div id="bend" hidden></div><div id="zones" aria-hidden="true"><b style="left:16.25%"></b><b style="left:29.17%"></b><b style="left:41.81%"></b><b style="left:66.25%"></b><b style="left:79.17%"></b><b style="left:91.81%"></b><i id="locator"></i></div>
 <div id="lineMeter" aria-hidden="true"><i id="axle"></i></div>
@@ -312,8 +315,7 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
  <div class="stack"><button id="tour"></button><button id="vfrBoardLink"></button><button id="straight"></button><button id="practice"></button></div>
  <button id="scenic"></button>
  <label class="toggle"><input type="checkbox" id="ideal"> <span id="idealLabel"></span></label>
- <label class="toggle"><span id="chaseLabel"></span> <select id="cameraMode"></select></label>
- <p id="cameraKeys"></p>
+ <label class="row"><span id="cameraLabel"></span><select id="cameraChoice"></select></label>
  <details><summary id="awardsTitle"></summary><div id="awards"></div></details>
  <details><summary id="controlsTitle"></summary><div id="instructions"></div></details>
  <button class="mainbtn" id="continue"></button>

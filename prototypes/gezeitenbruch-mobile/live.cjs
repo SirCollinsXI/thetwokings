@@ -36,6 +36,6 @@ if(process.argv.includes('--self-test')){
   assert.ok(!matches(Buffer.from('<html>game<script src="https://example.com/other.js"></script></html>'),b));
   console.log('PASS: live comparison self-test');
 }else Promise.all(['Gezeitenbruch.html','Franken.html','reise.js',
- 'VFR.html','vfr-audio.js','vfr-core.js','vfr-road.js','vfr-scenery.js','vfr-league.js','vfr-game.js',
- 'Alpen.html','alpen-course.js','alpen-game.js','brenner.js','brenner-funk.mp3','brenner-werner.mp3',
+ 'VFR.html','vfr-audio.js','vfr-last.mp3','vfr-core.js','vfr-road.js','vfr-scenery.js','vfr-league.js','vfr-game.js',
+ 'Alpen.html','alpen-course.js','alpen-game.js','brenner.js','brenner-cool.mp3','brenner-funk.mp3','brenner-werner.mp3',
  'Italia.html','italia-kulisse.js','italia-spiel.js'].map(checkPage)).catch(error=>{console.error(error.message);process.exitCode=1});

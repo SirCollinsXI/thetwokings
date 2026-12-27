@@ -4408,7 +4408,7 @@ function departureScene(){
   })
  }
  function travel(to){
-  if(to==='ride')return Reise.go('vfr');
+  if(to==='ride')return Reise.go('vfr',false,true);
   if(to==='board'){card.flush();location.href='./VFR.html?lang='+gameLang+'&enter=board';return}
   const u='./Franken.html?lang='+gameLang+'&enter='+to;
   if(to==='story')return window.toWerner(u,true);

@@ -114,27 +114,35 @@ function replay({route,fast}) {
     advance(180);
     const spin=garage.crank.spin;
     check(garage.crank.rpm>10400&&gas.getAttribute('aria-pressed')==='true','no response to touch throttle');
-    ui('keyStart').click();key('keydown','Space');advance(800);
-    check(garage.mode==='key'&&!ridden&&garage.crank.spin>spin&&garage.crank.rpm<=11000,'throttle caused departure or overrun');
+    ui('keyStart').click();key('keydown','Space');key('keyup','Space');advance(800);
+    check(garage.mode==='key'&&!ridden&&garage.crank.spin>spin&&garage.crank.rpm<=11500,'throttle caused departure or overrun');
     touch('pointercancel');advance(360);
     const idle=garage.crank.rpm;
-    check(idle>1250&&idle<1450&&!ui('keyStart').disabled&&!garage.holds.size,'failed to coast to warm idle');
+    check(idle>1250&&idle<1450&&!ui('benchDepart').disabled&&!held('bench'),'failed to coast to warm idle');
     advance(84);check(Math.abs(garage.crank.rpm-idle)>1,'idle does not fluctuate');
     key('keydown','KeyW');advance(60);key('keydown','ArrowUp');key('keyup','KeyW');advance(60);
-    check(garage.crank.rpm>10000&&garage.holds.size===1,'keyboard throttle / simultaneous release');
-    key('keyup','ArrowUp');advance(240);check(garage.crank.rpm<1500&&!garage.holds.size,'keyboard throttle stuck');
+    check(garage.crank.rpm>10000&&held('bench')&&tips.size===1,'keyboard throttle / simultaneous release');
+    key('keyup','ArrowUp');advance(240);check(garage.crank.rpm<1500&&!held('bench'),'keyboard throttle stuck');
     touch('pointerdown');advance(80);ui('pause').click();advance(120);
-    check(paused&&!garage.holds.size&&!garage.crank&&!engine,'pause left engine running');
+    check(paused&&!held('bench')&&!garage.crank&&!engine,'pause left engine running');
     ui('gb-resume').click();advance(60);
-    check(!paused&&garage.mode==='key'&&!garage.holds.size&&!garage.crank,'unexpected restart after pause');
+    check(!paused&&garage.mode==='key'&&!held('bench')&&!garage.crank,'unexpected restart after pause');
     touch('pointerdown');advance(140);touch('pointerup');advance(240);
     check(garage.crank.rpm<1700&&gas.getAttribute('aria-pressed')==='false','pointer release ignored');
+    // Stop the optional quick test and use the key instead.
+    ui('pause').click();ui('gb-resume').click();
+    check(visible('keyStart')&&!garage.crank,'test did not restore key');
     // Exercise the archived v1 replay after checking the common workshop.
     depart=()=>ride();ui('keyStart').click();
     check(garage.mode==='rev','ignition failed');
-    let startDelay=0;
-    while(phase!=='ride'&&startDelay<720){update(step);if(startDelay++%25===0)draw()}
-    check(phase==='ride'&&startDelay>=480&&!visible('wernerSprite'),'failed to ride after ignition');
+    check(ui('benchDepart').disabled,'departure before ignition');
+    advance(180);
+    const cold=garage.crank.rpm;
+    advance(660);
+    check(phase==='yard'&&garage.mode==='rev'&&cold>garage.crank.rpm&&garage.crank.rpm>1100,'missing idle after cold start');
+    check(visible('benchGas')&&visible('benchDepart')&&visible('benchTach')&&!ui('benchDepart').disabled,'missing workshop controls');
+    ui('benchDepart').click();
+    check(phase==='ride'&&!visible('benchGas')&&!visible('wernerSprite'),'failed to depart from workshop');
     const rideScenes=new Set();
     advance(300);
     check(!meters&&!rideV&&!vfrMotion.elapsed,'automatic departure');
@@ -181,6 +189,38 @@ function replay({route,fast}) {
   return result;
 }
 
+// Land on each upper belt, let the runner settle, then compare actual travel
+// with the scrolling chevrons. Six ticks are shorter than one arrow spacing.
+function checkBelts(){
+  const advance=n=>{for(let k=0;k<n;k++)update(step)};
+  const near=(a,b)=>Math.abs(a-b)<1e-6;
+  let count=0;
+  muted=true;race=false;
+  for(const [i,j] of [[3,4],[4,5]]){
+    level(i,j);clear();restoreWehr(false);
+    const belts=lands.filter(b=>b.belt);
+    function measure(b,dir,speed){
+      clear();p.x=b.x+(dir<0?b.w-2:2);p.y=b.y-1;p.vx=p.vy=0;p.on=null;
+      advance(10);
+      if(dir)keys.add(dir<0?'left':'right');
+      advance(18);
+      const start=p.x,offset=beltShift;
+      advance(6);
+      const travelled=p.x-start,arrows=(beltShift-offset+9)%9;
+      if(p.on!==b||!near(travelled,(110*dir+speed)*6*step)||!near(arrows,speed*6*step))
+        throw Error('Belt '+i+'.'+j+' x='+b.x+', input '+dir+', speed '+speed+', player '+travelled+', arrows '+arrows);
+    }
+    for(const b of belts){
+      measure(b,0,48);measure(b,-1,48);measure(b,1,48);count++;
+    }
+    restoreWehr(true);
+    for(const b of belts)measure(b,0,0);
+    restoreWehr(false);sip();
+    for(const b of belts)measure(b,0,48*.27);
+  }
+  return count;
+}
+
 async function run(){
   const errors=[],network=[],browser=await require('playwright-core')[engine].launch({headless:true});
   try{
@@ -221,6 +261,7 @@ async function run(){
     await page.reload();
     const saved=await page.evaluate(()=>({unlocked,ridden,best,pace,road:roadRecord.finish}));
     assert.deepEqual(saved,{unlocked:true,ridden:true,best:expectedTicks,pace:expectedSplits,road:results[0].lateBrake});
+    assert.equal(await page.evaluate(checkBelts),6);
     assert.deepEqual(errors,[]);
     assert.deepEqual(network,[]);
     console.log(engine,'PASS, story + speedrun, 36 rooms, no external requests, PB retained');

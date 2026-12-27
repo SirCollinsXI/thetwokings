@@ -172,13 +172,13 @@ window.Brenner=(()=>{
   // Slowly spreading high-Q pings as the exhaust cools, flask, liquid, squelch.
   for(const [i,t] of [1.71,1.93,2.38,3.06,4.27,6.43,9.43].entries()){
    const h=1562+sin(i*3.4)*310;
-   tone(now+t,h,h*.97,.31,.16);tone(now+t,h*1.65,h*1.65,.095,.07);noise(now+t,.079,.26,4700)
+   tone(now+t,h,h*.97,.31,.035);tone(now+t,h*1.65,h*1.65,.095,.017);noise(now+t,.079,.08,4700)
   }
   noise(now+2.55,.5,.16,980);noise(now+4.12,.36,.25,670);
   tone(now+4.87,720,510,.2,.17);noise(now+5.25,.95,.1,1800);
   for(let i=0;i<16;i++)tone(now+5.22+i*.049,440+112*cos(i*3),820+sin(i)*190,.138,.05);
   for(const t of [10.93,11.02,11.17,14.18])noise(now+t,.25,.67,2300);
-  for(const [name,at,v] of [['funk',11.29,1],['werner',14.54,1.1]]){
+  for(const [name,at,v] of [['cool',1.71,.66],['funk',11.29,1],['werner',14.54,1.1]]){
    fetch('./brenner-'+name+'.mp3').then(r=>r.arrayBuffer()).then(buf=>ac.decodeAudioData(buf))
     .then(buf=>{
      if(ac.state==='closed'||ac.currentTime>now+at)return;

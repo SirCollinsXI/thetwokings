@@ -60,9 +60,40 @@ async function suite(){
   await p.evaluate(()=>advance(35,100));await checkPause();
   await click('stripGear');await click('stripGear');
   for(let i=0;i<3;i++)await click('turnGear');
-  await click('fitGear');await click('keyStart');await p.evaluate(()=>advance(54,100));
-  await p.waitForURL(/VFR.html/);await checkPause();
-  await p.keyboard.down('w');await p.evaluate(()=>advance(1490,100));await p.keyboard.up('w');
+  await click('fitGear');await click('keyStart');await p.evaluate(()=>advance(70,100));
+  const rpm=async frames=>p.evaluate(n=>{advance(n);return garage.crank.rpm},frames);
+  assert.equal(await p.locator('#benchNeutral').textContent(),'N');
+  assert.equal(await p.locator('#benchUnits').textContent(),'U/min');
+  assert.ok(await rpm(6)<1600);
+  for(const [lang,units,width,height] of [['zh','转/分',320,568],['en','RPM',568,320],['de','U/min',390,844]]){
+   await p.setViewportSize({width,height});await p.selectOption('#lang',lang);
+   assert.equal(await p.locator('#benchUnits').textContent(),units);
+   for(const id of ['benchTach','benchGas','benchDepart']){
+    const b=await p.locator('#'+id).boundingBox();
+    assert.ok(b&&b.x>=0&&b.y>=0&&b.x+b.width<=width&&b.y+b.height<=height)
+   }
+  }
+  await click('benchGas');assert.ok(await rpm(8)>2500);
+  assert.ok(await rpm(125)<1600);
+  for(const key of ['w','ArrowUp','Space']){
+   await p.keyboard.down(key);
+   const peak=await rpm(100);
+   assert.ok(peak>=11000&&peak<=11500);
+   assert.ok(Number(await p.locator('#benchRPM').textContent())>=11000);
+   await p.keyboard.up(key);assert.ok(await rpm(115)<1600)
+  }
+  const gas=await p.locator('#benchGas').boundingBox();
+  await p.mouse.move(gas.x+gas.width/2,gas.y+gas.height/2);await p.mouse.down();
+  assert.ok(await rpm(24)>5000);
+  await p.mouse.move(1,1);await p.mouse.up();assert.ok(await rpm(115)<1600);
+  const finger=type=>p.locator('#benchGas').dispatchEvent(type,{pointerType:'touch',pointerId:13,button:0});
+  await finger('pointerdown');assert.ok(await rpm(22)>4500);
+  await finger('pointercancel');assert.ok(await rpm(115)<1600);
+  await p.keyboard.down('w');await rpm(20);await checkPause();
+  assert.ok(await rpm(120)<1600);await p.keyboard.up('w');
+  await click('benchDepart');
+  await p.waitForURL(/VFR.html.*enter=scenic/);await checkPause();
+  await p.keyboard.down('w');await p.evaluate(()=>advance(3100,100));await p.keyboard.up('w');
   assert.ok(await p.locator('#summary').isVisible());
   assert.equal(await p.evaluate(()=>postCard.snapshot().journey),1);
   await click('next');await p.waitForURL(/Alpen/);
@@ -84,8 +115,16 @@ async function suite(){
   assert.match(await p.locator('#postMenu').textContent(),/Kaffeefahrt/);
   await click('go-home');await click('go-levels');
   for(const name of ['ride','alpen','ski','italia'])assert.ok(await p.locator('#go-'+name).isEnabled());
+  // Both level selectors launch the journey. Speedrun goes to the same
+  // classic course as the leaderboard and its saved ghosts.
+  await click('go-ride');await p.waitForURL(/VFR.html.*enter=scenic/);
+  await click('pause');await click('gb-speed');await p.waitForURL(/VFR.html.*mode=speed/);
+  assert.equal(new URL(p.url()).searchParams.has('enter'),false);
+  await click('pause');await click('gb-levels');await click('gb-vfr');
+  await p.waitForURL(/VFR.html.*enter=scenic/);
+  assert.equal(new URL(p.url()).searchParams.has('mode'),false);
   assert.deepEqual(errors,[]);
-  console.log(engine,'PASS • all 5 pause menus, fixed paint budgets, key → VFR → film → pass → ski → camper → Fermo → trophies + levels')
+  console.log(engine,'PASS • all 5 pause menus, fixed paint budgets, neutral revs + release → scenic VFR → film → pass → ski → camper → Fermo → trophies + levels')
  }catch(e){if(errors.length)console.error(errors);throw e}
  finally{await browser.close()}
 }

@@ -349,7 +349,7 @@ window.Reise=(()=>{
    button('back',t('Zurück','Back','返回'),back);
    const p=postCard.snapshot();
    const unlocked={north:true,frank:p.harbor||p.done||p.book,workshop:p.done,vfr:p.key,alpen:p.rides||p.journey,ski:p.rides||p.journey,italia:p.journey&6};
-   for(const k of Object.keys(names))button(k,label(k),unlocked[k]||id===k?()=>go(k):null,'levels');
+   for(const k of Object.keys(names))button(k,label(k),unlocked[k]||id===k?()=>go(k,false,k==='vfr'):null,'levels');
   }
   const speedHint=canRace?t('Speedrun startet einen neuen Lauf.','Speedrun starts a new attempt.','计时挑战将开始新一轮。'):
    t('Stell das erste Paket zu, um Speedrun freizuschalten.','Deliver your first parcel to unlock Speedrun.','完成首次投递后即可解锁计时挑战。');

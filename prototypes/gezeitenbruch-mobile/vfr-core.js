@@ -3,6 +3,23 @@
 // actions. Even continuously changing analog input fits in the 65 KiB envelope.
 export const leg=3600,track=[1170,2100,3010],step=1/120,maxSteps=21600;
 const PI=Math.PI,cos=Math.cos,clamp=(n,x,y)=>Math.min(y,Math.max(x,n));
+// The story route has its own bends, surface and traffic. Ranked v3 and
+// archived v2 keep their original road, vehicle positions and clocks.
+export const scenicStages=[0,640,1450,2490,3820,4720,5452,5840];
+export const scenicBends=[1630,1970,2300,6090,6500,6920];
+export const scenicRadii=[154,158,145,176,185,173];
+const scenicSpeeds=[122,108,116,104,89,82];
+export const scenicScale=.41;
+const fade=(d,start,end,k)=>clamp(Math.min((d-start)/k,(end-d)/k),0,1);
+export const bridgeAt=d=>fade(d,950,1360,84);
+function storyRoad(m,d){
+ while(m.stage<7&&d>=scenicStages[m.stage+1])m.stage++;
+ m.cobbles=fade(d,-50,605,45);
+ m.bridge=bridgeAt(d);
+ m.grade=.075*fade(d,4720,5440,135)+.052*fade(d,5840,7160,120);
+ m.rain=fade(d,4720,5452,168);
+ m.tunnel=fade(d,5392,5900,96)
+}
 const axis=x=>Math.round(clamp(x,-1,1)*63)+63;
 export function pack(steer,power,action){
  return axis(steer)|(axis(power)<<7)|(action<<14)
@@ -14,8 +31,11 @@ export function encode(inputs,n){
 }
 
 export const corners=[965,1570,1990,4595,5790,6610],widths=[182,175,166,224,220,222];
+export const districts=[0,460,1220,2250,3400,4300,5000,5450];
 export function district(d){
- return d<460?0:d<1220?1:d<2250?2:d<3400?3:d<4300?4:d<5000?5:d<5450?6:7
+ let i=0;
+ while(i+1<districts.length&&d>=districts[i+1])i++;
+ return i
 }
 function trafficState(routed){
  // [initial longitudinal position, signed km/h, road offset, shape, colour]
@@ -40,16 +60,43 @@ function trafficState(routed){
   route.push([2530,-70,-81,1,1],[2590,-70,-48,1,3],[2650,-70,-87,1,2],
    [1020,91,-70,0,2],[4150,38,78,0,3])
  }
- const fleet=route.map(([start,kph,lane,bike,paint],id)=>({
-  id,baseLane:lane,tractor:routed&&id===1,group:routed&&id>=12&&id<15,
-  start,velocity:kph/1.44,lane,bike,paint,front:kph<0,
-  x:start,gap:start,done:false,touched:false,image:null
- }));
+ // Story vehicles enter from side roads at fixed rider milestones. After
+ // entering they follow their own clocks, even when the rider rolls off.
+ // [road position, km/h, lane, shape, colour, trigger, merge start, target lane]
+ const story=[
+  [440,32,74,0,3],[740,-37,-78,0,0],
+  [786,25,72,2,1,305],[1010,44,74,0,2,390],[1420,-52,-74,0,1,690],
+  [1535,59,68,1,3,1180],[1595,59,87,1,0,1180],[1655,59,66,1,2,1180],
+  [2210,-71,-64,1,2,1580],[2285,-71,-90,1,1,1580],[2360,-71,-65,1,3,1580],
+  [3430,-83,-78,0,0,2500],
+  [4030,97,74,0,3,3690],[4190,77,74,0,1,3690],
+  [3760,104,78,0,2,3370,3900,-70],
+  [5320,-77,-80,0,0,4720],[5250,54,84,0,2,4850],
+  [5900,-76,-70,0,3,5220],[6100,-69,-79,0,2,5420],
+  [6590,-56,-81,1,1,5890],[6980,-53,-70,0,1,6460]
+ ];
+ function vehicles(list,storyMode){
+  return list.map(([start,kph,lane,shape,paint,trigger=0,merge=0,to=lane],id)=>({
+   id,start,velocity:kph/1.44,lane,baseLane:lane,bike:shape===1,paint,front:kph<0,
+   tractor:storyMode?shape===2:routed&&id===1,
+   group:storyMode?shape===1&&id>=5&&id<=10:routed&&id>=12&&id<15,
+   trigger,merge,to,image:null
+  }))
+ }
+ // Reuse the fleet array so that controls, mirrors and the audio mixer
+ // never reference the old course after a restart.
+ const classic=vehicles(route,false),fleet=[];
+ let journey=null,scenic=false;
  const events=[0,1,2,3].map(mask=>({hit:!!(mask&1),pass:!!(mask&2)}));
  let clock=0;
- function reset(){
-  clock=0;
-  for(const a of fleet){a.lane=a.baseLane;a.x=a.gap=a.start;a.done=a.touched=false}
+ function reset(storyMode){
+  clock=0;scenic=storyMode;
+  if(scenic&&!journey)journey=vehicles(story,true);
+  fleet.splice(0,fleet.length,...(scenic?journey:classic));
+  for(const a of fleet){
+   a.x=a.start;a.gap=a.trigger?Infinity:a.start;a.lane=a.baseLane;
+   a.done=a.touched=a.indicator=false;a.departed=a.trigger?null:0
+  }
  }
  function step(dt,distance,lateral,speed){
   let event=0;
@@ -59,12 +106,20 @@ function trafficState(routed){
    if(a.done){
     // Let a passed vehicle leave the bottom of the view once. A later
     // speed change cannot make it reappear in front of the player.
-    if(a.gap> -65)a.gap-=dt*Math.max(44,speed/1.44-a.velocity);
+    if(a.gap> -850)a.gap-=dt*Math.max(44,speed/1.44-a.velocity);
     continue
    }
-   a.x=a.start+a.velocity*clock;
-   // Visible moves between the outer and inner parts of the passing lanes.
-   if(routed&&(a.id===3||a.id===15)){
+   if(a.departed===null){
+    if(distance<a.trigger)continue;
+    a.departed=clock
+   }
+   a.x=a.start+a.velocity*(clock-a.departed);
+   if(a.trigger){
+    const u=a.merge?clamp(Math.min((a.x-a.merge)/155,(4660-a.x)/155),0,1):0;
+    a.indicator=a.merge&&a.x>a.merge-145&&a.x<a.merge+155?-1:
+      a.merge&&a.x>4360&&a.x<4660?1:0;
+    a.lane=(a.baseLane+(a.to-a.baseLane)*u*u*(3-2*u))*(1-.18*bridgeAt(a.x))
+   }else if(!scenic&&routed&&(a.id===3||a.id===15)){
     const laneChange=clamp((a.x-3380)/370,0,1)*clamp((4350-a.x)/340,0,1);
     a.lane=a.baseLane+(a.id===3?-34:-39)*laneChange
    }
@@ -72,9 +127,11 @@ function trafficState(routed){
    a.gap=a.x-distance;
    // Narrow wheel contacts, not mirrors or shadows. There is a safe corridor
    // along the centre marking even when a car is coming the other way.
-   const length=a.bike?4.6:7.5;
+   // Ranked replays keep the original car-sized contact box for the tractor.
+   const wide=scenic&&a.tractor;
+   const length=a.bike?4.6:wide?9:7.5;
    if(!a.touched&&a.gap<before&&before>=-length&&a.gap<=length&&
-      Math.abs(lateral-a.lane)<(a.bike?23:42)){
+      Math.abs(lateral-a.lane)<(a.bike?23:wide?49:42)){
     event|=1;a.touched=true
    }
    if(a.gap < -length){
@@ -97,8 +154,10 @@ let tourScene,meters,local,straightTest,auto;
 const vfrMotion={},m=vfrMotion;
 function reset(course='tour'){
  straightTest=course==='straight';
- tourScene=1;meters=local=0;traffic.reset();
- Object.assign(m,{trafficClock:0,scenic:course==='scenic',elapsed:0,splitTicks:[],gears:0,wetError:false,finished:false,rain:0,grip:1,braking:0,maxTilt:0,maxBrake:0,peakRpm:0,v:0,peak:0,time100:null,time200:null,dir:0,pedal:0,tilt:0,lateral:54,dx:0,pitch:0,rpm:1350,neutral:false,gear:1,shift:0,wait:0,old:1350,blip:0,bump:0,hits:0,passed:0,clean:0,edge:false,spark:false,curve:0,dirty:false,started:false,feedback:'',noteTime:0,curveDir:0,limit:0,distance:0,skid:0})
+ tourScene=1;meters=local=0;traffic.reset(course==='scenic');
+ Object.assign(m,{stage:course==='scenic'?0:-1,tunnel:0,cobbles:course==='scenic'?1:0,grade:0,bridge:0,
+  shoulder:0,trafficClock:0,compression:course==='scenic'?scenicScale:1});
+ Object.assign(m,{scenic:course==='scenic',elapsed:0,splitTicks:[],gears:0,wetError:false,finished:false,rain:0,grip:1,braking:0,maxTilt:0,maxBrake:0,peakRpm:0,v:0,peak:0,time100:null,time200:null,dir:0,pedal:0,tilt:0,lateral:54,dx:0,pitch:0,rpm:1350,neutral:false,gear:1,shift:0,wait:0,old:1350,blip:0,bump:0,hits:0,passed:0,clean:0,edge:false,spark:false,curve:0,dirty:false,started:false,feedback:'',noteTime:0,curveDir:0,limit:0,distance:0,skid:0})
  if(course==='practice'){
   tourScene=2;meters=510;
   Object.assign(m,{curve:3,gear:2,v:88,rpm:rpmFor(88,2),distance:meters+leg})
@@ -130,19 +189,22 @@ function tick(word){
  }
  m.noteTime-=dt;m.bump=Math.max(0,m.bump-dt);
  const d=meters+(tourScene-1)*leg;
- // A brief, position-dependent shower over the foothills. All riders meet
- // the same conditions. Load transfer and wet asphalt reduce lateral grip.
- m.rain=straightTest?0:routed?clamp(Math.min((d-4300)/315,(5020-d)/120),0,1):clamp(Math.min((d-3920)/360,(6220-d)/520),0,1);
- // Story covers a longer distance for each landmark. Vehicles, steering
- // displacement and the route all use the same scale. The simulation rate,
- // engine, gear ratios and ranked course are unchanged.
- const stretch=routed&&!straightTest&&d>=2250&&d<3400;
- const compression=(m.scenic?.49:1)*(stretch?.55:1);
+ // Only the ranked v3 route uses the long straight and foothill profile.
+ // Scenic terrain is advanced below, together with the story milestones.
+ const v3=routed&&!m.scenic&&!straightTest;
+ if(!m.scenic){
+  m.rain=straightTest?0:v3?clamp(Math.min((d-4300)/315,(5020-d)/120),0,1):clamp(Math.min((d-3920)/360,(6220-d)/520),0,1);
+  m.tunnel=straightTest?0:v3?clamp((240-Math.abs(d-5225))/56,0,1):clamp((320-Math.abs(d-leg))/152,0,1)
+ }
+ const compression=m.compression=m.scenic?scenicScale:v3&&d>=2250&&d<3400?.55:1;
  const mps=m.v/3.6;
  m.dir+=(u-m.dir)*(1-Math.exp(-dt*13));
  m.pedal+=(p-m.pedal)*(1-Math.exp(-dt*(p<0?22:14)));
  const gas=Math.max(0,m.pedal),brake=Math.max(0,-m.pedal);
- const k=m.curve%3,radius=routed?widths[m.curve]:reach[k],offset=routed?corners[m.curve]-d:track[k]-meters,limit=(vmaxCurve[m.curve]||120)-Math.round(m.rain*8);
+ const k=m.curve%3;
+ const offset=m.scenic?(scenicBends[m.curve]??Infinity)-d:routed?corners[m.curve]-d:track[k]-meters;
+ const limit=((m.scenic?scenicSpeeds:vmaxCurve)[m.curve]||120)-Math.round(m.rain*8);
+ const radius=m.scenic?scenicRadii[m.curve]:routed?widths[m.curve]:reach[k];
  const turn=(tourScene===1?1:-1)*(k===1?1:-1);
  const enabled=!straightTest&&m.curve<tourScene*3;
  const f=enabled&&Math.abs(offset)<radius?.5*(1+cos(PI*offset/radius)):0;
@@ -151,17 +213,23 @@ function tick(word){
  const maxLean=clamp(m.v/63,0,1);
  const demand=m.dir*maxLean;
  m.tilt+=(demand-m.tilt)*(1-Math.exp(-dt*(7+3*brake)));
- const grip=m.grip=1-.14*m.rain-.23*brake*brake-.07*gas-.15*Math.abs(m.pitch);
+ const grip=m.grip=1-.14*m.rain-.23*brake*brake-.07*gas-.15*Math.abs(m.pitch)-.11*m.cobbles;
  m.maxTilt=Math.max(m.maxTilt,Math.abs(m.tilt)*60);
- const turnRate=(m.tilt*grip-banking)*clamp(m.v*2,0,168);
+ // On the unranked journey, gently guide a stalled shoulder ride back to
+ // the white line once the bend ends. Steering always cancels this nudge.
+ const recover=m.scenic&&!f&&Math.abs(u)<.02&&m.v>8&&Math.abs(m.lateral)>117;
+ m.shoulder=recover?m.shoulder+dt:0;
+ const correction=m.shoulder>1.8?Math.sign(m.lateral)*.20:0;
+ const turnRate=(m.tilt*grip-banking-correction)*clamp(m.v*2,0,168);
  m.dx+=(turnRate-m.dx)*(1-Math.exp(-dt*7));
- if(d>120)m.lateral=clamp(m.lateral+dt*m.dx*compression*clamp((d-120)/200,0,1),-139,139);
- if(Math.abs(m.lateral)>=139&&m.dx*m.lateral>0)m.dx=0;
+ const boundary=139-36*m.bridge;
+ if(d>120)m.lateral=clamp(m.lateral+dt*m.dx*compression*clamp((d-120)/200,0,1),-boundary,boundary);
+ if(Math.abs(m.lateral)>=boundary&&m.dx*m.lateral>0)m.dx=0;
  // The sloped shoulder returns an unsteered bike to the asphalt.
  // A long exit straight affords a quicker recovery than a switchback.
- if(routed&&!straightTest&&!f&&Math.abs(m.dir)<.04&&Math.abs(m.lateral)>112)
+ if(v3&&!f&&Math.abs(m.dir)<.04&&Math.abs(m.lateral)>112)
   m.lateral+=(Math.sign(m.lateral)*112-m.lateral)*(1-Math.exp(-dt*(d>2156&&d<4300?1.35:.061)));
- m.edge=Math.abs(m.lateral)>130&&m.v>3;
+ m.edge=Math.abs(m.lateral)>boundary-9&&m.v>3;
  m.spark=Math.abs(m.tilt)>.945&&m.v>76&&!m.edge&&d>490;
  if(m.edge&&f>0)m.dirty=true;
  if(enabled&&offset< -radius){
@@ -173,7 +241,7 @@ function tick(word){
   m.shift=0;
   if(auto){
    const rev=rpmFor(m.v,m.gear);
-   if(m.gear<6&&rev>=(routed&&!straightTest&&m.gear===5?9740:10200+gas*350))change(1);
+   if(m.gear<6&&rev>=(v3&&m.gear===5?9740:10200+gas*350))change(1);
    else if(m.gear>1&&rpmFor(m.v,m.gear-1)<(brake>.25?9700:gas>.7?9000:7600))change(-1)
   }else if(m.gear>1&&rpmFor(m.v,m.gear)<1620)change(-1)
  }
@@ -192,8 +260,10 @@ function tick(word){
  m.braking=brake*11.8*capacity;
  m.maxBrake=Math.max(m.maxBrake,m.braking);
  m.peakRpm=Math.max(m.peakRpm,m.rpm);
- const grade=routed&&!straightTest&&d>4300&&d<5000?.54*Math.sin(PI*(d-4300)/700):0;
- const acc=Math.min(9*capacity,traction)-drag-m.braking-penalty-grade;
+ const rough=m.cobbles*(.46*clamp(m.v/35,0,1)+.09*Math.max(0,m.v-72));
+ const grade=m.scenic?9.81*m.grade:v3&&d>4300&&d<5000?.54*Math.sin(PI*(d-4300)/700):0;
+ if(!m.scenic)m.grade=grade/9.81;
+ const acc=Math.min(9*capacity,traction)-drag-m.braking-penalty-grade-rough;
  const wheel=gas>.9&&m.gear===1&&m.v>9&&m.v<73&&!m.edge?clamp((acc-6.2)*.44,0,1):0;
  const stop=brake>.86&&m.v>14?clamp((brake-.86)*7.15,0,1)*clamp((144-m.v)/47,0,1):0;
  m.pitch+=((wheel-stop)*clamp(1-Math.abs(m.tilt)*2.8,0,1)-m.pitch)*(1-Math.exp(-dt*8));
@@ -210,6 +280,7 @@ function tick(word){
   if(ev.pass){m.passed++;message('pass',1)}
  }
  m.distance=Math.min(straightTest?6200:2*leg,meters+(tourScene-1)*leg);
+ if(m.scenic)storyRoad(m,m.distance);
  if(meters>=(straightTest?6200:leg)){
   if(tourScene===1&&!straightTest){tourScene=2;meters-=leg}
   else {meters=straightTest?6200:leg;m.finished=true}

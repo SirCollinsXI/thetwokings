@@ -1,5 +1,56 @@
 # Gezeitenbruch · Paket zum Leuchtturm
 
+## 27.12.2026 · Die neue Reisefahrt und die Laufbänder
+
+Die sechs oberen Bänder in Franken bewegen die Figur bei geschlossenem Wehr auch ohne Eingabe nach rechts. Gegen die Laufrichtung kann sie zurücklaufen. Kaffee verlangsamt Pfeile und Transport gemeinsam. Vier neue Landungen füllen im Storymodus die Kanne wieder auf. Die Schlauersbacher Kunstmühle bleibt an der Floßpassage sichtbar. Beim Öffnen des Wehrs halten die Bänder an.
+
+Nach der Reparatur bleibt die VFR bei Pete im Leerlauf. Vor dem Schlüsseldreh lässt sich der Motor mit „Gas geben“ ausprobieren. Erst die Zündung für die Fahrt schaltet das Kapitel frei. „Gas geben“ antippen oder halten, am PC W, ↑ oder Leertaste drücken. Loslassen lässt den Motor abtouren. Kurze Gasstöße, kalter und warmer Leerlauf sowie der Begrenzer sind an der Drehzahl sichtbar. „Losfahren“ startet die Reisefahrt.
+
+| Abschnitt | Im Spiel prüfen |
+| --- | --- |
+| Thann | Ausfahrt, Ortsverkehr und Kopfsteinpflaster |
+| Altmühltal | Traktor, langsamere Autos und schmale Brücke |
+| Fränkische Schweiz | Drei Wechselkurven, Felsen und Motorradgruppe |
+| Landstraße | Gerade für den sechsten Gang |
+| Autobahn | Ausscheren und Überholen |
+| Alpenvorland | Steigung und nachlassende Haftung bei Regen |
+| Tunnel | Gegenverkehr, Wechsel zwischen Licht und Schatten, Reflexionen |
+| Brenner | Drei enge Kurven mit Bremshinweisen |
+
+Die Kamera wechselt per Symbol, C oder X am Gamepad. Zur Auswahl stehen die reguläre und die nahe Verfolgung, das Pixelcockpit mit zwei Rundinstrumenten, die Helmansicht und der Kameraschwenk. Für den Rückblick die Spiegeltaste, B oder die B-Taste am Gamepad halten. Kurzes Antippen des Spiegels schaltet den Rückblick dauerhaft ein oder aus. Nach einem sauberen Überholvorgang erscheint kurz der Rückspiegel.
+
+### Gespeicherte Zeiten und Geister
+
+Die Reise verwendet ihren eigenen ungewerteten Kurs. Die Passfahrt schreibt weiter in die aktuelle V3-Wertung. Das V2-Archiv und die ältere V1-Wertung bleiben erreichbar. Die Referenzfahrt mit durchgehendem Gas erfordert auf V3 genau 11.856 Schritte, im V2-Archiv 17.061. Der Test vergleicht auch die sechs Zwischenzeiten je Version. Die Angaben zum Stand vom 26.12. weiter unten beschreiben die frühere Version.
+
+### Klangquellen
+
+Die zusätzlichen Klänge wurden in ElevenCreative mit ElevenLabs Sound Effects erzeugt. Die Tabelle nennt die ausgewählten Varianten. Sie bilden den V4 künstlerisch nach. Die vorhandenen vier drehzahlsynchronen Schleifen bleiben als Grundklang und als Rückfall bei fehlender Zusatzdatei erhalten.
+
+| Datei | Klang | ElevenLabs-ID |
+| --- | --- | --- |
+| `Franken.html` | Kaltstart bis zur ersten Zündung | `aXlJj5iPtwrW6yNDaXtz` |
+| `vfr-last.mp3` | Leerlauf | `inD2P4xh9yzHcGth66HX` |
+| `vfr-last.mp3` | Teillast | `JuPDSoIe7zfL1tC4aPbw` |
+| `vfr-last.mp3` | Volllast | `aysxwO0XzqH8HbMgQEXr` |
+| `vfr-last.mp3` | Gefiltertes Zahnradgeräusch | `GQyT4XE36LKlzihdKXKp` |
+| `vfr-last.mp3` | Schubbetrieb | `oIUeEF4l0QxWOCskpjcd` |
+| `vfr-last.mp3` | Fahrtwind | `wsvEdyoKb5OecGEGVuaN` |
+| `vfr-last.mp3` | Vorbeifahrt mit Dopplereffekt | `WL3JXTEqG66kDjSTMYyz` |
+| `vfr-last.mp3` | Schleifen bei großer Schräglage | `QMEaF88zvUceVFXhh844` |
+| `brenner-cool.mp3` | Geschnittene und versetzte Metallgeräusche beim Abkühlen im Brenner-Film | `anTUk0JD96AWZXHTVUWt` |
+
+Das Spiel lädt die 181 kB große Zusatzdatei nur bei aktiviertem Motorgeräusch. Die Schleifen sind gefiltert, in der Lautstärke angeglichen und an den Schnittpunkten überblendet. Die Vorbeifahrt startet abhängig von Abstand, Relativgeschwindigkeit und Fahrspur. Verzögerte Kopien des Motor- und Verkehrssignals folgen der Tunnelposition.
+
+### Automatische Prüfungen
+
+* `node vfr-stages-test.cjs` fährt alle acht Abschnitte, prüft die Begegnungen und vergleicht die Zwischenzeiten des gewerteten Kurses.
+* `node camera-test.cjs chromium` prüft die Perspektiven, beide Zeiger, Überholspiegel, Eingaben und Ausrichtung.
+* `node vfr-sound-test.cjs webkit` rendert echte MP3-Daten mit Web Audio. Geprüft werden auch Pause, Schaltvorgang, genau eine Vorbeifahrt pro Fahrzeug und Ausfall der Zusatzdatei.
+* `franken.cjs`, `cinema.cjs` und `reise-test.cjs` prüfen Transport und Pfeile, Zündung mit und ohne Film, Loslassen, Pause und den Übergang nach Italien.
+
+Für den Gerätetest in Safari nach dem Kaltstart kurz Gas geben und den Finger außerhalb der Taste lösen. Dann während der Fahrt in die Helmansicht wechseln, beim Überholen zurückblicken und nach einem App-Wechsel den Ton prüfen.
+
 ## Hafen · Fähren, Touch und Neustart · 27.12.2026
 
 * Bei Flut kam „↑ Brief holen“ bis zu vier Pixel vor der Sammelzone. Beim sofortigen senkrechten Sprung aus der Fährmitte verfehlte Fiete beide Briefe in allen 48 Ausgangsversuchen. Jetzt erscheint der Hinweis mit einem Pixel Reserve innerhalb der Sammelzone. Die Simulation, die Wertung und die gespeicherten Geister bleiben unverändert.
@@ -296,13 +347,13 @@ Nach der VFR folgt ein überspringbarer Brenner-Film mit deutschem Funkdialog. D
 | `node alpen-test.cjs webkit` | Kurzer und vollständiger Film, Reparatur, Gondel, Abfahrt, getrenntes Training |
 | `node italia-test.cjs webkit` | 12 Ortsabschnitte, 5 Marken, identische Zeit bei simulierten 30, 60, 120 und 144 Hz |
 | `node reise-test.cjs chromium` | Alle fünf Pausenmenüs, Werkstatt bis Fermo, Freischaltungen, Anzeige der Trophäen und Grafikstufen |
-| `node live.cjs` | Nur lesender Abgleich aller 18 ausgelieferten Spielseiten, Module und Sprachdateien |
+| `node live.cjs` | Nur lesender Abgleich der ausgelieferten Spielseiten, Module und Tondateien |
 
 **Gerätetest.** In Safari die Passfahrt mit zwei Daumen steuern, in der Kurve bremsen, drehen, pausieren und weiterfahren. Im Pausenmenü steht der letzte Bildtakt. Auf Regentropfen und Tunnel, Ton nach App-Wechsel, Funkdialog, Skitore und Zielfahrt achten. Die Browserläufe mit nachgebildetem Bildschirm und simulierten Controllern ersetzen keine Messung auf dem iPhone oder mit einem echten Gamepad.
 
 ### Fahrzeit und Zielmenü
 
-Die Reisefahrt nach dem regulären Werkstattkapitel legt zwischen den Wegmarken mehr Strecke zurück. Die separate Passfahrt behält ihre eigene Zeitnahme und Wertung. Im Wipptal steht die Kurzstrecke mit Bremshinweisen bereit. Bei durchgehendem Gas ohne Lenkung ergaben sich in der 120-Hz-Simulation 4:24,44 auf der Reise und 1:00,70 im Wipptal. Eine geführte Passfahrt mit etwa 85 km/h benötigte 1:59,47. Die Referenz mit ca. 133 km/h benötigte 1:22,23. Die Zeiten sind Beispiele und hängen von Fahrstil, Nässe und Verkehr ab.
+Die Reisefahrt nach dem regulären Werkstattkapitel legt zwischen den Wegmarken mehr Strecke zurück. Die separate Passfahrt behält ihre eigene Zeitnahme und Wertung. Im Wipptal steht die Kurzstrecke mit Bremshinweisen bereit. Bei durchgehendem Gas ohne Lenkung ergaben sich auf der Reise 3:06,16 und im Wipptal 1:00,70. Die gesteuerte Referenzfahrt durch die acht Abschnitte erreichte nach 3:57,03 ohne Kontakt und mit sechs sauberen Kurven den Brenner. Eine geführte Passfahrt mit etwa 85 km/h benötigte 1:59,47. Die Referenz mit ca. 133 km/h benötigte 1:22,23. Die Zeiten sind Beispiele und hängen von Fahrstil, Nässe und Verkehr ab.
 
 Am Ziel führen die Kapitel weiter, bieten einen neuen Versuch, Speedrun, Levelwahl und Hauptmenü. Die VFR startet direkt mit einem persönlichen Geist oder, falls noch kein passender Lauf gespeichert ist, mit einem lokalen Trainingsgeist. Revanche behält den aktuellen Gegner. Die Weltrangliste bietet den nächstschnelleren veröffentlichten Gegner zur eigenen gewerteten Zeit an. Wer keine Zeit teilt, kann die verfügbaren Geister der Top 5 nutzen.
 
