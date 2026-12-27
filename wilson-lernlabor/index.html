@@ -7,8 +7,33 @@
   <meta name="description" content="Wilsons erste interaktive 3D-Spritzguss-Lernmission. Entdecke die Maschine, begleite das Granulat und lerne Fachbegriffe auf Deutsch, Englisch und Mandarin.">
   <title>Vom Granulat zum Formteil · Wilsons Lernlabor</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23193933'/%3E%3Cpath d='M13 18l8 29 11-21 11 21 8-29' fill='none' stroke='%23f6d888' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (() => {
+      const preference = 'ttk-home-theme';
+      const system = matchMedia('(prefers-color-scheme: dark)');
+
+      function syncAppearance() {
+        let choice;
+        try {
+          choice = localStorage.getItem(preference);
+        } catch {
+          // A denied storage read only removes the site preference.
+        }
+        document.documentElement.dataset.theme = choice === 'light' || choice === 'dark'
+          ? choice : system.matches ? 'dark' : 'light';
+      }
+
+      syncAppearance();
+      system.addEventListener('change', syncAppearance);
+      window.addEventListener('pageshow', syncAppearance);
+      window.addEventListener('storage', event => {
+        if (event.key === preference || event.key === null) syncAppearance();
+      });
+    })();
+  </script>
   <link rel="stylesheet" href="style.css?v=0.1.14">
   <link rel="stylesheet" href="cycle-learning.css?v=0.1.14">
+  <link rel="stylesheet" href="appearance.css?v=2">
   <style>
     #app-dialog.closure-dialog{box-sizing:border-box;width:min(1350px,98vw);height:96vh;height:96dvh;max-height:98dvh;max-width:98vw;padding:0;overflow:hidden}
     #app-dialog.closure-dialog[open]{display:flex;flex-direction:column}
