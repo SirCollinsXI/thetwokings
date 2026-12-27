@@ -2684,7 +2684,7 @@ window.addEventListener('pointerup',e=>{
   if(e.isTrusted&&e.target?.closest?.('[data-key]')&&!mix.open&&(world.phase==='run'||queued))audio.unlock();
 });
 
-const held=new Set(), pointers=new Map(), controls=[...document.querySelectorAll('[data-key]')];
+const held=new Set(), pointers=new Map(), jumpTouches=new Set(), controls=[...document.querySelectorAll('[data-key]')];
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:'jump',KeyW:'jump'};
 let queued=false, pendingPointerJump=false, last=0, debt=0;
 // Opt-in only: raw animation-frame intervals, not simulation ticks or render CPU time.
@@ -2715,7 +2715,7 @@ function paintButtons(){
   for(const b of controls)b.classList.toggle('down',pressed(b.dataset.key));
 }
 function release(){
-  held.clear();pointers.clear();queued=pendingPointerJump=false;paintButtons();
+  held.clear();pointers.clear();jumpTouches.clear();queued=pendingPointerJump=false;paintButtons();
 }
 function stampCount(s){return s.marks.filter(m=>m.got).length}
 function format(t){
@@ -3929,7 +3929,26 @@ function pause(){
   else{world.savedPhase=world.phase;world.phase='paused'}
   last=0;if(perfEnabled)perfReset();panel();hud();audio.update(world);
 }
+function endJumpInput(cancelled){
+  if(!pendingPointerJump)return;
+  if(!cancelled)pendingPointerJump=false;
+  else if(!jumpTouches.size&&!pressed('jump'))queued=pendingPointerJump=false;
+}
 for(const b of controls){
+  // A browser can end its pointer stream before the corresponding finger
+  // leaves the screen. Track that contact until touchend or touchcancel.
+  if(b.dataset.key==='jump'){
+    b.addEventListener('touchstart',e=>{
+      if(world.phase==='paused'||world.phase==='won')return;
+      if(e.cancelable)e.preventDefault();
+      for(const touch of e.changedTouches)jumpTouches.add(touch.identifier);
+    },{passive:false});
+    for(const type of ['touchend','touchcancel'])b.addEventListener(type,e=>{
+      for(const touch of e.changedTouches){
+        if(jumpTouches.delete(touch.identifier))endJumpInput(type==='touchcancel');
+      }
+    });
+  }
   b.addEventListener('pointerdown',e=>{
     if(e.button!==0 || world.phase==='paused' || world.phase==='won')return;
     e.preventDefault();
@@ -3951,12 +3970,7 @@ for(const b of controls){
     b.addEventListener(type,e=>{
       const jump=pointers.get(e.pointerId)==='jump';
       pointers.delete(e.pointerId);
-      // Capture loss alone does not cancel a tap. Only an explicit cancellation
-      // can retract a pending jump before a release or another input confirms it.
-      if(jump&&pendingPointerJump){
-        if(type!=='pointercancel')pendingPointerJump=false;
-        else if(!pressed('jump'))queued=pendingPointerJump=false;
-      }
+      if(jump)endJumpInput(type==='pointercancel');
       paintButtons();
     });
   }

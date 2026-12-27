@@ -420,6 +420,14 @@ for(const index of [0,1]){
     if(end==='pointercancel')assert.ok(run('frame(117);world.phase==="ready"&&world.line.steps===0&&world.clock===0'));
     else assert.ok(run('frame(117);world.phase==="run"&&world.p.vy<0'));
   }
+  for(const end of ['touchcancel','touchend']){
+    const finger={changedTouches:[{identifier:7}]};
+    run('restart();frame(100)');
+    jump.send('pointerdown',30);jump.send('touchstart',0,finger);
+    jump.send('pointercancel',30);jump.send(end,0,finger);
+    assert.equal(run('frame(117);world.phase'),end==='touchend'?'run':'ready');
+    assert.equal(run('jumpTouches.size'),0);
+  }
   run('restart();frame(117)');
   // A committed tap must survive later pointer cancellations before the tick.
   jump.send('pointerdown',31);jump.send('pointerup',31);jump.send('lostpointercapture',31);

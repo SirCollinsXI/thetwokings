@@ -745,7 +745,7 @@ async function checkPost(browser){
 async function run(){
   const browser=await require('playwright-core')[engine].launch({headless:true});
   try{
-    for(const [width,height,high] of [[390,844,false],[844,390,true]]){
+    for(const [width,height,high] of [[844,390,true],[390,844,false]]){
       const errors=[];
       async function harborPage(storageState){
         const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,storageState});
@@ -788,13 +788,20 @@ async function run(){
       // Playwright's touchscreen sends a genuine single tap. Two concurrent
       // fingers below are simulated DOM events and do not test physical hardware.
       // Present the selected route once before tapping on a rotated viewport.
-      await page.evaluate(()=>nextPaint());
+      await page.evaluate(async()=>{
+        await nextPaint();
+        window.tapTrace=[];
+        const pad=document.querySelector('[data-key="jump"]');
+        for(const type of ['pointerdown','pointerup','pointercancel','lostpointercapture','touchstart','touchend','touchcancel'])
+          pad.addEventListener(type,()=>tapTrace.push([type,queued,jumpTouches.size]),{once:true,passive:true});
+      });
       await tap('[data-key="jump"]');
       const tapped=await page.evaluate(()=>{
         const pending=queued;
         advance();advance();
-        return {pending,phase:world.phase,vy:world.p.vy,steps:world.line.steps};
+        return {pending,phase:world.phase,vy:world.p.vy,steps:world.line.steps,events:tapTrace};
       });
+      console.log(engine,width+'x'+height,'Jump tap',JSON.stringify(tapped));
       assert.ok(tapped.pending&&tapped.vy<0,JSON.stringify(tapped));
       assert.ok(await page.evaluate(()=>{
         if(world.delayed)return false;
