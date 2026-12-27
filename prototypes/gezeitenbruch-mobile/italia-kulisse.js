@@ -234,10 +234,11 @@ function italiaArt(canvas, stops, length) {
   // The same portraits appear at both ends of the handover and on arrival.
   // Three-quarter faces keep both pairs of glasses legible even when mirrored.
   function traveller(elke) {
-    const ink='#182332',silver='#d6d8d1',shine='#fff3d9',strand='#9dabb1',
+    const ink='#182332',silver='#d6d8d1',shine='#fff3d9',
       shadow='#636f7b',peach='#ffc48f',light='#ffdab0',skin='#de8e65',blush='#ec986f',
       cloth=elke?'#181c28':'#434955',fold=elke?'#323344':'#626977',leg=elke?'#858899':'#333844';
     // Shoes, trouser seams and bent sleeves.
+    c.save();c.scale(2,2);
     rect(4,28,12,5,ink);
     for(const x of [4,11]){
       rect(x,31,5,9,ink);rect(x+1,31,3,7,leg);
@@ -250,58 +251,90 @@ function italiaArt(canvas, stops, length) {
     rect(7,23,1,7,ink);rect(8,29,7,1,fold);
     rect(14,22,4,6,ink);rect(15,23,2,4,fold);rect(17,24,4,4,ink);
     rect(17,24,4,3,peach);rect(17,24,3,1,light);
+    // Keep the 40-pixel body proportions and draw faces on a finer grid.
+    // The full sprite is cached at 42 × 80, including the individual rims.
+    c.restore();
+    const oval=(x,y,w,h,tint)=>{
+      for(let j=-h;j<=h;j++){
+        const span=round(w*Math.sqrt(1-(j/(h+.16))**2));
+        rect(x-span,y+j,2*span+1,1,tint)
+      }
+    };
+    const hair='#a9b5c1',deep='#64738b',pearl='#f6ead9',strandLight='#dfdfd8',
+      mid='#d47d54',rim=elke?'#312433':'#1c2633';
     if(elke){
-      rect(2,27,5,2,'#b17b35');rect(2,27,5,1,'#ffdb68');rect(3,27,1,1,shine);
-      rect(7,17,8,4,ink);rect(8,19,6,1,fold);
-      // Shoulder-length side locks overlap the shoulders.
-      rect(1,6,18,14,ink);rect(0,10,20,8,ink);rect(2,6,16,13,strand);
-      rect(1,10,2,7,silver);rect(17,9,2,8,silver);rect(17,15,1,3,shine);
+      // A silver bob with a side part, turned-in ends and a shaded nape.
+      oval(19,18,18,18,ink);rect(0,20,39,14,ink);rect(3,34,32,5,ink);
+      oval(19,18,16,16,hair);rect(2,20,35,13,hair);rect(5,30,28,7,deep);
+      rect(34,17,3,14,strandLight);rect(32,29,4,5,silver);
+      rect(32,31,2,4,pearl);rect(4,55,9,3,'#bd8937');rect(4,55,7,1,gold);
+      rect(6,54,3,3,pearl);rect(14,38,16,4,ink);rect(16,39,12,2,fold);
+      for(let j=0;j<7;j++)rect(16+2*j,43+round(2.5*sin(j*Math.PI/6)),2,1,'#d7a464');
+      rect(21,46,3,2,gold);rect(21,46,1,1,shine);
     }else{
-      rect(8,17,6,4,skin);rect(9,18,4,2,peach);
-      rect(6,18,3,3,fold);rect(8,20,2,2,fold);rect(13,18,3,3,fold);rect(12,20,2,2,fold);
-      rect(10,21,2,7,'#313845');rect(11,22,1,1,silver);rect(11,26,1,1,silver);
+      rect(15,35,13,9,ink);rect(17,35,10,7,skin);rect(20,37,5,4,peach);
+      rect(11,38,8,4,fold);rect(16,41,5,4,fold);rect(26,37,6,5,fold);
+      rect(24,41,4,3,fold);rect(20,43,4,14,'#323945');
+      for(const y of [45,51,57])rect(21,y,2,2,silver);
+      rect(9,46,8,5,'#505869');rect(9,46,8,1,'#888a94');
     }
-    // A warm cheek, a highlight on the nose and a separate jawline.
-    rect(3,4,15,11,ink);rect(5,14,12,3,ink);rect(7,16,9,2,ink);
-    rect(4,5,13,9,skin);rect(6,4,11,12,peach);rect(8,14,8,3,peach);
-    rect(9,5,7,7,light);rect(3,9,2,4,blush);rect(6,11,3,2,blush);
-    rect(15,11,2,2,blush);rect(11,10,1,3,skin);rect(12,11,2,1,light);
+    // Sunlit cheeks, one visible ear and a chin distinct from the neck.
+    oval(21,18,15,17,ink);oval(23,23,13,13,ink);
+    oval(21,18,14,15,skin);oval(23,23,12,12,skin);
+    oval(24,20,11,14,peach);oval(25,14,9,8,light);
+    oval(8,21,4,5,mid);oval(8,20,3,4,peach);rect(6,19,3,3,skin);
+    oval(16,24,4,2,blush);oval(32,23,2,2,blush);
+    rect(24,19,2,6,'#ea9a67');rect(25,23,4,2,light);rect(24,25,4,1,mid);
+    rect(14,25,4,1,'#f8ba89');rect(31,24,3,1,'#f4af79');
     if(elke){
-      rect(2,3,16,3,ink);rect(4,1,12,4,ink);rect(6,0,8,2,ink);
-      rect(2,5,5,3,silver);rect(3,4,6,3,silver);rect(4,3,7,3,silver);
-      rect(5,2,11,2,silver);rect(7,1,7,1,shine);rect(6,2,5,1,shine);
-      rect(3,5,2,6,strand);rect(2,7,2,8,silver);rect(3,7,1,4,shine);
-      rect(4,6,2,2,shine);rect(6,4,2,2,shine);rect(9,3,2,1,shine);
-      rect(12,3,4,2,strand);rect(15,4,2,2,silver);rect(16,5,2,3,strand);
-      rect(3,14,2,5,strand);rect(2,15,2,4,silver);rect(1,17,2,2,shine);
+      oval(18,9,12,7,strandLight);oval(26,8,7,5,hair);
+      rect(25,8,4,4,light);rect(22,10,7,3,light);rect(31,8,3,5,strandLight);
+      for(let j=0;j<10;j++){
+        const u=round(14-12*Math.sin(j/9*Math.PI/2));
+        rect(u,3+j,12,3,strandLight);rect(u+1,4+j,5,2,pearl);rect(u+8,6+j,4,1,hair);
+      }
+      rect(3,13,8,17,hair);rect(2,18,5,14,strandLight);
+      rect(4,15,2,12,pearl);rect(5,31,6,4,strandLight);
+      rect(3,31,2,2,pearl);rect(8,29,2,4,silver);
+      rect(9,23,2,4,deep);rect(10,26,2,3,gold);rect(11,26,1,1,shine);
+      rect(24,3,4,2,pearl);rect(28,4,3,2,pearl);rect(30,6,3,3,pearl);
+      rect(12,13,8,1,'#8e5a48');rect(28,12,5,1,'#8e5a48');
     }else{
-      // Silver crew cut with a fine, broken hairline and salt-and-pepper stubble.
-      rect(3,3,15,3,ink);rect(5,1,11,2,ink);rect(7,0,7,1,ink);
-      rect(4,3,13,2,strand);rect(5,2,11,2,silver);rect(7,1,7,1,shine);
-      rect(3,4,3,5,strand);rect(4,4,1,4,silver);rect(6,4,2,2,silver);
-      rect(9,3,1,2,shine);rect(11,4,4,1,peach);rect(15,3,2,1,silver);
-      rect(5,12,2,3,shadow);rect(6,14,3,2,strand);rect(8,16,8,2,strand);
-      rect(15,14,2,2,shadow);rect(7,15,1,1,silver);rect(9,16,1,1,shadow);
-      rect(12,16,1,1,silver);rect(14,15,1,2,shadow);rect(5,13,1,1,silver);
-      rect(8,13,2,1,shadow);rect(10,12,4,1,shadow);rect(14,13,2,1,shadow);
+      // Closely cropped hair, a receding temple and salt-and-pepper stubble.
+      rect(9,4,24,5,ink);rect(12,2,17,5,ink);rect(16,1,10,2,ink);
+      rect(7,8,6,11,deep);rect(8,7,8,7,hair);rect(8,14,3,5,strandLight);
+      rect(10,5,23,5,hair);rect(12,4,18,4,silver);rect(16,3,12,3,strandLight);
+      rect(11,7,6,3,strandLight);rect(14,5,4,2,pearl);rect(19,4,6,1,pearl);
+      for(let i=0;i<8;i++)rect(14+i*2,8-(i%3===0),2,(i%3)+1,i%2?strandLight:hair);
+      rect(17,10,12,2,light);rect(9,12,2,3,pearl);rect(7,15,2,2,silver);
+      rect(12,12,9,2,shadow);rect(26,12,7,2,shadow);
+      rect(13,12,4,1,silver);rect(28,12,3,1,silver);
+      oval(23,29,11,6,'#b09281');rect(16,26,17,5,'#e89d72');
+      rect(11,24,3,5,'#af8879');
+      for(const [x,y] of [[11,23],[12,26],[14,28],[16,31],[19,32],[22,34],
+                          [25,33],[27,34],[29,32],[31,31],[32,28],[18,26],[22,26],[28,26]]){
+        rect(x,y,2,1,shadow);rect(x+1,y+1,1,1,silver)
+      }
     }
-    // Distinct rounded and square frames. Both use a one-pixel glint.
-    rect(3,8,3,1,ink);rect(10,8,3,1,ink);
-    for(const x of [5,12]){
-      if(elke){
-        rect(x+1,7,4,5,'#352837');rect(x,8,6,3,'#352837');
-      }else rect(x,7,6,5,'#19222e');
-      rect(x+1,8,4,3,'#f3d9b8');rect(x+1,8,1,1,'#fffdfa');
-      rect(x+3,9,1,2,ink);rect(x+4,10,1,1,'#c39679');
+    // Round aubergine frames for Elke, straighter dark frames for Borsti.
+    rect(9,16,27,2,rim);
+    for(const x of [12,25]){
+      const w=x===12?12:11;
+      rect(x+1,14,w-2,10,rim);rect(x,elke?16:15,w,elke?6:8,rim);
+      rect(x+2,16,w-4,6,'#efc097');rect(x+1,17,w-2,4,'#ffdeaf');
+      rect(x+4,17,5,4,shine);rect(x+6,17,3,4,'#334052');
+      rect(x+6,17,1,1,'#fff');rect(x+2,16,2,2,'#fffdfa');
+      rect(x+1,15,3,1,elke?'#945f6b':'#758190');
     }
-    rect(9,13,1,1,'#8e4236');rect(14,13,1,1,'#8e4236');
-    rect(10,14,4,2,'#8e3b36');rect(10,14,4,1,shine);
+    rect(18,27,2,2,'#a75241');rect(28,27,2,2,'#a75241');
+    rect(20,28,8,3,'#933d35');rect(20,28,8,1,shine);
+    rect(22,30,4,1,'#e57555');rect(22,32,4,1,elke?'#f7b584':'#c3aea3');
   }
   function person(x,y,id,face=1){
     c.save();c.translate(round(x),round(y));c.scale(face,1);
     if(id===1||id===2){
       c.imageSmoothingEnabled=false;
-      sprite(id===1?'elke':'borsti',-10,-40,21,40,()=>traveller(id===1));
+      c.scale(.5,.5);sprite(id===1?'elke':'borsti',-20,-80,42,80,()=>traveller(id===1));
       c.restore();return;
     }
     const shirt=id===0?teal:'#27658a';
@@ -344,15 +377,16 @@ function italiaArt(canvas, stops, length) {
     rect(12,-29,1,20,navy);rect(14,-28,12,13,navy);
     rect(15,-27,9,10,'#598996');
     if(people){
-      // A tiny second set of portraits keeps the silhouettes distinct in motion.
-      rect(0,-29,11,12,navy);rect(1,-28,9,10,'#528296');
-      rect(2,-26,7,8,'#b6c1ca');rect(3,-27,5,2,'#fff1d2');rect(2,-25,2,6,'#e7e5d7');
-      rect(4,-25,5,5,'#ffca91');rect(4,-24,6,2,navy);rect(5,-23,1,1,cream);
-      rect(8,-23,1,1,cream);rect(6,-21,2,1,'#ae513b');rect(4,-20,5,2,'#202032');
-      rect(16,-25,7,7,'#e4ad85');rect(16,-25,2,4,'#bac2c2');rect(17,-26,5,1,cream);
-      rect(17,-24,7,2,'#1b2432');rect(18,-23,1,1,cream);rect(22,-23,1,1,cream);
-      rect(17,-20,6,2,'#a5a9a5');rect(19,-20,3,1,'#a24d35');rect(16,-18,8,2,'#3f4050');
-      rect(18,-18,2,1,'#899492');rect(21,-18,2,1,'#899492');
+      // Side window and cab echo the larger bob and cropped hair silhouettes.
+      rect(0,-29,12,13,navy);rect(1,-28,10,11,'#528296');
+      rect(2,-26,8,7,'#b6c1ca');rect(3,-27,6,3,'#fff1d2');rect(2,-25,2,6,'#e7e5d7');
+      rect(4,-25,6,5,'#ffca91');rect(4,-24,7,2,'#312433');rect(5,-23,1,1,cream);
+      rect(8,-23,1,1,cream);rect(6,-21,2,1,'#ae513b');rect(4,-20,5,3,'#202032');
+      rect(6,-19,1,1,gold);rect(9,-21,1,2,'#ccd4d5');
+      rect(15,-24,9,7,'#434955');rect(15,-27,9,6,'#e4ad85');
+      rect(15,-27,9,2,'#bac2c2');rect(17,-27,5,1,cream);rect(15,-26,2,4,'#d9d9c9');
+      rect(17,-25,8,3,'#1b2432');rect(18,-24,2,1,cream);rect(22,-24,2,1,cream);
+      rect(17,-21,7,2,'#a5a9a5');rect(19,-21,3,1,'#a24d35');rect(20,-19,1,1,'#899492');
     }
     rect(25,-25,4,11,navy);
     for(let i=0;i<10;i++)rect(26+floor(i*.65),-25+i,3,1,'#8dcbd1');
@@ -454,7 +488,7 @@ function italiaArt(canvas, stops, length) {
       for(let j=0;j<6;j++)rect(w*.74-2+j,verge-29-j,55-2*j,2,'#fffbdd');
       tree(w*.27,verge,'pine');
     }
-    const k=min(w/204,h/103,2.65);
+    const k=min(w/192,h/83,2.95);
     c.save();c.translate(round(w/2),y);c.scale(k,k);
     van(-58,0,0,false,false,false);
     person(0,0,2,1);person(24,-1,1,1);

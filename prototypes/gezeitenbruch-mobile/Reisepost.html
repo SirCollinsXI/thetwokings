@@ -427,6 +427,7 @@ function sync(){
 }
 for(const [i,id] of ['left','right','up'].entries()){
  const b=$(id);
+ b.addEventListener('touchstart',e=>{if(!mode&&e.cancelable)e.preventDefault()},{passive:false});
  b.oncontextmenu=e=>e.preventDefault();
  b.onpointerdown=e=>{if(mode)return;e.preventDefault();b.setPointerCapture(e.pointerId);pointers.set(e.pointerId,1<<i);sync()};
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{pointers.delete(e.pointerId);sync()}

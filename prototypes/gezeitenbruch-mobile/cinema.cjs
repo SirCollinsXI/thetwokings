@@ -22,10 +22,10 @@ async function suite(){
   p.setDefaultTimeout(7500);p.on('pageerror',e=>errors.push(e.message));
   await p.route('**/*',r=>{
    const u=new URL(r.request().url()),leaf=u.pathname.split('/').pop().replace(/\.html$/,'');
-   if(u.origin+'/'===origin&&['reise.js','vfr-audio.js','vfr-last.mp3'].includes(leaf))
+   if(u.origin+'/'===origin&&['reise.js','vfr-audio.js','vfr-last.mp3','alpen-game.js','alpen-course.js','italia-kulisse.js','brenner.js'].includes(leaf))
     return r.fulfill({path:path.join(__dirname,leaf),contentType:leaf.endsWith('.js')?'application/javascript':'audio/mpeg'});
    if(u.protocol==='blob:')return r.continue();
-   if(u.origin+'/'===origin&&['Gezeitenbruch','Franken'].includes(leaf))
+   if(u.origin+'/'===origin&&['Gezeitenbruch','Franken','Alpen'].includes(leaf))
     return r.fulfill({contentType:'text/html; charset=utf-8',body:read(leaf+'.html')});
    errors.push(u.pathname);return r.abort()
   });
@@ -72,6 +72,17 @@ async function suite(){
   await p.evaluate(()=>{level(4,8);finish()});await check(5);
   await p.evaluate(()=>$('introVideo').onended());
   assert.equal(await p.evaluate(()=>garage.mode),'result');
+  assert.ok(await p.evaluate(()=>{
+   const seam=t=>{
+    local=t;draw();
+    const data=g.getImageData(288,143,23,3).data;
+    const px=[];
+    for(let i=0;i<data.length;i+=4)if(data[i]===255&&data[i+1]===255&&data[i+2]===255)px.push(i/4%23);
+    return px.length?Math.min(...px):-1
+   };
+   const from=seam(.42),to=seam(2.16),cold=seam(2.95);
+   return from>0&&to-from>=9&&cold<0&&shots.filter(src=>src.includes('Zuendschluessel')).length===0
+  }),'Pete must finish welding before the one and only loading shot');
   assert.ok(await p.locator('#finish-levels').isVisible());
   await tap('finish-levels');await tap('gb-back');
   await tap('tour');
@@ -143,8 +154,53 @@ async function suite(){
   }
   await p.goto(origin+'Franken?enter=speed');
   assert.ok(await p.evaluate(()=>{level(2,series[1].length-1);crossSection(1);finish();return race&&!reels.busy&&!shots.length}));
+  // Drive the real alpine player with a synthetic media clock just as we do
+  // for the original gallery player. Check the actual moving postage label,
+  // both presentation modes, the data-saving reel and the no-codec fallback.
+  await p.evaluate(()=>localStorage.setItem('gb.mix.v1',JSON.stringify({muted:true})));
+  for(const [adult,failed] of [[false,false],[true,false],[false,true]]){
+   await p.setViewportSize({width:adult?1080:390,height:adult?640:844});
+   await p.evaluate(x=>sessionStorage.setItem('gb.pipe.v1',x?'adult':'family'),adult);
+   await p.goto(origin+'Alpen?lang=de');
+   const shot=await p.evaluate(failed=>{
+    const canvas=document.getElementById('view'),g=canvas.getContext('2d');
+    HTMLMediaElement.prototype.canPlayType=()=>'probably';
+    let frame;window.requestAnimationFrame=fn=>{frame=fn;return 3};
+    // The fixture clock starts at the same instant even on a busy runner.
+    const start=performance.now();
+    Object.defineProperty(performance,'now',{value:()=>start,configurable:true});
+    document.getElementById('go').click();
+    const clip=document.getElementById('brennerFilm'),path=clip.src;
+    Object.defineProperty(clip,'readyState',{get:()=>4});
+    if(failed)clip.onerror();
+    const at=(t,lag=0)=>{clip.currentTime=t-lag;frame(start+1000*t)};
+    at(1.7,1.1);
+    const playing=clip.isConnected&&clip.playsInline&&clip.muted&&clip.style.opacity==='1'&&clip.playbackRate>1;
+    at(4.35);
+    const stamp=t=>{
+     at(t);
+     if(!document.getElementById('brennerLine').textContent.includes('Fermo'))throw Error('Missing parcel caption at '+t);
+     if(clip.isConnected&&clip.style.opacity!=='0')throw Error('Reel hides parcel');
+     const d=g.getImageData(80,104,210,56).data;
+     let total=0,n=0;
+     for(let i=0;i<d.length;i+=4)if(d[i]===255&&d[i+1]===233&&d[i+2]===183){
+      n++;total+=80+i/4%210
+     }
+     if(n<230)throw Error('Missing label');
+     return total/n
+    };
+    const x=failed?[stamp(6.23),stamp(7.75),stamp(8.8)]:[stamp(6.35),stamp(7.52),stamp(8.8)];
+    at(9.4);const resumed=clip.isConnected&&clip.style.opacity==='1'&&clip.playbackRate===1;
+    at(18.9);delete performance.now;
+    return {path,x,playing,resumed,clean:document.body.classList.contains('play')&&
+      !document.querySelector('#brennerFilm,#brennerLine,#brennerSkip')}
+   },failed);
+   assert.equal(shot.path,adult?'./kino/Brennerpost-Abend.mp4':'./Brennerpost.mp4');
+   assert.equal(shot.playing,!failed);assert.equal(shot.resumed,!failed);assert.ok(shot.clean);
+   assert.ok(shot.x[0]<shot.x[1]&&shot.x[1]<shot.x[2]&&shot.x[2]>230,JSON.stringify(shot))
+  }
   assert.deepEqual(errors,[]);
-  console.log(engine,'PASS 7 film triggers, shared cut, locked gallery, HD, skip, rotation, input, failure, speedrun')
+  console.log(engine,'PASS 7 film triggers, shared cut, locked gallery, HD, skip, rotation, input, failure, speedrun, weld and Fermo parcel transfer')
  }finally{await browser.close()}
 }
 module.exports=suite;

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Werner • VFR 750 F | Gezeitenbruch</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -30,7 +30,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #timer{font-size:clamp(14px,2.4vw,23px)}
 .clock{text-align:right}
 .scene{position:relative;overflow:hidden;height:100%;min-height:0;border-radius:8px;background:#0b1c28;border:1px solid #37515a;display:grid;place-items:center;container-type:size}
-#view{display:block;width:min(100cqw,177.777cqh);height:auto;max-height:100%;image-rendering:pixelated;cursor:crosshair}
+#view{position:relative;display:block;width:min(100cqw,177.777cqh);height:auto;max-height:100%;image-rendering:pixelated;cursor:crosshair}
 .stage{position:absolute;top:10px;left:10px;color:#fff4d6;background:#0b1f2de8;border-left:3px solid var(--gold);font-size:12px;padding:6px 9px;text-transform:uppercase;letter-spacing:.8px}
 #bend{position:absolute;top:10px;right:10px;background:#091c28ed;color:var(--mint);padding:5px 9px;font-size:15px}
 #bend.warn{color:var(--gold)}
@@ -280,11 +280,67 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
  #view:is([data-camera=cockpit],[data-camera=helmet],[data-camera=rear]) ~ #status{top:26%}
  #view[data-mirror] ~ #bend{left:26%;transform:translateX(-50%)}
 }
+.icons svg,.icons span{pointer-events:none}
+#camera{color:var(--gold);border-color:#b38a50;display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;white-space:nowrap}
+#cameraChoice{border-color:var(--gold);min-width:50%}
+.lensRow{color:var(--gold);margin-block:10px}
+#fixedPads{accent-color:var(--mint);vertical-align:middle}
+@media(pointer:coarse){
+ .icons button{min-width:41px;min-height:44px}
+}
+@media(max-width:425px) and (orientation:portrait){
+ .brand{display:none}.icons{width:100%}.icons button{flex:1;min-width:32px}
+ #camera{flex:1.75;min-width:max-content;letter-spacing:-.25px}
+}
+@media(max-width:485px) and (orientation:portrait){.brand small{display:none}}
+@media(orientation:landscape) and (max-width:695px){
+ .icons button{min-width:35px;padding-inline:5px}
+ #camera{font-size:11px;gap:3px}
+ #bend{top:50px;transform:translateX(-50%)}
+ .band{top:50px}
+ #status{top:26%}
+}
+/* A touch starts each axis where the thumb lands. Keep the two slider
+   elements available to assistive technology and the optional fixed mode. */
+.free main{-webkit-touch-callout:none;touch-action:none}
+.free .pad{background:none;border:0;box-shadow:none;display:flex;justify-content:center;align-items:center;gap:6px;cursor:default}
+.free .pad :is(.knob,.track),.free #leftRead,.free.rolling .pad :is(.upper,.lower){display:none}
+.free .pad :is(.upper,.lower){position:static;background:#0b2132df;border-radius:4px;padding:6px 7px;font-size:clamp(10px,1.4vw,14px);letter-spacing:.5px}
+.free #steer .upper::before{content:'↔ '}
+.free #power .upper::before{content:'↑ '}
+.free #power .lower::before{content:'↓ '}
+.floating{pointer-events:none;position:fixed;z-index:3;--axis:var(--mint);height:4px;width:calc(var(--travel) * 2);transform:translate(-50%,-50%);background:#eff9ff77;border-radius:4px;box-shadow:0 1px 3px #071620}
+.floating::before,.floating i{content:'';position:absolute;top:50%;left:50%;border:2px solid var(--axis);transform:translate(-50%,-50%);border-radius:50%;width:30px;height:30px;background:#07162099}
+.floating i{width:20px;height:20px;background:var(--axis);border-color:#fff8;box-shadow:0 2px 6px #0008;will-change:transform}
+@container(max-aspect-ratio:9/10){
+ .free #view:is([data-camera=cockpit],[data-camera=helmet],[data-camera=rear]) ~ #status{top:auto;bottom:4%}
+}
+#freePower{--axis:var(--gold);width:4px;height:calc(var(--travel) * 2)}
+#freePower.brake{--axis:var(--red)}
+@media(orientation:portrait){
+ .free main{grid-template-rows:auto auto minmax(0,1fr) auto clamp(100px,14%,138px) auto}
+ .free .pads{grid-template-columns:1fr 1fr;gap:4px}
+ .free #steer,.free #power{grid-row:1}
+ .free #steer,.free.swapped #power{grid-column:1}
+ .free #power,.free.swapped #steer{grid-column:2}
+ .free .choices{grid-column:1/-1;grid-row:2}
+ .free .pad{gap:2px}
+}
+@media (orientation:landscape) and (max-height:620px), (orientation:landscape) and (pointer:coarse){
+ .free #steer,.free #power{height:30%;bottom:4%;width:28%;align-items:end}
+ .free #steer,.free.swapped #power{left:0;right:auto}
+ .free #power,.free.swapped #steer{right:0;left:auto}
+ .free .choices{right:1%;bottom:40%;width:max-content}
+ .free.swapped .choices{right:auto;left:1%}
+ .free .choices button{min-height:40px;padding-inline:7px}
+ .free .band{top:max(50px,15%)}
+ .free .pad :is(.upper,.lower){padding-inline:4px;letter-spacing:0}
+}
 </style></head>
 <body><main>
 <header><div class="brand">VFR <b>750 F</b><small>Werners Passfahrt</small></div>
 <div class="icons">
-<button id="camera" aria-keyshortcuts="C" aria-label="Kamera wechseln"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<button id="camera" aria-keyshortcuts="C" aria-label="Kamera wechseln"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg><span id="cameraText">Kamera</span></button>
 <button id="lookBack" aria-keyshortcuts="B" aria-pressed="false" aria-label="Rückblick"><svg viewBox="0 0 24 24"><path d="M2 5h20l-2 9H4ZM12 10v11m-4-4 4 4 4-4"/></svg></button>
 <button id="sound" title="Motor an oder aus" aria-label="Ton"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
 <button id="again" aria-label="Neustart" title="Neustart"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M5 10a8 8 0 1 1 1 7"/></svg></button>
@@ -308,14 +364,18 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
 </div>
 <footer><span id="device">Zwei Daumen · Tastatur · Pad</span><button id="how">Steuerung ≡</button></footer>
 </main>
+<div class="floating" id="freeSteer" aria-hidden="true" hidden><i></i></div>
+<div class="floating" id="freePower" aria-hidden="true" hidden><i></i></div>
 
 <dialog id="menu" aria-labelledby="menuTitle">
  <div class="row"><h2 id="menuTitle"></h2><button id="close" autofocus>✕</button></div>
+ <label class="row lensRow"><span id="cameraLabel"></span><select id="cameraChoice"></select></label>
+ <label class="toggle"><input type="checkbox" id="terrain"> <span id="terrainLabel">Godot 3D · 10 MB</span></label>
+ <label class="toggle"><input type="checkbox" id="fixedPads"> <span id="fixedLabel"></span></label>
  <p id="menuTip"></p>
  <div class="stack"><button id="tour"></button><button id="vfrBoardLink"></button><button id="straight"></button><button id="practice"></button></div>
  <button id="scenic"></button>
  <label class="toggle"><input type="checkbox" id="ideal"> <span id="idealLabel"></span></label>
- <label class="row"><span id="cameraLabel"></span><select id="cameraChoice"></select></label>
  <details><summary id="awardsTitle"></summary><div id="awards"></div></details>
  <details><summary id="controlsTitle"></summary><div id="instructions"></div></details>
  <button class="mainbtn" id="continue"></button>

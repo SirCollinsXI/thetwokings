@@ -12,7 +12,7 @@ export function createRoad(canvas,ride){
  }
  let stages,bends,radii,entrance,outlet;
  const PI=Math.PI,cos=Math.cos,sin=Math.sin,r=Math.round,clamp=(n,x,y)=>Math.min(y,Math.max(x,n));
- const g=canvas.getContext('2d',{alpha:false}),ink='#201b22';
+ const g=canvas.getContext('2d',{alpha:true}),ink='#201b22';
  g.imageSmoothingEnabled=false;
  const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(r(x),r(y),r(w),r(h))};
  const traffic=(()=>{
@@ -544,6 +544,7 @@ const vfrPose=(()=>{
   return stageArt[i]
  }
  function begin(){
+  if(canvas===document.getElementById('view'))setup3D();
   scene(1);vfrPose(0);
   // One angular view at a time, before the next bend.
   let frame=1;
@@ -661,7 +662,7 @@ const vfrPose=(()=>{
  }
  function heading(d){
   if(straightTest)return 0;
-  let x=0;
+  let x=m.scenic?-.82*ramp(d-168,112):0;
   for(let i=0;i<bends.length;i++){
    const u=d-bends[i],w=radii[i];
    if(u<=-w)break;
@@ -682,7 +683,10 @@ const vfrPose=(()=>{
  }
  function projector(chase,lens){
   sceneIndex=!straightTest&&m.distance>=entrance?2:1;
-  front=chase?1:smooth((m.distance-115)/390);
+  const leaving=m.scenic&&chase&&lens==='chase';
+  // Side elevation at Pete's. Rotate with the left bend, then get
+  // completely behind the bike before any oncoming vehicle reaches it.
+  front=leaving?smooth((m.distance-53)/220):chase?1:smooth((m.distance-115)/390);
   sy=sin(front*PI*.5);cy=cos(front*PI*.5);
   scale=262-(262-D)*front;
   span=106+(half-106)*front;
@@ -700,17 +704,19 @@ const vfrPose=(()=>{
   // Moving the camera in its lane changes the foreground, not the horizon.
   const near=lens==='near',first=lens==='helmet'||lens==='cockpit';
   const motion=lens==='helmet'&&!reduced.matches?Math.min(m.v/50,1):0;
-  headX=r(motion*(m.tilt*6+sin(local*3.1)*1.5));
+  const look=first&&!straightTest&&!reduced.matches?Math.min(m.v/50,1):0;
+  const apex=clamp((heading(m.distance+165)-origin-165*angle)*.18,-19,19);
+  headX=r(motion*(m.tilt*6+sin(local*3.1)*1.5)+look*apex*(lens==='helmet'?1:.58));
   headY=r(motion*(sin(local*4.4)*1.5+sin(m.distance*.071)*.65));
   if(near||first){
    yr+=near?11:-20;
-   YH+=near?-5:-14+headY+(!reduced.matches?m.pitch*7:0);
+   YH+=near?-5:-14+headY+(!reduced.matches?m.pitch*7-m.nod*153:0);
    YH=Math.max(86,YH);height=yr-YH
   }
   cameraOffset=(first?.55:near?.25:0)*m.lateral*(1-straight);
   pivot=155+37*front-vfrMotion.lateral*.45*front-cameraOffset-headX;
 
-  tilt=front*vfrMotion.tilt*PI/3-.17*sin(front*PI)
+  tilt=front*vfrMotion.tilt*PI/3-(leaving?.09:.17)*sin(front*PI)
  }
  const panoramas=[];
  function panorama(i){
@@ -720,7 +726,7 @@ const vfrPose=(()=>{
   }
   return panoramas[i]
  }
- function back(){
+ function back(g){
   const drift=r((1-front)*(35-m.distance*.126)-front*(1-straight)*(angle*21+8*sin(m.distance*.0024)));
   const left=-38+clamp(drift,-38,38);
   const alpine=straightTest?0:m.scenic?smooth((m.distance-4390)/520):smooth((m.distance-4190)/240);
@@ -731,6 +737,93 @@ const vfrPose=(()=>{
   if(!straightTest)scenery.departure(g,m.scenic?mapStage(m.distance,m.stage,scenicStages,districts):m.distance,front)
  }
  let roadBuffer=null,roadBits;
+ // Godot draws only the road in an isolated WebGL viewport. The same 384×216
+ // pixel art, controls and simulation continue while the optional engine loads.
+ let terrain=null,sky=null,pane=null,engine=null,seq=0,frameSeen=0,watch=0,fail,timeout,resize;
+ const samples=new Float32Array(65);
+ function setup3D(){
+  const choice=document.getElementById('terrain'),label=document.getElementById('terrainLabel');
+  if(!choice||!label)return;
+  const lang=Reise.lang(),t=(de,en,zh)=>lang==='en'?en:lang==='zh'?zh:de;
+  const note=state=>label.textContent='Godot 3D · '+state;
+  function dispose(){
+   clearInterval(watch);clearTimeout(timeout);resize?.disconnect();pane?.remove();
+   sky=engine=pane=terrain=null;frameSeen=seq=0;
+   delete canvas.dataset.engine
+  }
+  fail=()=>{
+   dispose();choice.checked=false;
+   note(t('Pixelansicht aktiv – erneut versuchen','Pixel view active – retry','像素视角 · 重试'));
+   try{sessionStorage.removeItem('gb.godot')}catch{}
+  };
+  function apply(){
+   dispose();
+   try{sessionStorage.setItem('gb.godot',+choice.checked)}catch{}
+   if(!choice.checked){note('10 MB');return}
+   if(!window.DecompressionStream||!window.WebGL2RenderingContext||!window.WebAssembly)return fail();
+   const probe=surface(1,1).getContext('webgl2');
+   if(!probe)return fail();
+   probe.getExtension('WEBGL_lose_context')?.loseContext();
+   note(t('lädt …','loading …','加载中 …'));
+   terrain=document.createElement('iframe');
+   terrain.tabIndex=-1;terrain.setAttribute('aria-hidden','true');
+   // Let the browser layer the two pixel canvases around WebGL. Reading
+   // the WebGL framebuffer back into a 2D context stalls mobile GPUs.
+   pane=document.createElement('div');
+   pane.setAttribute('aria-hidden','true');
+   pane.style.cssText='position:absolute;top:50%;left:50%;width:384px;height:216px;pointer-events:none;opacity:0;overflow:hidden;image-rendering:pixelated';
+   terrain.style.cssText='position:absolute;inset:0;width:384px;height:216px;pointer-events:none;border:0;background:transparent';
+   terrain.src='./motor3d/terrain.html';
+   pane.append(terrain);canvas.before(pane);
+   resize=new ResizeObserver(()=>{
+    if(!pane)return;
+    const fit=getComputedStyle(canvas).objectFit;
+    const x=canvas.clientWidth/384,y=canvas.clientHeight/216;
+    const scale=fit==='contain'?Math.min(x,y):fit==='cover'?Math.max(x,y):0;
+    pane.style.transform='translate(-50%,-50%) scale('+(scale||x)+','+(scale||y)+')'
+   });
+   resize.observe(canvas);
+   timeout=setTimeout(fail,40000);
+   watch=setInterval(()=>{
+    try{
+     const w=terrain.contentWindow;
+     if(w.terrainError)return fail();
+     if(!w.terrainReady||engine)return;
+     sky=w.document.getElementById('sky').getContext('2d',{alpha:false});
+     sky.imageSmoothingEnabled=false;engine=w;
+     clearTimeout(timeout);
+     note(t('bereit · ab der Ausfahrt','ready · after the turn','已就绪 · 出弯后启用'));
+    }catch{fail()}
+   },250)
+  }
+  choice.onchange=apply;
+  const q=new URLSearchParams(window.location.search);
+  let saved=false;
+  try{saved=sessionStorage.getItem('gb.godot')==='1'}catch{}
+  choice.checked=q.has('godot')?q.get('godot')==='1':saved;
+  if(choice.checked)apply()
+ }
+ function depthPass(){
+  if(!engine||straightTest||front<.999||straight>.01||m.tunnel>0)return false;
+  try{
+   // Consume only an acknowledged, recent projection of this view. A
+   // context loss, a restart or a stalled tab always returns to scanlines.
+   const prev=engine.trackFrame,ack=engine.terrainFrame;
+   const fresh=prev&&ack>0&&seq-ack<4&&Math.abs(prev.d-m.distance)<14&&
+    Math.abs(prev.height-height)<5&&Math.abs(prev.pivot-pivot)<18;
+   if(fresh){
+    if(!reduced.matches)height+=engine.sag||0;
+    frameSeen=ack
+   }
+   if(seq>frameSeen+180){fail();return false}
+   for(let i=0;i<65;i++)samples[i]=location(i*16-64);
+   engine.trackFrame={id:++seq,tick:m.elapsed,d:m.distance,scenic:+m.scenic,
+    town:stages[1],motorway:stages[4],hills:stages[5],bore:entrance,rain:m.rain,
+    height:yr-YH,horizon:YH,pivot,curve:samples,motion:!reduced.matches,
+    nod:m.nod,travel:m.travel};
+   return !!fresh
+  }catch{fail();return false}
+ }
  const nativeColour={};
  function field(){
   if(!roadBuffer){
@@ -1285,8 +1378,14 @@ const vfrPose=(()=>{
   bends=m.scenic?scenicBends:corners;radii=m.scenic?scenicRadii:widths;
   entrance=stages[6];outlet=stages[7];
   projector(chase||lens!=='chase',lens);
-  if(lens==='rear'){rearView(false);return}
-  back();field();brakeLabel='';
+  if(lens==='rear'){canvas.dataset.engine='mirror';rearView(false);return}
+  const using3D=depthPass();
+  if(pane)pane.style.opacity=using3D?'1':'0';
+  if(using3D){back(sky);g.clearRect(0,0,384,216)}
+  else{back(g);field()}
+  const renderer=using3D?'godot':front===0?'side':front<.999?'turn':'pixel';
+  if(canvas.dataset.engine!==renderer)canvas.dataset.engine=renderer;
+  brakeLabel='';
   const training=course==='practice'||m.scenic;
   if(!straightTest&&(ideal?.checked||training))coach(training);
   if(sceneIndex===2)objects(true);
@@ -1330,8 +1429,8 @@ const vfrPose=(()=>{
   const shadow=42-r(front*18);
   rect(x-shadow,y-2,shadow*2,5,'#18142666');rect(x-shadow+6,y-1,shadow*2-12,3,'#15132688');
   const factor=near?1.18:1.09-.22*front;
-  g.save();g.translate(x,y);
-  g.rotate(tilt);g.scale(factor,factor);
+  g.save();g.translate(x,y+(reduced.matches?0:r(m.travel*154)));
+  g.rotate(tilt+m.nod*(1-front));g.scale(factor,factor*(1-m.travel*.62));
   const pitch=m.pitch,pose=vfrPose(r(front*24),m.tilt,pitch);
   g.drawImage(pose,-67,-114);
   if(m.pedal<-.08&&Math.abs(pitch)<.24){

@@ -29,10 +29,71 @@ for(let i=0;i<70;i++)C.step(fall,{dir:0});
 assert.equal(fall.floor,0);assert.ok(fall.x<C.path[0][2]);
 console.log('Pass → lift → slalom',s.steps,'steps, 16/16 gates, all flowers, penalty and recovery verified');
 
+async function checkThumbs(page,origin,name){
+  await page.setViewportSize({width:393,height:852});
+  await page.goto(origin+'mode=speed&lang=de');
+  // Observe the actual inputs delivered to the unchanged 120 Hz course.
+  const watch=()=>page.evaluate(()=>{
+    const step=AlpenCourse.step;
+    window.inputs=[];
+    AlpenCourse.step=(state,u)=>{inputs.push(u);return step(state,u)};
+    window.finger=(type,id,x,y,key='view')=>document.getElementById(key).dispatchEvent(
+      new PointerEvent('pointer'+type,{pointerType:'touch',pointerId:id,button:0,clientX:x,clientY:y,bubbles:true,cancelable:true}));
+    pump(2);inputs.length=0
+  });
+  await watch();
+  await page.evaluate(()=>{finger('down',8,20,20,'act');finger('cancel',8,20,20,'act');pump(2)});
+  assert.ok(await page.evaluate(()=>inputs.every(x=>!x.jump)&&document.getElementById('time').textContent==='0:00.00'));
+  await page.tap('#act');await page.tap('#act');
+  assert.equal(await page.evaluate(()=>{pump(6);return inputs.filter(x=>x.jump).length}),1,'Rapid taps survive until the next step');
+  await page.tap('#right');
+  assert.ok(await page.evaluate(()=>{pump(3);return inputs.some(x=>x.dir===1)&&!inputs.at(-1).dir&&!Reise.active()}));
+  if(name==='chromium'){
+    const cdp=await page.context().newCDPSession(page);
+    const send=(type,touchPoints=[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+    const run={id:1,x:95,y:360},jump={id:2,x:295,y:360};
+    await send('touchStart',[run,jump]);await send('touchMove',[{...run,x:145},jump]);
+    await page.evaluate(()=>pump(3));
+    assert.ok(await page.evaluate(()=>inputs.at(-1).dir===1&&inputs.at(-1).tuck&&!Reise.active()));
+    await send('touchEnd');
+    assert.equal(await page.locator('.keys .down').count(),0);
+    await cdp.detach()
+  }
+  await page.evaluate(()=>localStorage.setItem('gb.controls.v1',JSON.stringify({leftHand:true,keySize:112,inset:6})));
+  await page.setViewportSize({width:844,height:390});
+  await page.goto(origin+'part=ski&lang=de');
+  await watch();
+  assert.ok(await page.evaluate(()=>{
+    const box=id=>document.getElementById(id).getBoundingClientRect();
+    return box('brake').bottom<box('act').top&&box('act').right<box('left').left&&
+      document.querySelector('main').style.getPropertyValue('--thumb')==='1.12'
+  }));
+  const results=await page.evaluate(()=>{
+    const snapshot=()=>{pump(4);const {dir,tuck,brake}=inputs.at(-1);return [dir,tuck,brake]};
+    finger('down',2,640,180);finger('down',3,180,180);
+    finger('move',2,619,180);finger('move',3,180,130);
+    const turn=snapshot();
+    finger('move',3,180,240);finger('move',2,700,180);
+    const slide=snapshot();
+    finger('cancel',2,700,180);
+    const coast=snapshot();
+    finger('up',3,180,240);
+    return [turn,slide,coast,snapshot(),Reise.active(),document.querySelectorAll('.axis:not([hidden])').length]
+  });
+  assert.deepEqual(results,[[-.5,true,false],[1,false,true],[0,false,true],[0,false,false],false,0]);
+  await page.evaluate(()=>{
+    finger('down',4,600,180);finger('move',4,645,180);
+    button('pause');button('gb-resume');pump(5);
+    localStorage.removeItem('gb.controls.v1')
+  });
+  assert.ok(await page.evaluate(()=>!inputs.at(-1).dir&&!Reise.active()&&document.getElementById('turn').hidden));
+  console.log(name,'PASS alpine touch, tap edges, two thumbs, mirrored downhill, brake, cancel and pause')
+}
+
 async function browserRun(name){
   const browser=await require('playwright-core')[name].launch();
   try{
-    const page=await browser.newPage({viewport:{width:393,height:852},hasTouch:true});
+    const page=await browser.newPage({viewport:{width:393,height:852},hasTouch:true,isMobile:true});
     const errors=[];page.on('pageerror',err=>errors.push(err.message));
     await page.route('**/*',route=>{
       const file=new URL(route.request().url()).pathname.slice(1);
@@ -68,6 +129,7 @@ async function browserRun(name){
         assert.equal(bad,false,[name,lang,width,height].join(' '))
       }
     }
+    await checkThumbs(page,origin,name);
     // Intro, accessible skip and uninterrupted film completion enter the same stage.
     await page.goto(origin+'lang=de');
     assert.equal(await page.evaluate(()=>{pump(2);button('go');pump(8);return document.body.className}),'cinema');

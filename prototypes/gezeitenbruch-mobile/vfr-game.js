@@ -67,6 +67,13 @@ const cameras={
  pan:tr('Kameraschwenk','Ride-in pan','开场环绕')
 };
 const rearName=tr('Rückblick','Rear view','后视');
+const side=get('WernerMuehlen02.side',null);
+const swapped=side===1||(side!==0&&get('gb.controls.v1',{}).leftHand===true);
+const throttleSide=swapped?tr('links','left','左'):tr('rechts','right','右');
+const steerSide=swapped?tr('rechts','right','右'):tr('links','left','左');
+const fixedKey='gb.vfr.fixed.v1';
+let floating=!get(fixedKey,!(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches));
+let startTip='';
 const viewNames=Object.keys(cameras),cameraChoice=$('cameraChoice'),backButton=$('lookBack');
 const modeKey='gb.vfr.camera.v3';
 const savedCamera=viewNames[get(modeKey,0)];
@@ -108,7 +115,7 @@ backButton.oncontextmenu=e=>e.preventDefault();
 const lines=[
  tr('Kamerasymbol oder C · Ansicht wechseln. Tippe für den Rückblick auf den Spiegel. Halte den Spiegel oder B für einen kurzen Blick zurück. Nach dem Überholen erscheint kurz ein Spiegel.','Tap the camera or press C to switch views. Tap the mirror to toggle the rear view or hold it or B to glance back. A mirror appears briefly after passing.','点相机或按 C 切换视角。轻点后视镜切换，按住后视镜或 B 向后看。超车后会短暂显示后视镜。'),
  tr('Gamepad · X / □ wechselt die Kamera. Halte B / ○ für den Rückblick.','Controller · X / □ switches camera. Hold B / ○ to look back.','手柄 · X / □ 切换视角，按住 B / ○ 向后看。'),
- tr('Lenke links. Rechts ziehst du nach oben für Gas und nach unten zum Bremsen. Loslassen lässt die VFR rollen.','Steer on the left. On the right, slide up for throttle and down to brake. Release to coast.','左侧转向。右侧上推加速，下拉刹车，松开滑行。'),
+ tr('Setze die Daumen frei ins Bild. Ziehe '+steerSide+' seitwärts zum Lenken. Ziehe '+throttleSide+' nach oben für Gas oder nach unten zum Bremsen. Lass los zum Rollen. Mit festen Reglern tippst du stattdessen direkt auf die gewünschte Position.','Place your thumbs anywhere on the road. Slide sideways on the '+steerSide+' to steer. Slide up on the '+throttleSide+' for throttle or down to brake. Release to coast. With fixed sliders, tap a position directly.','双指可在画面上自由落点。'+steerSide+'侧横移转向，'+throttleSide+'侧上推加速，下拉刹车，松开滑行。选择固定滑杆后可直接点击位置。'),
  tr('Peile das Tempo neben dem Pfeil an. Bremse vor der Kurve und lenke sanft ein. Bei Regen bleibt weniger Grip. Bleib innerhalb der Linien und überhole vier Fahrzeuge ohne Kontakt.','Aim for the speed by the arrow. Brake before a bend and ease into the turn. Rain reduces grip. Stay inside the lines and pass four vehicles without contact.','按箭头旁的建议速度行驶。入弯前减速，平稳转向。雨天抓地力减弱。保持在路内，安全超越四辆车。'),
  tr('Tippe auf Automatik zum Schalten von Hand. Im Stand bringt − dich von 1 auf N. Aus N geht es mit − in den ersten oder mit + in den zweiten Gang.','Tap Auto for manual shifting. At rest, press − to go from 1 to N. From N, press − to select first gear or + for second.','点击自动切换为手动。停车后按 − 从一挡进入空挡。空挡时按 − 进一挡，按 + 进二挡。'),
  tr('Tasten · A/D lenken, W/S Gas und Bremse, Q/E schalten, M Schaltmodus, P Pause, R Neustart, T Ton. Auch mit Pfeiltasten.','Keys · A/D steer, W/S accelerate and brake, Q/E shift, M gearbox, P pause, R restart, T sound. Arrow keys also work.','键盘 · A/D 转向，W/S 油门和刹车，Q/E 换挡，M 切换挡位模式，P 暂停，R 重新开始，T 声音。也可用方向键。'),
@@ -149,6 +156,8 @@ function localize(){
   scenic:tr('Reisefahrt · 3–5 min','Scenic ride · 3–5 min','观光骑行 · 3–5 分钟'),
   withGhost:tr('Mit Geist fahren','Race a ghost','挑战幽灵'),
   cameraLabel:tr('Kamera','Camera','视角'),
+  cameraText:tr('Kamera','Camera','视角'),
+  fixedLabel:tr('Feste Regler statt freier Daumensteuerung','Fixed sliders instead of floating sticks','使用固定滑杆代替自由摇杆'),
   awardsTitle:tr('Trophäen','Trophies','奖杯'),controlsTitle:tr('Fahrhilfen & Steuerung','Riding tips & controls','驾驶技巧与操作'),
   continue:tr('Weiterfahren','Resume','继续'),how:tr('Steuerung ≡','Controls ≡','操作 ≡'),
   start:tr('Strecke','Route','赛道'),retry:tr('Neustart','Restart','重新开始'),
@@ -169,6 +178,12 @@ function localize(){
  const archive=!!get('gb.vfr.profile.v1',null)||!!get('WernerMuehlen02.key',0);
  $('legacy').hidden=!archive;
  $('scenic').onclick=()=>location.href='./VFR.html?lang='+lang+'&enter=scenic';
+ $('fixedPads').checked=!floating;
+ $('fixedPads').onchange=()=>{
+  floating=!$('fixedPads').checked;set(fixedKey,!floating);
+  configurePads();layout()
+ };
+ configurePads();
  $('ideal').onchange=()=>{idealPreference=$('ideal').checked;set('gb.vfr.ideal.v2',idealPreference);dirty=true};
  for(const key of viewNames)cameraChoice.add(new Option(cameras[key],key));
  selectView(camera,false);
@@ -317,11 +332,21 @@ function finish(){
 }
 
 const held=new Set(),pads=[0,0],touch=[null,null],knobs=[...document.querySelectorAll('.knob')],padElements=[$('steer'),$('power')];
+const axes=[$('freeSteer'),$('freePower')],origins=[null,null];
+function configurePads(){
+ document.body.classList.toggle('free',floating);
+ document.body.classList.toggle('swapped',swapped);
+ startTip=floating?tr('Gas · '+throttleSide+' hochziehen ↑','Throttle · swipe up on the '+throttleSide,throttleSide+'侧上推加速 ↑'):tr('Gas ↑  ·  W / RT','Throttle ↑  ·  W / RT','油门 ↑  ·  W / RT');
+}
+function releaseAxis(i){
+ touch[i]=origins[i]=null;pads[i]=0;axes[i].hidden=true;
+ padElements[i].classList.remove('active');dirty=true
+}
 let gamepad=false,blockPad=false,oldBtns=[],gpX=0,gpP=0,mouseX=0,mouseP=0,mouseID=null,device='',previousMode='ready';
 function clearInputs(){
- command=0;dirty=true;held.clear();pads.fill(0);touch.fill(null);mouseX=mouseP=gpX=gpP=0;mouseID=null;blockPad=true;
+ command=0;dirty=true;held.clear();mouseX=mouseP=gpX=gpP=0;mouseID=null;blockPad=true;
  rearPointer=null;rearPad=rearTap=false;lookBack();viewNotice='';clearTimeout(noticeTimer);
- for(const p of padElements)p.classList.remove('active')
+ releaseAxis(0);releaseAxis(1)
 }
 function mute(){soundV4.mute(mode!=='run'||silent)}
 function activate(){
@@ -399,23 +424,59 @@ $('sound').onclick=()=>{
 };
 const shape=(x,t)=>Math.sign(x)*Math.pow(clamp((Math.abs(x)-t)/(1-t),0,1),1.25);
 const wide=matchMedia('(orientation:landscape) and (max-height:620px), (orientation:landscape) and (pointer:coarse)');
-padElements.forEach((pad,i)=>{
- let box;
- function move(e){if(e.pointerId!==touch[i])return;
-  const fraction=i?.5-(e.clientY-box.top)/box.height:(e.clientX-box.left)/box.width-.5;
-  pads[i]=shape(fraction/(i&&wide.matches?.30:.34),.046)
+// Lock a pointer to the half where it started, even if it crosses the
+// centre, a button, or the other thumb. No polling of layout while moving.
+function moveAxis(e){
+ const i=touch.indexOf(e.pointerId);
+ if(i<0)return;
+ const {x,y,radius,free}=origins[i];
+ const delta=(i?y-e.clientY:e.clientX-x)/radius;
+ pads[i]=shape(delta,free?.075:.046);
+ if(free){
+  const axis=axes[i],travel=r(clamp(delta,-1,1)*radius);
+  axis.firstChild.style.transform='translate(-50%,-50%) '+(i?'translateY('+(-travel):'translateX('+travel)+'px)';
+  if(i)axis.classList.toggle('brake',pads[i]<-.05)
  }
- pad.onpointerdown=e=>{
-  if(mode==='paused'||mode==='finish'||touch[i]!==null||e.button!==0)return;
-  e.preventDefault();activate();steerMode(e.pointerType==='mouse'?'Maus':'Touch');mouseX=0;
-  touch[i]=e.pointerId;box=pad.getBoundingClientRect();pad.setPointerCapture(e.pointerId);pad.classList.add('active');move(e)
- };
- pad.onpointermove=move;
- pad.onpointercancel=pad.onlostpointercapture=pad.onpointerup=e=>{
-  if(e.pointerId===touch[i]){touch[i]=null;pads[i]=0;pad.classList.remove('active')}
- };
- pad.oncontextmenu=e=>e.preventDefault()
+ // Merely touching or steering must not arm the automatic pause before
+ // the first throttle input. The bike can still coast and steer on release.
+ if(i&&mode==='ready'&&pads[i]>.02)activate();
+ if(mode==='ready')dirty=true
+}
+document.addEventListener('pointerdown',e=>{
+ if(mode==='paused'||mode==='finish'||e.button!==0||e.target.closest('button,dialog,input,select,label,a,summary'))return;
+ const pad=e.target.closest('.pad');
+ const free=floating&&e.pointerType!=='mouse';
+ if(!free&&(!pad||floating))return;
+ e.preventDefault();
+ const i=free?Number((e.clientX>=innerWidth/2)!==swapped):padElements.indexOf(pad);
+ if(i<0||touch[i]!==null||touch.includes(e.pointerId))return;
+ const capture=free?e.target:pad;
+ try{capture.setPointerCapture(e.pointerId)}catch{}
+ touch[i]=e.pointerId;mouseX=0;steerMode(e.pointerType==='mouse'?'Maus':'Touch');
+ // Prime Web Audio inside the gesture, before a floating thumb moves.
+ if(i&&!silent&&mode==='ready'){
+  soundV4.mute(false);soundV4.unlock();mute()
+ }
+ if(free){
+  const x=e.clientX,y=e.clientY,radius=clamp(.15*Math.min(innerWidth,innerHeight),44,78);
+  origins[i]={x,y,radius,free};
+  const axis=axes[i];
+  axis.style.left=x+'px';axis.style.top=y+'px';axis.style.setProperty('--travel',radius+'px');axis.hidden=false
+ }else{
+  const b=pad.getBoundingClientRect();
+  origins[i]={x:b.left+b.width/2,y:b.top+b.height/2,radius:i?b.height*(wide.matches?.30:.34):b.width*.34,free};
+  pad.classList.add('active')
+ }
+ moveAxis(e)
 });
+document.addEventListener('pointermove',moveAxis);
+for(const name of ['pointerup','pointercancel','lostpointercapture']){
+ document.addEventListener(name,e=>{
+  const i=touch.indexOf(e.pointerId);
+  if(i>=0)releaseAxis(i)
+ })
+}
+document.querySelector('main').oncontextmenu=e=>e.preventDefault();
 const mainKeys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyS','KeyW','Space'];
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey||$('menu').open||$('summary').open||$('vfrBoard').open||Reise.active())return;
@@ -427,14 +488,16 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();if(!e.repeat){held.add(e.code==='KeyB'?e.code:'back'+e.code);lookBack()}return
  }
  if(mainKeys.includes(e.code)){
-  e.preventDefault();if(e.repeat)return;activate();held.add(e.code);steerMode('Tastatur')
+  e.preventDefault();if(e.repeat)return;
+  if(['KeyW','ArrowUp','Space'].includes(e.code))activate();
+  held.add(e.code);dirty=true;steerMode('Tastatur')
  }else if(!e.repeat){
   if(e.code==='KeyQ'||e.code==='KeyE')shiftKey(e.code==='KeyQ'?-1:1);
   if(e.code==='KeyM')shiftMode(!auto);if(e.code==='KeyT')$('sound').click()
  }
 });
 window.addEventListener('keyup',e=>{
- held.delete(e.code);
+ if(held.delete(e.code))dirty=true;
  if(e.code==='KeyB'||held.delete('back'+e.code))lookBack()
 });
 function mouse(e){
@@ -450,8 +513,9 @@ canvas.onpointermove=mouse;
 canvas.onpointerleave=()=>{if(mouseID===null)mouseX=0};
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(mouseID===e.pointerId){mouseP=0;mouseID=null}};
 canvas.oncontextmenu=e=>e.preventDefault();
-function interrupt(){
- if(mode==='run')Reise.open();else {clearInputs();soundV4.mute(true)}
+function interrupt(e){
+ if(e?.type==='blur'&&e.target!==window)return;
+ if(mode==='run'&&m.started)Reise.open();else {clearInputs();soundV4.mute(true)}
 }
 window.onblur=interrupt;
 window.addEventListener('orientationchange',interrupt);
@@ -508,6 +572,7 @@ function draw(){
  }
  text('gear',m.neutral?'N':m.gear);
  if(!refresh)return;
+ document.body.classList.toggle('rolling',m.started);
  hudTick=m.elapsed;
  text('leftRead',Math.abs(m.tilt)>.03?r(Math.abs(m.tilt)*60)+'°':tr('Links · Rechts','Left · Right','左 · 右'));
  text('speed',r(m.v));text('timer',chron(m.elapsed));
@@ -539,7 +604,7 @@ function draw(){
  }
  const direction=m.lateral>0?'← ':'→ ';
  const hit=tips[m.feedback]+(m.feedback==='clean'?' '+m.clean+'/'+(course==='practice'?3:6):m.feedback==='gear'?' '+m.gear:'');
- const hint=rear?rearName:viewNotice?viewNotice:m.neutral?tips.neutral:!m.started?tr('Gas ↑  ·  W / RT','Throttle ↑  ·  W / RT','油门 ↑  ·  W / RT'):
+ const hint=rear?rearName:viewNotice?viewNotice:m.neutral?tips.neutral:!m.started?startTip:
   m.edge?direction+tr('Zurück auf die Straße','Back to the road','返回公路'):m.noteTime>0?hit:
   m.scenic&&m.distance-scenicStages[m.stage]<155?(wide.matches?stages[m.stage]+' · ':'')+stageHints[m.stage]:
   m.pitch>.45?'Wheelie':m.pitch<-.45?'Stoppie':m.spark?tr('Funkenflug','Sparks','火花'):
@@ -576,7 +641,9 @@ function loop(t){
  if((paint&&mode==='run')||dirty)draw();
  requestAnimationFrame(loop)
 }
-Reise.init({id:'vfr',pause,resume,restart});
+Reise.init({id:'vfr',pause,resume,restart,extra:()=>[
+ ['camera',tr('Kamera · Cockpit und Helm','Camera · Cockpit and helmet','视角 · 仪表和头盔'),()=>{show();cameraChoice.focus()}]
+]});
 localize();shiftMode(true);layout();soundIcon();road.begin();
 select(speedrun?'tour':['straight','practice'].includes(queue.get('enter'))?queue.get('enter'):'tour');
 if(queue.get('enter')==='board'){show();league.open()}

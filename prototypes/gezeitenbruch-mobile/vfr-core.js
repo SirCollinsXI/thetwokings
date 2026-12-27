@@ -12,6 +12,27 @@ const scenicSpeeds=[122,108,116,104,89,82];
 export const scenicScale=.41;
 const fade=(d,start,end,k)=>clamp(Math.min((d-start)/k,(end-d)/k),0,1);
 export const bridgeAt=d=>fade(d,950,1360,84);
+// The exit is a guided left bend, not an extra scored corner. Share
+// the same eased curvature between the handlebars and the camera.
+export const exitLean=d=>Math.abs(d-168)<112?.5+.5*cos(PI*(d-168)/112):0;
+// Unsprung road input arrives at the rear tyre one wheelbase later.
+// The two damped suspension legs respond to the same acceleration with
+// opposite signs. Units are metres and seconds, positive = compression.
+function suspension(m,acc){
+ const distance=m.distance/(2.5*scenicScale);
+ const load=clamp(acc*.0036,-.035,.035);
+ function bump(x){
+  return m.cobbles*(.0075*Math.sin(5.4*x)+.0045*Math.sin(9.7*x))+
+   .009*Math.max(0,1-Math.abs(x-65)*.6)+.012*m.bump
+ }
+ const fork=bump(distance)-load,shock=bump(distance-1.47)+.76*load;
+ m.forkRate+=((fork-m.fork)*530-32*m.forkRate)*step;
+ m.shockRate+=((shock-m.shock)*390-26*m.shockRate)*step;
+ m.fork=clamp(m.fork+step*m.forkRate,-.055,.055);
+ m.shock=clamp(m.shock+step*m.shockRate,-.05,.05);
+ m.travel=(m.fork+m.shock)*.5;
+ m.nod=Math.atan2(m.fork-m.shock,1.47);
+}
 function storyRoad(m,d){
  while(m.stage<7&&d>=scenicStages[m.stage+1])m.stage++;
  m.cobbles=fade(d,-50,605,45);
@@ -154,6 +175,7 @@ let tourScene,meters,local,straightTest,auto;
 const vfrMotion={},m=vfrMotion;
 function reset(course='tour'){
  straightTest=course==='straight';
+ Object.assign(m,{fork:0,shock:0,forkRate:0,shockRate:0,travel:0,nod:0});
  tourScene=1;meters=local=0;traffic.reset(course==='scenic');
  Object.assign(m,{stage:course==='scenic'?0:-1,tunnel:0,cobbles:course==='scenic'?1:0,grade:0,bridge:0,
   shoulder:0,trafficClock:0,compression:course==='scenic'?scenicScale:1});
@@ -211,16 +233,18 @@ function tick(word){
  const banking=turn*f*(m.v/limit)**2*.67;
  m.curveDir=enabled&&offset<Math.max(410,m.v*2.9)?turn:0;m.limit=limit;
  const maxLean=clamp(m.v/63,0,1);
- const demand=m.dir*maxLean;
+ const exit=m.scenic?exitLean(d):0;
+ const demand=(m.dir-.34*exit*(1-Math.abs(m.dir)))*maxLean;
  m.tilt+=(demand-m.tilt)*(1-Math.exp(-dt*(7+3*brake)));
- const grip=m.grip=1-.14*m.rain-.23*brake*brake-.07*gas-.15*Math.abs(m.pitch)-.11*m.cobbles;
+ const rebound=m.scenic?clamp(-m.forkRate*.09,0,.045):0;
+ const grip=m.grip=1-.14*m.rain-.23*brake*brake-.07*gas-.15*Math.abs(m.pitch)-.11*m.cobbles-rebound;
  m.maxTilt=Math.max(m.maxTilt,Math.abs(m.tilt)*60);
  // On the unranked journey, gently guide a stalled shoulder ride back to
  // the white line once the bend ends. Steering always cancels this nudge.
  const recover=m.scenic&&!f&&Math.abs(u)<.02&&m.v>8&&Math.abs(m.lateral)>117;
  m.shoulder=recover?m.shoulder+dt:0;
  const correction=m.shoulder>1.8?Math.sign(m.lateral)*.20:0;
- const turnRate=(m.tilt*grip-banking-correction)*clamp(m.v*2,0,168);
+ const turnRate=(m.tilt*grip-banking-correction+.34*exit*maxLean*grip)*clamp(m.v*2,0,168);
  m.dx+=(turnRate-m.dx)*(1-Math.exp(-dt*7));
  const boundary=139-36*m.bridge;
  if(d>120)m.lateral=clamp(m.lateral+dt*m.dx*compression*clamp((d-120)/200,0,1),-boundary,boundary);
@@ -264,6 +288,7 @@ function tick(word){
  const grade=m.scenic?9.81*m.grade:v3&&d>4300&&d<5000?.54*Math.sin(PI*(d-4300)/700):0;
  if(!m.scenic)m.grade=grade/9.81;
  const acc=Math.min(9*capacity,traction)-drag-m.braking-penalty-grade-rough;
+ if(m.scenic)suspension(m,acc);
  const wheel=gas>.9&&m.gear===1&&m.v>9&&m.v<73&&!m.edge?clamp((acc-6.2)*.44,0,1):0;
  const stop=brake>.86&&m.v>14?clamp((brake-.86)*7.15,0,1)*clamp((144-m.v)/47,0,1):0;
  m.pitch+=((wheel-stop)*clamp(1-Math.abs(m.tilt)*2.8,0,1)-m.pitch)*(1-Math.exp(-dt*8));

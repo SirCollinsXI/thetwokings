@@ -1,6 +1,6 @@
 'use strict';
-// Hand-animated cutscene. The same 384 × 216 stage and character sheet as
-// the pass. Nothing in this sequence is part of the 120 Hz competition.
+// The original reel, a hand-animated parcel transfer and a local pixel
+// fallback share a clock. None of the film counts towards the race.
 window.Brenner=(()=>{
  const length=18.6,red='#e84938',ink='#192337',warm='#ffcb74',milk='#fff2d6';
  const {sin,cos,round:r,PI}=Math;
@@ -71,7 +71,89 @@ window.Brenner=(()=>{
   text(337,114,'BRENNER',10,milk);text(337,123,'BRENNERO',8,milk);
   return layer
  }
- function render(g,bg,cast,adult,lang,t){
+ // A close-up bridges the original bracket shot and Werner's coffee.
+ // One parcel, two hands. The receiver has a grip before the sender lets go.
+ function delivery(g,bg,cast,t,carryPart){
+  const {box,line,oval,text}=brush(g);
+  const reach=ease(t,.04,.45),take=ease(t,.57,.97);
+  const x=r(149+45*reach+39*take),y=r(137-14*reach+7*take);
+  const left=91+r(14*reach-21*take),right=294-r(13*reach-10*take);
+  g.save();g.imageSmoothingEnabled=false;
+  // The peaks fill the close-up, keeping the gondola clear of the postman’s hat.
+  g.drawImage(bg,36,24,224,192,0,0,384,216);box(0,0,384,216,'#19233727');
+  oval(left,180,51,5,ink);oval(right,180,44,4,ink);
+  if(cast?.naturalWidth){
+   // The supplied standing pose carries a cup on the right. Crop out
+   // that forearm and replace it with a hand that follows the parcel.
+   g.drawImage(cast,0,0,90,44,left-67,30,135,66);
+   g.drawImage(cast,0,44,59,56,left-67,96,89,84);
+   box(left+20,96,6,22,'#1c1c2a')
+  }
+  else{
+   box(left-21,100,48,77,ink);box(left-18,55,43,48,ink);
+   box(left-13,63,38,33,'#f8ae73');box(left+14,70,4,6,ink);box(left+9,83,17,3,ink);
+   box(left-9,100,5,59,warm);box(left+16,100,5,59,red)
+  }
+  // The same green coat, hat feather, white beard and red scarf as in the reel.
+  g.save();g.translate(right,180);g.scale(2,2);
+  for(const a of [-9,2]){
+   box(a,-16,8,16,ink);box(a+1,-15,6,9,'#516579');
+   box(a-3,-4,11,4,ink);box(a-2,-3,8,2,'#774539')
+  }
+  box(-14,-42,27,28,ink);box(-12,-40,24,24,'#0d5354');box(-12,-38,18,19,'#16715d');
+  box(-7,-36,2,19,warm);box(-12,-20,22,3,ink);box(-4,-21,6,4,warm);box(-3,-20,4,2,ink);
+  line(-13,-38,10,-21,4,ink);line(-12,-38,10,-22,3,'#9b5039');line(-11,-38,10,-23,1,warm);
+  box(6,-38,10,16,ink);box(7,-37,7,13,'#186d5b');box(7,-36,6,3,'#38a27d');
+  box(3,-26,20,16,ink);box(5,-24,16,12,'#bf743d');box(5,-24,16,7,warm);box(9,-23,9,6,ink);
+  box(10,-22,7,4,milk);line(10,-22,13,-20,1,'#975339');line(16,-22,13,-20,1,'#975339');
+  box(-14,-43,26,8,ink);box(-13,-42,24,5,red);box(-12,-40,17,2,'#a52934');
+  g.translate(0,r(2*sin(PI*reach)));
+  box(-14,-63,28,20,ink);box(-12,-61,24,17,'#e9915e');box(-12,-59,18,13,'#ffcb94');
+  box(5,-60,7,11,'#aa9f90');box(8,-55,6,6,ink);box(9,-54,4,4,'#ffa567');
+  box(-14,-49,22,8,ink);box(-13,-51,20,8,'#faf2d8');box(4,-55,5,10,'#ddd6c9');
+  box(-8,-44,12,2,'#bdc1b6');box(-9,-47,8,2,ink);box(-3,-48,3,1,ink);
+  for(const a of [-12,-4]){
+   box(a,-58,6,2,ink);box(a,-56,5,4,milk);
+   box(a,-56,2,4,ink);box(a,-56,1,1,milk)
+  }
+  box(-14,-52,7,3,'#d06b45');box(-14,-52,6,2,'#ffab69');
+  box(-19,-64,36,5,ink);box(-18,-63,33,2,'#49b18d');box(-12,-71,24,9,ink);
+  box(-10,-73,19,3,ink);box(-10,-70,20,6,'#115854');box(-9,-71,12,6,'#237861');
+  box(-10,-66,20,3,'#c5313b');line(8,-69,15,-79,3,ink);
+  line(9,-69,15,-78,2,milk);box(13,-79,4,5,milk);box(7,-67,4,4,ink);box(8,-66,2,2,warm);
+  g.restore();
+  const offer=1-ease(t,.57,.82),grip=ease(t,.16,.44);
+  function arm(leftSide,hold){
+   const dir=leftSide?1:-1,start=leftSide?left+24:right-19;
+   const a=start+dir*11,b=x-31*dir;
+   const u=r(a+(b-a)*hold),v=r(151+(y-143)*hold);
+   const elbow=r((u+start)*.5),bend=r(147-15*hold);
+   for(const [w,c] of [[15,ink],[10,leftSide?'#5c3a36':'#14655d'],[4,leftSide?'#e77b38':'#4aa788']]){
+    line(start-w/2,112-w/2,elbow-w/2,bend-w/2,w,c);
+    line(elbow-w/2,bend-w/2,u-w/2,v-w/2,w,c)
+   }
+   return ()=>{
+    oval(u,v,10,9,ink);oval(u,v-1,8,6,leftSide?'#9c5940':'#dd854a');
+    box(u-5,v-5,11,3,leftSide?'#e18a4a':'#ffc46c');box(u-4,v+1,9,1,'#86412c')
+   }
+  }
+  const give=arm(true,offer),receive=arm(false,grip);
+  g.translate(x,y);
+  box(-33,-23,66,46,ink);box(-31,-21,62,41,'#8e462f');box(-31,-21,62,35,'#d78b40');
+  box(-30,-20,60,10,'#f8ba5c');box(-30,-19,60,2,'#ffe7a4');
+  box(-30,-10,61,3,'#9a583b');box(-19,-21,7,41,'#a95636');box(-18,-21,4,40,milk);
+  box(-10,-6,32,17,'#ffe9b7');text(6,6,'FERMO',10,ink);
+  box(19,-17,9,9,milk);box(20,-16,7,7,red);box(22,-15,3,4,milk);
+  if(carryPart){
+   box(-22,-36,43,14,ink);box(-20,-34,39,10,'#9eb1c8');
+   box(-16,-32,6,6,ink);box(11,-32,6,6,ink);
+   box(-9,-47,14,14,ink);box(-7,-45,10,10,'#bcc6cc');box(-6,-44,6,6,ink);
+   line(3,-45,11,-36,2,'#dfdfc9');box(-8,-36,17,2,warm);box(8,-34,5,12,red)
+  }
+  g.translate(-x,-y);give();receive();g.restore()
+ }
+ function render(g,bg,cast,adult,lang,time){
+  const t=time<9?time:time-4.9;
   const {box,line,oval,text}=brush(g);
   const say=(a,b,c)=>lang==='en'?b:lang==='zh'?c:a;
   g.imageSmoothingEnabled=false;
@@ -119,26 +201,17 @@ window.Brenner=(()=>{
     if(t<4.9){box(-6,-19-r(ease(t,4.68,4.9)*5),13,6,ink);box(-5,-18-r(ease(t,4.68,4.9)*5),10,4,red)}
     g.restore();oval(x,y+3,5,4,'#ffb276')
    }
-   if(t>7.8&&t<14.15)box(wx+2,wy+32,9,3,'#653633');
-   if(t>14.3&&t<15.9){line(wx+1,wy+34,wx+8,wy+34,2,milk);box(wx+9,wy+32,2,2,milk)}
-   if(t>7.8&&adult)for(let j=0;j<3;j++){const h=(t*14+11*j)%36;box(wx+31+3*sin(h*.16),wy+27-h,3,2,'#ffefdf99')}
+   if(t>7.8){
+    for(let j=0;j<3;j++){
+     const h=(t*12+11*j)%36,x=wx+31+3*sin(h*.16),y=wy+27-h;
+     if(adult)box(x,y,3,2,'#ffefdf99');
+     else{oval(x,y,3,3,'#8de4f688');oval(x,y,2,2,'#bfd3ff54');box(x-1,y-2,2,1,milk)}
+    }
+   }
   }
-  // The welded bracket and the signed parcel travel together.
-  box(252,162,28,21,ink);box(254,164,24,17,'#d38643');box(254,164,24,6,warm);
-  box(264,164,4,17,'#fbe6ab');box(269,171,7,5,milk);
-  line(254,162,254,151,3,'#c7c9be');line(254,159,272,159,3,'#848899');box(255,157,4,4,milk);
-  box(237,159,13,24,ink);box(239,162,9,6,'#436354');line(239,159,237,144,2,ink);
-  box(241,164,6,2,t>10.9&&t<14.1&&sin(t*30)>0?warm:'#78ad8d');
-  for(let i=0;i<3;i++)box(240,172+2*i,7,1,'#667281');
   g.restore();
-  if(t<2.1){box(9,9,103,20,ink);text(61,23,'BRENNER  ·  IT',11,warm)}
-  if(t>=11.28&&t<14.37||t>=14.58&&t<16.1){
-   const reply=t>14.5;
-   box(8,187,368,24,ink);box(8,187,4,24,reply?warm:'#7be2d3');
-   text(193,203,reply?say('„Freilich.“','“Of course.”','“当然。”'):say('„Werner? Hast du das geschweißte Teil dabei?“','“Werner? Did you bring the welded part?”','“维尔纳？你带了焊好的零件吗？”'),reply?14:12,milk)
-  }
-  if(t>16){
-   g.save();g.globalAlpha=ease(t,16,16.55);box(0,0,384,216,'#0b1727bb');
+  if(time>15.1){
+   g.save();g.globalAlpha=ease(time,15.1,15.7);box(0,0,384,216,'#0b1727bb');
    text(192,86,say('K A P I T E L   3','C H A P T E R   3','第三章'),13,warm);
    text(192,119,say('Die letzte Gondel','The last gondola','最后一班缆车'),26,milk);
    box(166,135,52,2,'#81dfd0');g.restore()
@@ -174,11 +247,11 @@ window.Brenner=(()=>{
    const h=1562+sin(i*3.4)*310;
    tone(now+t,h,h*.97,.31,.035);tone(now+t,h*1.65,h*1.65,.095,.017);noise(now+t,.079,.08,4700)
   }
-  noise(now+2.55,.5,.16,980);noise(now+4.12,.36,.25,670);
-  tone(now+4.87,720,510,.2,.17);noise(now+5.25,.95,.1,1800);
-  for(let i=0;i<16;i++)tone(now+5.22+i*.049,440+112*cos(i*3),820+sin(i)*190,.138,.05);
-  for(const t of [10.93,11.02,11.17,14.18])noise(now+t,.25,.67,2300);
-  for(const [name,at,v] of [['cool',1.71,.66],['funk',11.29,1],['werner',14.54,1.1]]){
+  noise(now+2.55,.5,.16,980);noise(now+7.61,.36,.25,670);
+  tone(now+8.76,720,510,.2,.17);noise(now+8.98,.95,.1,1800);
+  for(let i=0;i<16;i++)tone(now+8.98+i*.049,440+112*cos(i*3),820+sin(i)*190,.138,.05);
+  for(const t of [.47,.56,.71,3.8])noise(now+t,.25,.67,2300);
+  for(const [name,at,v] of [['cool',1.71,.66],['funk',.85,1],['werner',4.1,1.1]]){
    fetch('./brenner-'+name+'.mp3').then(r=>r.arrayBuffer()).then(buf=>ac.decodeAudioData(buf))
     .then(buf=>{
      if(ac.state==='closed'||ac.currentTime>now+at)return;
@@ -190,6 +263,59 @@ window.Brenner=(()=>{
  }
  function play({done,lang,volume,canvas,cast,adult}){
   const g=canvas.getContext('2d'),bg=landscape(),ac=sound(volume);
+  // Decode the earlier pass reel inline. Only the image is used. The mix
+  // above supplies the current cooling sounds and radio conversation.
+  const clip=document.createElement('video'),caption=document.createElement('div');
+  clip.playsInline=true;clip.muted=true;clip.disablePictureInPicture=true;
+  clip.setAttribute('aria-hidden','true');
+  clip.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0';
+  clip.id='brennerFilm';
+  caption.id='brennerLine';caption.setAttribute('role','status');
+  caption.style.cssText='position:absolute;bottom:2.6%;left:3%;right:3%;padding:.35em .4em;text-align:center;color:#fff4d8;background:#101c30ed;border-radius:4px;font:bold clamp(12px,min(3.1vw,4.6vh),25px)/1.2 monospace;pointer-events:none';
+  canvas.parentNode.append(clip,caption);
+  const say=(a,b,c)=>lang==='en'?b:lang==='zh'?c:a;
+  const lines=[
+   [0,.82,say('Brennerpass','Brenner Pass','布伦纳山口')],
+   [.82,4,say('„Werner? Hast du das geschweißte Teil dabei?“','“Werner? Did you bring the welded part?”','“维尔纳？你带了焊好的零件吗？”')],
+   [4,5.75,say('„Freilich.“','“Of course.”','“当然。”')],
+   [6.05,9,say('„Und das Paket für Fermo!“','“And the parcel for Fermo!”','“还有这个寄往费尔莫的包裹！”')]
+  ];
+  let discarded=false,showing=false,lastLine='',exchange=0;
+  function discard(){
+   if(discarded)return;
+   discarded=true;clip.onerror=null;clip.pause();clip.removeAttribute('src');clip.load();clip.remove()
+  }
+  function resumeClip(){
+   if(discarded)return;
+   try{clip.play()?.catch(()=>{if(!document.hidden)discard()})}catch{discard()}
+  }
+  const hd=canvas.clientWidth*(window.devicePixelRatio||1)>768&&!navigator.connection?.saveData;
+  if(navigator.onLine===false||!clip.canPlayType('video/mp4'))discard();
+  else{
+   clip.onerror=discard;
+   clip.src='./'+(hd?'kino/':'')+(adult?'Brennerpost-Abend':'Brennerpost')+'.mp4';
+   resumeClip()
+  }
+  function shot(t){
+   // A stalled stream or an unsupported codec must never block the next level.
+   // Catch up after a slow first HD frame without a seek. A seek on
+   // mobile connections without byte ranges may restart the entire clip.
+   const lag=t-clip.currentTime;
+   const ready=!discarded&&clip.readyState>=2&&Math.abs(lag)<1.9;
+   if(ready){
+    const rate=lag>.16?(lag>.68?1.3:1.15):lag<-.16?.9:1;
+    if(Math.abs(clip.playbackRate-rate)>.01)clip.playbackRate=rate
+   }else if(t>3.85)discard();
+   if(!exchange&&t>=4.2)exchange=ready?6.05:4.2;
+   if(exchange===6.05&&!ready&&t<6.05)exchange=4.2;
+   const transfer=exchange>0&&t>=exchange&&t<9;
+   const show=ready&&!transfer&&t<15;
+   if(show!==showing){showing=show;clip.style.opacity=show?'1':'0'}
+   if(transfer)delivery(g,bg,cast,f(t,exchange,9),exchange<6);
+   else if(!show)render(g,bg,cast,adult,lang,t);
+   const line=lines.find(([a,b])=>t>=a&&t<b)?.[2]||'';
+   if(line!==lastLine){caption.textContent=lastLine=line;caption.hidden=!line}
+  }
   const el=document.createElement('button');el.id='brennerSkip';
   el.style.cssText='position:fixed;z-index:25;top:max(9px,env(safe-area-inset-top));right:max(9px,env(safe-area-inset-right));padding:0 12px;min-height:44px;background:#0c1b2ce6;border:1px solid #d5e0dc;color:#fff4d8;border-radius:8px;font:bold 13px monospace';
   el.textContent=({de:'Überspringen',en:'Skip',zh:'跳过'})[lang]+'  ›';
@@ -197,13 +323,17 @@ window.Brenner=(()=>{
   let released=false,frame=0,ended=false,elapsed=0,previous=performance.now(),paint=-1;
   function finish(){
    if(ended)return;
-   ended=true;cancelAnimationFrame(frame);el.remove();
+   ended=true;cancelAnimationFrame(frame);discard();caption.remove();el.remove();
    window.removeEventListener('keydown',key,true);window.removeEventListener('pagehide',finish);
    document.removeEventListener('visibilitychange',visibility);
    ac?.close().catch(()=>{});done()
   }
   function key(e){if(!e.repeat&&['Escape','Enter','Space'].includes(e.code)){e.stopImmediatePropagation();e.preventDefault();finish()}}
-  function visibility(){previous=performance.now();if(ac)(document.hidden?ac.suspend():ac.resume()).catch(()=>{})}
+  function visibility(){
+   previous=performance.now();
+   if(document.hidden)clip.pause();else resumeClip();
+   if(ac)(document.hidden?ac.suspend():ac.resume()).catch(()=>{})
+  }
   function step(now){
    if(!document.hidden)elapsed+=Math.max(0,now-previous)/1000;
    previous=now;
@@ -212,7 +342,7 @@ window.Brenner=(()=>{
    let down=false;
    try{for(const pad of navigator.getGamepads?.()||[])if(pad?.buttons[0]?.pressed||pad?.buttons[9]?.pressed)down=true}catch{}
    if(!down)released=true;else if(released)return finish();
-   if(t-paint>=1/60-.001){render(g,bg,cast,adult,lang,t);paint=t}
+   if(!document.hidden&&t-paint>=1/30-.001){shot(t);paint=t}
    frame=requestAnimationFrame(step)
   }
   el.onclick=finish;window.addEventListener('keydown',key,true);
