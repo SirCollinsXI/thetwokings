@@ -1,11 +1,12 @@
 'use strict';
-// node vfr-stages-test.cjs — drive both routes with real 120 Hz inputs.
+// node vfr-stages-test.cjs — drive the story and both ranked courses with real 120 Hz inputs.
 const assert=require('node:assert/strict');
 async function check(){
- const {createRide,pack,step,leg,scenicStages,scenicBends}=await import('./vfr-core.js');
+ const {createRide,pack,step,leg,scenicStages,scenicBends,scenicScale}=await import('./vfr-core.js');
  const {m,fleet,tick,reset}=createRide(),gas=pack(0,1,0);
  const observed=new Set(),crossings=[],bends=[];
  reset('scenic');
+ assert.equal(m.compression,scenicScale);
  for(let i=0;i<300/step&&!m.finished;i++){
   const curve=m.curve,stage=m.stage;
   tick(gas);
@@ -50,10 +51,26 @@ async function check(){
  reset('tour');
  assert.equal(m.stage,-1);
  assert.equal(m.grade+m.cobbles+m.bridge+m.tunnel,0);
- assert.equal(fleet.length,12);
- for(let i=0;i<180/step&&!m.finished;i++)tick(gas);
- assert.equal(m.elapsed,17061);
- assert.deepEqual(m.splitTicks,[2129,4425,6449,11279,13845,16014]);
- console.log('PASS VFR story, eight stages, traffic, sixth gear, six clean bends and timed replay');
+ assert.equal(fleet.length,17);
+ assert.equal(m.trafficClock,0);
+ const scales=new Set();
+ let tunnel=false;
+ for(let i=0;i<180/step&&!m.finished;i++){
+  tick(gas);
+  scales.add(m.compression);
+  if(m.tunnel===1&&m.distance>5000&&m.distance<5450)tunnel=true
+ }
+ assert.deepEqual(scales,new Set([1,.55]));
+ assert.ok(tunnel);
+ assert.equal(m.elapsed,11856);
+ assert.deepEqual(m.splitTicks,[1701,3016,3498,6928,9115,10875]);
+ assert.deepEqual([m.hits,m.passed],[1,5]);
+
+ const archive=createRide(false);
+ assert.equal(archive.fleet.length,12);
+ for(let i=0;i<180/step&&!archive.m.finished;i++)archive.tick(gas);
+ assert.equal(archive.m.elapsed,17061);
+ assert.deepEqual(archive.m.splitTicks,[2129,4425,6449,11279,13845,16014]);
+ console.log('PASS VFR story, eight stages, traffic, sixth gear, six clean bends and timed v2/v3 replays');
 }
 check().catch(error=>{console.error(error);process.exitCode=1});

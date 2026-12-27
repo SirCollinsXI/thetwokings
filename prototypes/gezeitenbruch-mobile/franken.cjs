@@ -105,6 +105,33 @@ function replay({route,fast}) {
     advance(45);
     ui('fitGear').click();
     check(garage.mode==='key'&&visible('keyStart')&&!ui('keyStart').disabled,'ignition unavailable');
+    const gas=ui('benchGas');
+    const key=(type,code)=>document.dispatchEvent(new KeyboardEvent(type,{bubbles:true,cancelable:true,code}));
+    const touch=type=>gas.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:100,pointerType:'touch',button:0}));
+    check(visible('benchGas')&&!garage.crank,'test throttle unavailable or automatic start');
+    touch('pointerdown');advance(60);
+    check(!garage.crank.rpm&&garage.crank.spin>0&&!garage.crank.gears,'cold starter not in neutral');
+    advance(180);
+    const spin=garage.crank.spin;
+    check(garage.crank.rpm>10400&&gas.getAttribute('aria-pressed')==='true','no response to touch throttle');
+    ui('keyStart').click();key('keydown','Space');key('keyup','Space');advance(800);
+    check(garage.mode==='key'&&!ridden&&garage.crank.spin>spin&&garage.crank.rpm<=11500,'throttle caused departure or overrun');
+    touch('pointercancel');advance(360);
+    const idle=garage.crank.rpm;
+    check(idle>1250&&idle<1450&&!ui('benchDepart').disabled&&!held('bench'),'failed to coast to warm idle');
+    advance(84);check(Math.abs(garage.crank.rpm-idle)>1,'idle does not fluctuate');
+    key('keydown','KeyW');advance(60);key('keydown','ArrowUp');key('keyup','KeyW');advance(60);
+    check(garage.crank.rpm>10000&&held('bench')&&tips.size===1,'keyboard throttle / simultaneous release');
+    key('keyup','ArrowUp');advance(240);check(garage.crank.rpm<1500&&!held('bench'),'keyboard throttle stuck');
+    touch('pointerdown');advance(80);ui('pause').click();advance(120);
+    check(paused&&!held('bench')&&!garage.crank&&!engine,'pause left engine running');
+    ui('gb-resume').click();advance(60);
+    check(!paused&&garage.mode==='key'&&!held('bench')&&!garage.crank,'unexpected restart after pause');
+    touch('pointerdown');advance(140);touch('pointerup');advance(240);
+    check(garage.crank.rpm<1700&&gas.getAttribute('aria-pressed')==='false','pointer release ignored');
+    // Stop the optional quick test and use the key instead.
+    ui('pause').click();ui('gb-resume').click();
+    check(visible('keyStart')&&!garage.crank,'test did not restore key');
     // Exercise the archived v1 replay after checking the common workshop.
     depart=()=>ride();ui('keyStart').click();
     check(garage.mode==='rev','ignition failed');

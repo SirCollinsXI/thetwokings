@@ -1,10 +1,10 @@
 # Gezeitenbruch · Paket zum Leuchtturm
 
-## Die neue Reisefahrt und die Laufbänder
+## 27.12.2026 · Die neue Reisefahrt und die Laufbänder
 
-Die sechs oberen Bänder in Franken bewegen die Figur bei geschlossenem Wehr auch ohne Eingabe nach rechts. Gegen die Laufrichtung kann sie zurücklaufen. Kaffee verlangsamt Pfeile und Transport gemeinsam. Beim Öffnen des Wehrs halten die Bänder an.
+Die sechs oberen Bänder in Franken bewegen die Figur bei geschlossenem Wehr auch ohne Eingabe nach rechts. Gegen die Laufrichtung kann sie zurücklaufen. Kaffee verlangsamt Pfeile und Transport gemeinsam. Vier neue Landungen füllen im Storymodus die Kanne wieder auf. Die Schlauersbacher Kunstmühle bleibt an der Floßpassage sichtbar. Beim Öffnen des Wehrs halten die Bänder an.
 
-Nach der Reparatur bleibt die VFR bei Pete im Leerlauf. „Gas geben“ antippen oder halten, am PC W, ↑ oder Leertaste drücken. Loslassen lässt den Motor abtouren. Kurze Gasstöße, kalter und warmer Leerlauf sowie der Begrenzer sind an der Drehzahl sichtbar. „Losfahren“ startet die Reisefahrt.
+Nach der Reparatur bleibt die VFR bei Pete im Leerlauf. Vor dem Schlüsseldreh lässt sich der Motor mit „Gas geben“ ausprobieren. Erst die Zündung für die Fahrt schaltet das Kapitel frei. „Gas geben“ antippen oder halten, am PC W, ↑ oder Leertaste drücken. Loslassen lässt den Motor abtouren. Kurze Gasstöße, kalter und warmer Leerlauf sowie der Begrenzer sind an der Drehzahl sichtbar. „Losfahren“ startet die Reisefahrt.
 
 | Abschnitt | Im Spiel prüfen |
 | --- | --- |
@@ -17,7 +17,11 @@ Nach der Reparatur bleibt die VFR bei Pete im Leerlauf. „Gas geben“ antippen
 | Tunnel | Gegenverkehr, Wechsel zwischen Licht und Schatten, Reflexionen |
 | Brenner | Drei enge Kurven mit Bremshinweisen |
 
-Die Kamera wechselt per Symbol, C oder X am Gamepad. Zur Auswahl stehen die reguläre und die nahe Verfolgung, das Pixelcockpit mit zwei Rundinstrumenten und die Helmansicht. Für den Rückblick die Spiegeltaste, B oder die B-Taste am Gamepad halten. Nach einem sauberen Überholvorgang erscheint kurz der Rückspiegel.
+Die Kamera wechselt per Symbol, C oder X am Gamepad. Zur Auswahl stehen die reguläre und die nahe Verfolgung, das Pixelcockpit mit zwei Rundinstrumenten, die Helmansicht und der Kameraschwenk. Für den Rückblick die Spiegeltaste, B oder die B-Taste am Gamepad halten. Kurzes Antippen des Spiegels schaltet den Rückblick dauerhaft ein oder aus. Nach einem sauberen Überholvorgang erscheint kurz der Rückspiegel.
+
+### Gespeicherte Zeiten und Geister
+
+Die Reise verwendet ihren eigenen ungewerteten Kurs. Die Passfahrt schreibt weiter in die aktuelle V3-Wertung. Das V2-Archiv und die ältere V1-Wertung bleiben erreichbar. Die Referenzfahrt mit durchgehendem Gas erfordert auf V3 genau 11.856 Schritte, im V2-Archiv 17.061. Der Test vergleicht auch die sechs Zwischenzeiten je Version. Die Angaben zum Stand vom 26.12. weiter unten beschreiben die frühere Version.
 
 ### Klangquellen
 
@@ -46,6 +50,13 @@ Das Spiel lädt die 181 kB große Zusatzdatei nur bei aktiviertem Motorgeräusch
 * `franken.cjs`, `cinema.cjs` und `reise-test.cjs` prüfen Transport und Pfeile, Zündung mit und ohne Film, Loslassen, Pause und den Übergang nach Italien.
 
 Für den Gerätetest in Safari nach dem Kaltstart kurz Gas geben und den Finger außerhalb der Taste lösen. Dann während der Fahrt in die Helmansicht wechseln, beim Überholen zurückblicken und nach einem App-Wechsel den Ton prüfen.
+
+## Hafen · Fähren, Touch und Neustart · 27.12.2026
+
+* Bei Flut kam „↑ Brief holen“ bis zu vier Pixel vor der Sammelzone. Beim sofortigen senkrechten Sprung aus der Fährmitte verfehlte Fiete beide Briefe in allen 48 Ausgangsversuchen. Jetzt erscheint der Hinweis mit einem Pixel Reserve innerhalb der Sammelzone. Die Simulation, die Wertung und die gespeicherten Geister bleiben unverändert.
+* `node test.cjs` prüft auf beiden Fähren die Startpositionen Heck, Mitte und Bug in je 24 Wellenphasen. Die Figur folgt dem Richtungshinweis zur Mitte sofort oder nach 200 ms. Auf das Sprungsignal reagiert sie nach 0, 300 oder 600 ms. In allen 864 Fällen muss Fiete den Brief auf dem Weg einsammeln, ohne Sturz auf der Fähre bleiben oder landen und vom Bug zum vorgesehenen Kai gelangen. Bei günstiger Welle bekommt er den Brief bereits ohne Sprung.
+* Wird die Berührung vor dem ersten Physikschritt abgebrochen, bleibt die Uhr stehen. Ein beendeter kurzer Tipp zählt auch bei anschließendem Verlust des Zeigerkontakts. Die Tests kombinieren mehrere Finger und Tastatur. Mit neuem Profil bleiben Pause und Direktlink im Storymodus, bis das erste Paket zugestellt ist.
+* `browser.cjs` prüft pro Browser zehn Neustarts je Hafenroute bei 390 × 844 mit abgebrochenem Kontakt, kurzem Tipp und einem beim Neustart gehaltenen Finger. Die Ausgabe „Restart PASS“ misst Median, 95. Perzentil und Maximum der synchronen Neustartfunktion mit der Browseruhr. Eingabeverzögerung und Bildausgabe am Gerät sind separat zu messen.
 
 ## Pete’s Motorrad Werkstatt und VFR-Zeitfahren
 

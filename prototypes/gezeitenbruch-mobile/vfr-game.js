@@ -1,4 +1,4 @@
-import {createRide,scenicScale,step,leg,track,pack,earned,gold,encode,maxSteps,scenicStages,scenicBends} from './vfr-core.js';
+import {createRide,step,leg,district,corners,pack,earned,gold,encode,maxSteps,scenicStages,scenicBends} from './vfr-core.js';
 import {createLeague} from './vfr-league.js';
 import {createMotor} from './vfr-audio.js';
 import {createRoad} from './vfr-road.js';
@@ -57,26 +57,28 @@ const tips={
  hit:tr('Kontakt · Tempoverlust','Contact · Speed loss','碰撞减速'),
  pass:tr('Überholt +1','Overtake +1','超车 +1'),
 };
-// Views never change the input tape, simulation or ghost. Only the four
-// forward cameras are preferences. The mirror is momentary on all devices.
+// Views never change the input tape, simulation or ghost. Only the
+// forward cameras are preferences. Only a quick tap latches the rear view.
 const cameras={
  chase:tr('Verfolgung','Chase','跟车视角'),
  near:tr('Verfolgung nah','Close chase','近距跟车'),
  cockpit:tr('Cockpit','Cockpit','仪表视角'),
- helmet:tr('Helm','Helmet','头盔')
+ helmet:tr('Helm','Helmet','头盔'),
+ pan:tr('Kameraschwenk','Ride-in pan','开场环绕')
 };
 const rearName=tr('Rückblick','Rear view','后视');
 const viewNames=Object.keys(cameras),cameraChoice=$('cameraChoice'),backButton=$('lookBack');
-const savedCamera=get('gb.vfr.camera.v1','chase');
+const modeKey='gb.vfr.camera.v3';
+const savedCamera=viewNames[get(modeKey,0)];
 let camera=viewNames.includes(savedCamera)?savedCamera:'chase',rear=false,rearPointer=null,rearPad=false;
-let passed=0,mirrorUntil=0,viewNotice='',noticeTimer;
+let passed=0,mirrorUntil=0,viewNotice='',noticeTimer,rearTap=false,downAt=0;
 function selectView(next,remember=true){
  camera=next;
  cameraChoice.value=camera;
- $('chase').parentElement.hidden=camera!=='chase';
+ text('cameraName',cameras[camera]);
  label('camera',tr('Kamera wechseln','Switch camera','切换视角')+' (C) · '+cameras[camera]);
  if(remember){
-  set('gb.vfr.camera.v1',camera);
+  set(modeKey,viewNames.indexOf(camera));rearTap=false;lookBack();
   viewNotice=cameras[camera];clearTimeout(noticeTimer);
   noticeTimer=setTimeout(()=>{viewNotice='';dirty=true},1150)
  }
@@ -84,22 +86,25 @@ function selectView(next,remember=true){
 }
 function cycleCamera(){selectView(viewNames[(viewNames.indexOf(camera)+1)%viewNames.length])}
 function lookBack(){
- const active=rearPointer!==null||held.has('KeyB')||held.has('backSpace')||held.has('backEnter')||rearPad;
+ const active=rearTap||rearPointer!==null||held.has('KeyB')||held.has('backSpace')||held.has('backEnter')||rearPad;
  if(active===rear)return;
- rear=active;backButton.setAttribute('aria-pressed',String(rear));dirty=true
+ rear=active;text('cameraName',rear?rearName:cameras[camera]);backButton.setAttribute('aria-pressed',String(rear));dirty=true
 }
 cameraChoice.onchange=()=>selectView(cameraChoice.value);
 $('camera').onclick=cycleCamera;
 backButton.onpointerdown=e=>{
  if(e.button!==0||rearPointer!==null)return;
- e.preventDefault();backButton.setPointerCapture(e.pointerId);rearPointer=e.pointerId;lookBack()
+ e.preventDefault();downAt=e.timeStamp;backButton.setPointerCapture(e.pointerId);rearPointer=e.pointerId;lookBack()
 };
 backButton.onpointerup=backButton.onpointercancel=backButton.onlostpointercapture=e=>{
- if(rearPointer===e.pointerId){rearPointer=null;lookBack()}
+ if(rearPointer!==e.pointerId)return;
+ rearTap=e.type==='pointerup'&&e.timeStamp-downAt<230&&!rearTap;
+ rearPointer=null;lookBack()
 };
+backButton.onclick=e=>{if(e.detail===0){rearTap=!rearTap;lookBack()}};
 backButton.oncontextmenu=e=>e.preventDefault();
 const lines=[
- tr('Kamerasymbol oder C · Ansicht wechseln. Halte den Spiegel oder B für den Rückblick. Nach dem Überholen erscheint kurz ein Spiegel.','Tap the camera or press C to switch views. Hold the mirror or B to look back. A mirror appears briefly after passing.','点相机或按 C 切换视角。按住后视镜或 B 向后看。超车后会短暂显示后视镜。'),
+ tr('Kamerasymbol oder C · Ansicht wechseln. Tippe für den Rückblick auf den Spiegel. Halte den Spiegel oder B für einen kurzen Blick zurück. Nach dem Überholen erscheint kurz ein Spiegel.','Tap the camera or press C to switch views. Tap the mirror to toggle the rear view or hold it or B to glance back. A mirror appears briefly after passing.','点相机或按 C 切换视角。轻点后视镜切换，按住后视镜或 B 向后看。超车后会短暂显示后视镜。'),
  tr('Gamepad · X / □ wechselt die Kamera. Halte B / ○ für den Rückblick.','Controller · X / □ switches camera. Hold B / ○ to look back.','手柄 · X / □ 切换视角，按住 B / ○ 向后看。'),
  tr('Lenke links. Rechts ziehst du nach oben für Gas und nach unten zum Bremsen. Loslassen lässt die VFR rollen.','Steer on the left. On the right, slide up for throttle and down to brake. Release to coast.','左侧转向。右侧上推加速，下拉刹车，松开滑行。'),
  tr('Peile das Tempo neben dem Pfeil an. Bremse vor der Kurve und lenke sanft ein. Bei Regen bleibt weniger Grip. Bleib innerhalb der Linien und überhole vier Fahrzeuge ohne Kontakt.','Aim for the speed by the arrow. Brake before a bend and ease into the turn. Rain reduces grip. Stay inside the lines and pass four vehicles without contact.','按箭头旁的建议速度行驶。入弯前减速，平稳转向。雨天抓地力减弱。保持在路内，安全超越四辆车。'),
@@ -142,7 +147,6 @@ function localize(){
   scenic:tr('Reisefahrt · 3–5 min','Scenic ride · 3–5 min','观光骑行 · 3–5 分钟'),
   withGhost:tr('Mit Geist fahren','Race a ghost','挑战幽灵'),
   cameraLabel:tr('Kamera','Camera','视角'),
-  chaseLabel:tr('Verfolgung ohne seitliche Kamerafahrt starten','Skip the side view at the start','跳过开场侧面视角'),
   awardsTitle:tr('Trophäen','Trophies','奖杯'),controlsTitle:tr('Fahrhilfen & Steuerung','Riding tips & controls','驾驶技巧与操作'),
   continue:tr('Weiterfahren','Resume','继续'),how:tr('Steuerung ≡','Controls ≡','操作 ≡'),
   start:tr('Strecke','Route','赛道'),retry:tr('Neustart','Restart','重新开始'),
@@ -157,7 +161,7 @@ function localize(){
   pause:tr('Pause','Pause','暂停'),help:$('menuTitle').textContent,close:tr('Schließen','Close','关闭'),
   minus:tr('Herunterschalten','Shift down','降挡'),plus:tr('Hochschalten','Shift up','升挡'),steer:tr('Lenken','Steering','转向'),
   power:tr('Gas und Bremse','Throttle and brake','油门和刹车'),
-  lookBack:rearName+' · '+tr('Halten','Hold','按住')+' (B)'
+  lookBack:rearName+' · '+tr('Tippen oder halten','Tap or hold','轻点或按住')+' (B)'
  }))label(id,title);
  $('legacy').href='./Franken.html?enter=legacy&lang='+lang;
  const archive=!!get('gb.vfr.profile.v1',null)||!!get('WernerMuehlen02.key',0);
@@ -166,8 +170,6 @@ function localize(){
  $('ideal').onchange=()=>{idealPreference=$('ideal').checked;set('gb.vfr.ideal.v2',idealPreference);dirty=true};
  for(const key of viewNames)cameraChoice.add(new Option(cameras[key],key));
  selectView(camera,false);
- $('chase').checked=get('gb.vfr.chase.v2',true)===true;
- $('chase').onchange=()=>{set('gb.vfr.chase.v2',$('chase').checked);dirty=true};
  for(const value of lines){const p=document.createElement('p');p.textContent=value;$('instructions').append(p)}
  awards()
 }
@@ -250,7 +252,7 @@ $('chart').onclick=e=>{
  $('seek').value=r((e.clientX-b.left)/b.width*end);graph()
 };
 function sectorBest(run){
- const key='gb.vfr.sectors.v2',saved=get(key,[]);
+ const key='gb.vfr.sectors.v3',saved=get(key,[]);
  const sectors=Array.from({length:7},(_,i)=>Array.isArray(saved)&&Number.isSafeInteger(saved[i])&&saved[i]>0?saved[i]:Infinity);
  for(const lap of [run,{at:m.splitTicks,steps:m.elapsed}]){
   if(!lap)continue;
@@ -316,7 +318,7 @@ const held=new Set(),pads=[0,0],touch=[null,null],knobs=[...document.querySelect
 let gamepad=false,blockPad=false,oldBtns=[],gpX=0,gpP=0,mouseX=0,mouseP=0,mouseID=null,device='',previousMode='ready';
 function clearInputs(){
  command=0;dirty=true;held.clear();pads.fill(0);touch.fill(null);mouseX=mouseP=gpX=gpP=0;mouseID=null;blockPad=true;
- rearPointer=null;rearPad=false;lookBack();viewNotice='';clearTimeout(noticeTimer);
+ rearPointer=null;rearPad=rearTap=false;lookBack();viewNotice='';clearTimeout(noticeTimer);
  for(const p of padElements)p.classList.remove('active')
 }
 function mute(){soundV4.mute(mode!=='run'||silent)}
@@ -345,7 +347,7 @@ function select(which,rival=null){
  // Move all six bend markers when switching between the two layouts.
  const marks=$('zones');
  marks.querySelectorAll('b').forEach((el,i)=>{
-  const pos=m.scenic?scenicBends[i]:track[i%3]+(i<3?0:leg);
+  const pos=m.scenic?scenicBends[i]:corners[i];
   el.style.left=100*pos/(2*leg)+'%'
  });
  marks.style.background=m.scenic?'linear-gradient(to right,#b69265 0 34.58%,#e5ad6d 34.58% 53.06%,#4489ba 53.06% 65.56%,#adc7e6 65.56% 75.72%,#76808a 75.72% 81.11%,#7dc68c 81.11% 100%)':'';
@@ -494,7 +496,7 @@ function draw(){
  const lens=rear?'rear':camera,mirror=!rear&&m.elapsed<mirrorUntil;
  if(canvas.dataset.camera!==lens)canvas.dataset.camera=lens;
  if(canvas.hasAttribute('data-mirror')!==mirror)canvas.toggleAttribute('data-mirror',mirror);
- road.render(course,rider,$('chase').checked,Reise.quality(),lens,mirror);
+ road.render(course,rider,lens!=='pan',Reise.quality(),lens==='pan'?'chase':lens,mirror);
  knobs[0].style.transform='translate(-50%,-50%) translateX('+r(34*u[0]*padBoxes[0]/100)+'px)';
  knobs[1].style.transform='translate(-50%,-50%) translateY('+r(-(wide.matches?30:34)*u[1]*padBoxes[1]/100)+'px)';
  knobs[1].style.background=u[1]<-.05?'var(--red)':'var(--gold)';
@@ -511,7 +513,8 @@ function draw(){
  $('mask').style.transform='translateX('+(m.rpm/115)+'%)';
  $('progress').style.transform='scaleX('+m.distance/(straight?6200:7200)+')';
  text('angle',r(60*Math.abs(m.tilt))+'° '+tr('Schräglage','lean','侧倾'));
- text('zone',m.scenic?(m.started?(m.stage+1)+'/8 · '+stages[m.stage]:$('scenic').textContent):straight?names.straight:m.distance<leg?'Wiesenttal':'Wipptal');
+ text('zone',m.scenic?(m.started?(m.stage+1)+'/8 · '+stages[m.stage]:$('scenic').textContent):straight?names.straight:course==='practice'&&!m.started?'Wipptal':stages[district(m.distance)]);
+ text('landscapeZone',$('zone').textContent);
  text('route',m.scenic?tr('Reisefahrt','Scenic','观光'):course==='tour'&&speedrun?'Speedrun':names[course]);
  text('score',straight?'0–100  '+(m.time100?decimal(m.time100.toFixed(2))+' s':'—'):m.clean+'/'+(course==='practice'?3:6)+' '+tr('Kurven','bends','弯道'));
  text('passes',straight?'0–200  '+(m.time200?decimal(m.time200.toFixed(2))+' s':'—'):m.passed+' '+tr('überholt','passed','超车'));
@@ -565,7 +568,7 @@ function loop(t){
    if(m.finished)finish()
   }
   soundV4.update(m.rpm,Math.max(0,m.pedal),Math.max(0,-m.pedal),m.gear,m.v,m.tunnel,m.shift,m.rain,
-   m,course==='straight'?null:ride.fleet,m.scenic?scenicScale:1)
+   m,course==='straight'?null:ride.fleet,m.compression)
  }
  last=t;
  if((paint&&mode==='run')||dirty)draw();

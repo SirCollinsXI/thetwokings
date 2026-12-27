@@ -123,6 +123,24 @@ async function suite(){
    await tap('toMenu');
    assert.ok(await p.evaluate(()=>phase==='cover'&&!engine&&!garage.player&&!garage.crank))
   }
+  // A direct rev postpones the ignition film until departure. A missing
+  // reel must then continue to the road just as a successful reel does.
+  for(const fail of [false,true]){
+   await p.evaluate(()=>localStorage.removeItem('gb.films.v1'));
+   await p.goto(origin+'Franken?lang=en');
+   await p.evaluate(()=>{level(4,8);finish()});await check(5);await tap('skipIntro');
+   await tap('tour');await tap('stripGear');await tap('stripGear');
+   await p.evaluate(()=>{depart=()=>ride();turnBy(3);seatGear()});
+   await tap('benchGas');
+   assert.ok(await p.evaluate(()=>{
+    for(let i=0;i<130;i++)update(step);
+    return garage.mode==='key'&&!reels.busy&&garage.crank.rpm>1000&&!$('benchDepart').disabled
+   }));
+   await tap('benchDepart');await check(6);
+   if(fail){await p.evaluate(()=>$('introVideo').onerror());await tap('skipIntro')}
+   else await p.evaluate(()=>$('introVideo').onended());
+   assert.equal(await p.evaluate(()=>phase),'ride')
+  }
   await p.goto(origin+'Franken?enter=speed');
   assert.ok(await p.evaluate(()=>{level(2,series[1].length-1);crossSection(1);finish();return race&&!reels.busy&&!shots.length}));
   assert.deepEqual(errors,[]);

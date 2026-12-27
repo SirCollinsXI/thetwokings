@@ -351,22 +351,33 @@ for(const index of [0,1]){
   console.log('PASS adaptive goals · 3 dry reference tapes, 3 identical 19.45 finishes, 3 reachable targets, history and eligibility');
   const [left,right,jump]=controls;
   assert.equal(run('bothTides()'),false);
-  // Follow the HUD from a stationary start on either ferry, including wave extremes.
+  // Follow the HUD on both ferries, with immediate and delayed jumps.
+  const ferryHint=run('hint');
+  for(const steerDelay of [0,24])for(const offset of [-34,0,34])for(const delay of [0,36,72])
   for(const [index,dock] of [[1,1],[4,4]])for(let wave=0;wave<24;wave++){
     const s=run('harbour(true)'),b=s.path[index];
     s.t=wave*STEP*27;s.phase='run';s.p.parcel=true;
-    Object.assign(s.p,{on:b,x:centre(b),y:b.y});
-    ctx.trip=s;
-    assert.equal(run('hint(trip)'),index===4?'↑ Brief holen':'Loslassen · mitfahren');
-    while(b.travel<5.2)tick(s,0,false);
-    assert.equal(run('hint(trip)'),'Zum Bug →');
-    while(s.p.x<b.x+b.w-12)tick(s,1,false);
-    assert.equal(run('hint(trip)'),'Jetzt springen ↗');
+    Object.assign(s.p,{on:b,x:centre(b)+offset,y:b.y});
+    const steering=[];
+    let jumpAt=-1;
+    for(let i=0;i<720&&b.travel<5.2;i++){
+      const cue=ferryHint(s);
+      if(jumpAt<0&&cue==='↑ Brief holen')jumpAt=i+delay;
+      steering.push(cue==='Zur Mitte →'?1:cue==='← Zur Mitte'?-1:0);
+      tick(s,steering[i-steerDelay]??0,i===jumpAt);
+    }
+    assert.ok(s.marks[index===1?0:1].got,`Missed letter on ferry ${index}, wave ${wave}, delay ${delay}, offset ${offset}, steer delay ${steerDelay}`);
+    assert.equal(s.dips,0);
+    assert.equal(s.p.on,b);
+    assert.equal(ferryHint(s),s.p.x<b.x+b.w-12?'Zum Bug →':'Jetzt springen ↗');
+    for(let i=0;i<120&&s.p.x<b.x+b.w-12;i++)tick(s,1,false);
+    assert.equal(ferryHint(s),'Jetzt springen ↗');
     s.p.vx=0;
     tick(s,1,true);
     for(let i=0;i<120&&!s.p.on;i++)tick(s,1,false);
     assert.equal(s.p.on,s.land[dock]);
   }
+  console.log('PASS ferry letters and quay landings · 3 positions × 2 ferries × 24 phases × 0/300/600 ms jump × 0/200 ms steering');
   // Checkpoint feedback is separate from movement progress and route best times.
   for(const route of [false,true,'cycle']){
     ctx.route=route;run('start(route)');
@@ -402,6 +413,34 @@ for(const index of [0,1]){
   // Keyboard aliases are independent; releasing one must not release another,
   // and a second jump alias must not queue a fresh jump while held.
   const key=(type,code)=>ctx.window.send(type,0,{code});
+  for(const end of ['pointercancel','lostpointercapture']){
+    run('restart();frame(100)');
+    jump.send('pointerdown',30);jump.send(end,30);
+    assert.ok(!jump.active());
+    if(end==='pointercancel')assert.ok(run('frame(117);world.phase==="ready"&&world.line.steps===0&&world.clock===0'));
+    else assert.ok(run('frame(117);world.phase==="run"&&world.p.vy<0'));
+  }
+  for(const end of ['touchcancel','touchend']){
+    const finger={changedTouches:[{identifier:7}]};
+    run('restart();frame(100)');
+    jump.send('pointerdown',30);jump.send('touchstart',0,finger);
+    jump.send('pointercancel',30);jump.send(end,0,finger);
+    assert.equal(run('frame(117);world.phase'),end==='touchend'?'run':'ready');
+    assert.equal(run('jumpTouches.size'),0);
+  }
+  run('restart();frame(117)');
+  // A committed tap must survive later pointer cancellations before the tick.
+  jump.send('pointerdown',31);jump.send('pointerup',31);jump.send('lostpointercapture',31);
+  jump.send('pointerdown',32);jump.send('pointercancel',32);
+  assert.ok(run('frame(134);world.phase==="run"&&world.p.vy<0'));
+  run('restart()');
+  jump.send('pointerdown',33);jump.send('pointerdown',34);jump.send('pointercancel',33);
+  assert.ok(run('queued')&&jump.active());
+  jump.send('pointercancel',34);assert.ok(!run('queued'));
+  jump.send('pointerdown',35);key('keydown','Space');key('keyup','Space');
+  jump.send('pointercancel',35);assert.ok(run('queued'));
+  run('restart()');
+  console.log('PASS cancelled jumps, short tap, capture loss and overlapping inputs');
   key('keydown','ArrowRight');key('keydown','KeyD');
   key('keyup','ArrowRight');assert.ok(right.active());
   right.send('pointerdown',60);
@@ -518,7 +557,7 @@ for(const index of [0,1]){
   assert.ok(run('logs[2].runs.at(-1).tape===null&&!eligible(logs[2].runs.at(-1))'));
 
 }
-console.log('PASS: 26 crossings, 48 guided ferry jumps, both shadow races, splits, bounded memory, stamps, jump timing, load, respawn, thumb slide, finish, double delivery');
+console.log('PASS: 26 crossings, 864 guided ferry rides, both shadow races, splits, bounded memory, stamps, jump timing, load, respawn, thumb slide, finish, double delivery');
 // Start every quarter second across a full cycle, taking every landing and
 // stamp without respawning. Race a recording from a different idle phase.
 {

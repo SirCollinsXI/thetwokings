@@ -235,7 +235,7 @@ window.Reise=(()=>{
  const bits={vfr:1,alpen:2,italia:4};
  function complete(id,seconds,clean=0){
   if(!bits[id]||!(seconds>0&&Number.isFinite(seconds)))return;
-  const key='gb.best.1.'+id;
+  const key=id==='vfr'?'gb.best.3.vfr':'gb.best.1.'+id;
   if(speed()&&(+read(key)<=0||seconds<+read(key)))write(key,String(seconds));
   write('gb.journey.1',String((Number(read('gb.journey.1'))&7)|bits[id]));
   if(id==='vfr')postCard.mark('rides',Math.max(0,Math.min(6,clean|0)));
@@ -336,10 +336,12 @@ window.Reise=(()=>{
    el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(icon[pic]||icon.option)+'"/></svg>';
    line(el,'span','',title);if(!fn)el.disabled=true;else el.onclick=fn;
   }
+  const canRace=hooks.canRace?.()!==false;
   if(page==='main'){
    button('resume',t('Weiter','Resume','继续'),back);
    button('restart',t('Neustart','Restart','重新开始'),()=>close(hooks.restart));
-   button('speed',t('Speedrun','Speedrun','计时挑战'),()=>hooks.race?close(hooks.race):go(id==='ski'?'alpen':id,true));
+   const race=()=>hooks.race?close(hooks.race):go(id==='ski'?'alpen':id,true);
+   button('speed',t('Speedrun','Speedrun','计时挑战'),canRace?race:null);
    button('levels',t('Levelwahl','Levels','选择关卡'),()=>show('levels'));
    button('home',t('Hauptmenü','Main menu','主菜单'),()=>go('home'));
    for(const [key,title,fn] of hooks.extra?.()||[])button(key,title,()=>close(fn));
@@ -349,7 +351,9 @@ window.Reise=(()=>{
    const unlocked={north:true,frank:p.harbor||p.done||p.book,workshop:p.done,vfr:p.key,alpen:p.rides||p.journey,ski:p.rides||p.journey,italia:p.journey&6};
    for(const k of Object.keys(names))button(k,label(k),unlocked[k]||id===k?()=>go(k,false,k==='vfr'):null,'levels');
   }
-  line(dialog,'div','gbFoot',page==='main'?t('Speedrun startet einen neuen Lauf.','Speedrun starts a new attempt.','计时挑战将开始新一轮。'):t('Weitere Etappen öffnest du in der Geschichte.','Continue the story to unlock stages.','继续故事即可解锁新关卡。'));
+  const speedHint=canRace?t('Speedrun startet einen neuen Lauf.','Speedrun starts a new attempt.','计时挑战将开始新一轮。'):
+   t('Stell das erste Paket zu, um Speedrun freizuschalten.','Deliver your first parcel to unlock Speedrun.','完成首次投递后即可解锁计时挑战。');
+  line(dialog,'div','gbFoot',page==='main'?speedHint:t('Weitere Etappen öffnest du in der Geschichte.','Continue the story to unlock stages.','继续故事即可解锁新关卡。'));
   if(!active())dialog.showModal();
   dialog.scrollTop=0;items.firstChild.focus({preventScroll:true})
  }

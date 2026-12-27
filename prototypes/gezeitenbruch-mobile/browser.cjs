@@ -425,6 +425,34 @@ async function checkMix(browser){
   console.log(engine,'Hafenton PASS · both loops, steps, landing, splash, mute, volume, pause, blur, restart');
   await page.close();
 }
+// Wall-clock cost of the synchronous button action only, excluding physical
+// input latency, display scanout and the synthetic animation clock.
+async function retryCheck(){
+  const button=document.querySelector('[data-key="jump"]'),times=[];
+  const fire=type=>button.dispatchEvent(new PointerEvent(type,{
+    pointerId:77,pointerType:'touch',button:0,bubbles:true,cancelable:true
+  }));
+  for(const route of [false,true,'cycle']){
+    start(route);
+    for(let i=0;i<10;i++){
+      advance();
+      fire('pointerdown');fire('pointercancel');fire('lostpointercapture');advance(17);
+      if(world.phase!=='ready'||world.clock||world.line.steps||queued)throw Error('Cancelled jump started timer');
+      fire('pointerdown');fire('pointerup');fire('lostpointercapture');advance(17);
+      if(world.phase!=='run'||world.p.vy>=0)throw Error('Lost a short tap');
+      fire('pointerdown');
+      const before=performance.now();
+      $('restart').click();
+      times.push(performance.now()-before);
+      fire('pointerup');advance();advance(17);
+      if(routeOf(world)!==route||world.phase!=='ready'||world.clock||world.line.steps||
+         world.dips||queued||pressed('jump')||world.p.on!==world.land[0])throw Error('Unclean restart');
+      await nextPaint();
+    }
+  }
+  times.sort((a,b)=>a-b);
+  return {runs:times.length,median:(times[14]+times[15])/2,p95:times[28],max:times[29]};
+}
 // Exercise the real frame loop at a known step cadence. No player teleport
 // or manual writes to the contact state. The reference replay remains dry.
 async function fallCheck(route){
@@ -585,6 +613,13 @@ async function checkStory(browser){
   await page.addInitScript(clock);await page.addInitScript(listen);
   await page.goto(url+'?route=cycle&ghost=dlh&training=3');
   assert.ok(await page.evaluate(()=>world.story&&world.cycle&&!world.practice&&!world.opponent));
+  await page.goto(url+'?play=1&mode=speed');
+  assert.ok(await page.evaluate(()=>!unlocked&&world.story&&world.cycle&&$('low').hidden&&$('high').hidden));
+  await page.locator('#pause').tap();
+  assert.ok(await page.locator('#gb-speed').isDisabled());
+  assert.match(await page.locator('#gbPause .gbFoot').textContent(),/erste Paket/);
+  await page.locator('#gb-resume').tap();
+  assert.ok(await page.evaluate(()=>world.story&&world.phase==='ready'&&!localStorage.getItem('gb.harbor.1.speedrun')));
   await page.goto(url+'?play=1');
   assert.ok(await page.evaluate(()=>world.story&&world.cycle&&$('shell').classList.contains('story')&&$('low').hidden&&$('high').hidden&&$('toFranken').hidden));
   for(const id of ['time','worldBtn','personal','splitBanner','speedrunNext'])
@@ -634,6 +669,13 @@ async function checkStory(browser){
   await page.locator('#deckClose').tap();
   await page.reload();
   assert.ok(await page.evaluate(()=>world.story));
+  await page.locator('#pause').tap();
+  assert.ok(await page.locator('#gb-speed').isEnabled());
+  await page.locator('#gb-speed').tap();
+  assert.ok(await page.evaluate(()=>!world.story&&world.cycle&&world.phase==='ready'&&!$('high').hidden));
+  await page.goto(url+'?play=1&mode=speed');
+  assert.ok(await page.evaluate(()=>!world.story&&!$('low').hidden&&localStorage.getItem('gb.harbor.1.speedrun')==='0'));
+  console.log(engine,'Speedrun PASS · pause and direct links respect first delivery and saved preference');
   assert.deepEqual(errors,[]);
   await page.close();
   console.log(engine,'Story PASS · language, delivery, paper, Speedrun opt-in and saved preference');
@@ -703,7 +745,7 @@ async function checkPost(browser){
 async function run(){
   const browser=await require('playwright-core')[engine].launch({headless:true});
   try{
-    for(const [width,height,high] of [[390,844,false],[844,390,true]]){
+    for(const [width,height,high] of [[844,390,true],[390,844,false]]){
       const errors=[];
       async function harborPage(storageState){
         const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,storageState});
@@ -745,8 +787,22 @@ async function run(){
       assert.deepEqual(layout,{painted:true,space:true,fits:true});
       // Playwright's touchscreen sends a genuine single tap. Two concurrent
       // fingers below are simulated DOM events and do not test physical hardware.
+      // Present the selected route once before tapping on a rotated viewport.
+      await page.evaluate(async()=>{
+        await nextPaint();
+        window.tapTrace=[];
+        const pad=document.querySelector('[data-key="jump"]');
+        for(const type of ['pointerdown','pointerup','pointercancel','lostpointercapture','touchstart','touchend','touchcancel'])
+          pad.addEventListener(type,()=>tapTrace.push([type,queued,jumpTouches.size]),{once:true,passive:true});
+      });
       await tap('[data-key="jump"]');
-      assert.ok(await page.evaluate(()=>{advance();advance();return world.p.vy<0}));
+      const tapped=await page.evaluate(()=>{
+        const pending=queued;
+        advance();advance();
+        return {pending,phase:world.phase,vy:world.p.vy,steps:world.line.steps,events:tapTrace};
+      });
+      console.log(engine,width+'x'+height,'Jump tap',JSON.stringify(tapped));
+      assert.ok(tapped.pending&&tapped.vy<0,JSON.stringify(tapped));
       assert.ok(await page.evaluate(()=>{
         if(world.delayed)return false;
         const before=world.line.steps,partial=debt;
@@ -1009,6 +1065,9 @@ async function run(){
       }finally{g.fillRect=fill;g.drawImage=image}
     }),'No idle canvas draws; route change, first input and restart repaint');
     console.log(engine,'Idle render PASS · 600 synthetic frames without canvas draw calls');
+    const retries=await perf.evaluate(retryCheck);
+    assert.equal(retries.runs,30);
+    console.log(engine,'Restart PASS · cancelled touch, short tap, 3 routes, synchronous handler ms',JSON.stringify(retries));
     assert.ok(await perf.evaluate(()=>{
       perfReset(true);
       for(let i=0;i<=60;i++)perfSample(i*17,true);
@@ -1051,7 +1110,7 @@ async function run(){
 async function journey(){
   await run();
   for(const name of ['campaign','franken','cinema','mail','rides','mixer','vfr-browser','mill-flow',
-                     'vfr-pass-browser','camera-test','vfr-sound-test','alpen-test','italia-test','reise-test']){
+                     'band-test','camera-test','vfr-pass-browser','vfr-sound-test','alpen-test','italia-test','reise-test']){
     await require('./'+name+'.cjs')();
   }
 }

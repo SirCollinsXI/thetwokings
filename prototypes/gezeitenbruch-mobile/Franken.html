@@ -34,6 +34,12 @@ aside,footer{font:13px/1.55 var(--mono);color:var(--muted);margin:14px 0 0}foote
 .keypad{gap:8px;touch-action:none;padding:3px 0 4px;user-select:none;-webkit-touch-callout:none}
 .keypad button{font-size:clamp(16px,2vw,21px);height:clamp(54px,9vh,76px);flex:1;touch-action:none;padding:6px 6px;min-width:0}
 .keypad button[data-k=up]{flex:1.55}.keypad #cup{font-size:clamp(13px,1.5vw,16px);background:#294449;box-shadow:0 3px #081519;color:var(--cream)}.keypad #cup:disabled{color:#819891;background:#223236}
+/* The thermos shows its four beans without widening either thumb rail. */
+#walk #cup.brew{position:relative;padding-bottom:12px;color:#ffe7ab;line-height:1.12}
+#walk #cup.brew:after{content:"";position:absolute;bottom:5px;height:5px;left:8%;width:84%;border-radius:1px;
+ background:repeating-linear-gradient(90deg,transparent 0 22%,#182c31 22% 25%),linear-gradient(90deg,#ffbe58 var(--fill,0%),#587276 var(--fill,0%))}
+#walk #cup.brew.hot{background:#5b3928;border-color:#ffc464;color:#fff4d2}
+#walk #cup.brew:not(:disabled){color:#adffe0;border-color:#75ddb4}
 #finish{margin-top:14px;display:flex;flex-direction:column}
 #finish[hidden]{display:none}
 #finish #memories,#finish #curveSheet,#finish #splits{order:2}
@@ -111,8 +117,9 @@ body:not(.playing) .poster{width:46%;align-self:center;border-radius:7px}body:no
 #benchUnits{font:700 13px var(--mono);color:var(--muted)}
 #benchTrack{grid-column:1/-1;background:linear-gradient(to right,var(--sea) 0 72%,var(--gold) 72% 91%,#ff755c 91%);height:6px;overflow:hidden}
 #benchCover{display:block;height:100%;background:#293c40}
-#tools #benchGas,#tools #benchDepart{flex:1 1 37%;min-height:50px}
-#benchGas{touch-action:none;-webkit-touch-callout:none}
+#tools #benchGas,#tools #benchDepart,#tools #keyStart{flex:1 1 37%;min-height:50px}
+#benchGas{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#benchGas[aria-pressed=true]{background:var(--gold);color:var(--ink)}
 #benchDepart:disabled{opacity:.52}
 @media(orientation:landscape) and (min-height:551px) and (max-height:840px){
  .yard #stageUI:has(#tools:not([hidden])){display:grid;grid-template-columns:minmax(0,1.85fr) minmax(225px,1fr);gap:14px;align-items:start}
@@ -380,8 +387,8 @@ body:not(.playing) .poster{width:46%;align-self:center;border-radius:7px}body:no
 <section id="tools" hidden>
 <div id="benchTach" hidden><span id="benchNeutral">N</span><span id="benchRPM">0</span><span id="benchUnits"></span><span id="benchTrack" aria-hidden="true"><i id="benchCover"></i></span></div>
 <div id="benchHelp" role="status"></div>
-<div class="actions"><button id="stripGear" class="primary" hidden></button><button id="turnGear" class="green"></button><button id="fitGear" class="primary"></button><button id="keyStart" class="primary"></button>
-<button id="benchGas" class="green" data-k="bench" aria-describedby="benchHelp" hidden></button><button id="benchDepart" class="primary" hidden></button><button id="toMenu"></button></div></section>
+<div class="actions"><button id="stripGear" class="primary" hidden></button><button id="turnGear" class="green"></button><button id="fitGear" class="primary"></button>
+<button id="benchGas" class="green" data-k="bench" aria-pressed="false" aria-describedby="benchHelp" hidden></button><button id="keyStart" class="primary"></button><button id="benchDepart" class="primary" hidden></button><button id="toMenu"></button></div></section>
 <section id="finish" hidden>
 <div class="kicker" id="endTag"></div><h2 id="endTitle"></h2>
 <div id="caption"></div><p id="finalLine"></p><details id="curveSheet" hidden></details><div id="memories"></div><details id="splits" hidden></details>
@@ -1559,7 +1566,7 @@ globalThis.setStage=function(c,scene,t,all=true){
 
 ;
 // Kleine fränkische Landschaften. Pro Ort nur einmal auf die Kulisse malen.
-function paintLandscape(g,stage) {
+function paintLandscape(g,stage,schlauersbach=false) {
   g.save();
   const S=Math.sin,C=Math.cos,F=Math.floor,R=Math.round;
   let seed=5059+97*stage;
@@ -1841,6 +1848,66 @@ function paintLandscape(g,stage) {
       egg(x,y,6,2,'#d78747');rect(x-7,y-1,3,3,'#e1a266');rect(x+3,y-1,1,1,ink);
       rect(x-5,y-3,10,1,'#ffd991')
     }
+  }else if(schlauersbach){
+    // Schlauersbacher Kunstmühle, Rezat. Walzen seit 1872.
+    // https://fraenkischer.de/glossar/schlauersbach/
+    distantWater(137);bank(20,295,151);bank(355,384,146);
+    const plaster='#ffeac2',stone='#87635d',slate='#484051';
+    // Älterer Speicher, Seitenflügel und Gauben.
+    bricks(100,77,91,66,false);gable(145,77,45,46,'#b67351',beam,'#f8aa60');
+    for(let i=0;i<5;i++)windowAt(117+12*i,66,6,9,i===2);
+    windowAt(142,49,6,9,true);
+    bricks(67,100,100,44,true);roof(63,100,106,28,12);
+    for(const x of [85,114,143]){
+      rect(x-6,86,13,9,plaster);gable(x,86,7,8,plaster,beam,warm);
+      windowAt(x-3,86,6,8,false);windowAt(x-4,109,8,12,x===114,true)
+    }
+    rect(66,124,94,4,beam);
+    for(let x=69;x<158;x+=6)rect(x,116,2,9,bark);
+    rect(66,115,93,2,wood);
+    for(const x of [70,98,126])rect(x,127,3,18,bark);
+    // Offene Walzenstube mit Korntrichter und zwei Stahlwalzen.
+    bricks(229,91,54,53,true);roof(227,91,60,14,-10);
+    rect(239,95,38,47,beam);rect(241,97,34,45,ink);
+    for(let j=0;j<7;j++)rect(245+j,97+j,26-2*j,1,j%2?tile:wood);
+    rect(251,103,14,2,gold);
+    for(const y of [111,121]){
+      ['#767589','#bdd4ca','#fff6cf','#9fb2bc','#82879b','#62647a','#43445e'].forEach((c,j)=>rect(244,y+j,28,1,c));
+      for(const x of [244,272]){egg(x,y+3,2,3,stone);rect(x-1,y+2,2,2,gold)}
+    }
+    for(const x of [248,258,268]){
+      egg(x,137,4,5,'#c38b57');rect(x-2,131,5,1,cream);rect(x-2,132,5,1,wood);
+      rect(x-2,134,5,5,'#e6b270');rect(x+1,134,2,4,cream)
+    }
+    // Heller Staffelgiebel mit Steinquadern, Zierknauf und Ährenwappen.
+    rect(153,81,81,63,plaster);
+    for(let j=0;j<5;j++){
+      const y=42+8*j,w=8+8*j;
+      rect(193-w,y,w*2+1,9,plaster);rect(193-w,y,3,8,stone);
+      for(const x of [192-w,185+w]){
+        rect(x,y-1,10,2,slate);rect(x,y-2,10,1,warm)
+      }
+    }
+    rect(192,35,3,6,slate);egg(193,34,2,2,beam);dot(194,33,gold);
+    for(let j=0;j<15;j++){
+      const w=j%2?5:3;
+      rect(153,82+j*4,w,3,stone);rect(234-w,82+j*4,w,3,stone)
+    }
+    windowAt(190,46,7,9,false);
+    for(const x of [175,204])windowAt(x,61,8,12,true);
+    egg(193,68,7,8,beam);rect(193,62,1,13,gold);
+    for(let j=0;j<3;j++)for(const d of [-1,1])line(193,67+j*3,193+3*d,64+j*3,gold);
+    rect(154,78,79,14,beam);rect(155,79,77,12,'#42303a');
+    g.save();g.fillStyle=cream;g.font='bold 8px monospace';g.textAlign='center';g.fillText('KUNSTMÜHLE · 1872',194,88,74);g.restore();
+    for(const x of [165,189,213]){
+      windowAt(x,97,9,13,x===189);
+      if(x!==189)windowAt(x,118,9,13,false,true)
+    }
+    egg(193,122,8,7,beam);rect(185,122,17,22,beam);
+    for(let i=0;i<5;i++)rect(186+i*3,122,2,21,wood);
+    rect(185,129,17,1,ink);rect(67,143,215,3,stone);
+    for(const x of [53,64,126,150,223,285,297])green(x,141,10,7);
+    willow(14,167,105,false);willow(371,153,75,true);
   }else if(stage===3){
     // Pflugsmühle: Holzscheune, heller Mühlenflügel und schräger Wehrüberfall.
     distantWater(137);bank(0,193,158);bank(349,384,157);
@@ -2788,7 +2855,7 @@ function benchMotor(dt){
  m.throttle+=(+gas-m.throttle)*dt*(gas?24:16);
  if(!m.rpm)m.rpm=2300;
  const cold=Math.exp(-.2*(local-.72));
- const idle=1250+460*cold+(30+36*cold)*sin(local*12.7)+18*sin(local*24.3);
+ const idle=1320+420*cold+(30+36*cold)*sin(local*12.7)+18*sin(local*24.3);
  // Cut, then re-engage a few hundred RPM below the red line.
  if(!gas||m.rpm<=11150)m.limiting=false;
  if(!gas)m.rpm=idle+(m.rpm-idle)*Math.exp(-dt*(m.rpm>idle+300?2.85:11));
@@ -2805,7 +2872,16 @@ function benchMotor(dt){
 function held(n){if(keys.has(n))return true;if(tips.size)for(const d of tips.values())if(d===n)return true;return false}
 function clear(){tips.clear();keys.clear();jumpQ=garage.blip=0;paintKeys()}
 function stick(k){if(k==='up'&&!held(k)&&phase==='play'&&!wet&&!paused)jumpQ=.135}
-function paintKeys(){for(const b of document.querySelectorAll('[data-k]'))b.classList.toggle('on',held(b.dataset.k))}
+function paintKeys(){
+ for(const b of document.querySelectorAll('[data-k]')){
+  const pressed=held(b.dataset.k);
+  b.classList.toggle('on',pressed);
+  if(b.dataset.k==='bench'){
+   b.setAttribute('aria-pressed',String(pressed));
+   $('benchDepart').disabled=pressed||!garage.crank?.rpm
+  }
+ }
+}
 function plank(x,y,w,kind='wood'){return {x,y,w,kind,old:y,dx:0}}
 function place(){const b=lands[cp];p={x:b.x+(cp?b.w*.44:25),y:b.y,vy:0,vx:0,dir:1,on:b};grace=.1;wet=jumpQ=0;anticipate=0;aimCamera(0)}
 // Start height, initial safe width, first fixed checkpoint, setting, crossing hint,
@@ -3136,10 +3212,11 @@ function aimCamera(dt){
  if(!dt)camX=targetX;
  else camX+=(targetX-camX)*Math.min(1,dt*15)
 }
-function level(i,j=0){
+function level(i,j=0,keepBrew=false){
  if(i===1&&!j)clear();else jumpQ=0;
  const same=phase==='play'&&stage===i&&panel===j&&!race;
  if(!same)drunkMills=0;
+ thermos.reset(keepBrew);
  phase='play';local=wheel=beltShift=cp=bob=toast=wash=used=fx=stride=anticipate=slomo=0;
  stage=i;restoreWehr(same&&wehrOffen);
  coffee=1;
@@ -3159,7 +3236,7 @@ function crossSection(delta){
    timing.push(ticks);sound(760,.25,418,'triangle',.055)
   }else timing.pop();
   if(!coffee)drunkMills|=1<<oldStage;
-  coffee=(drunkMills&(1<<stage))?0:1;slomo=used=0;
+  coffee=(drunkMills&(1<<stage))?0:1;slomo=used=0;thermos.reset();
   if(stage<3)restoreWehr(false)
  }
  local=0;paintPanel();syncUI();writeMark();
@@ -3170,9 +3247,84 @@ function begin(){
  resetPost();previous=null;recorded=false;
  wake();race=$('race').checked;stamps=ticks=drops=clock=0;timing=[];paused=false;level(1);writeMark();sound(305,.14,140,'triangle');
 }
+// A thermos holds one cup. Four different forward landings refill it.
+// Only the story earns beans. The timed route keeps its four-second cup per mill.
+const thermos=(()=>{
+ let beans=0,flash=0,since=1,seen=new Set(),pickup=0,displayKey=-1,displayLang;
+ const words={
+  de:['Neue Landungen geben je +0,75 s. Vier Bohnen füllen die Kanne.','Kanne voll','Bohnen'],
+  en:['Each new landing adds 0.75 s. Four beans refill the flask.','Flask full','Beans'],
+  zh:['每个新落点延长 0.75 秒，四颗豆子续满一杯。','咖啡已满','咖啡豆']
+ };
+ function reset(keep=false){
+  flash=pickup=0;since=1;
+  if(!keep){beans=0;seen.clear()}
+ }
+ function drink(){
+  flash=beans=pickup=since=0;
+  if(!race){toast=2.35;message=words[lang][0];writeMark()}
+ }
+ function land(b){
+  if(race||coffee||p.vx<=0||b===lands[0]||wet)return;
+  const id=roadIndex*32+lands.indexOf(b);
+  if(seen.has(id))return;
+  seen.add(id);beans++;flash=.76;pickup=slomo>0?.75:0;
+  if(pickup)slomo+=pickup;
+  if(beans===4){
+   coffee=1;drunkMills&=~(1<<stage);
+   sound(870,.14,1510,'triangle',.046);writeMark();syncUI()
+  }else sound(385+beans*90,.11,739+beans*96,'triangle',.034)
+ }
+ function advance(dt){
+  if(flash>0)flash=Math.max(0,flash-dt);
+  if(since<1)since+=dt;
+ }
+ function recover(){
+  if(!race&&used&&slomo>0){
+   // A spill during the effect refunds the dose for another try.
+   slomo=0;used=false;coffee=1;drunkMills&=~(1<<stage);beans=flash=0;since=1;writeMark()
+  }
+ }
+ function paint(x){
+  if(race||wet||!flash)return;
+  const u=clamp(x+p.x,17,367),z=Math.max(6,p.y-39-(.76-flash)*13);
+  rect(u-16,z-5,33,12,ink);rect(u-15,z-4,31,10,'#573523');
+  g.save();g.fillStyle=coffee?teal:ivory;g.font='bold 8px monospace';g.textAlign='center';
+  g.fillText(coffee?'4/4':pickup?(lang==='de'?'+0,75':'+0.75'):beans+'/4',r(u),r(z+3));g.restore()
+ }
+ function ui(){
+  const hot=slomo>0,n=coffee?4:beans;
+  const key=(race?128:0)+(coffee?64:0)+n*8+Math.ceil(slomo);
+  if(key===displayKey&&displayLang===lang)return;
+  displayKey=key;displayLang=lang;
+  const b=$('cup');
+  b.classList.toggle('brew',!race);b.classList.toggle('hot',!race&&hot);
+  b.style.setProperty('--fill',n*25+'%');
+  b.disabled=!coffee||hot;
+  const name=race?T('cupDesc'):T('cup')+' · '+(coffee?words[lang][1]:words[lang][2]+' '+n+'/4')+' · '+words[lang][0];
+  if(b.title!==name)label('cup',name);
+  put('cup',hot?Math.ceil(slomo)+' s':coffee?T('cup'):race?T('empty'):'☕ '+beans+'/4')
+ }
+ // Keep the cloud bookmark format unchanged. Match this local extra to the
+ // exact bookmark so an old imported card cannot inherit a different run.
+ const stamp=()=>[stage,panel,ticks,drops,coffee,mailMask,cp].join('.');
+ function save(){
+  prefs.set('thermos1',JSON.stringify({key:stamp(),beans,seen:[...seen],slomo,since}))
+ }
+ function load(){
+  const v=importPrefs('thermos1',null);
+  if(!v||v.key!==stamp()||!Array.isArray(v.seen)||v.seen.length>512)return;
+  seen=new Set(v.seen.filter(Number.isInteger));
+  beans=Number.isInteger(v.beans)?clamp(v.beans,0,4):0;
+  slomo=Number.isFinite(v.slomo)?clamp(v.slomo,0,7):0;
+  since=Number.isFinite(v.since)?clamp(v.since,0,1):1;
+  used=slomo>0
+ }
+ return {reset,drink,land,advance,recover,paint,ui,save,load,get beans(){return beans},get since(){return since}}
+})();
 function sip(){
- if(phase!=='play'||paused||wet||!coffee)return;
- wake();coffee=0;slomo=4;used=true;toast=0;
+ if(phase!=='play'||paused||wet||!coffee||slomo>0)return;
+ wake();coffee=0;slomo=4;used=true;toast=0;thermos.drink();
  sound(880,.13,510,'sine');sound(147,.33,204,'triangle',.05,.14);syncUI()
 }
 function tip(txt,d=1.6){toast=d;message=txt;syncUI()}
@@ -3201,11 +3353,16 @@ function update(dt){
  if(phase!=='play')return;
  if(!race||ticks||held('right')||held('left')||jumpQ)ticks++;
  else return;
- local+=dt;stride+=dt;flowStep(dt);if(slomo>0){slomo=Math.max(0,slomo-dt);if(!slomo)syncUI()}
+ local+=dt;stride+=dt;flowStep(dt);thermos.advance(dt);
+ if(slomo>0&&(race||!wet)){slomo=Math.max(0,slomo-dt);if(!slomo){used=false;syncUI()}}
  if(toast>0){toast-=dt;if(toast<=0)syncUI()}
  fx=Math.max(0,fx-dt);bob=Math.max(0,bob-dt);
  moving(lands,true);
- if(wet){wet-=dt;if(wet<=0){place();if(!race&&used){slomo=0;used=false;coffee=1;drunkMills&=~(1<<stage)}tip(T("again"),1)}return}
+ if(wet){
+  wet-=dt*(!race&&slomo>0?2:1);
+  if(wet<=0){place();thermos.recover();tip(T("again"),1)}
+  return
+ }
  const dir=(+held('right'))-(+held('left'));
  if(dir)p.dir=dir;
 
@@ -3230,7 +3387,7 @@ function update(dt){
   for(const b of lands){
    if(b.y>=water||p.vy<0||y>b.old+.08||p.y<b.y||p.x<b.x-3||p.x>b.x+b.w+3)continue;
    p.y=b.y;p.vy=0;p.on=b;
-   if(!race)millFlow.land(b);
+   if(!race){millFlow.land(b);thermos.land(b)}
    if(b.kind==='boat')bob=.42;
    if(b.kind==='rock')sound(202,.09,84,'triangle',.065);else sound(133,.08,52,'triangle',.079);
    if(!cp&&b===lands[restPoint]){
@@ -3413,7 +3570,7 @@ function platform(b,room,anchor){
  }
  rect(x-2,y,w+4,10,ink);rect(x,y+1,w,7,wood);rect(x-1,y+1,w+2,3,'#ffce78');
  if(b.belt){
-  const c=valve<.5?teal:'#978167';
+  const c=valve<1?teal:'#978167';
   rect(x,y+1,w,7,ink);rect(x,y+1,w,1,c);
   for(const z of [x+2,x+w-5]){rect(z,y+3,4,4,c);rect(z+1,y+4,2,2,ink)}
   for(let i=6+(beltShift%9);i<w-7;i+=9){
@@ -3434,7 +3591,7 @@ for(let n=0;n<lineup.length;){
  while(count>0){
   const first=n-count,width=count>3?3:count;
   const j=what==='home'?(lineup[first].j===0?2:lineup[first].j===4?4:6):lineup[first].j;
-  const band={start:first*reach,end:(first+width)*reach,i:a.i,j,what,pan:width===1?0:what==='inside'?49:width>2?100:75};
+  const band={start:first*reach,end:(first+width)*reach,i:a.i,j,what,schlauersbach:a.i===3&&j===7,pan:width===1?0:what==='inside'?49:width>2?100:75};
   for(let k=first;k<first+width;k++)lineup[k].band=band;vistas.push(band);count-=width
  }
 }
@@ -3457,7 +3614,7 @@ function prepareScenery(i,j){
    h.fillStyle=haze;h.fillRect(0,0,384,82);
    for(let k=0;k<11;k++){h.fillStyle='#ffdeaa72';h.fillRect((k*47)%146,20+(k*29)%27,11+(k*27)%40,1+k%3)}
   }
-  else paintLandscape(h,i);
+  else paintLandscape(h,i,band.schlauersbach);
   if(j%3===1){h.fillStyle='#ffae5114';h.fillRect(0,0,384,181)}
  }
  const memo={tile,flip,inside,albern,grove};
@@ -3512,6 +3669,11 @@ function drawVista(band,x){
  else if(scene.grove){
   for(let k=0;k<12;k++)rect(22+((k*111+wheel*11)%355),65+(k*57)%77+sin(2*wheel+k)*5,1+k%2,1,ivory)
  }else if(i===1)movingWheel(76,139,17,.78);
+ else if(band.schlauersbach){
+  const turn=Math.floor(wheel*13)%6;
+  rect(247,111+turn,22,1,ivory);rect(247,126-turn,22,1,ivory);
+  for(let k=0;k<8;k++)rect(254+k,105+(turn+k*5)%6,1,1,wheat)
+ }
  else if(i===3)movingWheel(157,146,15,.54);
  g.restore()
 }
@@ -3733,16 +3895,20 @@ function draw(){
  if(wet){
   const h=1-wet/.52;for(let i=-6;i<=6;i++)rect(relative+wash+i*(1+h*3),w-(4+18*Math.abs(sin(i*3.72)))*4*h*(1-h),2,3,i%2?ivory:teal)
  }else{
-  const pose=slomo>3.32?'coffee':p.on?(Math.abs(p.vx-underfoot())>9?'run':'idle'):(p.vy<0?'up':'down');
+  const pose=slomo>0&&thermos.since<.68?'coffee':p.on?(Math.abs(p.vx-underfoot())>9?'run':'idle'):(p.vy<0?'up':'down');
   if(p.on)rect(relative+p.x-6,p.y,12,1,ink);
   else{
    let anchor=water;for(const b of lands)if(p.x>=b.x&&p.x<b.x+b.w&&b.y>p.y-1&&b.y<anchor)anchor=b.y;
    let sw=clamp(r(7-(anchor-p.y)/12),2,7);rect(relative+p.x-sw,anchor,sw*2,2,'#2116257a')
   }
   if(radioFlash>0)fieldRadio(relative+r(p.x),r(p.y),p.dir);
-  spriteLayer.draw(relative+r(p.x),r(p.y),p.dir,pose,pose==='coffee'?(4-slomo)*3.2:stride,1);
+  spriteLayer.draw(relative+r(p.x),r(p.y),p.dir,pose,pose==='coffee'?thermos.since*3.2:stride,1);
  }
- if(slomo>0){rect(0,0,384,2,'#533630');rect(0,0,384*slomo/4,2,wheat)}
+ thermos.paint(relative);
+ if(slomo>0){
+  rect(0,0,384,3,'#533630');rect(0,0,384*Math.min(slomo,4)/4,3,wheat);
+  if(slomo>4)rect(0,0,384*(slomo-4)/3,3,teal)
+ }
 }
 
 ;
@@ -3824,7 +3990,7 @@ function exhaustWave(){
 }
 function motorOn(m=vfrMotion){
  if(engine||muted||!AC||paused)return;
- if(phase!=='ride'&&!(phase==='yard'&&garage.mode==='rev'&&m===garage.crank))return;
+ if(phase!=='ride'&&!(phase==='yard'&&(garage.mode==='rev'||garage.mode==='key')&&m===garage.crank))return;
  if(m===garage.crank){
   prepareBenchAudio();
   if(benchV4){
@@ -4983,7 +5149,7 @@ const words={
   "art": "Werner und die rote VFR am Mühlgraben",
   "start": "Tour starten  →",
   "speed": "Speedrun starten  →",
-  "how": "Folge den Pfeilen und sammle drei Postkarten. Kaffee bremst die Mechanik für vier Sekunden. Am Wehr gibt Werner per Funk die Kommandos.",
+  "how": "Folge den Pfeilen und sammle drei Postkarten. Kaffee bremst die Mechanik. Vier neue Landungen füllen die Kanne und verlängern die Wirkung auf bis zu 7 s. Am Wehr gibt Werner per Funk die Kommandos.",
   "raceHow": "Vom ersten Schritt bis zum Briefkasten. Ein Kaffee pro Mühle. Die Fahrt hat ihre eigene Zeit und sechs Messpunkte.",
   "best": "Bestzeit",
   "foot": "Frei erzählte Mühlenrunde · VFR750F · RC36",
@@ -5108,7 +5274,7 @@ const words={
   "crateOK": "Von der schwimmenden Kiste nach oben springen.",
   "raft": "Füllen (E) · Das Floß sitzt auf Grund.",
   "raftOK": "Das Floß trägt dich zum anderen Ufer.",
-  "routeChoice": "Oben mit dem Band, unten über die Pfähle.",
+  "routeChoice": "Türkis trägt dich nach rechts. Wehr öffnen für die Pfähle.",
   "oldClock": "Frühere Strecke",
   "brake": "Bremse",
   "holdGas": "Gas halten · Zum Wechseln gleiten",
@@ -5134,7 +5300,7 @@ const words={
   "art": "Werner and his red VFR by the mill stream",
   "start": "Start route  →",
   "speed": "Start speedrun  →",
-  "how": "Follow the arrows and find three postcards. Coffee slows the machinery for four seconds. At the weir, radio Fiete to change the water level.",
+  "how": "Follow the arrows and find three postcards. Coffee slows machinery. Four new landings refill your flask and extend the effect to 7 s. At the weir, radio Fiete to change the water level.",
   "raceHow": "From first move to delivery. One coffee per mill. The ride has a separate clock and six splits.",
   "best": "Best",
   "foot": "A fictional mill route · VFR750F · RC36",
@@ -5259,7 +5425,7 @@ const words={
   "crateOK": "Jump from the floating crate to the high ledge.",
   "raft": "Fill (E) · The raft is grounded.",
   "raftOK": "Ride the raft across.",
-  "routeChoice": "Ride the upper belt or cross the posts.",
+  "routeChoice": "Teal carries you right. Open the weir for the posts.",
   "oldClock": "Earlier route",
   "brake": "Brake",
   "holdGas": "Hold throttle · Slide to switch",
@@ -5285,7 +5451,7 @@ const words={
   "art": "维尔纳和红色 VFR 在磨坊水渠旁",
   "start": "开始送件  →",
   "speed": "开始速通  →",
-  "how": "沿箭头收集三张明信片。咖啡能让机械减速四秒。到水闸后，用对讲机通知菲特调节水位。",
+  "how": "沿箭头收集三张明信片。咖啡让机械减速。四个新落点可续满咖啡，效果最长 7 秒。到水闸后，用对讲机通知菲特调节水位。",
   "raceHow": "从迈出第一步到送达。每座磨坊一杯咖啡。骑行单独计时并记录六个分段。",
   "best": "最佳成绩",
   "foot": "虚构的磨坊之旅 · VFR750F · RC36",
@@ -5410,7 +5576,7 @@ const words={
   "crateOK": "从浮起的木箱跳上高台。",
   "raft": "蓄水（E） · 木筏搁浅了。",
   "raftOK": "乘木筏到对岸。",
-  "routeChoice": "上方走传送带，下方走木桩。",
+  "routeChoice": "青色传送带自动向右移动。开闸后可走木桩。",
   "oldClock": "旧路线",
   "brake": "刹车",
   "holdGas": "按住油门出发，滑动切换。",
@@ -5443,14 +5609,14 @@ if(!pace||!Array.isArray(pace)||pace.length!==4||pace[3]!==best)pace=null;
 function writeMark(){
  if(race||phase!=='play')return;
  book={revision:2,mail:mailMask,i:stage,j:panel,ow:wehrOffen,dm:drunkMills,coffee,stamps,ticks,drops,time:[...timing],cp:cp===restPoint?cp:0};
- prefs.set('bookmark',JSON.stringify(book));window.postCard?.mark()
+ prefs.set('bookmark',JSON.stringify(book));thermos.save();window.postCard?.mark()
 }
 function backToTour(){
  if(!book||phase!=='cover')return;
  const savedBook=book;resetPost(book.mail);
  wake();clear();race=paused=false;ticks=book.ticks||0;stamps=book.stamps||0;drops=book.drops||0;clock=now=0;timing=[...book.time];recorded=false;previous=null;
  level(book.i,book.j);book=savedBook;restoreWehr(book.ow);moving(lands,false);drunkMills=book.dm|0;coffee=book.coffee===0?0:1;cp=book.revision===2&&book.cp===restPoint?restPoint:0;
- place();writeMark();syncUI();draw();window.scrollTo(0,0)
+ thermos.load();place();writeMark();syncUI();draw();window.scrollTo(0,0)
 }
 function keepSplit(){
  if(stage!==4)return;
@@ -5486,7 +5652,8 @@ function messageForRoom(){
 }
 function resetRoute(){
  if(phase!=='play'||race){restart();return}
- clear();paused=false;clock=now=0;const energy=coffee;level(stage,panel);coffee=energy;writeMark();syncUI();draw()
+ clear();paused=false;clock=now=0;const energy=coffee||slomo>0?1:0;
+ level(stage,panel,true);coffee=energy;writeMark();syncUI();draw()
 }
 
 ;
@@ -5546,17 +5713,20 @@ function depart(){
  if(phase==='yard'){paused=true;garage.mode='key';local=0;syncUI()}
  hush();motorOff();clear();Reise.go('vfr',false,phase==='yard')
 }
+function unlockBike(){
+ ridden=true;prefs.set('key','1');window.postCard?.mark()
+}
 function turnKey(){
- if(phase!=='yard'||garage.mode!=='key'||paused)return;
+ if(phase!=='yard'||garage.mode!=='key'||garage.crank||paused||mix.open||window.reels?.busy)return;
  clear();wake();prepareBenchAudio();garage.mode='rev';local=0;clock=now=0;
- ridden=true;prefs.set('key','1');window.postCard?.mark();
+ unlockBike();
  if(garage.solo||!chapter(6,ignition))ignition();
  syncUI();draw()
 }
 function benchStep(dt){
  local+=dt;
  if(garage.mode==='box'&&local>=2.95){garage.mode='release';sound(376,.09,128);syncUI()}
- if(garage.mode==='rev')benchMotor(dt);
+ if(garage.mode==='rev'||garage.mode==='key'&&garage.crank)benchMotor(dt);
  if(garage.mode==='align'){
   garage.angle+=(garage.n-3-garage.angle)*Math.min(1,dt*22);
   if(garage.wrong>0){garage.wrong-=dt;if(garage.wrong<=0){garage.wrong=0;syncUI()}}
@@ -5566,16 +5736,16 @@ function benchTach(){
  const rpm=garage.crank?.rpm||0;
  put('benchRPM',String(10*Math.round(rpm/10)));
  $('benchCover').style.transform='translateX('+100*rpm/11500+'%)';
- $('benchDepart').disabled=!rpm
+ $('benchDepart').disabled=!rpm||held('bench')
 }
 function benchUI(){
- const active=phase==='yard'&&garage.mode!=='result',a=garage.mode==='align',k=garage.mode==='key';
+ const active=phase==='yard'&&garage.mode!=='result',a=garage.mode==='align',k=garage.mode==='key'&&!garage.crank;
  const service=garage.mode==='release'||garage.mode==='remove';
  visible('stripGear',service);put('stripGear',pitLabel(garage.mode==='release'?'free':'lift'));
  visible('tools',active);visible('turnGear',a);visible('fitGear',a);visible('keyStart',k);
- const rev=active&&garage.mode==='rev';
- visible('benchTach',rev);visible('benchGas',rev);visible('benchDepart',rev);
- if(rev){
+ const rev=active&&(garage.mode==='rev'||garage.mode==='key'&&!!garage.crank);
+ visible('benchTach',rev||k);visible('benchGas',rev||k);visible('benchDepart',rev);
+ if(rev||k){
   label('benchNeutral',pitLabel('neutral'));put('benchUnits',pitLabel('units'));
   put('benchGas',pitLabel('gas'));put('benchDepart',pitLabel('depart'));benchTach()
  }
@@ -5710,7 +5880,7 @@ const workshopText={
  old:['Altteil','Old gear','旧齿轮'],new:['Vom Turm','Lighthouse','灯塔来件'],
  bank:['Hintere Bank','Rear bank','后排气缸'],model:['Schnittmodell','Cutaway','剖面图'],
  align:['3/4 · Dreh die Markierung zum Pfeil. Dann das Rad einsetzen.','3/4 · Line up the mark with the arrow, then fit the gear.','3/4 · 将标记转向箭头，然后装入齿轮。'],
- key:['4/4 · Pete hat die Steuerzeiten geprüft. Zündung an!', '4/4 · Pete checked the timing. Start the engine!', '4/4 · 皮特已检查正时。可以点火了！']
+ key:['4/4 · Pete hat die Steuerzeiten geprüft. Dreh den Schlüssel oder gib direkt im Leerlauf Gas.', '4/4 · Pete checked the timing. Turn the key or rev straight away in neutral.', '4/4 · 皮特已检查正时。拧钥匙或直接空挡试油门。']
 };
 const pitLabel=k=>workshopText[k][lang==='de'?0:lang==='en'?1:2];
 function stripBank(){
@@ -5821,7 +5991,7 @@ const rc36=(()=>{
    }
    g.drawImage(base.back,0,0)
   }
-  const cover=mode==='release',old=cover||mode==='remove',rev=mode==='rev',set=rev||mode==='key';
+  const cover=mode==='release',old=cover||mode==='remove',rev=mode==='rev'||mode==='key'&&!!garage.crank,set=rev||mode==='key';
   const slip=mode==='align'?clamp(t/.39,0,1):1,ease=slip*slip*(3-2*slip);
   // One crank revolution gives each cam half a turn in the opposite direction.
   const phi=Math.atan2(37,41);
@@ -5869,7 +6039,7 @@ const rc36=(()=>{
 })();
 
 function benchDraw(){
- const box=garage.mode==='box'||garage.mode==='result',rev=garage.mode==='rev';
+ const box=garage.mode==='box'||garage.mode==='result',rev=garage.mode==='rev'||garage.mode==='key'&&!!garage.crank;
  const amber="#ffbe56",ice="#dce6d0";
  function tag(x,y,t,col=ice,size=9){
   g.font='bold '+size+'px monospace';g.fillStyle=col;g.textAlign='center';g.fillText(t,x,y)
@@ -6256,7 +6426,7 @@ function live(){
   put('hint',rideTip());elapsedRide();$('progress').style.width=Math.min(100,(tourScene-1+meters/leg)*50)+'%';
  }else if(phase==='play'){
   if(race)put('count',chron(ticks));
-  put('cup',slomo>0?Math.ceil(slomo)+' s':coffee?T('cup'):T('empty'))
+  thermos.ui()
  }
 }
 function syncUI(){
@@ -6289,11 +6459,11 @@ function syncUI(){
  }
  const m=tally()+' / 3';
  put('num',walk?'0'+stage+' / 04':way?'0'+tourScene+' / 02':end?'VFR':'✓');
- put('loc',way?T('riding')[tourScene]:end?'Brenner':walk&&room[3]==='thann'?'Thann · AN 55':T('place')[stage]);
+ put('loc',way?T('riding')[tourScene]:end?'Brenner':walk&&lineup[roadIndex].band.schlauersbach?(lang==='zh'?'施劳尔斯巴赫磨坊':'Schlauersbacher Mühle'):walk&&room[3]==='thann'?'Thann · AN 55':T('place')[stage]);
  put('count',way||end?'◆ '+clean+' / 6':race?chron(ticks):'✉ '+remainingPost()+'/8 · ◇ '+tally()+'/3');
  $('hint').className=toast>0&&walk||way&&flash>0&&good?'good':'';
  if(walk){
-  visible('cup',true);$('cup').disabled=!coffee;label('cup',T('cupDesc'));
+  visible('cup',true);
   $('legbar').replaceChildren();series[stage-1].forEach((d,i)=>{const e=document.createElement('span');if(d[5]&&!(stamps&coinFlag))e.append(document.createElement('i'));e.className=i<panel?'done':i===panel?'here':'';$('legbar').append(e)});
   label('legbar',T('place')[stage]+' · '+(panel+1)+' / '+series[stage-1].length);
   if(race&&panel===0&&stage>1&&local<3.15){
@@ -6324,7 +6494,10 @@ function pauseIt(to){
  if(window.reels?.busy){window.reels.suspend();return}
  if(!['play','ride','yard'].includes(phase))return;
  if(to&&phase==='play')writeMark();paused=to;clear();now=0;clock=0;
- if(paused){stopStarter();motorOff()}else{wake();motorOn()}
+ if(paused){
+  if(phase==='yard'&&garage.mode==='key'){hush();draw()}
+  else{stopStarter();motorOff()}
+ }else{wake();motorOn()}
  syncUI()
 }
 function restart(){
@@ -6355,9 +6528,25 @@ $('tour').onclick=()=>{
  garage.mode='release';local=2.95;syncUI();draw();window.scrollTo(0,0)
 };
 $('wehr').onclick=toggleWehr;$('roadAgain').onclick=depart;
-const canRev=()=>phase==='yard'&&garage.mode==='rev'&&!paused&&!window.reels?.busy&&!mix.open;
-$('benchDepart').onclick=()=>{if(canRev()&&garage.crank?.rpm)depart()};
-$('benchGas').onclick=e=>{if(!e.detail&&canRev())garage.blip=.14};
+const canRev=()=>phase==='yard'&&(garage.mode==='rev'||garage.mode==='key')&&!paused&&!window.reels?.busy&&!mix.open&&!document.hidden;
+function throttle(){
+ if(!canRev())return false;
+ // Rev immediately after the repair without unlocking the journey. In this
+ // case the ignition film plays once, when the player chooses to leave.
+ if(!garage.crank){
+  wake();local=clock=now=0;ignition();benchUI()
+ }
+ garage.blip=.14;return true
+}
+$('benchDepart').onclick=()=>{
+ if(!canRev()||!garage.crank?.rpm||held('bench'))return;
+ if(garage.mode==='key'){
+  unlockBike();
+  if(!garage.solo&&!race)return window.reels.play([6],()=>depart())
+ }
+ depart()
+};
+$('benchGas').onclick=e=>{if(!e.detail)throttle()};
 $('stripGear').onclick=stripBank;$('workAgain').onclick=soloBench;$('turnGear').onclick=()=>turnBy(1);$('fitGear').onclick=seatGear;$('keyStart').onclick=turnKey;$('toMenu').onclick=home;
 canvas.addEventListener('click',e=>{
  if(phase!=='yard')return;const bounds=canvas.getBoundingClientRect();
@@ -6370,9 +6559,9 @@ canvas.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(phase!=='yard'||paused||window.reels?.busy||mix.open||$('vfrBoard').open||e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='SELECT')return;
- if(garage.mode==='rev'&&bindings[e.code]==='up'){
+ if(canRev()&&(e.code==='KeyW'||e.code==='ArrowUp'||e.code==='Space'&&(garage.crank||e.target===$('benchGas')))){
   e.preventDefault();
-  if(!e.repeat){garage.blip=.14;tips.set(e.code,'bench');paintKeys()}
+  if(!e.repeat&&throttle()){tips.set(e.code,'bench');paintKeys()}
   return
  }
  if(e.repeat)return;
@@ -6430,7 +6619,7 @@ for(const b of document.querySelectorAll('[data-k]')){
  if(b.closest('#drive')){bindRail(b);continue}
  b.addEventListener('pointerdown',e=>{
   if(paused||e.button!==0)return;
-  if(b.dataset.k==='bench'){if(!canRev())return;garage.blip=.14}
+  if(b.dataset.k==='bench'&&!throttle())return;
   e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}
   stick(b.dataset.k);tips.set(e.pointerId,b.dataset.k);paintKeys()
  });
@@ -6460,7 +6649,7 @@ function frame(ts){
  Reise.controls(!paused&&!mix.open&&!$('ageGate').open&&!window.reels?.busy&&!$('vfrBoard').open&&['play','ride'].includes(phase),journeyPad);
  if(mix.open||window.reels?.busy||$('ageGate').open||$('vfrBoard').open){now=0;requestAnimationFrame(frame);return}
  let elapsed=now?Math.min((ts-now)/1000,.10):0;now=ts;
- if(phase==='yard'&&(garage.mode==='release'||garage.mode==='remove'||garage.mode==='align'&&local>.4&&!garage.wrong&&Math.abs(garage.angle-(garage.n-3))<.001||garage.mode==='key'||garage.mode==='result'&&local>2.95)){
+ if(phase==='yard'&&(garage.mode==='release'||garage.mode==='remove'||garage.mode==='align'&&local>.4&&!garage.wrong&&Math.abs(garage.angle-(garage.n-3))<.001||garage.mode==='key'&&!garage.crank||garage.mode==='result'&&local>2.95)){
   requestAnimationFrame(frame);return
  }
  if(phase!=='cover'&&!paused&&!document.hidden){

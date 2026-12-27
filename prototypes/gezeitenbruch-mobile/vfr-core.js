@@ -1,10 +1,10 @@
-// VFR pass v2. Both the rider and the ranking worker use this exact integrator.
+// VFR pass v3 (v2 replay remains available with routed=false). Both the rider and the ranking worker use this exact integrator.
 // The 16-bit input word contains 2 signed 7-bit axes and one of four shift
 // actions. Even continuously changing analog input fits in the 65 KiB envelope.
 export const leg=3600,track=[1170,2100,3010],step=1/120,maxSteps=21600;
 const PI=Math.PI,cos=Math.cos,clamp=(n,x,y)=>Math.min(y,Math.max(x,n));
-// The story route has its own bends, surface and traffic. The v2 pass and
-// its saved tapes keep their original road, vehicle positions and clock.
+// The story route has its own bends, surface and traffic. Ranked v3 and
+// archived v2 keep their original road, vehicle positions and clocks.
 export const scenicStages=[0,640,1450,2490,3820,4720,5452,5840];
 export const scenicBends=[1630,1970,2300,6090,6500,6920];
 export const scenicRadii=[154,158,145,176,185,173];
@@ -30,7 +30,14 @@ export function encode(inputs,n){
  return btoa(raw)
 }
 
-function trafficState(){
+export const corners=[965,1570,1990,4595,5790,6610],widths=[182,175,166,224,220,222];
+export const districts=[0,460,1220,2250,3400,4300,5000,5450];
+export function district(d){
+ let i=0;
+ while(i+1<districts.length&&d>=districts[i+1])i++;
+ return i
+}
+function trafficState(routed){
  // [initial longitudinal position, signed km/h, road offset, shape, colour]
  // All are on the road from the outset. No teleports, pace matching or RNG.
  const route=[
@@ -41,6 +48,18 @@ function trafficState(){
   [3650,64,78,1,3],[9750,-72,-74,1,0],
   [11280,-72,-82,0,0],[12900,-72,-72,0,2]
  ];
+ if(routed){
+  route[0]=[655,-44,-73,0,0];
+  route[1]=[553,25,105,0,1];
+  route[2]=[680,44,74,0,2];
+  route[3]=[1300,81,84,0,0];
+  route[4]=[2420,-64,-72,0,3];
+  route[5]=[8650,-82,-76,0,1];
+  route[6]=[2280,78,79,0,2];
+  route[7]=[9000,-66,-72,0,1];
+  route.push([2530,-70,-81,1,1],[2590,-70,-48,1,3],[2650,-70,-87,1,2],
+   [1020,91,-70,0,2],[4150,38,78,0,3])
+ }
  // Story vehicles enter from side roads at fixed rider milestones. After
  // entering they follow their own clocks, even when the rider rolls off.
  // [road position, km/h, lane, shape, colour, trigger, merge start, target lane]
@@ -56,20 +75,26 @@ function trafficState(){
   [5900,-76,-70,0,3,5220],[6100,-69,-79,0,2,5420],
   [6590,-56,-81,1,1,5890],[6980,-53,-70,0,1,6460]
  ];
- function vehicles(list){
-  return list.map(([start,kph,lane,shape,paint,trigger=0,merge=0,to=lane])=>({
-   start,velocity:kph/1.44,lane,from:lane,bike:shape===1,tractor:shape===2,paint,front:kph<0,
+ function vehicles(list,storyMode){
+  return list.map(([start,kph,lane,shape,paint,trigger=0,merge=0,to=lane],id)=>({
+   id,start,velocity:kph/1.44,lane,baseLane:lane,bike:shape===1,paint,front:kph<0,
+   tractor:storyMode?shape===2:routed&&id===1,
+   group:storyMode?shape===1&&id>=5&&id<=10:routed&&id>=12&&id<15,
    trigger,merge,to,image:null
   }))
  }
- const classic=vehicles(route),journey=vehicles(story),fleet=[];
+ // Reuse the fleet array so that controls, mirrors and the audio mixer
+ // never reference the old course after a restart.
+ const classic=vehicles(route,false),fleet=[];
+ let journey=null,scenic=false;
  const events=[0,1,2,3].map(mask=>({hit:!!(mask&1),pass:!!(mask&2)}));
  let clock=0;
- function reset(scenic){
-  clock=0;
+ function reset(storyMode){
+  clock=0;scenic=storyMode;
+  if(scenic&&!journey)journey=vehicles(story,true);
   fleet.splice(0,fleet.length,...(scenic?journey:classic));
   for(const a of fleet){
-   a.x=a.start;a.gap=a.trigger?Infinity:a.start;a.lane=a.from;
+   a.x=a.start;a.gap=a.trigger?Infinity:a.start;a.lane=a.baseLane;
    a.done=a.touched=a.indicator=false;a.departed=a.trigger?null:0
   }
  }
@@ -93,15 +118,20 @@ function trafficState(){
     const u=a.merge?clamp(Math.min((a.x-a.merge)/155,(4660-a.x)/155),0,1):0;
     a.indicator=a.merge&&a.x>a.merge-145&&a.x<a.merge+155?-1:
       a.merge&&a.x>4360&&a.x<4660?1:0;
-    a.lane=(a.from+(a.to-a.from)*u*u*(3-2*u))*(1-.18*bridgeAt(a.x))
+    a.lane=(a.baseLane+(a.to-a.baseLane)*u*u*(3-2*u))*(1-.18*bridgeAt(a.x))
+   }else if(!scenic&&routed&&(a.id===3||a.id===15)){
+    const laneChange=clamp((a.x-3380)/370,0,1)*clamp((4350-a.x)/340,0,1);
+    a.lane=a.baseLane+(a.id===3?-34:-39)*laneChange
    }
    const before=a.gap;
    a.gap=a.x-distance;
    // Narrow wheel contacts, not mirrors or shadows. There is a safe corridor
    // along the centre marking even when a car is coming the other way.
-   const length=a.bike?4.6:a.tractor?9:7.5;
+   // Ranked replays keep the original car-sized contact box for the tractor.
+   const wide=scenic&&a.tractor;
+   const length=a.bike?4.6:wide?9:7.5;
    if(!a.touched&&a.gap<before&&before>=-length&&a.gap<=length&&
-      Math.abs(lateral-a.lane)<(a.bike?23:a.tractor?49:42)){
+      Math.abs(lateral-a.lane)<(a.bike?23:wide?49:42)){
     event|=1;a.touched=true
    }
    if(a.gap < -length){
@@ -115,8 +145,8 @@ function trafficState(){
  return {fleet,reset,step}
 }
 
-export function createRide(){
-const traffic=trafficState();
+export function createRide(routed=true){
+const traffic=trafficState(routed);
 const reach=[247,271,222];
 const vmaxCurve=[126,118,116,112,106,98];
 const ratios=[0,2.846,2.062,1.631,1.333,1.153,1.035], rpmFor=(kph,n)=>kph*1.939*2.687*ratios[n]*1000/(60*1.997);
@@ -125,7 +155,8 @@ const vfrMotion={},m=vfrMotion;
 function reset(course='tour'){
  straightTest=course==='straight';
  tourScene=1;meters=local=0;traffic.reset(course==='scenic');
- Object.assign(m,{stage:course==='scenic'?0:-1,tunnel:0,cobbles:course==='scenic'?1:0,grade:0,bridge:0,shoulder:0});
+ Object.assign(m,{stage:course==='scenic'?0:-1,tunnel:0,cobbles:course==='scenic'?1:0,grade:0,bridge:0,
+  shoulder:0,trafficClock:0,compression:course==='scenic'?scenicScale:1});
  Object.assign(m,{scenic:course==='scenic',elapsed:0,splitTicks:[],gears:0,wetError:false,finished:false,rain:0,grip:1,braking:0,maxTilt:0,maxBrake:0,peakRpm:0,v:0,peak:0,time100:null,time200:null,dir:0,pedal:0,tilt:0,lateral:54,dx:0,pitch:0,rpm:1350,neutral:false,gear:1,shift:0,wait:0,old:1350,blip:0,bump:0,hits:0,passed:0,clean:0,edge:false,spark:false,curve:0,dirty:false,started:false,feedback:'',noteTime:0,curveDir:0,limit:0,distance:0,skid:0})
  if(course==='practice'){
   tourScene=2;meters=510;
@@ -158,24 +189,22 @@ function tick(word){
  }
  m.noteTime-=dt;m.bump=Math.max(0,m.bump-dt);
  const d=meters+(tourScene-1)*leg;
- // On the timed course the shower follows the tunnel. Keep its original
- // timing so positions and tyre loads match every saved replay.
+ // Only the ranked v3 route uses the long straight and foothill profile.
+ // Scenic terrain is advanced below, together with the story milestones.
+ const v3=routed&&!m.scenic&&!straightTest;
  if(!m.scenic){
-  m.rain=straightTest?0:clamp(Math.min((d-3920)/360,(6220-d)/520),0,1);
-  m.tunnel=straightTest?0:clamp((320-Math.abs(d-leg))/152,0,1)
+  m.rain=straightTest?0:v3?clamp(Math.min((d-4300)/315,(5020-d)/120),0,1):clamp(Math.min((d-3920)/360,(6220-d)/520),0,1);
+  m.tunnel=straightTest?0:v3?clamp((240-Math.abs(d-5225))/56,0,1):clamp((320-Math.abs(d-leg))/152,0,1)
  }
- // Story covers a longer distance for each landmark. Vehicles, steering
- // displacement and the route all use the same scale. The simulation rate,
- // engine, gear ratios and ranked course are unchanged.
- const compression=m.scenic?scenicScale:1;
+ const compression=m.compression=m.scenic?scenicScale:v3&&d>=2250&&d<3400?.55:1;
  const mps=m.v/3.6;
  m.dir+=(u-m.dir)*(1-Math.exp(-dt*13));
  m.pedal+=(p-m.pedal)*(1-Math.exp(-dt*(p<0?22:14)));
  const gas=Math.max(0,m.pedal),brake=Math.max(0,-m.pedal);
  const k=m.curve%3;
- const offset=m.scenic?(scenicBends[m.curve]??Infinity)-d:track[k]-meters;
+ const offset=m.scenic?(scenicBends[m.curve]??Infinity)-d:routed?corners[m.curve]-d:track[k]-meters;
  const limit=((m.scenic?scenicSpeeds:vmaxCurve)[m.curve]||120)-Math.round(m.rain*8);
- const radius=m.scenic?scenicRadii[m.curve]:reach[k];
+ const radius=m.scenic?scenicRadii[m.curve]:routed?widths[m.curve]:reach[k];
  const turn=(tourScene===1?1:-1)*(k===1?1:-1);
  const enabled=!straightTest&&m.curve<tourScene*3;
  const f=enabled&&Math.abs(offset)<radius?.5*(1+cos(PI*offset/radius)):0;
@@ -196,6 +225,10 @@ function tick(word){
  const boundary=139-36*m.bridge;
  if(d>120)m.lateral=clamp(m.lateral+dt*m.dx*compression*clamp((d-120)/200,0,1),-boundary,boundary);
  if(Math.abs(m.lateral)>=boundary&&m.dx*m.lateral>0)m.dx=0;
+ // The sloped shoulder returns an unsteered bike to the asphalt.
+ // A long exit straight affords a quicker recovery than a switchback.
+ if(v3&&!f&&Math.abs(m.dir)<.04&&Math.abs(m.lateral)>112)
+  m.lateral+=(Math.sign(m.lateral)*112-m.lateral)*(1-Math.exp(-dt*(d>2156&&d<4300?1.35:.061)));
  m.edge=Math.abs(m.lateral)>boundary-9&&m.v>3;
  m.spark=Math.abs(m.tilt)>.945&&m.v>76&&!m.edge&&d>490;
  if(m.edge&&f>0)m.dirty=true;
@@ -208,7 +241,7 @@ function tick(word){
   m.shift=0;
   if(auto){
    const rev=rpmFor(m.v,m.gear);
-   if(m.gear<6&&rev>=10200+gas*350)change(1);
+   if(m.gear<6&&rev>=(v3&&m.gear===5?9740:10200+gas*350))change(1);
    else if(m.gear>1&&rpmFor(m.v,m.gear-1)<(brake>.25?9700:gas>.7?9000:7600))change(-1)
   }else if(m.gear>1&&rpmFor(m.v,m.gear)<1620)change(-1)
  }
@@ -228,7 +261,9 @@ function tick(word){
  m.maxBrake=Math.max(m.maxBrake,m.braking);
  m.peakRpm=Math.max(m.peakRpm,m.rpm);
  const rough=m.cobbles*(.46*clamp(m.v/35,0,1)+.09*Math.max(0,m.v-72));
- const acc=Math.min(9*capacity,traction)-drag-m.braking-penalty-9.81*m.grade-rough;
+ const grade=m.scenic?9.81*m.grade:v3&&d>4300&&d<5000?.54*Math.sin(PI*(d-4300)/700):0;
+ if(!m.scenic)m.grade=grade/9.81;
+ const acc=Math.min(9*capacity,traction)-drag-m.braking-penalty-grade-rough;
  const wheel=gas>.9&&m.gear===1&&m.v>9&&m.v<73&&!m.edge?clamp((acc-6.2)*.44,0,1):0;
  const stop=brake>.86&&m.v>14?clamp((brake-.86)*7.15,0,1)*clamp((144-m.v)/47,0,1):0;
  m.pitch+=((wheel-stop)*clamp(1-Math.abs(m.tilt)*2.8,0,1)-m.pitch)*(1-Math.exp(-dt*8));
@@ -238,6 +273,7 @@ function tick(word){
  if(m.v>=200&&m.time200===null)m.time200=local;
  meters+=m.v/1.44*dt*compression;
  if(!straightTest){
+  m.trafficClock+=dt*compression;
   const ev=traffic.step(dt*compression,meters+(tourScene-1)*leg,m.lateral,m.v);
   if(ev.hit){m.bump=.52;m.hits++;m.dirty=true;message('hit',.92)}
   if(m.rain>0&&(m.edge||ev.hit))m.wetError=true;
@@ -257,12 +293,12 @@ function tick(word){
 
 // Only complete, canonical full-course tapes can enter the board. No
 // positions, split times, weather or scores are accepted from the client.
-export function replayPass(tape,sample){
+export function replayPass(tape,sample,routed=true){
  if(typeof tape!=='string'||tape.length>57600||tape.length<12000||tape.length%4)return null;
  let raw;
  try{raw=atob(tape)}catch{return null}
  if(raw.length%2||btoa(raw)!==tape)return null;
- const {m,tick}=createRide();
+ const {m,tick}=createRide(routed);
  if(sample)sample(0,m.distance,m.lateral,m.tilt);
  for(let i=0;i<raw.length;i+=2){
   const word=(raw.charCodeAt(i)<<8)|raw.charCodeAt(i+1);

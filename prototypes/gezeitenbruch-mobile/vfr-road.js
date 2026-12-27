@@ -1,7 +1,16 @@
-import {leg,track,step,scenicStages,scenicBends,scenicRadii,scenicScale,bridgeAt} from './vfr-core.js';
+import {leg,step,districts,district,corners,widths,scenicStages,scenicBends,scenicRadii,bridgeAt} from './vfr-core.js';
+import {createScenery} from './vfr-scenery.js';
 export function createRoad(canvas,ride){
  const {m,fleet}=ride,vfrMotion=m;
- let tourScene,meters,local,straightTest,quality=2;
+ const scenery=createScenery();
+ let local,straightTest,quality=2;
+ // Both layouts use absolute world positions, but the stage lengths differ.
+ // Anchor the shared village, fields, cliffs and flags to the right section.
+ function mapStage(d,i,from,to){
+  const u=(d-from[i])/((from[i+1]??2*leg)-from[i]);
+  return to[i]+u*((to[i+1]??2*leg)-to[i])
+ }
+ let stages,bends,radii,entrance,outlet;
  const PI=Math.PI,cos=Math.cos,sin=Math.sin,r=Math.round,clamp=(n,x,y)=>Math.min(y,Math.max(x,n));
  const g=canvas.getContext('2d',{alpha:false}),ink='#201b22';
  g.imageSmoothingEnabled=false;
@@ -17,6 +26,7 @@ export function createRoad(canvas,ride){
  // Each 2x2 logical pixel is drawn once per vehicle. The atlas is private to
  // this scene and stays cached between restarts.
  function sprite(a){
+  if(a.tractor&&!m.scenic)return scenery.tractor(a.front);
   const c=document.createElement('canvas'),s=a.tractor?48:a.bike?22:42,t=a.tractor?48:a.bike?36:29;
   c.width=s*2;c.height=t*2;
   const h=c.getContext('2d'),[deep,mid,base,glint]=paint[a.paint];
@@ -98,6 +108,10 @@ export function createRoad(canvas,ride){
     bar(21,8,3,ink);bar(21,6,2,'#dd2940');bar(21,4,1,'#ff9558');
     both(5,22,2,1,'#ffac34');bar(24,6,3,'#d2c49f');bar(25,4,1,trim);
     p(15,24,3,5,'#b3a5a2');p(16,25,2,3,ink)
+   }
+   if(a.group){
+    both(2,12,4,2,'#ffb33e');both(3,14,2,1,'#ffeaa0');
+    bar(2,2,3,'#fff6db');both(3,20,3,2,'#fff1c1')
    }
   }
   return c
@@ -516,7 +530,7 @@ const vfrPose=(()=>{
  }
 })();
  const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
- const D=86,foot=189,half=146,entrance=-168,outlet=220;
+ const D=86,half=146;
  const roadColour=['#393847','#43424c','#4f4b52','#514d54'];
  const stageArt=[null,null,null],props=[];
  function surface(w,h){
@@ -541,6 +555,7 @@ const vfrPose=(()=>{
   requestAnimationFrame(warm)
  }
  function prop(kind){
+  if(kind>=12&&kind<24)return scenery.prop(kind);
   if(props[kind])return props[kind];
   const c=surface(74,114),h=c.getContext('2d');
   function b(x,y,w,d,k){h.fillStyle=k;h.fillRect(r(x+37),r(113-y),w,d)}
@@ -612,7 +627,7 @@ const vfrPose=(()=>{
     b(-26+j*11,14-row*5,10,4,(row+j)%2?'#b09576':'#aa7e68')
    }
    b(-29,16,58,3,'#e9c687')
-  }else if(kind===12){
+  }else if(kind===24){
    // Pete's garage has the same red shutter, chequerboard and yellow sign
    // when it is receding into the distance as it has on the grid.
    b(-36,47,72,47,'#382538');b(-34,43,68,43,'#de9257');
@@ -626,13 +641,13 @@ const vfrPose=(()=>{
    b(-24,46,48,13,'#312338');
    for(let i=0;i<8;i++)for(let j=0;j<2;j++)b((i<4?-36:12)+3*i,44-3*j,3,3,(i+j)%2?'#fcebb4':'#3e2d38');
    h.font='900 11px monospace';h.fillStyle='#ffcb55';h.textAlign='center';h.fillText('PETE’S',37,78);
-  }else if(kind===13){
+  }else if(kind===25){
    // Motorway sign, white overpass on blue.
    b(-3,48,6,48,'#493f4a');b(-1,46,2,46,'#b8c5c6');
    b(-17,75,34,38,ink);b(-15,73,30,34,'#f8f6df');b(-14,72,28,32,'#176698');
    for(let j=0;j<24;j++)for(const side of [-1,1])b(-1+side*(4+j*.17),68-j,3,1,'#fffada');
    b(-11,62,22,3,'#fffada');b(-10,62,20,1,'#fffada');
-  }else if(kind===14){
+  }else if(kind===26){
    b(-2,56,4,56,'#5e5664');b(-1,54,1,54,'#e7d4be');
    b(-16,55,32,31,'#334662');b(-14,53,28,27,'#f1e0a9');
    for(let i=0;i<19;i++)b(-10+i,33+i*.63,1,4+i*.63,'#7c413f');
@@ -644,22 +659,18 @@ const vfrPose=(()=>{
   if(x<=-k)return 0;if(x>=k)return x;
   const u=(x+k)/(2*k);return k*(u*u+(Math.cos(2*PI*u)-1)/(2*PI*PI))
  }
- function heading(t,s){
+ function heading(d){
   if(straightTest)return 0;
-  if(m.scenic){
-   // Integrate the same six smooth curves that determine tyre load.
-   // Three close S-turns, an uninterrupted straight and three hairpins.
-   let x=0;
-   for(let i=0;i<6;i++){
-    const u=t-scenicBends[i],w=scenicRadii[i];
-    if(u<=-w)break;
-    x+=(i%2?1:-1)*(i<3?1.04:1.28)*ramp(u,w)
-   }
-   return x
+  let x=0;
+  for(let i=0;i<bends.length;i++){
+   const u=d-bends[i],w=radii[i];
+   if(u<=-w)break;
+   const strength=m.scenic?(i<3?1.04:1.28):(i%3===1?1.25:1.06);
+   x+=(i%2?1:-1)*strength*ramp(u,w)
   }
-  return (s===1?1:-1)*(-1.06*ramp(t-1170,247)+1.25*ramp(t-2100,271)-1.12*ramp(t-3010,222))
+  return x
  }
- let straight,YH,yr,pivot,scale,sy,cy,origin,angle,height,front,sceneIndex,sway,tilt,transition,span;
+ let straight,YH,yr,pivot,scale,sy,cy,origin,angle,height,front,sceneIndex,tilt,span;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let cameraOffset=0,headX=0,headY=0;
  function location(z){
@@ -667,38 +678,36 @@ const vfrPose=(()=>{
   // projecting the next several kilometres into the last pixel row.
   if(straight===1)return 0;
   const d=Math.min(810,z);
-  return 1.6*(1-straight)*(heading(meters+d,tourScene)-origin-d*angle)+cameraOffset*z/scale
+  return 1.6*(1-straight)*(heading(m.distance+d)-origin-d*angle)+cameraOffset*z/scale
  }
  function projector(chase,lens){
-  sceneIndex=tourScene;
-  front=chase||tourScene===2?1:smooth((meters-115)/390);
+  sceneIndex=!straightTest&&m.distance>=entrance?2:1;
+  front=chase?1:smooth((m.distance-115)/390);
   sy=sin(front*PI*.5);cy=cos(front*PI*.5);
   scale=262-(262-D)*front;
   span=106+(half-106)*front;
-  yr=184+5*front;YH=96+front*(21+6*sin(meters*.0054)+2.25*sin(meters*.01));
-  transition=m.scenic?m.distance-scenicStages[6]+entrance:straightTest?-10000+meters:tourScene===1?meters-leg:meters;
-  straight=straightTest?0:smooth((transition+597)/210)*(m.scenic?smooth((295-transition)/70):smooth((589-transition)/272));
+  yr=184+5*front;YH=96+front*(21+6*sin(m.distance*.0054)+2.25*sin(m.distance*.01));
+  straight=straightTest?0:smooth((m.distance-entrance+245)/218)*
+   (m.scenic?smooth((outlet+75-m.distance)/70):smooth((outlet+200-m.distance)/172));
   if(m.scenic){
-   sceneIndex=transition>=0?2:1;
    YH-=m.grade*116;
    if(m.cobbles&&!reduced.matches)YH+=m.cobbles*sin(m.distance*.37)*.87
   }
   YH=YH*(1-straight)+112*straight;
   height=yr-YH;
-  origin=heading(meters,sceneIndex);angle=(heading(meters+2,sceneIndex)-origin)*.5;
+  origin=heading(m.distance);angle=(heading(m.distance+2)-origin)*.5;
   // Keep the road, ideal line, traffic and signs in a single perspective.
   // Moving the camera in its lane changes the foreground, not the horizon.
   const near=lens==='near',first=lens==='helmet'||lens==='cockpit';
   const motion=lens==='helmet'&&!reduced.matches?Math.min(m.v/50,1):0;
   headX=r(motion*(m.tilt*6+sin(local*3.1)*1.5));
-  headY=r(motion*(sin(local*4.4)*1.5+sin(meters*.071)*.65));
+  headY=r(motion*(sin(local*4.4)*1.5+sin(m.distance*.071)*.65));
   if(near||first){
    yr+=near?11:-20;
    YH+=near?-5:-14+headY+(!reduced.matches?m.pitch*7:0);
    YH=Math.max(86,YH);height=yr-YH
   }
   cameraOffset=(first?.55:near?.25:0)*m.lateral*(1-straight);
-  sway=(location(186)*.26)*front;
   pivot=155+37*front-vfrMotion.lateral*.45*front-cameraOffset-headX;
 
   tilt=front*vfrMotion.tilt*PI/3-.17*sin(front*PI)
@@ -712,14 +721,14 @@ const vfrPose=(()=>{
   return panoramas[i]
  }
  function back(){
-  const drift=r((1-front)*(35-meters*.126)-front*(1-straight)*(angle*21+8*sin(meters*.0024)));
+  const drift=r((1-front)*(35-m.distance*.126)-front*(1-straight)*(angle*21+8*sin(m.distance*.0024)));
   const left=-38+clamp(drift,-38,38);
-  if(!m.scenic||m.distance<4390)g.drawImage(panorama(sceneIndex),left,0);
-  else {
-   const alpine=smooth((m.distance-4390)/520);
-   if(alpine<1)g.drawImage(panorama(1),left,0);
+  const alpine=straightTest?0:m.scenic?smooth((m.distance-4390)/520):smooth((m.distance-4190)/240);
+  if(alpine<1)g.drawImage(panorama(1),left,0);
+  if(alpine>0){
    g.save();g.globalAlpha=alpine;g.drawImage(panorama(2),left,0);g.restore()
   }
+  if(!straightTest)scenery.departure(g,m.scenic?mapStage(m.distance,m.stage,scenicStages,districts):m.distance,front)
  }
  let roadBuffer=null,roadBits;
  const nativeColour={};
@@ -742,18 +751,20 @@ const vfrPose=(()=>{
   const base=r(152+(YH-151)*front);
   let stoneRow=-1;
   // The railing can still project on screen below the final ground row.
-  const rows=m.scenic&&(m.stage===1||m.stage===4||m.stage===5)?
+  const stage=straightTest?-1:m.scenic?m.stage:district(m.distance);
+  const rows=stage===1||stage===4||stage===5?
     Math.ceil(216+16*(216-YH)/(height-16)):216;
   // Inverse projection, one strip for each row in the native 384×216 canvas.
   for(let y=base;y<rows;y++){
-   const p=Math.max(.012,(y-YH)/height),z=scale*(1/p-1),t=transition+z;
-   const world=m.distance+z,bridge=m.scenic?bridgeAt(world):0;
-   const highway=m.scenic&&world>=scenicStages[4]&&world<scenicStages[5];
-   const al=m.scenic?world>=scenicStages[5]:t>=outlet&&transition>=entrance-350;
+   const p=Math.max(.012,(y-YH)/height),z=scale*(1/p-1),world=m.distance+z;
+   const bridge=straightTest?0:m.scenic?bridgeAt(world):+(world>=690&&world<990);
+   const highway=!straightTest&&world>=stages[4]&&world<stages[5];
+   const al=!straightTest&&(m.scenic?world>=stages[5]:m.distance>4280);
+   const oldTown=!straightTest&&m.distance<stages[1]&&(front<.45||world<stages[1]);
    const grass=al?cool:warm,shoulder=al?'#847469':'#b07448',line=al?'#f9ecd4':'#ffdfae';
-   const bore=t>=entrance&&t<outlet&&transition>=entrance-350;
-   const land=(Math.floor((transition+z)/48)&1),edge=Math.max(1,r(p*6));
-   let width=(p*(span-36*bridge))/Math.max(.00005,sy),center=pivot+p*z*cy/Math.max(.00005,sy);
+   const bore=!straightTest&&world>=entrance&&world<outlet&&m.distance>=entrance-350;
+   const land=(Math.floor(world/48)&1),edge=Math.max(1,r(p*6));
+   let width=(p*(span-(m.scenic?36*bridge:0)))/Math.max(.00005,sy),center=pivot+p*z*cy/Math.max(.00005,sy);
    center+=front*front*location(z)*p;
    let start=r(center-width),end=r(center+width);
 
@@ -763,32 +774,32 @@ const vfrPose=(()=>{
      rect(0,y,384,1,land?'#467e88':'#508b8b');
      const ripple=(y*149+y*y*7+r(local*8))%204;
      rect(ripple,y,27*p,1,'#91bbb0');rect(ripple+172,y,41*p,1,'#ffcb8c')
-    }else rect(0,y,384,1,(!m.scenic&&transition<entrance?warm:grass)[y===base?2:land]);
-    if(!m.scenic&&transition<entrance&&al){
-     const reach=184*D/(D+outlet-transition);
-     rect(pivot-reach,y,reach*2,1,grass[y===base?2:land])
-    }
+    }else rect(0,y,384,1,grass[y===base?2:land]);
    }
    if(start>384||end<0)continue;
    if(start<-1500)start=-1500;if(end>1800)end=1800;
    const shade=bore?0:al?1:2;
    rect(start,y,end-start+1,1,roadColour[shade+(land&&front>.7?1:0)]);
-   if(m.scenic&&world<596&&p>.18&&front>.74){
+   if(oldTown&&(p>.15||front<.45)){
     // Stagger the paving stones by half a stone in alternate rows.
     const row=Math.floor(world/12),size=Math.max(7,r(20*p));
-    if(row!==stoneRow)rect(start,y,end-start+1,1,'#594e59');
-    else for(let x=start+(row&1)*r(size/2);x<end;x+=size)rect(x,y,1,1,'#635862');
+    const a=Math.max(0,start),b=Math.min(384,end+1);
+    rect(a,y,b-a,1,row===stoneRow?((row&1)?'#7e6a60':'#8c7865'):'#594e59');
+    if(row===stoneRow&&(quality||!(y&1))){
+     const x0=front<.45?-r(m.distance)%size:r(center)%size;
+     for(let x=x0+(row&1)*r(size/2);x<b;x+=size)if(x>a)rect(x,y,1,1,'#635862')
+    }
     stoneRow=row
    }
    if(start>-24){
     rect(start-edge*3,y,edge*3,1,bore?'#635358':shoulder);rect(start,y,edge+1,1,bore?'#f4c888':line);
     rect(start+edge+1,y,edge*2,1,roadColour[0]);
-    if(!bore&&(Math.floor(t/24)&1)&&start>5)rect(start-edge*2,y,edge*2,1,al?'#e98461':'#fcaa49')
+    if(!bore&&(Math.floor(world/24)&1)&&start>5)rect(start-edge*2,y,edge*2,1,al?'#e98461':'#fcaa49')
    }
    if(end<410){
     rect(end,y,edge*3,1,bore?'#635358':shoulder);rect(end-edge,y,edge+1,1,bore?'#f4c888':line);
     rect(end-3*edge,y,edge*2,1,roadColour[0]);
-    if(!bore&&(Math.floor(t/24)&1)&&end<379)rect(end,y,edge*2,1,al?'#e98461':'#fcaa49')
+    if(!bore&&(Math.floor(world/24)&1)&&end<379)rect(end,y,edge*2,1,al?'#e98461':'#fcaa49')
    }
    if((bridge>0||highway)&&p>.095){
     // Project the whole rail, including the stone parapet over the river.
@@ -805,85 +816,93 @@ const vfrPose=(()=>{
     }
    }
    // The center line follows the same projection as the road edges.
-   if(sy>.2){
-    let shift=-0,xx=center+p*shift/sy;
-    if((bridge>.2||(Math.floor((transition+(z+shift*cy)/sy)/28)&1)===1)&&xx>-20&&xx<397)rect(xx-1.6*p/sy,y,Math.max(1,3.2*p/sy),1,highway?'#fff7e2':'#f8deb4')
+   if(highway&&!m.scenic){
+    if((Math.floor(world/36)&1)===1)for(let k=-1;k<=1;k+=2)
+     rect(center+k*width/3-p*2,y,Math.max(1,p*4),1,'#fff2d6')
+   }else if(!oldTown&&sy>.2){
+    if((bridge>.2||(Math.floor((m.distance+z/sy)/28)&1)===1)&&center>-20&&center<397)
+     rect(center-1.6*p/sy,y,Math.max(1,3.2*p/sy),1,highway?'#fff7e2':'#f8deb4')
    }
   }
-  if(sy<=.2){
+  if(sy<=.2&&stage!==0){
    for(let i=-5;i<7;i++){
-    const pos=i*86-(meters%86),z=pos*sy+0,d=scale/(scale+z);
-    const x0=pivot+(pos*cy-0*sy)*d,y0=YH+height*d;
+    const pos=i*86-(m.distance%86),z=pos*sy,d=scale/(scale+z);
+    const x0=pivot+pos*cy*d,y0=YH+height*d;
     for(let j=0;j<8;j++)rect(x0+j*5*d,y0-j*.16*sy*height/7,6*d,2,'#ffe5b7')
    }
   }
   g.putImageData(roadBuffer,0,84,0,base-84,384,216-base)
  }
- // Prepare one list per biome, back to front. The wheel, lane edges and
- // scenery use the same camera depth, including the side-to-chase rotation.
- function verge(cold,long=false){
-  const list=[];
-  function add(at,kind,side,offset,reach,size=1,flip=false){
-   if(at<(cold?outlet:0)||at>=(long?7100:leg+(cold?0:entrance)))return;
-   list.push({at,kind,side,offset,reach,size,flip})
-  }
-  for(let k=0;k*23<(long?7100:leg);k++){
-   for(const side of [-1,1]){
-    if(k%3!==0)add(k*23,cold?8:7,side,38+(k*37+side*23+70)%68,495);
-    if((k+4*side)%17===0)add(k*23,cold?10:9,side,220,780,2);
-    if(k>59&&k<85&&side===1||cold&&k>12&&k<40&&side===-1)add(k*23,11,side,24,495)
-   }
-  }
-  for(let k=0;k*39<(long?7100:leg);k++){
-   let tree=k%3===0?(cold?0:k%5?2:3):5,dir=0;
-   if(cold&&k===90)tree=6;
-   if(k%3===0&&k>37&&k<53)tree=0;
-   for(let n=0;n<3;n++)if(Math.abs(track[n]-k*39)<110)dir=(n%2?1:-1)*(cold?-1:1);
-   if(!long&&dir&&tree!==6&&k%2===0)add(k*39,4,-dir,34,880,1,dir<0);
-   else add(k*39,tree,k%2?-1:1,tree===5?14:38,880)
-  }
-  return list.sort((a,b)=>b.at-a.at)
- }
- // Story scenery uses absolute road positions. Keep the two sides of the
- // tunnel separate so that mountains and signs only show through its exit.
- function storyVerge(){
+ // One depth list per side of the tunnel. Scenery beyond its exit
+ // appears through the opening, never in front of the portal.
+ const verges=[];
+ function verge(){
   const groups=[[],[]];
   function add(at,kind,side,offset,reach=760,size=1,flip=false){
-   if(at>=scenicStages[6]&&at<scenicStages[7])return;
-   groups[+(at>=scenicStages[7])].push({at,kind,side,offset,reach,size,flip})
+   if(!straightTest&&at>=entrance&&at<outlet)return;
+   groups[+(!straightTest&&at>=outlet)].push({at,kind,side,offset,reach,size,flip})
   }
-  add(112,12,-1,96,620,2.7);
-  for(let i=0;i<7;i++)add(153+i*78,9,i%2?-1:1,109+i%3*24,650,2.45);
-  for(let i=0;i<180;i++){
-   const at=i*41,side=i%2?-1:1,alpine=at>=scenicStages[5];
-   if(at>=950&&at<=1360)continue;
-   if(at>=scenicStages[4]&&!alpine){
-    if(i%6===0)add(at,2,side,118,680,1.5);
-    continue
+  if(!straightTest)for(const cold of [false,true])scenery.populate((at,kind,...opts)=>{
+   const d=m.scenic?mapStage(at,district(at),districts,scenicStages):at;
+   add(d,m.scenic&&kind===12?24:kind,...opts)
+  },cold);
+  if(m.scenic){
+   for(let i=0;i<180;i++){
+    const at=i*41,side=i%2?-1:1,alpine=at>=stages[5];
+    // Keep the workshop and Thann sign clear of foreground trees.
+    if(at<stages[1]+100||bridgeAt(at)>0)continue;
+    if(at>=stages[4]&&!alpine){
+     if(i%6===0)add(at,2,side,118,680,1.5);
+     continue
+    }
+    add(at,alpine?8:7,-side,46+i*31%76,495);
+    if(at>=stages[2]&&at<stages[3]){
+     if(i%3===0)add(at,3,side,85,720,1.6)
+    }else if(i%3===0)add(at,alpine?0:2,side,69+i*11%77,780,1.42);
+    else if(at>=stages[1])add(at,5,side,15);
+    if(at>=outlet&&i%3!==0)add(at,11,-side,44)
    }
-   add(at,alpine?8:7,-side,46+i*31%76,495);
-   if(at>=scenicStages[2]&&at<scenicStages[3]&&i%3!==0)
-    add(at,3,side,78,720,2.3);
-   else if(i%3===0)add(at,alpine?0:2,side,69+i*11%77,780,1.42);
-   else if(at>=scenicStages[1])add(at,5,side,15);
-   if(at>=scenicStages[7]&&i%3!==0)add(at,11,-side,44)
+   for(let i=0;i<6;i++)for(let d=-93;d<100;d+=62){
+    const dir=i%2?1:-1;
+    add(bends[i]+d,4,-dir,33,870,1,dir<0)
+   }
+   add(stages[4],25,1,42,780,1.3);
+   add(stages[5],26,1,36,740,1.45)
+  }else{
+   const end=straightTest?7100:2*leg;
+   function roadside(at,kind,...opts){
+    if(!straightTest&&kind!==4){
+     const zone=district(at);
+     if(at<stages[1]+100||zone===4||at>=690&&at<=990)return;
+     if((zone===2||zone===5)&&kind!==5)return;
+     if(zone===3&&kind!==5&&kind!==7)return
+    }
+    add(at,kind,...opts)
+   }
+   for(let k=0;k*23<end;k++){
+    const d=k*23,cold=!straightTest&&d>=outlet;
+    for(const side of [-1,1]){
+     if(k%3!==0)roadside(d,cold?8:7,side,38+(k*37+side*23+70)%68,495);
+     if((k+4*side)%17===0)roadside(d,cold?10:9,side,220,780,2);
+     if(k>59&&k<85&&side===1||cold&&side===-1)roadside(d,11,side,24,495)
+    }
+   }
+   for(let k=0;k*39<end;k++){
+    const at=k*39,cold=!straightTest&&at>=outlet;
+    let tree=k%3===0?(cold?0:k%5?2:3):5,dir=0;
+    for(let n=0;n<bends.length;n++)if(Math.abs(bends[n]-at)<110)dir=n%2?1:-1;
+    if(!straightTest&&dir&&k%2===0)roadside(at,4,-dir,34,880,1,dir<0);
+    else roadside(at,tree,k%2?-1:1,tree===5?14:38,880)
+   }
   }
-  for(let i=0;i<6;i++)for(let d=-93;d<100;d+=62){
-   const dir=i%2?1:-1;
-   add(scenicBends[i]+d,4,-dir,33,870,1,dir<0)
-  }
-  add(scenicStages[4],13,1,42,780,1.3);
-  add(scenicStages[5],14,1,36,740,1.45);
-  add(7100,6,1,54,870,1.3);
   for(const list of groups)list.sort((a,b)=>b.at-a.at);
   return groups
  }
- const verges=[verge(false),verge(true)];let flatArt,storyArt;
  function objects(cold){
   if(front<=.74)return;
-  const pos=m.scenic||straightTest?meters:cold?transition:transition+leg,fade=g.globalAlpha*smooth((front-.74)/.26);
-  const items=m.scenic?(storyArt||(storyArt=storyVerge()))[+cold]:
-    straightTest?(flatArt||(flatArt=verge(false,true))):verges[+cold];
+  const pos=m.distance,fade=g.globalAlpha*smooth((front-.74)/.26);
+  const index=straightTest?2:m.scenic?1:0;
+  const items=(verges[index]||(verges[index]=verge()))[+cold];
   let lo=0,hi=items.length;
   while(lo<hi){
    const i=(lo+hi)>>1;
@@ -955,7 +974,7 @@ const vfrPose=(()=>{
   return rockPortal
  }
  function tunnel(){
-  const t=transition;
+  const t=m.distance;
   if(t<entrance-498||t>=outlet+45)return;
   const innerRadius=184,roof=137;
   const near=Math.min(3.2,D/Math.max(1,D+entrance-t));
@@ -1001,7 +1020,7 @@ const vfrPose=(()=>{
    beam(s*152,height,s*185,height,'#625460');
    beam(s*160,height,s*163,height,'#a98877')
   }
-  for(let i=0;i<13;i++){
+  for(let i=0;i*32<outlet-entrance;i++){
    const distance=entrance+10+i*32-t;
    if(distance<-35||distance>outlet-t)continue;
    const p=D/(D+distance);
@@ -1028,7 +1047,7 @@ const vfrPose=(()=>{
  const ghostViews=[];
  function ghostBike(rider){
   const i=Math.min(vfrMotion.elapsed,rider.finish);
-  const gap=rider.path[i]-(tourScene-1)*leg-meters;
+  const gap=rider.path[i]-m.distance;
   if(gap>450||gap< -80)return;
   const lane=rider.line[i],z=gap*sy-lane*cy;
   if(z< -scale*.34)return;
@@ -1061,17 +1080,17 @@ const vfrPose=(()=>{
 
  // A narrow line through the safe corridor leaves room for both lanes of
  // traffic. Shift slightly outside on entry, then towards the apex.
- const ideal=document.getElementById('ideal'),radii=[247,271,222];
+ const ideal=document.getElementById('ideal');
  let brakeLabel='',urgent=false;
  function coach(training){
   if(front<.92)return;
-  const n=m.curve,k=n%3;
-  const apex=n<6?(m.scenic?scenicBends[n]:track[k]+Math.floor(n/3)*leg)-m.distance:Infinity;
-  const radius=m.scenic&&n<6?scenicRadii[n]:radii[k];
+  const n=m.curve;
+  const apex=n<6?bends[n]-m.distance:Infinity;
+  const radius=radii[n]||1;
   const side=n%2?1:-1;
   const target=Math.max(0,m.limit)/3.6,speed=m.v/3.6;
   const decel=8.5*(1-.2*m.rain);
-  const units=2.5*(m.scenic?scenicScale:1);
+  const units=2.5*m.compression;
   const entry=apex-radius*.62;
   const brake=entry-units*(Math.max(0,speed*speed-target*target)/(2*decel)+.4*speed);
   const slow=training&&m.v>m.limit+3&&apex>0&&brake<165;
@@ -1221,7 +1240,7 @@ const vfrPose=(()=>{
   };
   ctx.save();ctx.translate(384,0);ctx.scale(-1,1);
   ctx.drawImage(panorama(sceneIndex),-38+clamp(r(angle*21),-38,38),0);ctx.restore();
-  const cave=transition>=entrance&&transition<outlet;
+  const cave=!straightTest&&m.distance>=entrance&&m.distance<outlet;
   if(cave){
    ctx.fillStyle='#201f32';ctx.fillRect(0,0,384,216);
    for(let k=0;k<11;k++){
@@ -1262,8 +1281,9 @@ const vfrPose=(()=>{
  function render(course,rider,chase,detail,lens='chase',mirror=false){
   quality=detail;
   local=m.elapsed*step;straightTest=course==='straight';
-  tourScene=!straightTest&&m.distance>=leg?2:1;
-  meters=m.scenic?m.distance:m.distance-(tourScene-1)*leg;
+  stages=m.scenic?scenicStages:districts;
+  bends=m.scenic?scenicBends:corners;radii=m.scenic?scenicRadii:widths;
+  entrance=stages[6];outlet=stages[7];
   projector(chase||lens!=='chase',lens);
   if(lens==='rear'){rearView(false);return}
   back();field();brakeLabel='';
@@ -1272,7 +1292,7 @@ const vfrPose=(()=>{
   if(sceneIndex===2)objects(true);
   if(!straightTest)tunnel();
   if(sceneIndex===1)objects(false);
-  if(m.scenic&&m.tunnel>0){
+  if(m.tunnel>0){
    g.save();g.globalAlpha=m.tunnel*.29;rect(0,0,384,216,'#101735');g.restore()
   }
   if(!straightTest){

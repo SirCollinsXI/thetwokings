@@ -59,7 +59,8 @@ async function run(){
   await p.keyboard.up('b');await check('helmet');assert.equal(await timer(),'0:00,00');
   await p.reload();await check('helmet');
   await p.evaluate(()=>{gamepad.buttons[2].value=1;advance();gamepad.buttons[2].value=0});
-  await check('chase');
+  await check('pan');views.add(await pixels());assert.equal(views.size,6);
+  await p.tap('#camera');await check('chase');
   await p.evaluate(()=>{gamepad.buttons[1].value=1;advance()});await check('rear');
   await p.evaluate(()=>{gamepad.buttons[1].value=0;advance()});await check('chase');
   await p.click('#help');await p.selectOption('#cameraChoice','cockpit');
@@ -105,9 +106,25 @@ async function run(){
    await p.evaluate(()=>document.getElementById('lookBack').dispatchEvent(new PointerEvent('pointercancel',{pointerType:'touch',pointerId:6})));
    await check('cockpit');
    await p.tap('#help');
-   assert.equal(await p.locator('#cameraChoice option').count(),4);
+   assert.equal(await p.locator('#cameraChoice option').count(),5);
    assert.ok(await p.locator('#menu').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   }
+  await p.click('#close');
+  await p.tap('#lookBack');await check('rear');
+  await p.tap('#lookBack');await check('cockpit');
+  // A passed vehicle remains visible in the rear view on both courses.
+  for(const name of ['tour','scenic'])assert.ok(await p.evaluate(async route=>{
+   const {createRide}=await import('./vfr-core.js');
+   const {createRoad}=await import('./vfr-road.js');
+   const ride=createRide();ride.reset(route);
+   const c=document.createElement('canvas');c.width=384;c.height=216;
+   const road=createRoad(c,ride),a=ride.fleet.find(x=>!x.front);
+   a.done=true;a.gap=-55;ride.m.distance=a.start+55;
+   road.render('tour',null,true,2,'rear',false);
+   const first=c.toDataURL();
+   a.start+=500;a.gap+=500;road.render('tour',null,true,2,'rear',false);
+   return first!==c.toDataURL()
+  },name),name);
   assert.deepEqual(failures,[]);
   console.log(engine,'PASS VFR chase, near, cockpit, helmet, rear, automatic pass mirror, idle/neutral/speed needles, touch, keyboard, controller, pause, persistence, DE/EN/ZH')
  }finally{await browser.close()}
