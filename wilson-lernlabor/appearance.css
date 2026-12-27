@@ -1,0 +1,131 @@
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1c1c;
+  --panel: #182b29;
+  --ink: #eff6f2;
+  --muted: #b6cdc4;
+  --green: #8be4c8;
+  --dark: #173633;
+  --line: #405d56;
+  --mint: #243f39;
+  --focus: #ffca80;
+  --shadow: 0 12px 40px #08161645;
+  --control: #75918a;
+  --on-action: #102d27;
+  --well: #122422;
+  --caution: #ffda95;
+  --caution-panel: #3a2b17;
+  --note: #c9d9ff;
+  --note-panel: #222f46;
+}
+
+[data-theme="dark"] :is(.topbar, .mission-panel, .part-button, dialog, .skip-link,
+    .scene-fallback, .cycle-overlay, .cl-readout, #cycle-learning, .noscript,
+    .studio-thumb, .studio-thumb span, .secondary-button) {
+  background: var(--panel);
+}
+[data-theme="dark"] :is(.panel-footer, .vocab-card, .safety-check, .sequence-slot,
+    .progress-track, .point-icon, .mini-count, .stat, .result-word,
+    .level-card.active, .cl-motion, .cl-practice, .cl-charge i) {
+  background: var(--well);
+  border-color: var(--line);
+}
+[data-theme="dark"] :is(.vocab-description, .footer, .footer-divider, .progress-item,
+    .sequence-slot.empty, .cl-legend time) {
+  color: var(--muted);
+}
+[data-theme="dark"] .badge-illustration {
+  background: var(--mint);
+  box-shadow: 0 0 0 9px var(--well);
+}
+[data-theme="dark"] .vocab-de {
+  color: var(--gold);
+  background: #4a391c;
+}
+[data-theme="dark"] :is(.check-chip, .word-input, .quiz-option,
+    .studio-choices button, .cl-form input, .cl-form select, .section-nav button,
+    .section-nav select, .sequence-options .sequence-option, .scene-tool, .selection-label) {
+  background: var(--panel);
+  color: var(--ink);
+  border-color: var(--control);
+}
+[data-theme="dark"] :is(.part-button:hover, .part-button.active, .secondary-button:hover,
+    .audio-button:hover, .section-nav button:enabled:hover, .section-nav select:hover,
+    .sequence-options .sequence-option:hover, .sequence-options .sequence-option:focus-visible,
+    .progress-item.done .step-number, .check-chip.done, .word-input[readonly],
+    .cl-legend li[aria-current], .cl-feedback.cl-yes, .cl-feedback.cl-key, .mold-view-facts li) {
+  background: var(--mint);
+  border-color: var(--control);
+  color: var(--ink);
+}
+[data-theme="dark"] :is(.primary-button, .scene-tool.active, .language-switch button[aria-pressed="true"],
+    .highlight-options button[aria-pressed="true"], .studio-choices button[aria-pressed="true"],
+    .cycle-stages li.active .cycle-stage-number, .progress-nav .progress-item.current .step-number,
+    .sequence-options .sequence-option:active) {
+  background: var(--green);
+  color: var(--on-action);
+  border-color: var(--green);
+}
+[data-theme="dark"] .primary-button:hover:not(:disabled) {
+  background: #b5f2df;
+}
+[data-theme="dark"] .quiz-option:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--mint);
+}
+[data-theme="dark"] :is(.feedback.good, .quiz-option.correct) {
+  color: var(--green);
+  background: var(--mint);
+  border-color: var(--control);
+}
+[data-theme="dark"] :is(.feedback.retry, .quiz-option.incorrect) {
+  color: var(--caution);
+  background: var(--caution-panel);
+  border-color: #9c794a;
+}
+[data-theme="dark"] .feedback.review {
+  color: var(--note);
+  background: var(--note-panel);
+  border-color: #778cba;
+}
+[data-theme="dark"] :is(.cl-motion-state, .cl-motion[data-phase="cool"] .cl-motion-state, .cl-overlap-label) {
+  color: var(--green);
+}
+[data-theme="dark"] :is(.cl-retry, .cl-empty,
+    .cl-motion[data-phase="hold"] .cl-motion-state, .cl-motion[data-phase="inject"] .cl-motion-state) {
+  color: var(--caution);
+}
+[data-theme="dark"] .mold-inspector:not([hidden]) {
+  background: var(--panel);
+  border-color: var(--line);
+}
+[data-theme="dark"] :is(.section-nav, .progress-nav, .sequence-options, dialog, #cycle-learning) :focus-visible {
+  outline-color: var(--focus);
+}
+
+/* Keep the model's light studio and its material colours in both themes. */
+[data-theme="dark"] .scene-caption {
+  color: #193933;
+}
+[data-theme="dark"] :is(.scene-badge, .scene-footnote) {
+  color: #193933;
+  background: #f5f6f2;
+  border-radius: .4rem;
+}
+[data-theme="dark"] .scene-footnote {
+  padding: .25rem .4rem;
+}
+[data-theme="dark"] .scene-frame.no-webgl {
+  background: repeating-linear-gradient(45deg, var(--well) 0 20px, var(--mint) 20px 21px);
+}
+[data-theme="dark"] .no-webgl :is(.scene-caption, .scene-footnote) {
+  color: var(--ink);
+  background: var(--panel);
+  border-radius: .4rem;
+}
+[data-theme="dark"] .no-webgl .scene-caption {
+  padding: .25rem .4rem;
+}
+[data-theme="dark"] .scene-frame:not(.no-webgl) :focus-visible {
+  outline-color: #094e92;
+}
