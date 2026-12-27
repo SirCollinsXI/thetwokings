@@ -17,6 +17,7 @@ async function waitForRelease() {
       assert.equal(response.status, 200);
       assert(html.includes('V0.1.14'));
       assert(html.includes('app.js?v=0.1.14'));
+      assert(html.includes('appearance.css?v=1'));
       return;
     } catch (error) {
       if (attempt === 29) throw error;
@@ -228,6 +229,94 @@ async function runCycleCase(browser, lang, width) {
   await context.close();
 }
 
+async function runAppearanceCase(browser, lang, width, startsDark) {
+  const scheme = startsDark ? 'dark' : 'light';
+  const opposite = startsDark ? 'light' : 'dark';
+  const mobile = width < 700;
+  const context = await browser.newContext({
+    viewport: { width, height: 900 }, isMobile: mobile, hasTouch: mobile,
+    reducedMotion: 'reduce', colorScheme: opposite
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(saved => {
+    localStorage.setItem('ttk-wilson-im-mission-v1', JSON.stringify(saved));
+  }, savedMission);
+
+  const get = selector => remote ? page.frameLocator('#ttk-page-frame').locator(selector) : page.locator(selector);
+  const press = async selector => mobile ? get(selector).tap() : get(selector).press('Enter');
+  const lookup = new URL('/?lang=' + lang, root);
+  if (remote) {
+    await page.goto(lookup.href, { waitUntil: 'domcontentloaded' });
+    await get('#navigation.nav-ready').waitFor();
+    await page.locator('#ttk-page-loading').waitFor({ state: 'hidden' });
+    await get('#home-theme').selectOption(scheme);
+    await press('#navigation > [data-copy="labNav"]');
+    await page.locator('#ttk-page-loading').waitFor({ state: 'hidden' });
+  } else {
+    await page.addInitScript(value => localStorage.setItem('ttk-home-theme', value), scheme);
+    await page.goto(lab(lang), { waitUntil: 'domcontentloaded' });
+  }
+  await get('#mold-inspector').waitFor();
+  const panel = get('#mission-panel');
+  const assertAppearance = async mode => {
+    await get('html[data-theme="' + mode + '"]').waitFor({ state: 'attached' });
+    assert.equal(await get('html').evaluate(node => getComputedStyle(node).colorScheme), mode);
+    const background = await panel.evaluate(node => getComputedStyle(node).backgroundColor);
+    assert.equal(background, mode === 'dark' ? 'rgb(24, 43, 41)' : 'rgb(255, 255, 255)');
+    assert(await get('html').evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+  };
+  await assertAppearance(scheme);
+  assert.equal(await get('[data-lang="' + lang + '"]').getAttribute('aria-pressed'), 'true');
+  await press('[data-mold-view="ejector"]');
+  assert((await get('#mold-view-facts').innerText()).includes(expected[lang].ejector));
+  await press('[data-highlight="outline"]');
+  const other = await context.newPage();
+  await other.goto(lab(lang), { waitUntil: 'domcontentloaded' });
+  await other.evaluate(value => localStorage.setItem('ttk-home-theme', value), opposite);
+  await assertAppearance(opposite);
+  assert.equal(await get('[data-highlight="outline"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await get('[data-mold-view="ejector"]').getAttribute('aria-pressed'), 'true');
+
+  await other.evaluate(() => localStorage.removeItem('ttk-home-theme'));
+  await page.emulateMedia({ colorScheme: scheme });
+  await assertAppearance(scheme);
+  await page.emulateMedia({ colorScheme: opposite });
+  await assertAppearance(opposite);
+
+  for (const mode of ['glow', 'original']) {
+    await press('[data-highlight="' + mode + '"]');
+    assert.equal(await get('[data-highlight="' + mode + '"]').getAttribute('aria-pressed'), 'true');
+    assert((await get('#mold-view-facts').innerText()).includes(expected[lang].ejector));
+  }
+  const restored = await panel.evaluate(node => {
+    return JSON.parse(node.ownerDocument.defaultView.localStorage.getItem('ttk-wilson-im-mission-v1'));
+  });
+  assert.equal(restored.phase, 'explore');
+  assert.deepEqual(restored.explored, ['hopper']);
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+async function runAppearanceFallback(browser) {
+  const context = await browser.newContext({ colorScheme: 'dark', viewport: { width: 320, height: 720 } });
+  await context.addInitScript(() => {
+    const read = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key) {
+      if (key === 'ttk-home-theme') throw new DOMException('Denied', 'SecurityError');
+      return read.call(this, key);
+    };
+  });
+  const page = await context.newPage();
+  await page.goto(lab('de'), { waitUntil: 'domcontentloaded' });
+  await page.locator('#parts-list button').first().waitFor();
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.locator('html[data-theme="light"]').waitFor({ state: 'attached' });
+  await context.close();
+}
+
 async function main() {
   await waitForRelease();
   const browser = await chromium.launch({ executablePath: process.env.CHROME, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -238,6 +327,13 @@ async function main() {
     await runCycleCase(browser, 'de', 1440);
     await runCycleCase(browser, 'en', 390);
     await runCycleCase(browser, 'zh', 320);
+    for (const lang of ['de', 'en', 'zh']) {
+      for (const width of [390, 1280]) {
+        await runAppearanceCase(browser, lang, width, width < 700);
+      }
+    }
+    await runAppearanceFallback(browser);
+    console.log('Lab appearance: six language and device routes, same live mission after theme changes, and storage fallback passed.');
   } finally {
     await browser.close();
   }
