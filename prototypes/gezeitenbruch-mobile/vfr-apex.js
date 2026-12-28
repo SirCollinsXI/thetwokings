@@ -32,7 +32,7 @@ export function target(d,layout=turns){
  if(d<t.entry){
   const end=prev?.exit??0;
   if(d<end+100&&end>0)return blend(prev.out,t.entry-end<195?t.outer:74,(d-end)/Math.min(t.entry-end,100));
-  if(d>=3820&&d<=4720)return 94*ease((d-3820)/95)*ease((4720-d)/95)+74*(1-ease((d-3820)/95)*ease((4720-d)/95));
+  if(d>=3820&&d<=4720)return 74+20*ease((d-3820)/95)*ease((4720-d)/95);
   return blend(74-14*bridgeAt(d),t.outer,(d-t.entry+95)/95)
  }
  if(d<a)return blend(t.outer,t.inside,(d-t.turn)/(a-t.turn));
@@ -48,7 +48,7 @@ export function corridor(m,fleet,gap,desired){
  const sec=gap/(Math.max(14,m.v)/3.6*U);
  let intervals;
  for(const a of fleet){
-  if(!Number.isFinite(a.gap)||a.departed===null)continue;
+  if(a.done||!Number.isFinite(a.gap)||a.departed===null)continue;
   const z=a.gap+a.velocity*scenicScale*sec;
   if(Math.abs(z-gap)>(a.bike?9:17)+Math.min(sec*2,12))continue;
   const pad=(a.bike?29:a.tractor||a.type==='truck'||a.type==='bus'?57:49)+(a.indicator?12:0);

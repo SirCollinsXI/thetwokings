@@ -347,7 +347,7 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
 #pitHint,#traceLabel,#pit p{font-size:12px;line-height:1.55;color:var(--muted)}
 #sip{position:absolute;right:2%;top:36%;color:#0a1a29;background:var(--gold);padding:6px;min-height:44px;z-index:2}
 #sip:disabled{opacity:1;background:var(--mint)}
-#recap{display:block;width:100%}
+#recap,#cornerMovie{display:block;width:100%}#cornerMovie{image-rendering:pixelated}
 #summary .finalGrid{min-width:0}
 #result dl{font-size:clamp(11px,3vw,14px)}
 #splits{overflow-wrap:anywhere}
@@ -406,7 +406,7 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
  <button id="withGhost"></button>
  <div class="stack"><button id="retry"></button><button id="vfrBoardResult"></button></div>
  </div></div>
- <details id="review" hidden><summary id="reviewTitle"></summary><p id="traceLabel"></p><canvas id="recap" width="380" height="155"></canvas></details>
+ <details id="review" hidden><summary id="reviewTitle"></summary><canvas id="cornerMovie" width="384" height="216"></canvas><p id="traceLabel"></p><canvas id="recap" width="380" height="155"></canvas></details>
  <details id="logger"><summary id="logTitle"></summary>
  <p id="legend"></p>
  <canvas id="chart" width="640" height="500"></canvas>

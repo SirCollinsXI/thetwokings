@@ -1,3 +1,5 @@
+import {createRide} from './vfr-core.js';
+import {createRoad} from './vfr-road.js';
 import {coach,turns} from './vfr-apex.js';
 const $=id=>document.getElementById(id);
 const settingsKey='gb.vfr.rig.v2';
@@ -12,6 +14,14 @@ export function pit(ride,tr,get,set,chron,start){
   west:prefs.west===true,clock:prefs.clock!==false,blur:prefs.blur===true,ghost:prefs.ghost!==false,
   roll:number(prefs.roll,0,35,29),dead:number(prefs.dead,0,22,7),sensitivity:number(prefs.sensitivity,70,145,100)};
  let run,slot,key,ghost,limit,loop;
+ // Ten minutes of local input. Playback rebuilds the scene from the same
+ // packed words, independently of the finish screen and the leaderboard.
+ const words=new Uint16Array(72000);
+ let length=0;
+ function record(word){
+  if(m.started&&length<words.length)words[length++]=word;
+  run.tick()
+ }
  const save=()=>set(settingsKey,cfg);
  const panel=$('pit');
  const element=(parent,type,label='')=>{
@@ -86,7 +96,7 @@ export function pit(ride,tr,get,set,chron,start){
  'Green accelerate · Yellow lift · Orange prepare · Red brake · Blue apex · Violet exit. Three clean bends in a row unlock espresso. Tap the cup for 8 s of focus.',
  '绿加速 · 黄收油 · 橙准备 · 红刹车 · 蓝弯心 · 紫出弯。连续三个好弯后点咖啡杯获得 8 秒专注。');
  function reset(){
-  cancelAnimationFrame(loop);ghost=run=null;m.drawLine=null;m.espresso=0;m.focusGap=m.focusLane=undefined;
+  cancelAnimationFrame(loop);length=0;$('review').ontoggle=null;ghost=run=null;m.drawLine=null;m.espresso=0;m.focusGap=m.focusLane=undefined;
   $('sip').hidden=$('review').hidden=true;
   if(!m.scenic)return;
   slot=cfg.slot;key=route();m.setup=Object.fromEntries(knobs.map((k,i)=>[k,cfg[slot][i]/100]));
@@ -144,7 +154,7 @@ export function pit(ride,tr,get,set,chron,start){
   run.results.forEach((a,i)=>telemetry.push(['K'+(i+1)+' · '+a.grade+' · '+Math.round(a.exit)+' km/h',chron(sectors[i])+' / '+chron(records[i])]));
   const top=run.results.reduce((x,y)=>x.value>=y.value?x:y);
   const t=turns[top.i],frames=run.track.filter(a=>a[0]>=t.entry*10&&a[0]<=t.exit*10);
-  if(frames.length>1)review(frames,top)
+  if(frames.length>1&&m.splitTicks[top.i]<=length)review(frames,top)
  }
  // Distance-aligned trace. Replay actual samples at the recorded 20 Hz.
  function review(frames,top){
@@ -152,12 +162,29 @@ export function pit(ride,tr,get,set,chron,start){
   box.hidden=false;box.open=false;
   write('reviewTitle',tr('Beste Kurve','Best bend','最佳弯道')+' · K'+(top.i+1)+' · '+top.grade);
   write('traceLabel',tr('Mint · Ideallinie   Gold · Deine Spur','Mint · target   Gold · actual','薄荷绿 · 理想路线   金 · 实际路线'));
-  let startTime;
+  const view=$('cornerMovie');
+  let startTime,sim,renderer,first,cursor,previous=-1;
+  function rewind(){
+   if(!sim){
+    sim=createRide();renderer=createRoad(view,sim)
+   }
+   sim.reset('scenic');sim.m.setup=m.setup;sim.m.west=m.west;
+   sim.m.drawLine=()=>{};
+   let pos=0;
+   while(pos<length&&sim.m.distance<turns[top.i].entry)sim.tick(words[pos++]);
+   first=cursor=pos;previous=-1
+  }
   const plot=(v,j)=>g.lineTo(12+352*(v[0]-frames[0][0])/(frames.at(-1)[0]-frames[0][0]),77-v[j]*.30);
   function paint(now){
    if(!box.open||!$('summary').open)return;
    startTime??=now;
    const i=Math.floor((now-startTime)/50)%frames.length,v=frames[i];
+   if(!sim||i<previous)rewind();
+   if(previous!==i){
+    const until=Math.min(first+i*6,length);
+    while(cursor<until&&!sim.m.finished)sim.tick(words[cursor++]);
+    renderer.render('tour',null,true,2,'near',false);previous=i
+   }
    g.fillStyle='#0a1a29';g.fillRect(0,0,380,155);
    g.fillStyle='#263a49';g.fillRect(12,33,352,88);
    g.fillStyle='#8493a3';g.fillRect(12,77,352,1);
@@ -169,7 +196,7 @@ export function pit(ride,tr,get,set,chron,start){
    g.fillStyle='#fff4d6';g.font='bold 14px monospace';g.fillText('K'+(top.i+1)+'   '+v[3]+' km/h   '+Math.abs(v[2])+'°   '+top.value+'/100',12,145);
    loop=requestAnimationFrame(paint)
   }
-  box.ontoggle=()=>{cancelAnimationFrame(loop);startTime=null;if(box.open)loop=requestAnimationFrame(paint)}
+  box.ontoggle=()=>{cancelAnimationFrame(loop);startTime=null;if(box.open)loop=requestAnimationFrame(paint);else sim=renderer=null}
  }
- return {cfg,reset,tick:()=>run?.tick(),ghost:()=>ghost&&m.elapsed<ghost.finish?ghost:null,finish,ticks,danger,hud}
+ return {cfg,reset,tick:record,ghost:()=>ghost&&m.elapsed<ghost.finish?ghost:null,finish,ticks,danger,hud}
 }

@@ -635,7 +635,7 @@ function loop(t){
   const [u,p]=read();
   while(bank>=step&&mode==='run'){
    const word=pack(u,p,command||(auto?0:1));command=0;
-   ride.tick(word);if(m.scenic)rig.tick();bank-=step;
+   ride.tick(word);if(m.scenic)rig.tick(word);bank-=step;
    if(m.started){
     if(course==='tour'&&!m.scenic)league.record(m.elapsed,word);
     if(league.rider&&league.rider.path[m.elapsed]>m.distance+.01)ghostAhead=true;

@@ -80,6 +80,29 @@ async function test(){
    time:+(m.elapsed*step+m.penalty).toFixed(2),clean:m.clean,contacts:m.hits,passes:m.passed,
    grades:guide.results.map(g=>g.grade).join('/'),wind:+crosswind.toFixed(2)}
  }
+ // Espresso is a visual aid. It expires on simulation time and never
+ // alters the recorded trajectory, contact state, or timing.
+ const {plan,turns,approach}=await import('./vfr-apex.js');
+ const moved=[...scenicBends];moved[1]+=180;
+ assert.notEqual(plan(moved)[0].out,turns[0].out);
+ assert.equal(turns[3].apex.length,2);
+ const sim={curve:0,limit:120,grip:1,tilt:0,distance:1080,v:175};
+ assert.ok(approach({...sim,grip:.6}).brake<approach(sim).brake);
+ const wall=[{gap:0,velocity:0,lane:55,tractor:true},{gap:0,velocity:0,lane:110}];
+ assert.equal(corridor(sim,wall,0,60),null);
+ reset('scenic');
+ const bonus=coach(m,fleet);
+ assert.equal(bonus.sip(),false);
+ for(let i=0;i<35000&&m.curve<3;i++){
+  const bend=(scenicBends[m.curve]??Infinity)-m.distance;
+  const aim=m.stage===0?75:bend<410?78:165;
+  tick(pack(-m.lateral*.018-m.dx*.004,(aim-m.v)*.25,0));bonus.tick()
+ }
+ assert.equal(m.clean,3);assert.ok(bonus.sip());assert.equal(m.espresso,8);
+ assert.equal(bonus.sip(),false);
+ const before=m.elapsed;
+ for(let i=0;i<960;i++){tick(pack(0,.35,0));bonus.tick()}
+ assert.equal(m.espresso,0);assert.equal(m.elapsed-before,960);
  const results=['straight','beginner','controlled','ideal','aggressive','expert'].map(s=>run(s));
  const [straight,beginner,controlled,ideal,aggressive,expert]=results;
  console.table(results);
