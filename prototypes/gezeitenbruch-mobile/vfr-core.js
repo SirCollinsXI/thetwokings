@@ -8,7 +8,7 @@ const PI=Math.PI,cos=Math.cos,clamp=(n,x,y)=>Math.min(y,Math.max(x,n));
 export const scenicStages=[0,640,1450,2490,3820,4720,5452,5840];
 export const scenicBends=[1630,1970,2300,6090,6500,6920];
 export const scenicRadii=[154,158,145,176,185,173];
-const scenicSpeeds=[122,108,116,104,89,82];
+export const scenicSpeeds=[122,108,116,104,89,82];
 export const scenicScale=.41;
 // A world station is measured along the route, not in screen pixels.
 // One simulated metre advances 2.5 layout units before route scaling.
@@ -30,6 +30,62 @@ export const bridgeAt=d=>fade(d,950,1360,84);
 // The exit is a guided left bend, not an extra scored corner. Share
 // the same eased curvature between the handlebars and the camera.
 export const exitLean=d=>Math.abs(d-168)<112?.5+.5*cos(PI*(d-168)/112):0;
+// RC36 geometry and transmissions: https://global.honda/jp/news/1990/2900220v.html
+// The 74 kW export model is approximated with a piecewise torque curve:
+// https://www.2ri.de/Bikes/Honda/1990/VFR750F?part=Doc . Rider, tyres,
+// damping, contact coordinates and drag are game calibrations, not limits.
+const gears=[0,2.846,1.882,1.450,1.227,1.111,1.035],mass=246+76,gravity=9.81;
+const moment=[36,40,44,49,53,56,60,64,69,72,70.6,61,44];
+export const scenicRadius=i=>(scenicSpeeds[i]/3.6)**2/(gravity*1.06);
+const tune=(m,key)=>clamp(m.setup?.[key]||1,.8,1.2);
+function propulsion(m,speed,gas,brake,cut){
+ const n=m.rpm/1000,base=Math.floor(n);
+ const nm=moment[base]+(n-base)*(moment[base+1]-moment[base]);
+ const ratio=gears[m.gear]*1.939*2.687*tune(m,'ratio');
+ const force=nm*ratio*.92/(1.997/(2*PI));
+ m.clutch=cut*clamp(.91+m.v/72,0,1);
+ m.limiting=m.rpm>11450;
+ const traction=gas*m.clutch*force/mass;
+ const rolling=.014*gravity,air=.5*1.225*.36*speed*speed*(1-.28*m.slipstream)/mass;
+ const engine=(1-gas)*(.18+.82*(n/11)**2)*ratio/6*clamp(m.v/32,0,1)*m.clutch;
+ // Friction ellipse. Lateral load consumes the reserve for both brakes
+ // and drive. The slip term penalises overspeed even at maximum steering.
+ const available=gravity*m.friction;
+ const required=speed*speed/m.radius;
+ const side=Math.max(required,gravity*Math.tan(Math.abs(m.tilt)*PI/3));
+ const reserve=Math.sqrt(Math.max(0,available*available-side*side));
+ m.braking=Math.min(Math.max(.22*available,reserve),brake*11.8);
+ m.skid=clamp((side-available)/gravity,0,1);
+ if(required>available+1.5)m.dirty=true;
+ return Math.min(9,reserve,traction)-rolling-air-engine-m.braking-m.skid*4
+}
+function surface(m,d){
+ const boundary=139-36*m.bridge;
+ const paint=m.stage===4?Math.abs(Math.abs(m.lateral)-47)<4:Math.abs(m.lateral)<4;
+ m.surface=Math.abs(m.lateral)>boundary-9?'gravel':m.cobbles>.5?'cobbles':paint?'paint':'asphalt';
+ m.friction=(m.surface==='gravel'?.62:m.surface==='cobbles'?1.04:m.surface==='paint'?1.22:1.43)-
+  m.wetness*(paint?.52:.39);
+ // Signed lateral wind, including the wake of a passing truck.
+ const crossing=m.west?fade(d,3950,4570,70):0;
+ m.wind=m.wake+(m.bridge*4.5+crossing*10.8+m.rain*3.6)*(.62+.38*Math.sin(d*.041));
+}
+function contact(m){
+ // Rotate pads and hard parts around the tyre's ground contact point.
+ // Positive clearance is air. Front and rear wheel compression combine
+ // at each contact point, while moving hips/arm change the lateral reach.
+ const lean=Math.abs(m.tilt*PI/3-m.bank);
+ const a=cos(lean),b=Math.sin(lean);
+ const load=m.travel+.08*m.nod;
+ const inside=clamp((Math.abs(m.tilt)*60-21)/34,0,1);
+ m.kneeGap=(.475-load-.055*inside)*a-(.215+.185*inside)*b;
+ m.elbowGap=(.895-load-.18*inside)*a-(.20+.254*inside)*b;
+ m.pegGap=(.326-m.travel)*a-.21*b;
+ const moving=m.v>5&&!m.edge;
+ m.knee=moving&&m.kneeGap<=0;
+ m.elbow=moving&&m.elbowGap<=0;
+ m.peg=moving&&m.pegGap<=0;
+ m.spark=m.peg&&m.v>30
+}
 // Unsprung road input arrives at the rear tyre one wheelbase later.
 // The two damped suspension legs respond to the same acceleration with
 // opposite signs. Units are metres and seconds, positive = compression.
@@ -40,9 +96,12 @@ function suspension(m,acc){
   return m.cobbles*(.0075*Math.sin(5.4*x)+.0045*Math.sin(9.7*x))+
    .009*Math.max(0,1-Math.abs(x-65)*.6)+.012*m.bump
  }
- const fork=bump(distance)-load,shock=bump(distance-1.47)+.76*load;
- m.forkRate+=((fork-m.fork)*530-32*m.forkRate)*step;
- m.shockRate+=((shock-m.shock)*390-26*m.shockRate)*step;
+ const sag=(1-tune(m,'preload'))*.043+Math.abs(m.tilt)*.006;
+ const fork=bump(distance)-load+sag,shock=bump(distance-1.47)+.76*load+sag;
+ const forkDamping=tune(m,m.forkRate>0?'compression':'rebound');
+ const rearDamping=tune(m,m.shockRate>0?'compression':'rebound');
+ m.forkRate+=((fork-m.fork)*530-32*forkDamping*m.forkRate)*step;
+ m.shockRate+=((shock-m.shock)*390-26*rearDamping*m.shockRate)*step;
  m.fork=clamp(m.fork+step*m.forkRate,-.055,.055);
  m.shock=clamp(m.shock+step*m.shockRate,-.05,.05);
  m.travel=(m.fork+m.shock)*.5;
@@ -52,8 +111,10 @@ function storyRoad(m,d){
  while(m.stage<7&&d>=scenicStages[m.stage+1])m.stage++;
  m.cobbles=fade(d,-50,605,45);
  m.bridge=bridgeAt(d);
- m.grade=.075*fade(d,4720,5440,135)+.052*fade(d,5840,7160,120);
+ m.grade=-.035*fade(d,2530,2890,105)-.03*fade(d,5452,5840,96)+.075*fade(d,4720,5440,135)+.052*fade(d,5840,7160,120);
  m.rain=fade(d,4720,5452,168);
+ const dryTrack=clamp(1-Math.abs(m.lateral-74)/35,0,1);
+ m.wetness=m.rain*(1-.38*dryTrack);
  m.tunnel=fade(d,5392,5900,96)
 }
 const axis=x=>Math.round(clamp(x,-1,1)*63)+63;
@@ -96,27 +157,30 @@ function trafficState(routed){
   route.push([2530,-70,-81,1,1],[2590,-70,-48,1,3],[2650,-70,-87,1,2],
    [1020,91,-70,0,2],[4150,38,78,0,3])
  }
- // Story vehicles enter from side roads at fixed rider milestones. After
- // entering they follow their own clocks, even when the rider rolls off.
- // [road position, km/h, lane, shape, colour, trigger, merge start, target lane]
+ // Scenery stations, signed cruise km/h, lane, class, paint and feeder station.
+ // Traffic is deterministic, including a fast rear entry and westbound works.
  const story=[
-  [440,32,74,0,3],[740,-37,-78,0,0],
-  [786,25,72,2,1,305],[1010,44,74,0,2,390],[1420,-52,-74,0,1,690],
-  [1535,59,68,1,3,1180],[1595,59,87,1,0,1180],[1655,59,66,1,2,1180],
-  [2210,-71,-64,1,2,1580],[2285,-71,-90,1,1,1580],[2360,-71,-65,1,3,1580],
-  [3430,-83,-78,0,0,2500],
-  [4030,97,74,0,3,3690],[4190,77,74,0,1,3690],
-  [3760,104,78,0,2,3370,3900,-70],
-  [5320,-77,-80,0,0,4720],[5250,54,84,0,2,4850],
-  [5900,-76,-70,0,3,5220],[6100,-69,-79,0,2,5420],
-  [6590,-56,-81,1,1,5890],[6980,-53,-70,0,1,6460]
+  [440,32,74,'car',3],[740,-37,-78,'estate',0],
+  [786,25,72,'tractor',1,305],[1010,44,74,'van',2,390],[1420,-52,-74,'car',1,690],
+  [1535,59,68,'bike',3,1180],[1595,59,87,'bike',0,1180],[1655,59,66,'bike',1,1180],
+  [2210,-71,-64,'bike',2,1580],[2285,-71,-90,'bike',1,1580],[2360,-71,-65,'bike',3,1580],
+  [3430,-83,-78,'car',0,2500],[3610,-115,-75,'sport',1,2670],
+  [4050,82,94,'truck',3,3460],[4260,90,94,'camper',1,3520],
+  [3900,130,0,'estate',2,3760],[3824,280,-94,'express',1,4020],
+  [4620,-158,-342,'sport',0,3770],[4690,-85,-436,'truck',3,3920],
+  [4650,-213,-248,'sport',2,4140],[3830,158,0,'van',0,4150],
+  [5320,-77,-80,'car',0,4720],[5250,54,84,'bus',2,4850],
+  [5900,-76,-70,'estate',3,5220],[6100,-69,-79,'van',2,5420],
+  [6590,-56,-81,'bike',1,5890],[6980,-53,-70,'bike',2,6460],
+  [5500,44,84,'car',3,4920],[7035,-85,-72,'car',2,6620]
  ];
  function vehicles(list,storyMode){
-  return list.map(([start,kph,lane,shape,paint,trigger=0,merge=0,to=lane],id)=>({
-   id,start,velocity:kph/1.44,lane,baseLane:lane,bike:shape===1,paint,front:kph<0,
-   tractor:storyMode?shape===2:routed&&id===1,
-   group:storyMode?shape===1&&id>=5&&id<=10:routed&&id>=12&&id<15,
-   trigger,merge,to,image:null
+  return list.map(([start,kph,lane,shape,paint,trigger=0],id)=>({
+   id,start,velocity:kph/1.44,lane,baseLane:lane,bike:storyMode?shape==='bike':shape===1,paint,front:kph<0,
+   tractor:storyMode?shape==='tractor':routed&&id===1,
+   group:storyMode?shape==='bike'&&id>=5&&id<=10:routed&&id>=12&&id<15,
+   type:storyMode?shape:null,cruise:kph,motorway:start>=3820&&start<4720,
+   large:shape==='truck'||shape==='bus'||shape==='camper',trigger,image:null
   }))
  }
  // Reuse the fleet array so that controls, mirrors and the audio mixer
@@ -131,13 +195,103 @@ function trafficState(routed){
   fleet.splice(0,fleet.length,...(scenic?journey:classic));
   for(const a of fleet){
    a.x=a.start;a.gap=a.trigger?Infinity:a.start;a.lane=a.baseLane;
-   a.done=a.touched=a.indicator=false;a.departed=a.trigger?null:0
+   a.done=a.touched=a.indicator=false;a.departed=a.trigger?null:0;
+   a.velocity=a.cruise/1.44;a.progress=a.cooldown=0;a.ahead=a.braking=a.counted=false
   }
  }
- function step(dt,distance,lateral,speed){
+ // Advance in real time. A passed car retains its own world position and
+ // can close from behind again. Lane changes reserve both lanes until done.
+ function driveFleet(distance,m,dt){
+  let event=0,wake=0,draft=0;
+  m.fasterBehind=false;
+  for(const a of fleet){
+   if(a.departed===null){
+    if(distance<a.trigger)continue;
+    a.departed=clock
+   }
+   if(a.done)continue;
+   const sign=a.front?-1:1;
+   let target=Math.abs(a.cruise);
+   // One-sided lanes end at junctions. Keep cross-traffic off the exit ramp.
+   if(a.motorway&&(a.x>=4720||a.x<3820)||!a.motorway&&
+      (a.start<3820&&a.x>=3820||a.start>=4720&&a.x<4720)){
+    a.gap=Infinity;a.done=true;continue
+   }
+   if(a.motorway&&m.west&&a.x>4240&&a.x<4520)target=Math.min(110,target);
+   if(!a.motorway){
+    const cap=a.x<640?55:a.x<1450?100:a.x<2490?120:a.x<3820?140:a.x<5452?110:a.x<5840?100:95;
+    target=Math.min(cap,target);
+    a.lane=a.baseLane*(1-.18*bridgeAt(a.x))
+   }
+   // Look for a leader in front. Larger speed differences require more space.
+   let leader=Infinity,pace=0;
+   for(const b of fleet){
+    if(b.departed===null||b.done||b.front!==a.front||Math.abs(b.lane-a.lane)>55)continue;
+    const dx=(b.x-a.x)*sign;
+    if(dx>0&&dx<leader){leader=dx;pace=Math.abs(b.velocity)*1.44}
+   }
+   if(!a.front&&a.x<distance&&Math.abs(a.lane-m.lateral)<43&&distance-a.x<leader){
+    leader=distance-a.x;pace=m.v
+   }
+   const speed=Math.abs(a.velocity)*1.44;
+   const headway=9+speed*.33+Math.max(0,speed-pace)*.55;
+   if(a.motorway&&!a.front){
+    if(a.indicator){
+     a.progress+=dt;
+     const t=clamp((a.progress-.58)/1.8,0,1);
+     a.lane=a.from+(a.dest-a.from)*t*t*(3-2*t);
+     if(t===1){a.indicator=0;a.lane=a.dest;a.cooldown=3}
+    }else if(a.cooldown>0)a.cooldown-=dt;
+    else{
+     const passing=(leader<headway+55&&pace+10<target)||(a.type==='estate'&&a.lane===0&&a.x<4110);
+     const dir=passing?-1:a.lane<94&&a.type!=='express'&&a.x>4160?1:0;
+     const dest=a.lane+dir*94;
+     if(dir&&Math.abs(dest)<=94&&a.x<4590){
+      const free=(dx,v)=>Math.abs(dx)>23+.75*Math.max(0,Math.sign(dx)*(speed-v));
+      let clear=Math.abs(m.lateral-dest)>49||free(distance-a.x,m.v);
+      for(const b of fleet){
+       if(!clear||b.departed===null||b.done||b.front||b===a)continue;
+       if((Math.abs(dest-b.lane)<55||b.indicator&&dest===b.dest)&&!free(b.x-a.x,b.velocity*1.44))clear=false
+      }
+      if(clear){a.from=a.lane;a.dest=dest;a.indicator=dir;a.progress=0}
+     }
+    }
+   }
+   if(leader<headway)target=Math.min(target,Math.max(0,pace+(leader-headway)*.7));
+   const next=speed+clamp(target-speed,-25*dt,(a.large?4:11)*dt);
+   a.braking=next<speed;
+   a.velocity=sign*next/1.44;
+   a.x+=a.velocity*dt*scenicScale;
+   a.gap=a.x-distance;
+   const side=Math.abs(m.lateral-a.lane);
+   if(!a.front&&a.gap<0&&a.gap> -260&&next>m.v+30)m.fasterBehind=true;
+   if(!a.front&&a.gap>5&&a.gap<64&&next>30)
+    draft=Math.max(draft,(1-a.gap/64)*clamp(1-side/57,0,1)*(a.large?1:a.bike?.22:.68));
+   if(Math.abs(a.gap)<16&&side<108)
+    wake+=(m.lateral>a.lane?1:-1)*clamp(1-Math.abs(a.gap)/16,0,1)*clamp(Math.abs(m.v-sign*next)/120,0,2)*(a.large?4:1.6);
+   const length=a.bike?2.6:a.large?7:4, width=a.bike?23:a.large||a.tractor?47:42;
+   if(!a.touched&&Math.abs(a.gap)<=length&&side<width){
+    event|=1;a.touched=true
+   }
+   if(Math.abs(a.gap)>25)a.touched=false;
+   if(a.gap>length)a.ahead=true;
+   if(!a.front&&a.ahead&&a.gap< -length){
+    if(!a.touched&&!a.counted){
+     event|=2;a.counted=true;
+     if(side>=width+8&&side<120&&!m.edge&&!m.bump)m.passClean++
+    }
+    a.ahead=false
+   }
+  }
+  m.slipstream+=(draft-m.slipstream)*(1-Math.exp(-3.5*dt));
+  m.wake=wake;
+  return events[event]
+ }
+ function step(dt,distance,lateral,speed,m){
   let event=0;
   if(!clock&&speed<=0)return events[0];
   clock+=dt;
+  if(scenic)return driveFleet(distance,m,dt/scenicScale);
   for(const a of fleet){
    if(a.done){
     // Let a passed vehicle leave the bottom of the view once. A later
@@ -145,17 +299,8 @@ function trafficState(routed){
     if(a.gap> -850)a.gap-=dt*Math.max(44,speed/1.44-a.velocity);
     continue
    }
-   if(a.departed===null){
-    if(distance<a.trigger)continue;
-    a.departed=clock
-   }
-   a.x=a.start+a.velocity*(clock-a.departed);
-   if(a.trigger){
-    const u=a.merge?clamp(Math.min((a.x-a.merge)/155,(4660-a.x)/155),0,1):0;
-    a.indicator=a.merge&&a.x>a.merge-145&&a.x<a.merge+155?-1:
-      a.merge&&a.x>4360&&a.x<4660?1:0;
-    a.lane=(a.baseLane+(a.to-a.baseLane)*u*u*(3-2*u))*(1-.18*bridgeAt(a.x))
-   }else if(!scenic&&routed&&(a.id===3||a.id===15)){
+   a.x=a.start+a.velocity*clock;
+   if(routed&&(a.id===3||a.id===15)){
     const laneChange=clamp((a.x-3380)/370,0,1)*clamp((4350-a.x)/340,0,1);
     a.lane=a.baseLane+(a.id===3?-34:-39)*laneChange
    }
@@ -185,11 +330,15 @@ export function createRide(routed=true){
 const traffic=trafficState(routed);
 const reach=[247,271,222];
 const vmaxCurve=[126,118,116,112,106,98];
-const ratios=[0,2.846,2.062,1.631,1.333,1.153,1.035], rpmFor=(kph,n)=>kph*1.939*2.687*ratios[n]*1000/(60*1.997);
+const ratios=[0,2.846,2.062,1.631,1.333,1.153,1.035], rpmFor=(kph,n)=>kph*1.939*2.687*(m.scenic?gears[n]*tune(m,'ratio'):ratios[n])*1000/(60*1.997);
 let tourScene,meters,local,straightTest,auto;
 const vfrMotion={},m=vfrMotion;
 function reset(course='tour'){
  straightTest=course==='straight';
+ Object.assign(m,{penalty:0,passClean:0,setup:null,west:false,knee:false,elbow:false,peg:false,
+  kneeGap:.475,elbowGap:.895,pegGap:.326,wind:0,wake:0,slipstream:0,fasterBehind:false,
+  radius:Infinity,bank:0,leanNeed:0,wetness:0,surface:'asphalt',friction:1.43,
+  countersteer:0,clutch:1,limiting:false});
  Object.assign(m,{fork:0,shock:0,forkRate:0,shockRate:0,travel:0,nod:0});
  tourScene=1;meters=local=0;traffic.reset(course==='scenic');
  Object.assign(m,{stage:course==='scenic'?0:-1,tunnel:0,cobbles:course==='scenic'?1:0,grade:0,bridge:0,
@@ -245,21 +394,31 @@ function tick(word){
  const turn=(tourScene===1?1:-1)*(k===1?1:-1);
  const enabled=!straightTest&&m.curve<tourScene*3;
  const f=enabled&&Math.abs(offset)<radius?.5*(1+cos(PI*offset/radius)):0;
- const banking=turn*f*(m.v/limit)**2*.67;
+ let banking=turn*f*(m.v/limit)**2*.67;
+ if(m.scenic){
+  surface(m,d);
+  m.radius=f>0?scenicRadius(m.curve)/f:Infinity;
+  m.bank=turn*f*.025;
+  m.leanNeed=turn*Math.atan(mps*mps/(gravity*m.radius))*180/PI;
+  banking=m.leanNeed/60-m.bank*3/PI;
+  // Countersteer is transient and changes sign when the rider straightens.
+  m.countersteer+=(.075*(m.dir-u)-m.countersteer)*(1-Math.exp(-dt*20))
+ }
  m.curveDir=enabled&&offset<Math.max(410,m.v*2.9)?turn:0;m.limit=limit;
  const maxLean=clamp(m.v/63,0,1);
  const exit=m.scenic?exitLean(d):0;
- const demand=(m.dir-.34*exit*(1-Math.abs(m.dir)))*maxLean;
+ const demand=clamp(m.dir+m.countersteer-.34*exit*(1-Math.abs(m.dir)),-1,1)*maxLean;
  m.tilt+=(demand-m.tilt)*(1-Math.exp(-dt*(7+3*brake)));
  const rebound=m.scenic?clamp(-m.forkRate*.09,0,.045):0;
- const grip=m.grip=1-.14*m.rain-.23*brake*brake-.07*gas-.15*Math.abs(m.pitch)-.11*m.cobbles-rebound;
+ const baseGrip=1-.14*m.rain-.23*brake*brake-.07*gas-.15*Math.abs(m.pitch)-.11*m.cobbles-rebound;
+ const grip=m.grip=m.scenic?baseGrip*clamp(m.friction/1.2,.65,1):baseGrip;
  m.maxTilt=Math.max(m.maxTilt,Math.abs(m.tilt)*60);
  // On the unranked journey, gently guide a stalled shoulder ride back to
  // the white line once the bend ends. Steering always cancels this nudge.
  const recover=m.scenic&&!f&&Math.abs(u)<.02&&m.v>8&&Math.abs(m.lateral)>117;
  m.shoulder=recover?m.shoulder+dt:0;
  const correction=m.shoulder>1.8?Math.sign(m.lateral)*.20:0;
- const turnRate=(m.tilt*grip-banking-correction+.34*exit*maxLean*grip)*clamp(m.v*2,0,168);
+ const turnRate=(m.tilt*grip-banking-correction+m.wind*.008+.34*exit*maxLean*grip)*clamp(m.v*2,0,168);
  m.dx+=(turnRate-m.dx)*(1-Math.exp(-dt*7));
  const boundary=139-36*m.bridge;
  if(d>120)m.lateral=clamp(m.lateral+dt*m.dx*compression*clamp((d-120)/200,0,1),-boundary,boundary);
@@ -268,8 +427,10 @@ function tick(word){
  // A long exit straight affords a quicker recovery than a switchback.
  if(v3&&!f&&Math.abs(m.dir)<.04&&Math.abs(m.lateral)>112)
   m.lateral+=(Math.sign(m.lateral)*112-m.lateral)*(1-Math.exp(-dt*(d>2156&&d<4300?1.35:.061)));
+ const wasEdge=m.edge;
  m.edge=Math.abs(m.lateral)>boundary-9&&m.v>3;
  m.spark=Math.abs(m.tilt)>.945&&m.v>76&&!m.edge&&d>490;
+ if(m.scenic&&m.edge&&!wasEdge)m.penalty+=2;
  if(m.edge&&f>0)m.dirty=true;
  // Scenic only. Measure the support provided by the rider throughout
  // the bend. Steering briefly on the straight cannot buy a clean bend.
@@ -283,6 +444,7 @@ function tick(word){
   const supported=!m.scenic||m.turnLoad>0&&m.turnIntegral>=m.turnLoad*.50;
   if(!m.dirty&&supported){m.clean++;message('clean',1.25)}
   else if(!m.dirty&&!supported)message('wide',1.25);
+  if(m.scenic&&(m.dirty||!supported))m.penalty+=5;
   m.turnLoad=m.turnIntegral=0;
   m.splitTicks.push(m.elapsed);m.curve++;m.dirty=false
  }
@@ -291,7 +453,7 @@ function tick(word){
   m.shift=0;
   if(auto){
    const rev=rpmFor(m.v,m.gear);
-   if(m.gear<6&&rev>=(v3&&m.gear===5?9740:10200+gas*350))change(1);
+   if(m.gear<6&&rev>=((v3||m.scenic)&&m.gear===5?9740:10200+gas*350))change(1);
    else if(m.gear>1&&rpmFor(m.v,m.gear-1)<(brake>.25?9700:gas>.7?9000:7600))change(-1)
   }else if(m.gear>1&&rpmFor(m.v,m.gear)<1620)change(-1)
  }
@@ -308,13 +470,15 @@ function tick(word){
  const penalty=(m.edge?clamp((m.v-39)*.40,0,21):0)+(m.bump>0?18:0);
  const capacity=(1-.2*m.rain)*Math.sqrt(1-.48*m.tilt*m.tilt);
  m.braking=brake*11.8*capacity;
- m.maxBrake=Math.max(m.maxBrake,m.braking);
+
  m.peakRpm=Math.max(m.peakRpm,m.rpm);
- const rough=m.cobbles*(.46*clamp(m.v/35,0,1)+.09*Math.max(0,m.v-72));
+ const rough=m.cobbles*(.32*clamp(m.v/35,0,1)+.048*Math.max(0,m.v-72));
  const grade=m.scenic?9.81*m.grade:v3&&d>4300&&d<5000?.54*Math.sin(PI*(d-4300)/700):0;
  if(!m.scenic)m.grade=grade/9.81;
- const acc=Math.min(9*capacity,traction)-drag-m.braking-penalty-grade-rough;
- if(m.scenic)suspension(m,acc);
+ const driveAcc=m.scenic?propulsion(m,mps,gas,brake,cut):Math.min(9*capacity,traction)-drag-m.braking;
+ const acc=driveAcc-penalty-grade-rough;
+ m.maxBrake=Math.max(m.maxBrake,m.braking);
+ if(m.scenic){suspension(m,acc);contact(m)}
  const wheel=gas>.9&&m.gear===1&&m.v>9&&m.v<73&&!m.edge?clamp((acc-6.2)*.44,0,1):0;
  const stop=brake>.86&&m.v>14?clamp((brake-.86)*7.15,0,1)*clamp((144-m.v)/47,0,1):0;
  m.pitch+=((wheel-stop)*clamp(1-Math.abs(m.tilt)*2.8,0,1)-m.pitch)*(1-Math.exp(-dt*8));
@@ -325,8 +489,8 @@ function tick(word){
  meters+=m.v/1.44*dt*compression;
  if(!straightTest){
   m.trafficClock+=dt*compression;
-  const ev=traffic.step(dt*compression,meters+(tourScene-1)*leg,m.lateral,m.v);
-  if(ev.hit){m.bump=.52;m.hits++;m.dirty=true;message('hit',.92)}
+  const ev=traffic.step(dt*compression,meters+(tourScene-1)*leg,m.lateral,m.v,m);
+  if(ev.hit){if(m.scenic){m.penalty+=6;m.v*=.78}m.bump=.52;m.hits++;m.dirty=true;message('hit',.92)}
   if(m.rain>0&&(m.edge||ev.hit))m.wetError=true;
   if(ev.pass){m.passed++;message('pass',1)}
  }

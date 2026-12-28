@@ -104,7 +104,7 @@ export function createScenery(){
    }
   })
  }
- function departure(g,d,front){
+ function departure(g,d,front,clock=0,west=false){
   if(d>2080&&d<4420){
    const fields=image(32,384,160,p=>{
     for(let i=0;i<384;i++){
@@ -121,17 +121,21 @@ export function createScenery(){
     for(let i=-13;i<=13;i++){
      const radius=Math.round(Math.sqrt(169-i*i));p(113-radius,51+i,2*radius,1,'#fff6b0')
     }
-    for(const x of [25,66,270,321,353]){
-     const y=50+Math.round(13*Math.sin(x));
-     p(x,y,3,101-y,'#855659');p(x,y,1,100-y,sand);
-     for(let k=0;k<3;k++){
-      const a=k*2*Math.PI/3+x;
-      for(let j=0;j<20;j++)p(x+j*Math.cos(a),y+j*Math.sin(a),j<10?2:1,2,cream)
-     }
-     p(x-1,y-1,4,4,rust)
-    }
    });
-   g.save();g.globalAlpha=Math.min(1,(d-2080)/200,(4420-d)/280);g.drawImage(fields,0,0);g.restore()
+   g.save();g.globalAlpha=Math.min(1,(d-2080)/200,(4420-d)/280);g.drawImage(fields,0,0);
+   if(west)g.globalAlpha*=Math.max(0,Math.min(1,(3190-d)/240));
+   for(const x of [25,66,270,321,353]){
+    const y=50+Math.round(13*Math.sin(x)),phase=clock*(.73+.19*Math.sin(x));
+    g.fillStyle='#855659';g.fillRect(x,y,3,101-y);
+    g.fillStyle=sand;g.fillRect(x,y,1,100-y);
+    g.fillStyle=cream;
+    for(let k=0;k<3;k++){
+     const a=k*2*Math.PI/3+x+phase,c=Math.cos(a),s=Math.sin(a);
+     for(let j=0;j<20;j++)g.fillRect(x+Math.round(j*c),y+Math.round(j*s),j<10?2:1,2)
+    }
+    g.fillStyle=rust;g.fillRect(x-1,y-1,4,4)
+   }
+   g.restore()
   }
   if(d>=460||front>.93)return;
   g.save();g.globalAlpha=Math.min(1,(.93-front)*3);

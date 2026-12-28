@@ -336,6 +336,21 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
  .free .band{top:max(50px,15%)}
  .free .pad :is(.upper,.lower){padding-inline:4px;letter-spacing:0}
 }
+#pit,#handling,#review{border-top:1px solid var(--rule);padding:8px 0}
+#pit summary,#handling summary,#review summary{color:var(--gold);padding:9px 0}
+#pit label,#handling label{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;padding-block:6px;min-height:38px}
+#pit input[type=range],#handling input[type=range]{width:100%;margin:0;accent-color:var(--mint);height:30px}
+#pit output,#handling output{color:var(--mint)}
+#pit [aria-pressed=true]{color:#102d38;background:var(--mint)}
+#pit .presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#pit .presets button{padding:3px;font-size:12px}
+#pitHint,#traceLabel,#pit p{font-size:12px;line-height:1.55;color:var(--muted)}
+#sip{position:absolute;right:2%;top:36%;color:#0a1a29;background:var(--gold);padding:6px;min-height:44px;z-index:2}
+#sip:disabled{opacity:1;background:var(--mint)}
+#recap{display:block;width:100%}
+#summary .finalGrid{min-width:0}
+#result dl{font-size:clamp(11px,3vw,14px)}
+#splits{overflow-wrap:anywhere}
 </style></head>
 <body><main>
 <header><div class="brand">VFR <b>750 F</b><small>Werners Passfahrt</small></div>
@@ -355,7 +370,7 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
 <canvas width="384" height="216" id="view" aria-label="Werners VFR auf der Straße"></canvas>
 <div class="stage" id="zone">Thann</div><div id="bend" hidden></div><div id="zones" aria-hidden="true"><b style="left:16.25%"></b><b style="left:29.17%"></b><b style="left:41.81%"></b><b style="left:66.25%"></b><b style="left:79.17%"></b><b style="left:91.81%"></b><i id="locator"></i></div>
 <div id="lineMeter" aria-hidden="true"><i id="axle"></i></div>
-<span id="split" hidden></span><span id="rival" hidden></span><span id="status">Gas nach oben ziehen</span><div id="progress"></div></div>
+<button id="sip" hidden>☕</button><span id="split" hidden></span><span id="rival" hidden></span><span id="status">Gas nach oben ziehen</span><div id="progress"></div></div>
 <div class="band"><span id="landscapeZone" aria-hidden="true"></span><span id="weather" hidden>☂</span><span id="angle">0° Schräglage</span><span id="score">0/6 Kurven</span><span id="passes">0 überholt</span></div>
 <div class="pads">
 <div class="pad" id="steer" role="slider" aria-label="Lenken" aria-orientation="horizontal" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0"><span class="upper">LENKEN</span><div class="track"></div><div class="knob"></div><span class="lower" id="leftRead">Links · Rechts</span></div>
@@ -372,10 +387,12 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
  <label class="row lensRow"><span id="cameraLabel"></span><select id="cameraChoice"></select></label>
  <label class="toggle"><input type="checkbox" id="terrain"> <span id="terrainLabel">Godot 3D · 10 MB</span></label>
  <label class="toggle"><input type="checkbox" id="fixedPads"> <span id="fixedLabel"></span></label>
+ <details id="pit"></details><details id="handling"></details>
  <p id="menuTip"></p>
  <div class="stack"><button id="tour"></button><button id="vfrBoardLink"></button><button id="straight"></button><button id="practice"></button></div>
  <button id="scenic"></button>
  <label class="toggle"><input type="checkbox" id="ideal"> <span id="idealLabel"></span></label>
+ <p id="pitHint"></p>
  <details><summary id="awardsTitle"></summary><div id="awards"></div></details>
  <details><summary id="controlsTitle"></summary><div id="instructions"></div></details>
  <button class="mainbtn" id="continue"></button>
@@ -389,6 +406,7 @@ dialog a{display:inline-block;padding:10px 0;color:var(--mint)}
  <button id="withGhost"></button>
  <div class="stack"><button id="retry"></button><button id="vfrBoardResult"></button></div>
  </div></div>
+ <details id="review" hidden><summary id="reviewTitle"></summary><p id="traceLabel"></p><canvas id="recap" width="380" height="155"></canvas></details>
  <details id="logger"><summary id="logTitle"></summary>
  <p id="legend"></p>
  <canvas id="chart" width="640" height="500"></canvas>

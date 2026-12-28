@@ -35,14 +35,14 @@ func _ready() -> void:
 
 func road_mesh() -> ArrayMesh:
  # Cross-section in world space. Duplicate x for the faces of the barrier.
- var section := [-2800,-680,-360,-196,-164,-159,-159,-151,-151,-146,-137,-2,
+ var section := [-2800,-740,-534,-492,-488,-342,-201,-196,-164,-159,-159,-151,-151,-146,-137,-2,
   2,137,146,151,151,159,159,164,196,360,680,2800]
  var verts := PackedVector3Array()
  var idx := PackedInt32Array()
  var width := section.size()
  for i in SLICES:
   for j in width:
-   var top := j == 6 or j == 7 or j == 16 or j == 17
+   var top := j == 10 or j == 11 or j == 20 or j == 21
    verts.append(Vector3(section[j], 16.0 if top else 0.0, 64.0-i*STEP))
    if j and i:
     var k := i*width+j
@@ -76,7 +76,14 @@ func _process(_delta: float) -> void:
  for i in SLICES:
   sweep[i] = path[i]
  var dy := sag if s.motion else 0.0
+ # Share the exact perspective of the sprite layer. Setting both FOV and
+ # distance to the tyre plane keeps the scale at z = 0 invariant.
+ var lens := clampf(float(s.focal), 23., 86.)
+ cam.fov = rad_to_deg(2.0 * atan(108.0 / lens))
+ cam.position.z = lens
  cam.position.y = float(s.height) + dy
+ road.set_shader_parameter("viaduct", bool(s.west))
+ road.set_shader_parameter("dry_track", Vector2(s.dryLane, s.wetness))
  road.set_shader_parameter("offset",Vector2((float(s.pivot)-192.0)/192.0,(float(s.horizon)-108.0)/108.0))
  road.set_shader_parameter("way",Vector4(s.d,s.rain,s.bridge,s.scenic))
  road.set_shader_parameter("gates",Vector4(s.town,s.motorway,s.hills,s.bore))

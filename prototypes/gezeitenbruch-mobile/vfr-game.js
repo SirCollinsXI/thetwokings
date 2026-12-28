@@ -1,4 +1,5 @@
 import {createRide,step,leg,district,corners,pack,earned,gold,encode,maxSteps,scenicStages,scenicBends} from './vfr-core.js';
+import {pit} from './vfr-pit.js';
 import {createLeague} from './vfr-league.js';
 import {createMotor} from './vfr-audio.js';
 import {createRoad} from './vfr-road.js';
@@ -45,6 +46,7 @@ const stageHints=[
  tr('Gegenverkehr','Oncoming traffic','对向来车'),
  tr('Vor der Kehre bremsen','Brake before the turn','入弯前刹车')
 ];
+const rig=pit(ride,tr,get,set,chron,()=>{paced=true;select('tour')});
 let paced=scenic,idealPreference=get('gb.vfr.ideal.v2',null);
 const league=createLeague({lang,m,chron,launchRace:rival=>{paced=false;select('tour',rival)}});
 const names={
@@ -310,7 +312,7 @@ function finish(){
  const badges=awardInfo.filter((_,i)=>fresh>>i&1).map(a=>a[0]);
  medals|=fresh;
  text('badges',badges.join('  '));set('gb.vfr.trophies.v2',medals);awards();
- if(tour)Reise.complete('vfr',m.elapsed*step,m.clean);
+ if(tour)Reise.complete('vfr',rig.ticks()*step,m.clean);
  else if(fresh)window.postCard?.mark();
  const target=league.rider||previous;
  baseline=target;reference=chartCache=null;
@@ -324,10 +326,12 @@ function finish(){
  if(target)lines.push([league.rider?league.name():tr('Zur Bestzeit','To best','与最佳差值'),gap(m.elapsed-(target.finish||target.steps))]);
  if(straight)lines.push(['0 – 100 km/h',m.time100?decimal(m.time100.toFixed(2))+' s':'—'],['0 – 200 km/h',m.time200?decimal(m.time200.toFixed(2))+' s':'—']);
  else lines.push([tr('Saubere Kurven','Clean bends','完美过弯'),m.clean+(tour?' / 6':' / 3')],[tr('Überholt','Overtakes','超车'),m.passed],[tr('Kontakte','Contacts','碰撞'),m.hits]);
- const list=document.createElement('dl');stats(list,lines);$('result').replaceChildren(list);
+ $('withGhost').hidden=m.scenic;
  const telemetry=[[tr('Max. Schräglage','Peak lean','最大倾角'),r(m.maxTilt)+'°'],[tr('Max. Drehzahl','Peak RPM','最高转速'),r(m.peakRpm)+' rpm'],[tr('Max. Bremse','Peak braking','最大减速度'),decimal(m.maxBrake.toFixed(1))+' m/s²']];
  m.splitTicks.forEach((tick,i)=>telemetry.push([tr('Kurve','Bend','弯道')+' '+(i+(course==='practice'?4:1)),chron(tick)+(target?'  '+gap(tick-target.at[i]):'')]));
  if(ranked)telemetry.push([tr('Ziel','Finish','终点'),chron(m.elapsed)+(target?'  '+gap(m.elapsed-(target.steps||target.finish)):'')]);
+ rig.finish(lines,telemetry);
+ const list=document.createElement('dl');stats(list,lines);$('result').replaceChildren(list);
  stats($('splits'),telemetry);$('logger').open=false;$('seek').value=end/2;
  $('next').hidden=!tour;
  text('swapTrack',tour?names.practice:names.tour);
@@ -374,6 +378,7 @@ function select(which,rival=null){
  course=which;ghostAhead=false;clearInputs();last=bank=0;
  passed=mirrorUntil=0;
  soundV4.reset();ride.reset(paced&&which==='tour'?'scenic':course);
+ rig.reset();
  // Move all six bend markers when switching between the two layouts.
  const marks=$('zones');
  marks.querySelectorAll('b').forEach((el,i)=>{
@@ -381,7 +386,7 @@ function select(which,rival=null){
   el.style.left=100*pos/(2*leg)+'%'
  });
  marks.style.background=m.scenic?'linear-gradient(to right,#b69265 0 34.58%,#e5ad6d 34.58% 53.06%,#4489ba 53.06% 65.56%,#adc7e6 65.56% 75.72%,#76808a 75.72% 81.11%,#7dc68c 81.11% 100%)':'';
- $('ideal').checked=idealPreference??(which==='practice');
+ $('ideal').checked=idealPreference??(m.scenic||which==='practice');
  league.begin(rival);
  baseline=rival||(!m.scenic&&which==='tour'?league.localBest():null);reference=null;
  current=trace(m.distance,course==='straight'?6200:7200);sample(current,m);
@@ -434,7 +439,7 @@ function moveAxis(e){
  if(i<0)return;
  const {x,y,radius,free}=origins[i];
  const delta=(i?y-e.clientY:e.clientX-x)/radius;
- pads[i]=shape(delta,free?.075:.046);
+ pads[i]=shape(delta*rig.cfg.sensitivity/100,free?rig.cfg.dead/100:.046);
  if(free){
   const axis=axes[i],travel=r(clamp(delta,-1,1)*radius);
   axis.firstChild.style.transform='translate(-50%,-50%) '+(i?'translateY('+(-travel):'translateX('+travel)+'px)';
@@ -565,7 +570,7 @@ function draw(){
  const lens=rear?'rear':camera,mirror=!rear&&m.elapsed<mirrorUntil;
  if(canvas.dataset.camera!==lens)canvas.dataset.camera=lens;
  if(canvas.hasAttribute('data-mirror')!==mirror)canvas.toggleAttribute('data-mirror',mirror);
- road.render(course,rider,true,Reise.quality(),lens,mirror);
+ road.render(course,rider||rig.ghost(),true,Reise.quality(),lens,mirror);
  knobs[0].style.transform='translate(-50%,-50%) translateX('+r(34*u[0]*padBoxes[0]/100)+'px)';
  knobs[1].style.transform='translate(-50%,-50%) translateY('+r(-(wide.matches?30:34)*u[1]*padBoxes[1]/100)+'px)';
  knobs[1].style.background=u[1]<-.05?'var(--red)':'var(--gold)';
@@ -578,7 +583,7 @@ function draw(){
  document.body.classList.toggle('rolling',m.started);
  hudTick=m.elapsed;
  text('leftRead',Math.abs(m.tilt)>.03?r(Math.abs(m.tilt)*60)+'°':tr('Links · Rechts','Left · Right','左 · 右'));
- text('speed',r(m.v));text('timer',chron(m.elapsed));
+ text('speed',r(m.v));text('timer',chron(rig.ticks()));
  text('revNum',String(r(m.rpm/10)*10).replace(/(\d)(?=\d{3}$)/,lang==='de'?'$1.':'$1,'));
  $('mask').style.transform='translateX('+(m.rpm/115)+'%)';
  $('progress').style.transform='scaleX('+m.distance/(straight?6200:7200)+')';
@@ -607,11 +612,12 @@ function draw(){
  }
  const direction=m.lateral>0?'← ':'→ ';
  const hit=tips[m.feedback]+(m.feedback==='clean'?' '+m.clean+'/'+(course==='practice'?3:6):m.feedback==='gear'?' '+m.gear:'');
- const hint=rear?rearName:viewNotice?viewNotice:m.neutral?tips.neutral:!m.started?startTip:
+ rig.hud();
+ const hint=rear?rearName:viewNotice?viewNotice:rig.danger()||(m.neutral?tips.neutral:!m.started?startTip:
   m.edge?direction+tr('Zurück auf die Straße','Back to the road','返回公路'):m.noteTime>0?hit:
   m.scenic&&m.distance-scenicStages[m.stage]<155?(wide.matches?stages[m.stage]+' · ':'')+stageHints[m.stage]:
   m.pitch>.45?'Wheelie':m.pitch<-.45?'Stoppie':m.spark?tr('Funkenflug','Sparks','火花'):
-  m.shift<0?tr('↓ Zwischengas','↓ Throttle blip','↓ 补油'):m.rain>.05&&m.rain<.66&&m.distance<4800?tr('Regen · weniger Grip','Rain · less grip','下雨 · 抓地力降低'):'';
+  m.shift<0?tr('↓ Zwischengas','↓ Throttle blip','↓ 补油'):m.rain>.05&&m.rain<.66&&m.distance<4800?tr('Regen · weniger Grip','Rain · less grip','下雨 · 抓地力降低'):'');
  $('status').hidden=!hint;text('status',hint)
 }
 const padBoxes=[0,0];
@@ -629,7 +635,7 @@ function loop(t){
   const [u,p]=read();
   while(bank>=step&&mode==='run'){
    const word=pack(u,p,command||(auto?0:1));command=0;
-   ride.tick(word);bank-=step;
+   ride.tick(word);if(m.scenic)rig.tick();bank-=step;
    if(m.started){
     if(course==='tour'&&!m.scenic)league.record(m.elapsed,word);
     if(league.rider&&league.rider.path[m.elapsed]>m.distance+.01)ghostAhead=true;
@@ -650,4 +656,5 @@ Reise.init({id:'vfr',pause,resume,restart,extra:()=>[
 localize();shiftMode(true);layout();soundIcon();road.begin();
 select(speedrun?'tour':['straight','practice'].includes(queue.get('enter'))?queue.get('enter'):'tour');
 if(queue.get('enter')==='board'){show();league.open()}
+if(scenic&&queue.get('pit')==='1'){show();$('pit').open=true;$('pit').scrollIntoView()}
 requestAnimationFrame(loop);
