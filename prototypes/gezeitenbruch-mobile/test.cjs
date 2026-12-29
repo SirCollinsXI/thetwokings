@@ -696,3 +696,4 @@ if(+process.versions.node.split('.')[0]>=22)require('./save-test.cjs');
 if(+process.versions.node.split('.')[0]>=22)require('./vfr-ranking-test.cjs');
 
 require('./vfr-stages-test.cjs');
+require('./dynamics-test.cjs');

@@ -1,0 +1,46 @@
+# Gezeitenbruch · VFR 2.0
+
+## Probefahrt
+
+[In Thann starten](./VFR.html?lang=de&enter=scenic&godot=1) · [Bei Pete abstimmen](./VFR.html?lang=de&enter=scenic&pit=1) · [Kurvenvergleich ansehen](./VFR2-Kurvenvergleich.mp4)
+
+Der Film zeigt zwölf Sekunden derselben simulierten Fahrt. Links zeichnet der Pixelrenderer aus #175, rechts der neue Renderer. Die gemeinsame Bewegung macht Kamerahöhe, Blickführung und Horizont vergleichbar. Die Aufnahme ist stumm. Sie wird beim Spielen nicht geladen.
+
+- Mit dem Auge oder C durch die vier Vorwärtsansichten schalten. Den Spiegel oder B für den Rückblick halten. Im Menü „Lenkung & Helm“ lassen sich Totzone, Empfindlichkeit, Helmneigung bis 35° und Randunschärfe ändern.
+- Bei Pete vor der Abfahrt das Fahrwerk auswählen. Alternativ im Streckenmenü unter „Pete“ Setup A und B vergleichen, eine Testfahrt starten oder die Weststrecke wählen. Die Zeiten werden pro Variante und Konfiguration lokal gespeichert.
+- Auf der Ideallinie steht Grün für Gas, Gelb für Gas weg, Orange für Vorbereitung, Rot für Bremsen, Blau für den Apex und Violett für den Ausgang. Bei drei sauberen Kurven in Folge erscheint die Tasse. Antippen aktiviert acht Sekunden zusätzliche Hinweise. Die Uhr läuft weiter.
+- Am Ziel „Beste Kurve“ öffnen. Eine separate Simulation spielt die Lenk- und Gasbefehle erneut ab. Die Grafik darunter vergleicht Sollspur und gefahrene Linie. Der eigene Geist wird in der Reisefahrt lokal gespeichert. Die Aufzeichnung ist auf zehn Minuten begrenzt.
+- Die letzte Gondel ist eine optionale Vier-Minuten-Wertung. Bei Verspätung ist die Aufgabe verfehlt, die Geschichte geht weiter. Die Originalfahrten für die Ranglisten v2 und v3 bleiben getrennt.
+
+## Technik
+
+Das 120-Hz-Modell in vfr-core.js führt die Simulation für die Reise. Die Daten für Masse, Radstand und Übersetzungen stammen aus [Hondas RC36-Tabelle](https://global.honda/jp/news/1990/2900220v.html). Das Drehmoment ist eine Näherung für die [Exportversion](https://www.2ri.de/Bikes/Honda/1990/VFR750F?part=Doc). Reifen, Dämpfung, Fahrergewicht, Kontaktgeometrie und die sechs Kurvenradien sind Spielparameter. Godot 4.8 verarbeitet Straßenmesh, Perspektive, Federimpulse und Oberflächen. Der WebGL-Ausfall führt zur Pixelansicht. Die Spielphysik läuft dabei weiter.
+
+Die Route ist eine verdichtete Spielwelt. Die Westvariante verändert die Autobahnkulisse, Verkehr und Seitenwind. Der Verkehr nutzt feste Einfahrpunkte, danach Abstandsregelung, Zieltempo und Spurentscheidungen. Die Linie prognostiziert freie Korridore. Sie blendet bei erkannten Blockaden ein Stoppsignal ein. Es gibt keine Garantie für konfliktfreie Manöver.
+
+Der lokale Audiomischer verwendet die bestehende V4-Bank und zwei kurze, bearbeitete ElevenCreative-Samples vom 28.12.2026 für Knie und Ellenbogen (PNuTnx52z3Im0SIsiyEt und C2JrtUrBEA6G0MpgwSrf). Metallkontakt, Fahrtwind, Gegenüberholungen, Hall und Espresso werden getrennt gemischt. Keine Musikänderungen. Die Bilder aus #175 bleiben unverändert.
+
+Der Slalom übernimmt verstellbare Eingaben, Linienführung, Neigung, dynamische Perspektive, lokalen Geist und fünf Zeitabschnitte. 16 Tore, zwei Sekunden je Fehltor. Bei reiner Schussfahrt werden im Test acht Tore verpasst.
+
+## Messprotokoll
+
+Die Zeiten sind reproduzierbare Eingabeprofile, keine menschlichen Rekorde. Bewertet werden Rohzeit plus 6 s pro Kontakt, 5 s pro verfehlter Kurve und 2 s beim Eintritt in den Randbereich.
+
+| Profil | Fahrt in s | Strafen in s | Gesamt in s | Sauber | Kontakte |
+|---|---:|---:|---:|---:|---:|
+| Vollgas geradeaus | 199,72 | 76 | 275,72 | 0/6 | 6 |
+| Einstieg | 274,65 | 0 | 274,65 | 6/6 | 0 |
+| Kontrolliert | 238,83 | 0 | 238,83 | 6/6 | 0 |
+| Ideallinie | 182,70 | 0 | 182,70 | 6/6 | 0 |
+| Aggressiv | 146,55 | 48 | 194,55 | 0/6 | 3 |
+| Experte | 169,46 | 0 | 169,46 | 6/6 | 0 |
+
+Vorher kam das Vollgasprofil nach 185,92 s an, die kontrollierte Fahrt bei 165 km/h Zieltempo auf der Geraden und 78 km/h vor den Kurven nach 237,03 s. Jetzt liegt die kontrollierte Fahrt 36,89 s vor Vollgas. Der Abstand zum Einsteiger beträgt nur 1,07 s. Diesen Wert bei echten Fahrten erneut prüfen.
+
+### Reproduktion im Spielordner
+
+- `node test.cjs` einschließlich `dynamics-test.cjs` prüft unter anderem die sechs Fahrten, 30/60/120-Hz-Eingabebündel, Apex, Wiederüberholen, 280 neben 130 km/h, Federung, Kontakte, Espresso, Speicherung und Ranglisten.
+- `node browser.cjs chromium` und `node browser.cjs webkit` prüfen die Kampagne einschließlich Kamera, Audio, Slalom und Millisekundenmessung der Reflektoren im Pixelrenderer.
+- `node godot-test.cjs chromium` prüft das optionale Laden, Bildbestätigung und den WebGL-Ausfall. `node optics-test.cjs chromium` prüft 50, 100, 130, 150, 180, 200 und 225 km/h an fünf aufeinanderfolgenden Pfosten. Dabei werden Position und Tempo auf einem virtuellen Prüfstand vorgegeben. Die fahrdynamische Gegenprobe erfolgt separat mit `post-test.cjs`. Alle 70 Kombinationen lagen unter 2 % Abweichung. Größte Abweichung rund 0,51 % bei 130 km/h. Beide Rückblicke verwenden den gemeinsamen Spiegelrenderer.
+- `node pit-test.cjs chromium` prüft fünf mobile Layouts, schnelle Ansichtwechsel, zwei gleichzeitige Eingaben, Probefahrt, Wiedergabe und Neustart. Lokaler Chromium-Lauf mit eingebundenen Dateien und stummer Wiedergabe etwa 180–192 ms bis zum Ladeereignis, 9,54 MiB gemeldeter JS-Heap nach dem Neustart und rund 55 kB lokaler Speicher. Einzelmessung, ohne GPU-Speicher und ohne Gerätebenchmark. Die Vorschau lieferte das optionale Godot-Paket bei einer Einzelmessung in 3,19 s aus.
+- Auf echten iPhones und iPads bleiben Safari-Audiofreigabe, Doppeltippen, Komfort in Schräglage, thermische Stabilität und Bildraten über eine ganze Fahrt offen.

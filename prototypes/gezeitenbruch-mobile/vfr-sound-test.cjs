@@ -71,6 +71,54 @@ async function suite(){
    if(rich)assert.ok(result.ticks>3&&result.ticks<4);
   }
   assert.equal(requests,2);
+  // Distinguish the two nylon contacts from the metal peg. A faster
+  // car can pass from behind, then re-enter after changing lanes.
+  const scene=await p.evaluate(async()=>{
+   const {createMotor}=await import('./vfr-audio.js');
+   const ac=new OfflineAudioContext(2,88200,44100),sources=[],decodes=[];
+   let now=0;
+   const clock=new Proxy(ac,{get(target,key){
+    if(key==='currentTime')return now;
+    if(key==='state')return 'running';
+    if(key==='decodeAudioData')return bytes=>{
+     const done=ac.decodeAudioData(bytes);decodes.push(done);return done
+    };
+    if(key==='createBufferSource')return ()=>{
+     const v=ac.createBufferSource(),start=v.start.bind(v);
+     v.start=(at,offset)=>start(at||now,offset||0);sources.push(v);return v
+    };
+    const x=target[key];return typeof x==='function'?x.bind(target):x
+   }});
+   const engine=createMotor(.75,clock);
+   await engine.unlock();await Promise.all(decodes);
+   const state={scenic:true,lateral:80,wind:-10,wetness:.85,slipstream:.6};
+   const car={lane:0,gap:-8,velocity:280/1.44};
+   const update=()=>engine.update(6800,.63,0,4,130,1,0,.7,state,[car],.41);
+   for(let j=1;j<100;j++){
+    now=.02*j;
+    state.knee=j>12&&j<55;
+    state.elbow=j>28&&j<48;
+    state.peg=j>35&&j<43;
+    state.espresso=j>52?8:0;
+    state.fasterBehind=j<9;
+    if(j===15)car.gap=12;
+    if(j===31)car.gap=115;
+    if(j===50){car.velocity=80/1.44;car.gap=5}
+    if(j===78)engine.mute(true);
+    update();
+   }
+   const output=await ac.startRendering(),left=output.getChannelData(0),right=output.getChannelData(1);
+   const stats={pads:sources.filter(x=>x.loop&&x.loopStart>0).map(x=>x.loopStart),
+    shots:sources.filter(x=>!x.loop).length,
+    side:left.some((x,i)=>Math.abs(x-right[i])>.001),
+    clean:left.every(x=>Number.isFinite(x)&&Math.abs(x)<1),
+    muted:right.slice(-500).every(x=>Math.abs(x)<.0001)};
+   engine.dispose();return stats
+  });
+  assert.equal(scene.shots,3,'two reciprocal passes and one espresso cue');
+  assert.equal(scene.pads.length,2);
+  assert.ok(scene.pads[0]<scene.pads[1]&&scene.side&&scene.clean&&scene.muted,JSON.stringify(scene));
+
   // One common start clock when ready, independent fallback after
   // a failed request, then exactly seven extra loops after reset.
   await p.unrouteAll();

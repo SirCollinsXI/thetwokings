@@ -279,7 +279,10 @@ window.Reise=(()=>{
   if(id==='north')p.set('play','1');
   if(id==='frank')p.set('enter',quick?'speed':'story');
   if(id==='workshop')p.set('enter','workshop');
-  if(id==='vfr'&&scenic&&!quick)p.set('enter','scenic');
+  if(id==='vfr'&&scenic&&!quick){
+   p.set('enter','scenic');
+   if(document.getElementById('adjustBike')?.checked)p.set('pit','1')
+  }
   if(id==='ski')p.set('part','ski');
   postCard.flush();location.href=url.href;
  }
@@ -439,6 +442,15 @@ window.Reise=(()=>{
  // secondary destinations are available on every finish screen.
  function init(h){
   hooks=h;
+  // Keep the existing ignition, departure reel and save path. Open the
+  // optional setup panel only after a normal departure from Pete's.
+  if(h.id==='frank'&&document.getElementById('benchGuide')&&!document.getElementById('adjustBike')){
+   const option=document.createElement('label'),check=document.createElement('input');
+   check.type='checkbox';check.id='adjustBike';
+   option.style.cssText='display:flex;align-items:center;gap:6px;min-height:36px;font-size:13px';
+   option.append(check,({de:'Fahrwerk vor der Abfahrt einstellen',en:'Adjust suspension before riding',zh:'出发前调校悬架'})[lang()]);
+   document.getElementById('benchGuide').after(option)
+  }
   const nav=document.getElementById('finishNav');
   if(!nav||!document.head)return;
   const style=document.createElement('style');

@@ -233,7 +233,7 @@ const crest=layer(500,85,()=>{
   for(let x=14;x<495;x+=81)cottage(x,82,.6)
 });
 function skier(){
-  const a=s.lateral/11,x=192+r(a*7),h=s.tuck?7:0;
+  const a=s.lateral/11,x=192+r(a*5+s.lean*10),h=(s.tuck?7:0)+r(abs(s.lean)*3);
   oval(192,180,21,3,'#839dc3');
   for(const j of [-1,1]){
     const f=192+j*(s.brake?13:7),b=f-r(8*a)+j*(s.brake?11:1),l=x+j*15;
@@ -259,12 +259,49 @@ function skier(){
   box(x-9,141+h,19,5,gold);box(x-7,141+h,16,2,sun);
   for(let i=0;i<19;i++)box(x-8-i-a*9,142+h+sin(ambient*11+i*.32)*2+i*.33,2,4,gold);
 }
+// A local ghost is measured against downhill time. Its sector deltas
+// include the gate penalties. The campaign and practice records stay apart.
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const tapeKey='gb.ski.trace.v2.'+(practice?'practice':speedrun?'speed':'story');
+function readGhost(){
+  try{
+    const b=JSON.parse(read(tapeKey));
+    if(Array.isArray(b?.trace)&&b.trace.length>=4&&b.trace.length<2600&&b.trace.length%2===0&&
+       Array.isArray(b.sectors)&&b.sectors.length===5&&
+       b.sectors.every((n,i,a)=>Number.isInteger(n)&&n>(a[i-1]||0)&&n<18000)&&
+       b.trace.every((n,i,a)=>Number.isInteger(n)&&(i%2?n>=0&&n<=C.finish*100&&(!i||i===1||n>=a[i-2]):abs(n)<=1065)))return b
+  }catch{}
+  return null
+}
+function drawGhost(depth,fx,Y,H){
+  const u=(s.steps-s.splits)/12,idx=floor(u)*2;
+  const path=bestTape.trace;
+  if(idx+3>=path.length||u<1)return;
+  const x=(path[idx]+(path[idx+2]-path[idx])*(u%1))/100;
+  const d=(path[idx+1]+(path[idx+3]-path[idx+1])*(u%1))/100-s.z;
+  if(d< -2||d>122||(d<3&&abs(x-s.skier)<2.1))return;
+  const q=depth(d);
+  g.save();g.translate(r(192+(x-s.skier)*fx*q),r(Y+H*q));g.scale(q,q);
+  g.globalAlpha=.52;
+  for(const side of [-1,1]){
+    line(7*side,2,5*side,-15,steel,4);
+    line(7*side,-2,7*side,5,blue,2);
+    line(6*side,-24,14*side,-13,steel,4);
+    line(14*side,-13,19*side,-1,ink,1)
+  }
+  box(-8,-28,17,17,steel);box(-5,-27,11,11,sky);
+  box(-7,-41,15,12,ink);box(-6,-40,13,7,sun);
+  g.restore()
+}
 const mat=['#f5f4ed','#e0e9fa'],bank=['#9bb2d8','#a6c1df'];
 function raceScene(){
   // Pinhole projection. All gates share the course's metre coordinates.
-  const fx=13,Y=72,H=107,F=17;
+  const motion=reduced.matches?0:clamp(s.speed/30,0,1);
+  const fx=13,Y=72-r(6*motion+2*motion*sin(s.z*.045)),H=179-Y,F=17-motion*5;
+  // Look through the turn. Stronger foreground motion at speed without
+  // changing actual pole spacing or the plane used by the gate timers.
   const depth=d=>F/(F+d);
-  g.drawImage(crest,-57-r(s.skier*2),0);
+  g.drawImage(crest,-57-r(s.skier*2+motion*(C.ideal(s.z+24)-s.skier)*2),Y-72);
   for(let y=Y+1;y<216;y++){
     const q=(y-Y)/H,z=F/q-F+s.z,alt=floor(z*.125)&1;
     const x=192-s.skier*fx*q,w=fx*10.15*q;
@@ -285,6 +322,20 @@ function raceScene(){
       if(quality>0)tree(x+j*37*q,y-7*q,q*92)
     }
   }
+  if(skiLine&&!speedrun){
+    for(let i=1;i<=38;i++){
+      const z=4*floor(s.z/4)+i*4;
+      if(z>C.finish)break;
+      const d=z-s.z,q=depth(d),x=192+q*fx*(C.ideal(z)-s.skier),y=Y+q*H;
+      // In the near field blend from the current ski position. Blue marks
+      // the apex, violet the exit and amber a strongly displaced entry.
+      const turn=C.gates[s.gate],near=turn&&abs(turn.z-z)<4;
+      const color=near?'#1163bd':turn&&turn.z<z?'#8352b7':abs(s.skier-C.ideal(z))>5?'#ca6617':'#158485';
+      const bend=clamp(d/10,0,1),w=max(1,r((near?7:3)*q));
+      box(192+(x-192)*bend-w,y,2*w,max(1,q*4),color)
+    }
+  }
+  if(showGhost&&bestTape)drawGhost(depth,fx,Y,H);
   const end=C.finish-s.z;
   if(end<140){
     const q=depth(end),x=192-q*fx*s.skier,y=Y+q*H;
@@ -313,7 +364,22 @@ function raceScene(){
     const a=192+j*8;
     line(a,178,a-r(s.lateral*3)+j*4,216,'#abc0dc',3);
   }
-  skier();flakes()
+  skier();
+  if(quality>0){
+    // Wind and snowfall strengthen on the exposed upper slope.
+    const flurry=(1+sin(s.z*.057))*.5;
+    for(let i=0;i<flurry*quality*13;i++){
+      const x=(i*83+ambient*13+s.z*.9)%384,y=(i*53+ambient*21+s.z*1.6)%216;
+      box(x,y,2,1+r(motion*2),'#ffffffba')
+    }
+  }
+  flakes();
+  if(s.sectors.length){
+    const k=s.sectors.length-1,delta=bestTape?(s.sectors[k]-bestTape.sectors[k])/120:null;
+    const label='S'+(k+1)+' '+(delta===null?time(s.sectors[k]/120):(delta>0?'+':'')+delta.toFixed(2)+' s');
+    g.fillStyle=ink;g.fillRect(6,7,90,16);
+    g.font='bold 10px monospace';g.fillStyle=delta>0?'#ffad94':'#88f0d7';g.fillText(label,11,18)
+  }
 }
 const cast=new Image();
 // Pixel frames from the project’s Franken.html renderWerner() and drawVFR() assets.
@@ -407,11 +473,17 @@ const time=v=>{
 const input=new Map(),edges=new Map(),actionButtons=[...document.querySelectorAll('.keys button')];
 const thumbs=[null,null],axes=[$('turn'),$('pace')];
 let s=C.reset(practice),screen='intro',paused=false,then=0,bankTime=0,oldPad=0,freezePad=false,deviceX=0,lastPaint=-1e4;
-let touchX=0,mirrored=false;
+let touchX=0,mirrored=false,sensitivity=1,dead=5;
+let bestTape=readGhost(),showGhost=read('gb.ski.ghost')!=='0',skiLine=read('gb.ski.line')!=='0';
 function fitKeys(){
   const el=document.querySelector('main');
   let prefs;
   try{prefs=JSON.parse(read('gb.controls.v1'))}catch{}
+  try{
+    const rig=JSON.parse(read('gb.vfr.rig.v2'));
+    if(Number.isFinite(rig?.sensitivity))sensitivity=clamp(rig.sensitivity,70,145)/100;
+    if(Number.isFinite(rig?.dead))dead=5*clamp(rig.dead,0,22)/7
+  }catch{}
   const side=read('WernerMuehlen02.side');
   mirrored=side==='1'||(side!=='0'&&prefs?.leftHand===true);
   el.classList.toggle('mirrored',mirrored);
@@ -509,6 +581,9 @@ function hud(){
 }
 function result(){
   const score=C.time(s),ski=(s.steps-s.splits)/120;
+  if(!bestTape||s.sectors[4]<bestTape.sectors[4]){
+    bestTape={trace:s.trace,sectors:s.sectors};store(tapeKey,JSON.stringify(bestTape))
+  }
   const key=practice?'gb.ski.practice.v1':speedrun?'gb.best.1.alpen':'gb.alpen.story.v1';
   const last=+read(key);
   if(!practice)Reise.complete('alpen',score);
@@ -522,6 +597,7 @@ function result(){
   put('copy',practice?text('Im Training zählt nur die Abfahrt.','Practice only times your descent.','练习只记录速降时间。'):
     text('„Borsti, mach den Kofferraum auf! Das Paket muss mit nach Fermo.“',
       '“Borsti, open the boot! This parcel is going to Fermo.”','“博尔斯蒂，打开后备厢！这个包裹要送到费尔莫。”'));
+  put('copy',$('copy').textContent+' · '+r(s.top*3.6)+' km/h · '+text('Ø Apex','Mean apex','平均偏差')+' '+(s.error/C.gates.length).toFixed(2)+' m');
   put('go',practice?text('Noch einmal','Retry','再来一次'):text('Paket übergeben','Hand over parcel','交出包裹'));
   put('other',practice?title:text('Noch einmal','Retry','再来一次'));
   handoff()
@@ -537,7 +613,17 @@ Reise.init({
   id:practice?'ski':'alpen',
   pause(){if(screen==='cinema')return false;paused=true;clear();ac?.suspend().catch(()=>{})},
   resume(){paused=false;clear();resetClock();wake()},
-  restart(){paused=false;wake();start()}
+  restart(){paused=false;wake();start()},
+  extra(){
+    if(s.scene!=='ski')return [];
+    const toggle=(key,name,on,change)=>[key,name+' '+(on?'✓':'–'),()=>{
+      change(!on);store('gb.ski.'+key,on?'0':'1');paused=false;clear();resetClock();wake()
+    }];
+    const actions=[];
+    if(!speedrun)actions.push(toggle('line',text('Ideallinie','Racing line','理想线路'),skiLine,v=>skiLine=v));
+    if(bestTape)actions.push(toggle('ghost',text('Geist','Ghost','影子'),showGhost,v=>showGhost=v));
+    return actions
+  }
 });
 function press(k,a){
   if(paused||screen!=='play'||s.scene==='lift'||(s.scene==='repair'&&a!=='jump')||input.get(k)===a)return;
@@ -602,7 +688,7 @@ addEventListener('pointermove',e=>{
   }
   if(i===1&&s.scene!=='ski')return;
   const {x,y}=thumbs[i],axis=axes[i],d=i?e.clientY-y:e.clientX-x;
-  const value=Math.sign(d)*clamp((abs(d)-5)/32,0,1);
+  const value=Math.sign(d)*clamp((abs(d)-dead)*sensitivity/32,0,1);
   if(i===0){
     const changed=Math.sign(touchX)!==Math.sign(value);
     touchX=value;if(changed)highlight()
