@@ -2,6 +2,9 @@
   'use strict';
   const locales = ['de', 'en', 'zh'];
   const query = new URLSearchParams(location.search);
+  const section = query.get('section') || '';
+  const sectionHash = /^lab\/(explore|material|cycle|words|finish)\/[a-z-]+$/.test(section)
+    ? '#' + section : '';
   let lang = locales.includes(query.get('lang')) ? query.get('lang') : 'de';
   const $ = id => document.getElementById(id);
   const label = words => words[locales.indexOf(lang)];
@@ -357,7 +360,7 @@
     document.title=label(copy.title)+' · Wilson';
     document.querySelectorAll('[data-text]').forEach(node=>{node.textContent=label(copy[node.dataset.text])});
     document.querySelectorAll('[data-language]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.language===lang)));
-    $('lab-back').href='./?lang='+lang;
+    $('lab-back').href='./?lang='+lang+sectionHash;
     $('refs').replaceChildren();
     for(const [publisher,subject,url] of sources){
       const li=document.createElement('li'),a=document.createElement('a');a.textContent=publisher+' · '+label(subject);a.href=url;li.append(a);$('refs').append(li);

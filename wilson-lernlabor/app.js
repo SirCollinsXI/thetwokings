@@ -440,7 +440,11 @@
     updateCycleLearning();
     document.documentElement.lang=state.language;
     var materialLink=document.getElementById('material-study-link');
-    if(materialLink) materialLink.href='materialzeit.html?lang='+state.language;
+    if(materialLink){
+      const params = new URLSearchParams({lang: state.language});
+      if(state.view)params.set('section',sectionHash(state.view.chapter,state.view.step).slice(1));
+      materialLink.href='materialzeit.html?'+params;
+    }
     $('corner-link').href='https://thetwokings.de/wilson?lang='+state.language;
     document.title=t('title')+' · Wilsons Lernlabor';
     document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=t(el.dataset.i18n);});

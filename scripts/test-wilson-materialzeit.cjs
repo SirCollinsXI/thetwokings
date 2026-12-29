@@ -122,7 +122,11 @@ function checkLesson() {
     for (const [locale,name] of [['en','How long does the material stay?'],['zh','物料会停留多久？'],['de','Wie lange bleibt das Material?']]) {
       document.querySelector('[data-language="'+locale+'"]').click();
       equal(document.querySelector('h1').textContent, name, 'localized title');
-      equal(new URL(el('lab-back').href).searchParams.get('lang'), locale, 'language on return to lab');
+      const back = new URL(el('lab-back').href);
+      equal(back.searchParams.get('lang'), locale, 'language on return to lab');
+      equal(back.origin, location.origin, 'return stays on the lab origin');
+      equal(back.hash, new URLSearchParams(location.search).get('section') === 'lab/explore/mold'
+        ? '#lab/explore/mold' : '', 'only a lab section can become a return anchor');
     }
     for (const option of el('pair').options) {
       change('pair', option.value);
@@ -156,11 +160,13 @@ async function main() {
   });
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
   try {
-    const { stdout } = await run(chrome, ['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage',
-      '--virtual-time-budget=2000','--dump-dom','http://127.0.0.1:'+server.address().port+'/materialzeit.html?lang=unsupported'],
-      {timeout:30000,maxBuffer:2e6});
-    const result = stdout.match(/<pre id="materialzeit-test">([^<]+)<\/pre>/)?.[1];
-    assert.equal(result,'PASS','Materialzeit browser regression: '+(result || 'page did not initialise'));
+    for (const section of ['lab/explore/mold', '//example.invalid/#lab/explore/mold', '']) {
+      const { stdout } = await run(chrome, ['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage',
+        '--virtual-time-budget=2000','--dump-dom','http://127.0.0.1:'+server.address().port+'/materialzeit.html?lang=unsupported&section='+encodeURIComponent(section)],
+        {timeout:30000,maxBuffer:2e6});
+      const result = stdout.match(/<pre id="materialzeit-test">([^<]+)<\/pre>/)?.[1];
+      assert.equal(result,'PASS','Materialzeit browser regression: '+(result || 'page did not initialise'));
+    }
     console.log('Materialzeit calculations, tracer route, five inspection cases and six language directions passed.');
   } finally { server.close(); }
 }
