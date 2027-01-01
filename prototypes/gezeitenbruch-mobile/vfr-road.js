@@ -787,9 +787,12 @@ const vfrPose=(()=>{
   // particular a pole always reaches the tyre plane at q=1. The rapid
   // expansion near this plane is what communicates speed on small screens.
   if(m.scenic&&front>.999&&m.distance>245&&!reduced.matches){
-   const rate=smooth((m.v-25)/200),w=smooth((m.distance-245)/120)*(1-straight);
+   // Straighten the view in the tunnel without zooming back to the
+   // starting lens. The road, portals and lamps must expand together.
+   const rate=smooth((m.v-25)/200),blend=smooth((m.distance-245)/120);
+   const w=blend*(1-straight);
    const focal=(first?57:near?66:76)-(first?33:near?37:42)*rate;
-   scale+=(focal-scale)*w;
+   scale+=(focal-scale)*blend;
    const lookAhead=first?0:apex*(near?.9:.6);
    pivot-=lookAhead*w;
    const duck=motion*Math.abs(m.tilt);
@@ -1250,10 +1253,13 @@ const vfrPose=(()=>{
  }
  function tunnel(){
   const t=m.distance;
-  if(t<entrance-498||t>=outlet+45)return;
+  // Cull planes behind the bike before their projection exceeds the
+  // 3.2x opening or crosses the eye (especially the short helmet lens).
+  const backLimit=scale*(1-1/3.2);
+  if(t<entrance-498||t>=outlet+Math.min(45,backLimit))return;
   const innerRadius=184,roof=137;
-  const near=Math.min(3.2,D/Math.max(1,D+entrance-t));
-  const far=D/(D+outlet-t);
+  const near=Math.min(3.2,scale/Math.max(1,scale+entrance-t));
+  const far=scale/(scale+outlet-t);
   const x=pivot,y=YH;
   const stroke=(c,b)=>{g.strokeStyle=c;g.lineWidth=b;g.stroke()};
   const fill=c=>{g.fillStyle=c;g.fill()};
@@ -1297,8 +1303,8 @@ const vfrPose=(()=>{
   }
   for(let i=0;i*32<outlet-entrance;i++){
    const distance=entrance+10+i*32-t;
-   if(distance<-35||distance>outlet-t)continue;
-   const p=D/(D+distance);
+   if(distance< -Math.min(35,backLimit)||distance>outlet-t)continue;
+   const p=scale/(scale+distance);
    g.beginPath();arch(p);stroke('#151724',Math.max(1,p*5));
    if(i%2===0){g.beginPath();arch(p*1.04);stroke('#524456',Math.max(1,p*4))}
    for(const s of [-1,1]){

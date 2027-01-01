@@ -3,6 +3,51 @@
 // line on the right, independently of the projection or station functions.
 const assert=require('node:assert/strict'),path=require('node:path');
 const engine=process.argv[2]||'chromium';
+// Compare near-field expansion on two straight approaches, 180 ms
+// before passing a pair of reflectors or ceiling lights and at passage.
+// Disable tint and blur so that we can identify the painted pixels.
+async function measureMotion(){
+ const {createRide,stationAt,scenicStages}=await import('./vfr-core.js');
+ const {createRoad}=await import('./vfr-road.js');
+ const ride=createRide(),m=ride.m,c=document.querySelector('canvas'),g=c.getContext('2d');
+ ride.reset('scenic');ride.fleet.length=0;
+ Object.assign(m,{curve:3,cobbles:0,lateral:0,started:true,blur:false,tunnel:0});
+ const renderer=createRoad(c,ride),rows=[];
+ const post=stationAt(3100,true,false),lamp=scenicStages[6]+10+5*32;
+ function span(lens,at,dt){
+  m.stage=at===post?3:6;
+  m.distance=at-stationAt(m.v*dt/3.6,true,false);
+  m.elapsed=Math.round(120*(1-dt));
+  renderer.render('tour',null,true,2,lens,false);
+  const bytes=g.getImageData(0,at===post?94:12,384,90).data;
+  const [red,green,blue]=at===post?[255,179,65]:[255,243,177];
+  let left=384,right=-1;
+  for(let i=0;i<bytes.length;i+=4){
+   if(bytes[i]!==red||bytes[i+1]!==green||bytes[i+2]!==blue)continue;
+   const x=(i/4)%384;
+   left=Math.min(left,x);right=Math.max(right,x)
+  }
+  if(left>100||right<284)throw Error('Missing marker pair '+[lens,m.v,at,dt,left,right]);
+  return (right-left+1)/2
+ }
+ for(const lens of ['chase','near','cockpit','helmet']){
+  for(const v of [50,100,150,200]){
+   m.v=v;
+   const movement=at=>span(lens,at,0)-span(lens,at,.18);
+   rows.push({lens,v,road:movement(post),tunnel:movement(lamp)})
+  }
+  // The virtual camera passes the exit. Never project a negative radius.
+  for(const stage of [6,7]){
+   m.stage=stage;
+   for(let delta=-2;delta<=46;delta+=2){
+    m.distance=scenicStages[stage]+delta;
+    renderer.render('tour',null,true,2,lens,false)
+   }
+  }
+ }
+ return rows
+}
+
 async function test(){
  const {metresAt,stationAt,createRide,pack}=await import('./vfr-core.js');
  for(const [story,straight] of [[true,false],[false,true],[false,false]]){
@@ -16,13 +61,27 @@ async function test(){
  assert.equal(r.m.curve,3);assert.equal(r.m.clean,0);
  const b=await require('playwright-core')[engine].launch({headless:true});
  try{
-  const p=await b.newPage();
+  const p=await b.newPage({reducedMotion:'no-preference'});
   await p.route('**/*',route=>{
    const name=new URL(route.request().url()).pathname.slice(1);
    if(!name)return route.fulfill({contentType:'text/html',body:'<!doctype html><canvas width=384 height=216></canvas>'});
    return /^vfr-(core|road|scenery)\.js$/.test(name)?route.fulfill({path:path.resolve(__dirname,name)}):route.abort()
   });
   await p.goto('https://road.test/');
+  const motion=await p.evaluate(measureMotion);
+  for(const row of motion){
+   // Half-width change in native pixels. Allow for the lamp's wider
+   // painted core, integer rounding and the edge of the helmet visor.
+   console.log(engine,'180ms',row);
+   assert.ok(row.road>0&&row.tunnel>0&&Math.abs(row.road-row.tunnel)<=4,JSON.stringify(row));
+   if(row.v===200)assert.ok(row.tunnel>=30,JSON.stringify(row))
+  }
+  await p.emulateMedia({reducedMotion:'reduce'});
+  const reduced=await p.evaluate(measureMotion);
+  for(const row of reduced){
+   if(row.v===200)assert.ok(row.tunnel>0&&row.tunnel<24,JSON.stringify(row))
+  }
+  await p.emulateMedia({reducedMotion:'no-preference'});
   const data=await p.evaluate(async()=>{
    const {createRide,pack}=await import('./vfr-core.js'),{createRoad}=await import('./vfr-road.js');
    const ride=createRide(),m=ride.m,c=document.querySelector('canvas'),g=c.getContext('2d',{willReadFrequently:true});
