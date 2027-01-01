@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 44">
+  <title>TheTwoKings</title>
+  <g transform="rotate(-9 21 22)" fill="#efbf6f">
+    <path d="M1 8 13 17 21 2 29 17 41 8 37 32H5Z"/>
+    <path fill="#ffe2a5" d="M1 8 21 32H5ZM21 2 29 17 21 24Z"/>
+    <path fill="#c38a40" d="M41 8 37 32H21Z"/>
+    <path d="M5 35H37L36 39H6Z"/>
+  </g>
+  <g transform="rotate(9 63 22)" fill="#ebe7d8">
+    <path d="M43 8 55 17 63 2 71 17 83 8 79 32H47Z"/>
+    <path fill="#fffcf0" d="M43 8 63 32H47ZM63 2 71 17 63 24Z"/>
+    <path fill="#b9af99" d="M83 8 79 32H63Z"/>
+    <path d="M47 35H79L78 39H48Z"/>
+  </g>
+</svg>

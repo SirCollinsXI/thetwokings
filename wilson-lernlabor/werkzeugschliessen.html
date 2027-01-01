@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>TTK M01 · Werkzeug schließen</title>
+  <style>
+    body:not([data-built="m01-063"]) > :is(header,main) {visibility:hidden}
+    body[data-built="m01-063"] #loading {display:none}
+    #loading {position:fixed;inset:0;overflow:auto;background:#102b32;color:#f7f4ea;padding:12vh 8vw;font:1.1rem/1.5 system-ui,sans-serif}
+    #loading a {display:inline-block;padding:.85em;margin:1em .5em 0 0;background:#70e2c5;color:#0b252d;border-radius:.5em}
+    #loading p {margin:1em 0}
+    html[data-theme="light"] #loading {background:#edf1ee;color:#153a37}
+    html[data-theme="light"] #loading a {background:#245d54;color:#fff}
+    #loading a:focus-visible {outline:3px solid currentColor;outline-offset:3px}
+  </style>
+  <link rel="stylesheet" href="./ttk-schliessen/panel.css?v=m01-063">
+  <script defer src="./ttk-schliessen/model.js?v=m01-063"></script>
+  <script defer src="./ttk-schliessen/lab.js?v=m01-063"></script>
+  <script defer src="./ttk-schliessen/section.js?v=m01-063"></script>
+  <script defer src="./ttk-schliessen/machine.js?v=m01-063"></script>
+  <script defer src="./ttk-schliessen/scope.js?v=m01-063"></script>
+  <script defer src="./ttk-schliessen/trend.js?v=m01-063"></script>
+  <script defer src="./ttk-schliessen/words.js?v=m01-063"></script>
+  <script defer src="./ttk-schliessen/panel.js?v=m01-063"></script>
+</head>
+<body data-release="m01-063">
+  <div id="loading" role="status">
+    <strong>TTK M01</strong>
+    <p lang="de">Die Übung lädt. Wenn sie nicht startet, lade sie erneut oder nutze den Rückweg.</p>
+    <p lang="en">Loading the lesson. If it does not start, retry or go back.</p>
+    <p lang="zh">正在加载练习。如未启动，请重试或返回。</p>
+    <p id="updateNote" hidden></p>
+    <a id="retry" href="">Neu laden · Retry · 重试</a>
+    <a id="returnLab" href="./?lang=de#lab/cycle/close" target="_parent">Lernlabor · Lab · 实验室</a>
+    <noscript>JavaScript aktivieren · Enable JavaScript · 请启用 JavaScript</noscript>
+  </div>
+  <script>
+    // The recovery links must work even when panel.js or its dependencies fail.
+    (() => {
+      const q = new URLSearchParams(location.search);
+      const languages = ['de','en','zh'];
+      const lang = languages.includes(q.get('lang')) ? q.get('lang') : 'de';
+      const index = languages.indexOf(lang);
+      const source = q.get('from');
+      const embedded = q.get('embed') === '1';
+      const night = !embedded && q.get('mode') === 'probe' &&
+        (source === 'nachtschicht' || source === 'nachtschicht-preview');
+      const loading = document.getElementById('loading');
+      loading.lang = lang === 'zh' ? 'zh-Hans' : lang;
+      document.documentElement.lang = loading.lang;
+      for (const p of loading.querySelectorAll('p[lang]')) p.hidden = p.lang !== lang;
+      const back = document.getElementById('returnLab');
+      document.getElementById('retry').textContent = ['Neu laden','Retry','重试'][index];
+      const lab = location.protocol === 'file:' ? 'https://thetwokings.de/wilson-lernlabor/' : './';
+      function configureReturn() {
+        back.href = night
+          ? 'nachtschicht?lang=' + lang + (source === 'nachtschicht-preview' ? '&from=homepage-preview' : '') + '#fall-2'
+          : lab + '?lang=' + lang + '#lab/cycle/close';
+        back.textContent = night ? ['Zur Nachtschicht','Back to night shift','返回夜班'][index] :
+          ['Zum Lernlabor','Back to lab','返回学习实验室'][index];
+        // An older cached controller may have assigned its own fallback.
+        back.onclick = null;
+        if (!embedded || window.parent === window) back.removeAttribute('target');
+      }
+      configureReturn();
+      document.addEventListener('DOMContentLoaded', () => {
+        if (document.body.dataset.ready !== 'true') configureReturn();
+      }, {once:true});
+      // Regular links stay in the current page; close only the actual lab dialog.
+      if (embedded && window.parent !== window) back.addEventListener('click', event => {
+        const frame = window.frameElement;
+        const close = frame?.id === 'closure-frame' && frame.ownerDocument.getElementById('dialog-close');
+        if (close) { event.preventDefault(); close.click(); }
+      });
+      let choice;
+      try { choice = localStorage.getItem('ttk-home-theme'); } catch { /* Optional local preference. */ }
+      document.documentElement.dataset.theme = choice === 'light' || choice === 'dark'
+        ? choice : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    })();
+  </script>
+  <header>
+    <div class="wrap bar">
+      <a id="back" href="./?lang=de#lab/cycle/close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        <span data-i="back">Lernlabor</span>
+      </a>
+      <span class="brand"><svg viewBox="0 0 48 32" aria-hidden="true"><path fill="#fcb561" d="M2 7l7 4 5-9 5 9 8-4-4 16H6zM7 25h15v3H7z"/><path fill="#69e1ca" d="M23 7l6 4 5-9 5 9 7-4-4 16H26l2-9zM26 25h15v3H26z"/></svg>TTK <span>M01</span></span>
+      <nav id="languages" aria-label="Sprache · Language · 语言">
+        <button data-lang="de" lang="de">DE</button>
+        <button data-lang="en" lang="en">EN</button>
+        <button data-lang="zh" lang="zh-Hans">中文</button>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="headline">
+      <div>
+        <p class="eyebrow"><span class="lamp"></span><span data-i="sim">Lernsimulation</span><span class="slash">/</span><span data-i="cell">Schließeinheit</span></p>
+        <h1 data-i="title">Werkzeug schließen</h1>
+      </div>
+      <div class="switch modes">
+        <button id="watch" data-i="watch"></button>
+        <button id="learn" data-i="learn">Lernweg</button>
+        <button id="manual" data-i="manual">Steuerung</button>
+      </div>
+    </div>
+    <div class="workbench">
+      <section id="control" class="box dark" aria-labelledby="controlTitle" hidden>
+        <div class="row console-top">
+          <div>
+            <span class="eyebrow" id="modelOnly" data-i="modelOnly"></span>
+            <h2 id="controlTitle" data-i="guard"></h2>
+          </div>
+          <button id="borderline" data-i="borderline"></button>
+        </div>
+        <div class="registers" role="group" aria-labelledby="controlTitle">
+          <button data-parameter="start"><span data-i="shortStart"></span><b></b></button>
+          <button data-parameter="speed"><span data-i="velocity"></span><b></b></button>
+          <button data-parameter="force"><span data-i="shortForce"></span><b></b></button>
+          <button data-parameter="timeout"><span data-i="trendTime"></span><b></b></button>
+        </div>
+        <div id="adjustments"></div>
+        <div id="guardTrace" role="slider" tabindex="0" aria-valuemin="0">
+          <div class="channel">
+            <span class="need"><span data-i="demand"></span> <b id="need"></b></span>
+            <span class="used"><span data-i="drive"></span> <b id="used"></b></span>
+            <span class="capLine"><span data-i="limit"></span> <b id="capValue"></b></span>
+          </div>
+          <div class="lane">
+            <span>100</span><span>0</span>
+            <svg id="loadPlot" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </div>
+          <div class="channel">
+            <span class="need"><span data-i="targetV"></span> <b id="targetV"></b></span>
+            <span class="used"><span data-i="actual"></span> <b id="usedV"></b></span>
+          </div>
+          <div class="lane">
+            <span>60</span><span>0</span>
+            <svg id="speedPlot" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </div>
+          <div class="ticks" aria-hidden="true"><span>0</span><span></span><span></span><span></span><span></span></div>
+          <div class="row timeline"><span data-i="fromGuard"></span><b id="guardCursor"></b></div>
+        </div>
+        <div id="finding" role="status">
+          <h3 id="diagnosis"></h3>
+          <p id="reason"></p>
+          <div id="cover"></div>
+        </div>
+        <div class="console-actions">
+          <button id="cycle"></button>
+          <button id="locate"></button>
+        </div>
+        <div class="row destinations">
+          <button id="openSetup"></button>
+          <button id="openStation" data-i="stationView"></button>
+        </div>
+      </section>
+      <section id="station" class="dark box" aria-labelledby="slice">
+        <div class="station-head">
+          <div class="switch">
+            <button id="slice" data-i="slice">Schnitt</button>
+            <button id="whole" data-i="whole">3D-Maschine</button>
+          </div>
+          <div id="state" class="state"></div>
+        </div>
+        <div id="visual">
+          <div id="sectionView"></div>
+          <div id="machineView" hidden></div>
+          <button id="homeCamera" hidden>↺</button>
+        </div>
+        <div id="filmDetail" hidden>
+          <svg viewBox="0 0 152 42" aria-hidden="true">
+            <rect id="filmJaw" width="60" height="42" fill="#8099ab"/>
+            <rect x="97" width="55" height="42" fill="#b4c9d6"/>
+            <path id="fold" d="M95 3H78V39H95" stroke="#fff1ba" fill="none" stroke-width="4" display="none"/>
+            <path id="tape" d="M94 0v42" stroke="#ffc65b" stroke-width="6"/>
+          </svg>
+          <span id="detailLabel"></span>
+        </div>
+        <div id="viewHelp" hidden></div>
+        <div class="metrics">
+          <div><span data-i="travel"></span><strong id="travel">0 %</strong></div>
+          <div><span data-i="actual"></span><strong id="actual">0</strong></div>
+          <div><span data-i="drive"></span><strong id="drive">0</strong></div>
+          <div><span data-i="clamp"></span><strong id="clamp">0 %</strong></div>
+        </div>
+        <div class="transport">
+          <button id="play" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4L20 12L7 20Z"/></svg><span id="playText" hidden></span></button>
+          <input type="range" id="position" min="0" max="1000" step="1" value="0">
+          <output id="clock" for="position"></output>
+          <button id="rate">1×</button>
+        </div>
+        <button id="stationBack" hidden></button>
+      </section>
+      <aside id="tour" class="box" hidden aria-labelledby="tourTitle">
+        <p class="eyebrow"><span class="lamp"></span><span data-i="example"></span></p>
+        <div role="status" aria-atomic="true">
+          <h2 id="tourTitle"></h2>
+          <p id="tourBody"></p>
+        </div>
+        <fieldset>
+          <legend data-i="compareProbe"></legend>
+          <div class="probes">
+            <button id="cleanProbe" data-probe="clean" data-i="emptyMould"></button>
+            <button id="filmProbe" data-probe="film" data-i="tape"></button>
+            <button id="paperProbe" data-probe="paper" data-i="folded"></button>
+          </div>
+        </fieldset>
+        <button id="practice"></button>
+      </aside>
+      <aside class="box paper" id="panel" aria-labelledby="question">
+        <div class="row cap">
+          <span class="eyebrow" id="step"></span>
+          <button id="restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg><span data-i="restart"></span></button>
+        </div>
+        <div id="progress"></div>
+        <div id="mould" class="tag"></div>
+        <h2 tabindex="-1" id="question"></h2>
+        <p id="instruction"></p>
+        <div id="fields"></div>
+        <button class="quiet" id="toControl" hidden></button>
+        <div id="results"></div>
+        <div id="advice" class="notice" role="status" aria-live="polite" hidden></div>
+        <div id="answers"></div>
+        <div class="run-row">
+          <button class="primary" id="run"></button>
+          <button class="primary" id="next" hidden></button>
+        </div>
+        <button id="hint" class="quiet" hidden></button>
+        <div id="reference" hidden>
+          <h3 data-i="record"></h3>
+          <p id="memory"></p>
+          <div class="row ref-buttons">
+            <button id="saveRef" data-i="save"></button>
+            <button id="loadRef" data-i="restore"></button>
+            <button id="erase" data-i="erase"></button>
+          </div>
+          <p id="saveState" role="status"></p>
+        </div>
+      </aside>
+      <section id="graph" class="box dark" aria-labelledby="curves">
+        <div class="row graph-head">
+          <h2 id="curves" data-i="curves"></h2>
+          <div class="switch">
+            <button data-curve="speed" data-i="velocity"></button>
+            <button data-curve="drive" data-i="drive"></button>
+            <button data-curve="clamp" data-i="clamp"></button>
+          </div>
+        </div>
+        <div id="plot"></div>
+        <p id="scopeNote"></p>
+        <div id="trendBox" hidden>
+          <div class="row trend-head">
+            <div>
+              <h3 data-i="trend"></h3>
+              <p data-i="trendIntro"></p>
+            </div>
+            <button id="trendRun" data-i="trendRun"></button>
+          </div>
+          <div id="trendChart" aria-live="polite"></div>
+          <p id="trendNote" data-i="trendSame"></p>
+        </div>
+      </section>
+    </div>
+    <section class="info">
+      <details>
+        <summary data-i="why"></summary>
+        <dl id="terms"></dl>
+      </details>
+      <div class="footnote"><span>TTK M01 · 0.6.3</span> <span data-i="note"></span></div>
+    </section>
+  </main>
+</body>
+</html>
+

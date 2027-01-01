@@ -2,11 +2,18 @@
   "version": 1,
   "include": [
     "/homepage-preview",
+    "/family",
+    "/family/*",
     "/api/spuren",
     "/api/gastgruesse",
     "/api/ai-gateway",
     "/api/ideen",
+    "/api/forum",
+    "/api/forum-admin",
     "/api/bestenliste",
+    "/api/gezeitenbruch",
+    "/api/gezeitenbruch-vfr",
+    "/api/gezeitenbruch-save",
     "/api/fundstuecke",
     "/fundstuecke/*"
   ],

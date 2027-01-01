@@ -1,0 +1,35 @@
+name: Wilson · Nachtschicht
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'wilson-lernlabor/nachtschicht.*'
+      - 'wilson-lernlabor/scene.js'
+      - 'scripts/test-wilson-nachtschicht.cjs'
+      - 'scripts/test-wilson-nachtschicht-checkpoint.cjs'
+      - '.github/workflows/nachtschicht.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Playwright
+        run: npm install --prefix "$RUNNER_TEMP/night" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Browser installieren
+        run: '"$RUNNER_TEMP/night/node_modules/.bin/playwright-core" install --with-deps ${{ matrix.engine }}'
+      - name: Fall, Unterbrechung, Schichtprobe, Rückweg und Altstände in drei Sprachen
+        env:
+          NODE_PATH: ${{ runner.temp }}/night/node_modules
+        run: node scripts/test-wilson-nachtschicht.cjs "${{ matrix.engine }}"

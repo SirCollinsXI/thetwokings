@@ -1,0 +1,68 @@
+name: Wilson · Werkzeug schließen
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'wilson-lernlabor/werkzeugschliessen.html'
+      - 'wilson-lernlabor/ttk-schliessen/**'
+      - 'scripts/test-wilson-werkzeugschliessen-live.cjs'
+      - '.github/workflows/werkzeugschliessen.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'wilson-lernlabor/werkzeugschliessen.html'
+      - 'wilson-lernlabor/ttk-schliessen/**'
+      - 'wilson-lernlabor/app.js'
+      - 'wilson-lernlabor/index.html'
+      - 'scripts/test-wilson-werkzeugschliessen*'
+      - '.github/workflows/werkzeugschliessen.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Simulation
+        run: node scripts/test-wilson-werkzeugschliessen.cjs
+      - name: Playwright
+        run: npm install --prefix "$RUNNER_TEMP/closure" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Browser installieren
+        run: '"$RUNNER_TEMP/closure/node_modules/.bin/playwright-core" install --with-deps ${{ matrix.engine }}'
+      - name: Sechs Übungen und freier Versuch in drei Sprachen
+        env:
+          NODE_PATH: ${{ runner.temp }}/closure/node_modules
+        run: node scripts/test-wilson-werkzeugschliessen-browser.cjs "${{ matrix.engine }}"
+      - name: Rückweg und Wiederholung bei unvollständiger Ladung
+        env:
+          NODE_PATH: ${{ runner.temp }}/closure/node_modules
+        run: node scripts/test-wilson-werkzeugschliessen-recovery.cjs "${{ matrix.engine }}"
+
+  delivery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/smoke" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Bestehende Hauptdomain vor dem Merge und ausgelieferte Version danach prüfen
+        env:
+          NODE_PATH: ${{ runner.temp }}/smoke/node_modules
+        run: node scripts/test-wilson-werkzeugschliessen-live.cjs

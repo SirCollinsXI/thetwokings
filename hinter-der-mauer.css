@@ -6,6 +6,7 @@
 #fire { color:#fff8df; background:#204e48; }
 #fire:disabled { background:#637774; color:#fff; }
 #wall-game:focus-visible { outline:4px solid #f6d681; outline-offset:3px; }
+.next-station { display:grid; min-height:44px; margin-top:12px; padding:8px 12px; place-items:center; border:1px solid #728e80; border-radius:6px; background:#e8eee1; color:#204541; font-weight:700; text-align:center; }
 @media (min-width:760px) {
   .wall-controls { grid-template-columns:minmax(0,1fr); }
 }

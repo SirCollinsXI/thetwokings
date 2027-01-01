@@ -3,6 +3,7 @@
   const names = {
     ballonfaehre: ['Ballonfähre', 'Balloon Ferry', '气球渡船'],
     'hinter-mauer': ['Hinter der Mauer', 'Beyond the Wall', '高墙之后'],
+    'tor-balliste': ['Tor der Balliste', 'Ballista Gate', '弩炮之门'],
     'deck-frei': ['Deck frei!', 'Clear the deck!', '清空甲板！'],
     dosenkai: ['Dosenkai', 'Can Dock', '罐头码头'],
     'aussenriff-land': ['Außenriff · Landweg', 'Outer reef · Land route', '外礁 · 陆路'],
@@ -15,6 +16,7 @@
   const hints = {
     ballonfaehre: ["Triff die drei Symbole.", "Hit the three symbols.", "依次击中三个符号。"],
     'hinter-mauer': ['Lass die Glocke mit möglichst wenigen Schüssen läuten.', 'Ring the bell in as few shots as possible.', '用尽量少的射击敲响港口钟。'],
+    'tor-balliste': ['Triff alle drei wechselnden Zielringe mit möglichst wenigen Schüssen.', 'Hit all three shifting target rings in as few shots as possible.', '用尽量少的射击命中三个轮换靶环。'],
     'deck-frei': ['Fange den Dino in möglichst wenigen Anläufen.', 'Catch the dinosaur in as few attempts as possible.', '用尽量少的尝试次数捕获恐龙。'],
     dosenkai: ['Räume den Kai mit möglichst wenigen Würfen ab.', 'Clear the dock in the fewest throws.', '用最少的投掷次数清空码头。'],
     'aussenriff-land': ['Nur Lieferungen über den Landweg. Jeder Zug zählt, auch Warten.', 'Land-route deliveries only. Every turn counts, including waiting.', '仅比较陆路投递。等待也算一回合。'],
@@ -101,7 +103,7 @@
 
   function format(board, value) {
     if (board === 'deck-frei') return value + ' ' + t(value === 1 ? 'onePass' : 'passes');
-    if (board === 'dosenkai' || board === 'ballonfaehre' || board === 'hinter-mauer') return value + ' ' + t(value === 1 ? 'oneThrow' : 'throws');
+    if (board === 'dosenkai' || board === 'ballonfaehre' || board === 'hinter-mauer' || board === 'tor-balliste') return value + ' ' + t(value === 1 ? 'oneThrow' : 'throws');
     if (board === 'inselpfad' || board.startsWith('aussenriff-')) return value + ' ' + t('turns');
     return Math.floor(value / 60000) + ':' + String(Math.floor(value / 1000) % 60).padStart(2, '0')
       + (lang() === 0 ? ',' : '.') + String(value % 1000).padStart(3, '0');

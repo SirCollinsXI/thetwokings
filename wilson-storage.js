@@ -8,7 +8,9 @@
     pictures: 'ttk-wilson-picture-input-v1',
     pictureLanguage: 'ttk-wilson-picture-input-v1-lang',
     kids: 'ttk-wilson-child-v1',
-    path: 'ttk-wilson-path-v1'
+    path: 'ttk-wilson-path-v1',
+    lab: 'ttk-wilson-im-mission-v1',
+    profile: 'ttk-wilson-profile-v1'
   });
   const legacy = 'legacy';
   const generation = value => value === legacy || /^[0-9a-f-]{36}$/.test(value);
@@ -106,6 +108,8 @@
   globalThis.WilsonStorage = Object.freeze({
     pointer, active, snapshot, restore, swap, key,
     getItem: name => localStorage.getItem(key(name)),
-    setItem(name, value) { writable(); localStorage.setItem(key(name), value); }
+    setItem(name, value) { writable(); localStorage.setItem(key(name), value); },
+    removeItem(name) { writable(); localStorage.removeItem(key(name)); },
+    matches(eventKey, name) { return eventKey === key(name); }
   });
 })();

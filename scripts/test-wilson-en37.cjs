@@ -10,8 +10,15 @@ const labels = {de:'EN 37 · Interaktives Düsenlabor',en:'EN 37 · Interactive 
 (async()=>{
   const browser = await ({chromium,webkit}[engine]).launch({headless:true});
   try {
-    for(const mobile of [false,true])for(const lang of langs){
-      const ctx = await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1366,height:900},hasTouch:mobile,isMobile:mobile,reducedMotion:mobile?'reduce':'no-preference'});
+    for(const theme of ['dark','light'])for(const mobile of [false,true])for(const lang of langs){
+      const width=mobile?(lang==='de'?320:390):1366;
+      const missionKey='ttk-wilson-im-mission-v1';
+      const mission={version:1,phase:'explore',selected:'screw',explored:['hopper'],language:lang};
+      const storageState={cookies:[],origins:[{origin:new URL(base).origin,localStorage:[
+        {name:'ttk-home-theme',value:theme},
+        {name:missionKey,value:JSON.stringify(mission)}
+      ]}]};
+      const ctx = await browser.newContext({storageState,colorScheme:theme==='dark'?'light':'dark',viewport:{width,height:mobile?844:900},hasTouch:mobile,isMobile:mobile,reducedMotion:mobile?'reduce':'no-preference'});
       try {
         const page=await ctx.newPage();const errors=[];
         page.on('pageerror',e=>errors.push(String(e)));
@@ -22,12 +29,20 @@ const labels = {de:'EN 37 · Interaktives Düsenlabor',en:'EN 37 · Interactive 
         assert.equal(await launch.getAttribute('target'),'_blank');
         assert.equal(await launch.getAttribute('rel'),'noopener noreferrer');
         assert.equal(new URL(await launch.getAttribute('href'),base).searchParams.get('lang'),lang);
+        const appearance=async p=>p.locator('html').evaluate(el=>getComputedStyle(el).colorScheme);
+        const fits=async p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+        assert.equal(await appearance(page),theme);
+        assert(await fits(page),'station fits the viewport');
+        assert((await launch.boundingBox()).height>=44,'touch target at the station');
         const startUrl=page.url();
         const popupPromise=page.waitForEvent('popup');
         if(mobile)await launch.tap();else {await launch.focus();await page.keyboard.press('Enter');}
         const lab=await popupPromise;lab.on('pageerror',e=>errors.push(String(e)));
         await lab.waitForLoadState('domcontentloaded');
         assert.equal(await lab.locator('#lang').inputValue(),lang);
+        assert.equal(await appearance(lab),theme,'the nozzle lab follows the site choice');
+        assert(await fits(lab),'nozzle lab fits before the language switch');
+        assert((await lab.locator('#backToLab').boundingBox()).height>=44,'return touch target');
         assert.equal(await lab.locator('#threshold').textContent(),'50 bar');
         assert.equal(await lab.locator('#state').getAttribute('data-state'),'closed');
         assert.equal(await lab.locator('#returnNav').isVisible(),true);
@@ -49,26 +64,70 @@ const labels = {de:'EN 37 · Interaktives Düsenlabor',en:'EN 37 · Interactive 
         assert.equal(back.hash,'#lab/explore/nozzle');
         assert.equal(await lab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
         assert.equal(page.url(),startUrl);
-        await lab.locator('#backToLab').click();
+        const backLink=lab.locator('#backToLab');
+        if(mobile)await backLink.tap();else await backLink.press('Enter');
         await lab.locator('#nozzle-en37').waitFor({state:'visible'});
         assert.equal(await lab.locator('#nozzle-en37').textContent(),labels[next]);
         assert.equal(page.url(),startUrl);
+        assert.equal(await appearance(lab),theme);
+        assert(await fits(lab),'return page fits');
+        assert.equal(await lab.locator('#section-select').inputValue(),'2');
+        await lab.locator('#section-resume').click();
+        await lab.locator('[data-action="explore-next"]').waitFor();
+        assert.equal(await lab.locator('[data-select="screw"]').getAttribute('aria-pressed'),'true');
+        assert.equal(await lab.locator('.check-chip.done').count(),1);
+        const saved=await lab.evaluate(key=>JSON.parse(localStorage.getItem(key)),missionKey);
+        assert.equal(saved.phase,'explore');
+        assert.deepEqual(saved.explored,['hopper']);
         await lab.close();
         await page.locator('#nozzle-detail').click();
         const dialogLink=page.locator('#dialog-content a[href*="en37-labor.html"]');
         await dialogLink.waitFor({state:'visible'});
         assert.equal(await dialogLink.textContent(),labels[lang]);
         assert.equal(new URL(await dialogLink.getAttribute('href'),base).searchParams.get('lang'),lang);
+        assert.equal(await dialogLink.getAttribute('target'),'_blank');
+        assert.equal(await dialogLink.getAttribute('rel'),'noopener noreferrer');
+        assert.equal(await dialogLink.evaluate(el=>el.closest('dialog').scrollWidth<=el.closest('dialog').clientWidth),true);
+        const fromDetail=page.waitForEvent('popup');
+        if(mobile)await dialogLink.tap();else await dialogLink.press('Enter');
+        const detailLab=await fromDetail;
+        await detailLab.waitForLoadState('domcontentloaded');
+        assert.equal(await detailLab.locator('#lang').inputValue(),lang);
+        assert.equal(await appearance(detailLab),theme);
+        await detailLab.close();
+        assert(await page.locator('#app-dialog').isVisible(),'original detail stays open');
         assert.deepEqual(errors,[]);
-        console.log('PASS',engine,mobile?'touch/reduced motion':'desktop/normal motion',lang);
+        console.log('PASS',engine,theme,width,mobile?'touch/reduced motion':'desktop/normal motion',lang);
       }finally{await ctx.close();}
     }
-    const ctx=await browser.newContext();const page=await ctx.newPage();
+    const ctx=await browser.newContext({colorScheme:'dark'});
+    await ctx.addInitScript(()=>{
+      const read=Storage.prototype.getItem,write=Storage.prototype.setItem;
+      const blocked=key=>['ttk-home-theme','ttk-wilson-im-mission-v1'].includes(key);
+      Storage.prototype.getItem=function(key){
+        if(blocked(key))throw new DOMException('Denied','SecurityError');
+        return read.call(this,key);
+      };
+      Storage.prototype.setItem=function(key,value){
+        if(blocked(key))throw new DOMException('Denied','SecurityError');
+        return write.call(this,key,value);
+      };
+    });
+    const page=await ctx.newPage();
     await page.goto(base+'en37-labor.html?lang=invalid');
     assert.equal(await page.locator('#lang').inputValue(),'de');
     assert.equal(await page.locator('#returnNav').isVisible(),false);
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+    await page.emulateMedia({colorScheme:'light'});
+    await page.locator('html[data-theme="light"]').waitFor({state:'attached'});
     const count=await page.evaluate(()=>{let n=0;for(let p=0;p<=250;p++)for(let f=40;f<=240;f+=10)for(let k=50;k<=200;k+=10){const m=solve(p,f,k);if(m.x<0||m.x>1.6||Math.abs(m.fp+m.seat-m.fs-m.stop)>1e-8||m.seat<0||m.stop<0||((p<=m.threshold)!==(m.x===0)))throw new Error(JSON.stringify(m));n++;}return n;});
     assert.equal(count,84336);console.log('PASS',engine,count,'force states');
+    await page.goto(base+'en37-labor.html?from=lab&lang=zh');
+    await page.locator('#backToLab').click();
+    await page.locator('#nozzle-en37').waitFor();
+    assert.equal(await page.locator('#section-select').inputValue(),'2');
+    assert.equal(await page.locator('#nozzle-en37').textContent(),labels.zh);
+    console.log('PASS',engine,'storage denied, system appearance, fallback and return');
     await ctx.close();
   }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

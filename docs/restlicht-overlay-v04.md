@@ -1,5 +1,7 @@
 # Restlicht V0.4 – persistent browsing player
 
+Historical V0.4 behavior is documented below. V0.5 changes homepage entry to a collapsed, quiet international mix with an autoplay attempt and explicit fallback; see [restlicht-autostart-v05.md](restlicht-autostart-v05.md). The same persistent audio/navigation architecture remains in use.
+
 Music links on the homepage open an expandable player. The host retains one native audio element while same-origin content pages navigate in their own iframe. A listener can also return from the standalone Music Lounge without replacing an already playing audio element.
 
 ## Navigation and scope

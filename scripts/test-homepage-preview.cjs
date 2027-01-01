@@ -19,6 +19,18 @@ const games = [
   ['zh', '玩沙漠射箭', '玩海盗冒险'],
 ];
 
+// Content/layout checks use the real visitor state after closing music for this
+// tab. Default-on playback and framed navigation run in test-music-overlay.cjs.
+async function newContentPage(browser, options) {
+  const page = await browser.newPage(options);
+  // Report the failing selector before the job's overall time budget expires.
+  page.setDefaultTimeout(30000);
+  await page.addInitScript(() => {
+    try { sessionStorage.setItem('ttk.music.autostart', 'off'); } catch (_) {}
+  });
+  return page;
+}
+
 async function openStudy(page, query) {
   const url = new URL('/erstklick', preview);
   url.search = new URLSearchParams(query);
@@ -41,23 +53,23 @@ async function reportLines(page) {
 
 async function testStudy(browser) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  const chart = '#spiele a[href*="seekarte"]';
+  const chart = ['footer [data-copy="archiveLabel"]', '#cards a[href*="seekarte"]'];
   const launch = id => '[data-free-game="' + id + '"]';
   const paths = [
-    ['A', 'en', [chart, '#dino-probe summary', '[data-trial-net="3"]'], 'Goal reached · Yes'],
+    ['A', 'en', [...chart, '#dino-probe summary', '[data-trial-net="3"]'], 'Goal reached · Yes'],
     ['A', 'en', ['#dino-insel .island-play'], 'Goal reached · Yes'],
-    ['A', 'de', ['#navigation a[href="#spiele"]', chart, launch('wuestenbogen')], 'Ziel erreicht · Ja'],
-    ['A', 'zh', [chart, launch('inselpfad')], '是否达成目标 · 是'],
-    ['A', 'zh', [chart, launch('piratenjagd')], '是否达成目标 · 是'],
-    ['A', 'de', [chart, launch('trex')], 'Ziel erreicht · Ja'],
-    ['A', 'en', [chart, launch('klassischer-game-hub'), '#card-bogen'], 'Goal reached · Yes'],
-    ['A', 'de', [chart, launch('dosenkai')], 'Ziel erreicht · Ja'],
-    ['A', 'en', [chart, launch('aussenriff')], 'Goal reached · Yes'],
+    ['A', 'de', ['#navigation a[href="#spiele"]', ...chart, launch('wuestenbogen')], 'Ziel erreicht · Ja'],
+    ['A', 'zh', [...chart, launch('inselpfad')], '是否达成目标 · 是'],
+    ['A', 'zh', [...chart, launch('piratenjagd')], '是否达成目标 · 是'],
+    ['A', 'de', [...chart, launch('trex')], 'Ziel erreicht · Ja'],
+    ['A', 'en', [...chart, launch('klassischer-game-hub'), '#card-bogen'], 'Goal reached · Yes'],
+    ['A', 'de', [...chart, launch('dosenkai')], 'Ziel erreicht · Ja'],
+    ['A', 'en', [...chart, launch('aussenriff')], 'Goal reached · Yes'],
     ['B', 'en', ['#comics [data-copy="comicArchive"]', 'a[href*="monster-saga"].button'], 'Goal reached · Yes'],
     ['B', 'zh', ['#comics .project-link'], '是否达成目标 · 是'],
     ['C', 'en', ['#projekte a[data-link-language="home-only"]'], 'Goal reached · Yes'],
     ['D', 'de', ['#werkstatt [data-copy="pcOpen"]'], 'Ziel erreicht · Ja'],
-    ['D', 'en', [chart, launch('piratenjagd')], 'Goal reached · No'],
+    ['D', 'en', [...chart, launch('piratenjagd')], 'Goal reached · No'],
   ];
   for (const [task, lang, selectors, outcome] of paths) {
     await openStudy(page, { runde: '2', aufgabe: task, lang });
@@ -70,7 +82,7 @@ async function testStudy(browser) {
 
   await openStudy(page, { runde: '2', aufgabe: 'A', lang: 'en' });
   await startStudy(page);
-  await page.frameLocator('#site').locator(chart).click();
+  for (const selector of chart) await page.frameLocator('#site').locator(selector).click();
   await page.frameLocator('#site').locator('#freispiel').waitFor();
   const chartFrame = page.frames().find(frame => /^\/seekarte(?:\.html)?$/.test(new URL(frame.url()).pathname));
   await chartFrame.waitForLoadState('load');
@@ -115,6 +127,8 @@ async function checkWilson(page, lang, redesigned, source, label = wilsonLabels[
     : ['header nav a[data-wilson-entry]', '#lernen[data-wilson-entry]', 'footer a[data-wilson-entry]'];
   for (const selector of selectors) {
     const entry = page.locator(selector);
+    const compact = selector.startsWith('#navigation ') && await page.locator('#navigation details.nav-more a[data-link-language="home-only"]').count();
+    if (compact) await page.locator('#navigation .nav-more summary').click();
     await entry.waitFor();
     const target = new URL(await entry.getAttribute('href'), page.url());
     assert.equal(target.origin, preview.origin);
@@ -126,9 +140,26 @@ async function checkWilson(page, lang, redesigned, source, label = wilsonLabels[
       assert.match(await page.locator('#lernen h2').innerText(), label);
     } else {
       assert.match(await entry.innerText(), label, selector);
+      if (compact) {
+        await page.keyboard.press('Escape');
+        await entry.waitFor({state:'hidden'});
+      }
     }
   }
   if (redesigned) {
+    if (mode !== 'before') {
+      const direct = page.locator('#navigation > a');
+      assert.equal(await direct.nth(0).getAttribute('data-copy'), 'labNav');
+      assert.equal(await direct.nth(1).getAttribute('data-copy'), 'pictureNav');
+      for (const selector of ['#navigation > a[data-copy="pictureNav"]', '#lernen .project-link']) {
+        const trainer = page.locator(selector);
+        assert.ok(await trainer.isVisible(), selector);
+        const url = new URL(await trainer.getAttribute('href'), page.url());
+        assert.equal(url.origin, preview.origin);
+        assert.match(url.pathname, /^\/wilson-input(?:\.html)?$/);
+        assert.equal(url.searchParams.get('lang'), lang);
+      }
+    }
     assert(await page.locator('#lernen').evaluate(el =>
       Boolean(el.compareDocumentPosition(document.getElementById('spiele')) & Node.DOCUMENT_POSITION_FOLLOWING)));
   }
@@ -257,7 +288,18 @@ async function testCounter(page) {
 
 async function testCollection(page, lang) {
   const homepage = page.url();
-  await page.locator('#spiele a[href*="seekarte"]').click();
+  await page.locator('footer [data-copy="archiveLabel"]').click();
+  await page.waitForURL(url => url.pathname === '/archiv/' && url.searchParams.get('lang') === lang);
+  const chart = page.locator('#cards a[href*="seekarte"]');
+  await chart.waitFor();
+  assert.equal(await chart.count(), 1);
+  assert.equal(await chart.getAttribute('data-topic'), 'classic');
+  assert.equal(await chart.locator('h2').innerText(), { de:'Die wandernde Fahrrinne', en:'The Shifting Channel', zh:'流动的航道' }[lang]);
+  await page.locator('[data-filter=classic]').click();
+  await page.locator('#search').fill({ de: 'Die wandernde Fahrrinne', en: 'sea chart', zh: '航海图' }[lang]);
+  assert.equal(await page.locator('#cards .card:visible').count(), 1);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await chart.click();
   // The catalogue is static HTML. Its pins are inserted after all links and labels have been localized.
   await page.locator('#pin-post').waitFor({ state: 'attached' });
   assert.equal((await page.locator('html').getAttribute('lang')).split('-')[0], lang);
@@ -297,6 +339,22 @@ async function testCollection(page, lang) {
   const dino = { de: 'Gefangen auf Feld 3', en: 'Caught in lane 3', zh: '第 3 格' };
   assert((await page.locator('#dino-result').innerText()).includes(dino[lang]));
   if (lang === 'de' && new URL(homepage).pathname === '/') {
+    // Open the original URL with progress from both supported stores in this isolated test browser.
+    await page.evaluate(() => {
+      localStorage.setItem('ttk-seekarte-v1.post', '1');
+      sessionStorage.setItem('ttk-seekarte-v1.dock', '1');
+    });
+    const direct = await page.goto(new URL('/seekarte.html?lang=de#station-reef', preview).href);
+    assert.equal(direct.status(), 200);
+    assert.equal(new URL(page.url()).hash, '#station-reef');
+    await page.locator('#station-reef[data-state="ready"]').waitFor();
+    assert.deepEqual(await page.evaluate(() => window.TTKSeaMap.getProgress()), ['post','dock']);
+    await page.goto(new URL('/?lang=en#home-chart-name', preview).href, { waitUntil: 'commit' });
+    await page.waitForURL(url => /^\/seekarte(?:\.html)?$/.test(url.pathname)
+      && url.hash === '#freispiel' && url.searchParams.get('lang') === 'en');
+    await page.locator('#pin-post').waitFor({ state:'attached' });
+    assert.deepEqual(await page.evaluate(() => window.TTKSeaMap.getProgress()), ['post','dock']);
+    console.log('Sea chart in Classics, old .html link, former homepage bookmark and saved route verified on', preview.origin);
     // These bookmarks predate the chart. The redirect alias must still lead to a playable page.
     for (const [path, marker] of [['/bogen', '#gameCanvas'], ['/trex', '#netType'], ['/wuestenbogen', '#gameCanvas'],
       ['/piratenjagd', '#game'], ['/inselpfad', '#board'], ['/dino', '#game'],
@@ -339,6 +397,12 @@ async function checkHomepageArt(page, lang, source) {
   assert.match(description, language[lang], 'Comic description in ' + lang);
   for (const width of widths) {
     await page.setViewportSize({ width, height: original.height });
+    const name = await page.locator('.mast .brand-name').boundingBox();
+    const motto = await page.locator('.mast .brand-motto').boundingBox();
+    const preferences = await page.locator('.mast .header-preferences').boundingBox();
+    assert.ok(name && motto && preferences && motto.y >= name.y + name.height - 1 &&
+      motto.x >= 0 && motto.x + motto.width <= preferences.x + 1,
+      'Brand motto must fit below the name and beside the controls at ' + width + 'px');
     for (const [image, expected] of [
       [hero, /^\/wilson-lernlabor\/assets\/machine-studio\.webp$/],
       [island, /^\/assets\/dino-insel-v53-spielwelt\.webp$/],
@@ -400,6 +464,53 @@ async function checkReleasePage(page, lang, source) {
   const robots = await page.locator('meta[name="robots"]').getAttribute('content');
   assert.equal(robots.split(/[,\s]+/).includes('noindex'), source === 'homepage-preview');
   assert.equal(await page.locator('html').getAttribute('lang'), lang === 'zh' ? 'zh-CN' : lang);
+  const headline = {
+    de: ['Zwei Könige.', 'Viele Welten.'],
+    en: ['Two kings.', 'Many worlds.'],
+    zh: ['两位国王，', '万千世界。'],
+  };
+  assert.equal(await page.locator('h1').count(), 1);
+  const lines = page.locator('main h1 > [data-copy]');
+  assert.equal(await lines.count(), 2);
+  for (const [index, expected] of headline[lang].entries()) {
+    assert.ok(await lines.nth(index).isVisible());
+    assert.equal((await lines.nth(index).textContent()).trim(), expected);
+  }
+  const brandMotto = page.locator('.mast .brand .brand-motto');
+  assert.equal(await brandMotto.innerText(), 'Nobody builds a kingdom alone.');
+  assert.equal(await brandMotto.getAttribute('lang'), 'en');
+  const brand = page.locator('.brand img');
+  assert.ok(await brand.isVisible());
+  const logo = new URL(await brand.evaluate(async img => { await img.decode(); return img.currentSrc; }));
+  assert.equal(logo.origin, preview.origin);
+  assert.equal(logo.pathname, '/two-kings.svg');
+
+  const categories = new Set(['languages', 'pc', 'molding', 'music', 'games', 'dev', 'ai', 'lounge', 'kitchen']);
+  const cookbook = page.locator('.kitchen-launch');
+  assert.ok(await cookbook.isVisible());
+  const kitchenUrl = new URL(await cookbook.getAttribute('href'), page.url());
+  assert.equal(kitchenUrl.origin, preview.origin);
+  assert.equal(kitchenUrl.pathname, '/emmas-kueche/');
+  assert.equal(kitchenUrl.searchParams.get('lang'), lang);
+  const entry = page.locator('#navigation .forum-entry');
+  const topics = page.locator('#forum-topics a');
+  assert.equal(await entry.count(), 1);
+  assert.equal(await topics.count(), categories.size);
+  for (const link of [entry, ...await topics.all()]) {
+    assert.ok(await link.isVisible());
+    const url = new URL(await link.getAttribute('href'), page.url());
+    assert.equal(url.origin, preview.origin);
+    assert.equal(url.pathname, '/forum/');
+    assert.deepEqual(url.searchParams.getAll('lang'), [lang]);
+    const keys = url.searchParams.getAll('category');
+    if (link === entry) assert.equal(keys.length, 0);
+    else {
+      assert.equal(keys.length, 1);
+      assert.ok(categories.delete(keys[0]), 'Unknown or duplicate forum category: ' + keys[0]);
+    }
+  }
+  assert.equal(categories.size, 0, 'Every forum category has a link');
+  console.log('Double crown, headline and all nine forum links verified:', source, lang);
   const names = {
     de: ['Sams Comic-Werkstatt', 'JARVIS PC-Werkstatt', 'Prototyp'],
     en: ['Sam’s Comic Workshop', 'JARVIS PC Workshop', 'Prototype'],
@@ -457,34 +568,51 @@ async function checkReleasePage(page, lang, source) {
   if (source === 'homepage') {
     const music = page.locator('#musik');
     const launch = music.locator('.music-launch');
-    assert.equal(await launch.innerText(), {de:'Jetzt anhören',en:'Listen now',zh:'立即收听'}[lang]);
+    assert.equal(await launch.innerText(), {de:'Single anhören',en:'Listen to the single',zh:'收听单曲'}[lang]);
+    const archiveLink = new URL(await music.locator('.music-archive').getAttribute('href'), page.url());
+    assert.equal(archiveLink.pathname, '/music/');
+    assert.equal(archiveLink.searchParams.get('lang'), lang);
+    assert.equal(archiveLink.searchParams.get('collection'), 'archive');
     for (const selector of ['#navigation [data-copy="musicNav"]','#musik .music-launch','#musik .music-cover-link','footer [data-copy="musicNav"]']) {
       const url = new URL(await page.locator(selector).getAttribute('href'), page.url());
       assert.equal(url.origin, preview.origin);
       assert.equal(url.pathname, '/music/');
       assert.equal(url.searchParams.get('lang'), lang);
     }
-    assert.ok(await music.locator('img').evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
+    // The new masthead and board directory push the lazy-loaded artwork below
+    // the initial loading distance on mobile. Reach it the same way a visitor does.
+    const cover = music.locator('img');
+    await cover.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => document.querySelector('#musik img')?.complete, null, {timeout: 15000});
+    assert.ok(await cover.evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+    console.log('Restlicht artwork decoded:', lang);
     const player = await page.context().browser().newPage({viewport:page.viewportSize()});
+    player.setDefaultTimeout(30000);
     try {
       const url = new URL(await launch.getAttribute('href'),page.url());
       const response = await player.goto(url.href,{waitUntil:'domcontentloaded'});
       assert.equal(response.status(),200);
       assert.equal(await player.locator('html').getAttribute('lang'),lang==='zh'?'zh-Hans':lang);
-      await player.locator('.track').nth(5).waitFor({ state: 'visible', timeout: 15000 });
-      assert.equal(await player.locator('.track').count(),6);
-      assert.equal(await player.locator('#activeTitle').innerText(),'Restlicht (Nachglut)');
+      await player.locator('.track').nth(2).waitFor({ state: 'visible', timeout: 15000 });
+      assert.equal(await player.locator('.track').count(),9);
+      assert.equal(await player.locator('.track:visible').count(),3);
+      await player.locator('#archive').click();
+      assert.equal(await player.locator('.track:visible').count(),6);
+      await player.locator('#single').click();
+      assert.equal(await player.locator('#activeTitle').innerText(),'Radio Edit');
       assert.equal(new URL(await player.locator('#homeLink').getAttribute('href'),player.url()).searchParams.get('lang'),lang);
       if(lang==='de') {
         const manifest=JSON.parse(readFileSync(join(__dirname,'../music/audio-manifest.json'),'utf8'));
+        assert.equal(manifest.length,9);
         for(let i=0;i<manifest.length;i++){
+          if(i===3) await player.locator('#archive').click();
           const track=player.locator('.track').nth(i);
           await track.click();
           const expected='/'+manifest[i].file;
           await player.waitForFunction(path=>{const a=document.querySelector('audio');return new URL(a.currentSrc||location.href).pathname===path && !a.paused && a.currentTime>0.15 && Number.isFinite(a.duration)},expected,{timeout:20000});
           const media=await player.locator('audio').evaluate(a=>({duration:a.duration,error:a.error?.code||null}));
           assert.equal(media.error,null);
-          assert.ok(media.duration>(i===5?410:160)&&media.duration<(i===5?430:170));
+          assert.ok(Math.abs(media.duration - [195,420,195,164.45,164.45,164.45,164.45,164.45,420][i]) < 0.25);
           const ranged=await player.request.get(new URL(expected,player.url()).href,{headers:{Range:'bytes=0-1023'},timeout:30000});
           const headers=ranged.headers();
           console.log('Restlicht media',i+1,media.duration,ranged.status(),headers['content-range']||'no content-range',headers['content-type']);
@@ -512,27 +640,20 @@ async function checkReleasePage(page, lang, source) {
           assert.equal(await player.locator('audio').evaluate(a=>a.paused),true);
           console.log('Restlicht playback/seek/pause OK',i+1,target);
         }
-        console.log('Restlicht: six actual Chromium play/pause/seek checks passed.');
+        console.log('Restlicht: nine actual Chromium play/pause/seek checks passed.');
       }
       console.log('Restlicht homepage entry, cover, playlist and language:',lang);
     } finally {await player.close();}
   }
   const community = page.locator('#ai-community');
   const motto = {de:'Fairplay & Pioniergeist',en:'Fair Play & Pioneering Spirit',zh:'公平精神与开拓精神'};
-  const titles = {de:'AI Lounge',en:'AI Lounge',zh:'AI 交流厅'};
   assert.equal((await community.locator('.values-motto').textContent()).trim(),motto[lang]);
   assert.equal(await community.locator('.community-values li').count(),5);
-  assert.equal(await community.locator('.community-room').count(),5);
-  for (const id of ['ai-lounge','ai-think-tank','chillout-zone','ai-social-network','library-of-intelligence']) {
-    assert(await community.locator('#'+id).isVisible());
-    assert(await community.locator('#'+id+' details summary').first().isVisible());
-  }
-  assert.equal((await community.locator('#ai-lounge h3').innerText()).trim(),titles[lang]);
-  await community.locator('#chillout-zone .chill-prompt summary').click();
-  assert(await community.locator('#chillout-zone .chill-prompt p').isVisible());
-  assert.equal(await community.locator('form').count(),0,'Concept spaces must not accept user data');
-  assert.equal(await page.locator('#navigation .community-invite').getAttribute('href'),'#ai-community');
-  assert.equal(await community.locator('#ai-lounge > a').getAttribute('href'),'#grusswand');
+  assert.equal(await page.locator('.community-room, #community-spaces').count(),0);
+  assert.equal(await page.locator('#navigation .community-invite').getAttribute('href'),'#leitbild');
+  assert.equal(await page.locator('#leitbild').count(),1);
+  assert.equal(await page.locator('#grusswand').count(),1);
+  assert.equal(await page.locator('#mitgestalten').count(),1);
   await checkHomepageArt(page, lang, source);
   assert.ok(await page.locator('#lernen img').first().evaluate(async img => {
     await img.decode();
@@ -552,8 +673,58 @@ async function checkReleasePage(page, lang, source) {
   }
 }
 
+async function checkIdeaArchive(browser) {
+  const page = await newContentPage(browser, { viewport: { width: 360, height: 800 } });
+  try {
+    await page.goto(new URL('/archiv/?lang=de', preview).href);
+    const results = page.locator('#cards .card:visible');
+    assert(await results.count() >= 11);
+    const icon = path => page.locator('#cards a[href*="' + path + '"] svg.thumb').innerHTML();
+    assert.notEqual(await icon('seekarte'), await icon('preisradar'), 'Map and price history have distinct icons');
+    await page.locator('#search').fill('Think Tank');
+    assert.equal(await results.count(), 1);
+    await results.click();
+    // The German fallback markup can appear before the deferred script
+    // localises the links and attaches the language switcher.
+    await page.waitForURL(url => url.pathname === '/archiv/ideen/', { waitUntil: 'domcontentloaded' });
+    await page.locator('#theme[title]').waitFor();
+    assert.equal(new URL(page.url()).pathname, '/archiv/ideen/');
+    assert.equal(await page.locator('#community-spaces article').count(), 5);
+    assert.equal(await page.locator('form').count(), 0);
+    for (const [lang, title] of [['de','AI Lounge'], ['en','AI Lounge'], ['zh','AI 交流厅']]) {
+      await page.locator('#lang').selectOption(lang);
+      assert.equal(await page.locator('#ai-lounge h2').innerText(),title);
+      assert.equal(new URL(page.url()).searchParams.get('lang'),lang);
+      const wall = new URL(await page.locator('#ai-lounge a').getAttribute('href'), page.url());
+      assert.equal(wall.pathname, '/');
+      assert.equal(wall.hash, '#grusswand');
+      assert.equal(wall.searchParams.get('lang'),lang);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    await page.locator('#chillout-zone summary').click();
+    assert(await page.locator('#chillout-zone details p').isVisible());
+    await page.locator('footer a').first().click();
+    await page.waitForURL(url => url.pathname === '/archiv/' && url.hash === '#ideas');
+    await page.locator('#cards a[data-topic="ideas"]').waitFor();
+    assert.equal(new URL(page.url()).hash, '#ideas');
+    assert.equal(await results.count(), 1);
+    await page.locator('[data-filter=pc]').click();
+    assert(await results.count() >= 5);
+    assert(await page.locator('#cards a[href*="preisradar"]').isVisible());
+    const rooms = ['community-spaces','ai-lounge','ai-think-tank','chillout-zone','ai-social-network','library-of-intelligence'];
+    for (const [i,id] of rooms.entries()) {
+      const source = mode === 'preview' && i % 2 ? '/homepage-preview' : '/';
+      const lang = games[i % 3][0];
+      await page.goto(new URL(source+'?lang='+lang+'#'+id, preview).href, { waitUntil: 'commit' });
+      await page.waitForURL(url => url.pathname === '/archiv/ideen/' && url.hash === '#'+id && url.searchParams.get('lang') === lang);
+      assert(await page.locator('#'+id).isVisible());
+    }
+    console.log('Ideas archive, search, archive filters and former bookmarks verified');
+  } finally { await page.close(); }
+}
+
 async function checkFormerBookmarks(browser) {
-  const page = await browser.newPage();
+  const page = await newContentPage(browser);
   try {
     for (const [hash, section] of [['arbeiten', '#projekte'], ['pc', '#werkstatt'], ['wilson-card-name', '#lernen']]) {
       await page.goto(new URL('/?lang=zh#' + hash, preview).href);
@@ -644,7 +815,7 @@ async function awaitRelease(browser) {
 }
 
 async function testMissingGameTranslation(browser) {
-  const page = await browser.newPage();
+  const page = await newContentPage(browser);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   let intercepted = false;
@@ -652,20 +823,20 @@ async function testMissingGameTranslation(browser) {
     await page.route(url => url.pathname === '/homepage-preview.js', async route => {
       const response = await route.fetch();
       const original = await response.text();
-      const body = original.replace(/\bseaMapLaunch\s*:/, 'missingTranslationForTest:');
+      const body = original.replace(/\bislandLaunch\s*:/, 'missingTranslationForTest:');
       intercepted = body !== original;
       await route.fulfill({ response, body });
     });
     await page.goto(new URL('/?lang=zh', preview).href, { waitUntil: 'domcontentloaded' });
-    assert.ok(intercepted, 'Exercise a missing chart-link translation');
+    assert.ok(intercepted, 'Exercise a missing island-link translation');
     for (const [lang] of [games[2], games[1], games[0]]) {
       await page.locator('button[data-lang="' + lang + '"]').click();
       await checkWilson(page, lang, true, 'homepage');
       assert.equal(new URL(page.url()).searchParams.get('lang'), lang);
-      const chart = page.locator('#spiele a[href*="seekarte"]');
-      const target = new URL(await chart.getAttribute('href'), page.url());
+      const island = page.locator('#dino-insel [data-copy="islandLaunch"]');
+      const target = new URL(await island.getAttribute('href'), page.url());
       assert.equal(target.searchParams.get('lang'), lang);
-      assert((await chart.innerText()).trim(), 'Fallback chart link must be readable');
+      assert((await island.innerText()).trim(), 'Fallback island link must be readable');
     }
     assert.deepEqual(errors, [], 'A missing game translation must leave the rest of the homepage interactive');
   } finally {
@@ -679,7 +850,7 @@ async function run() {
     if (mode === 'local-games') {
       await testStudy(browser);
       await testMissingGameTranslation(browser);
-      const page = await browser.newPage({ viewport: {width:390, height:844} });
+      const page = await newContentPage(browser, { viewport: {width:390, height:844} });
       for (const [lang] of games) {
         await page.goto(new URL('/?lang=' + lang, preview).href);
         await testCollection(page, lang);
@@ -689,7 +860,7 @@ async function run() {
       return;
     }
     if (mode === 'before') {
-      const page = await browser.newPage();
+      const page = await newContentPage(browser);
       const response = await page.goto(new URL('/?lang=de', preview).href, { waitUntil: 'domcontentloaded' });
       assert.equal(response.status(), 200);
       assert.equal(new URL(page.url()).origin, preview.origin);
@@ -705,7 +876,7 @@ async function run() {
     if (mode === 'preview') routes.push(['/homepage-preview', 'homepage-preview'], ['/klassische-startseite', 'klassische-startseite']);
     for (const [path, source] of routes) {
       for (const [lang, bow, pirate] of games) {
-        const page = await browser.newPage({ viewport: { width: lang === 'en' ? 1440 : 390, height: 844 } });
+        const page = await newContentPage(browser, { viewport: { width: lang === 'en' ? 1440 : 390, height: 844 } });
         const url = new URL(path, preview);
         url.searchParams.set('lang', lang);
         const response = await page.goto(url.href, { waitUntil: 'domcontentloaded' });
@@ -717,12 +888,10 @@ async function run() {
         if (source === 'homepage') await screenshotHomepage(page, lang);
         const section = page.locator('#spiele');
         if (redesigned) {
-          const entry = section.locator('a[href*="seekarte"]');
-          assert.equal(await entry.count(), 1);
-          assert(await entry.isVisible());
-          assert.equal(new URL(await entry.getAttribute('href'), page.url()).searchParams.get('lang'), lang);
+          assert.equal(await page.locator('a[href*="seekarte"], .home-chart, [data-copy^="seaMap"], img[src*="fahrrinne"]').count(), 0);
+          assert.equal(await page.locator('#arbeiten > li').count(), 3);
+          assert(await section.locator('#wehr .wehr-play').isVisible());
           assert.equal(await section.locator('a[href*="wuestenbogen"], a[href*="piratenjagd"], a[href*="inselpfad"], #bogen-probe, #dino-probe').count(), 0);
-          assert.equal(await page.locator('#wehr .home-chart, .home-chart #wehr').count(), 0, 'The 3D game has its own entry');
         } else {
           for (const [label, file] of [[bow, 'wuestenbogen'], [pirate, 'piratenjagd']]) {
             const link = section.locator('.playable-games').getByRole('link', { name: label, exact: true });
@@ -790,6 +959,7 @@ async function run() {
     await require('./test-entwicklungsideen.cjs')(browser, preview);
     await require('./test-gastgruesse.cjs')(browser, preview);
     await checkFormerBookmarks(browser);
+    await checkIdeaArchive(browser);
     await require('./test-share-card.cjs')(browser, preview, '/');
     if (mode === 'preview') {
       await testMissingGameTranslation(browser);

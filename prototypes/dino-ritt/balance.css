@@ -1,0 +1,232 @@
+[hidden]{display:none!important}
+:root{color-scheme:dark;--sun:#ffca6c;--mint:#81e7c1}
+#openBalance{display:flex;width:100%;margin:12px auto;align-items:center;justify-content:space-between;font-size:15px;text-align:left;background:#163534;border:1px solid #65b99f;color:#b8f4dc;padding:10px 14px}
+#openBalance b{color:var(--sun);font-size:21px}
+#balance{max-width:660px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));--line:#42706b}
+#balance h1{font-size:clamp(26px,6vw,36px);line-height:1.04;letter-spacing:-.04em}
+#balance small{display:block;color:#9ae3c8;margin-bottom:4px;font-size:10px;letter-spacing:2.6px}
+#balance header{margin:0 0 14px}
+#balance header>div{flex:1}
+#balance button,#balance select{border-radius:14px;min-height:44px;font-weight:720}
+#balance select{font-size:16px}
+#balance #rideLang{min-width:64px;background:#133333}
+#pauseRide{min-width:48px;color:var(--sun);font-size:19px}
+.landscape{position:relative;overflow:hidden;border-radius:20px;box-shadow:0 10px 32px #051e214d;background:#70cfc9;isolation:isolate}
+#rideCanvas{display:block;width:100%;height:auto;aspect-ratio:18/11}
+.sceneHud,#rideLegend,#windText,.rideLinks,#choiceRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sceneHud{position:absolute;inset:10px 10px auto;pointer-events:none}
+.sceneHud span{border-radius:10px;padding:6px 10px;font-weight:730;font-size:13px;background:#0a2b35df;color:#fff4d6;line-height:1.2}
+.sceneHud #rideHearts{color:#ff997e;font-size:15px;letter-spacing:3px;padding-right:7px}
+#countRide{position:absolute;inset:0;display:grid;place-content:center;background:#06282c42;color:white;font-size:69px;font-weight:850;text-shadow:0 4px 2px #123e44b5}
+.course{display:flex;position:absolute;bottom:10px;left:12px;right:12px;gap:4px}
+.course i{flex:1;height:6px;border-radius:9px;overflow:hidden;background:linear-gradient(to right,#ffe18a var(--p,0%),#062b33a8 var(--p,0%))}
+#rideLegend{font-size:13px;color:#b8dcd1;padding:10px 3px 4px;font-weight:650;font-variant-numeric:tabular-nums}
+#rideScore{color:var(--sun)}
+#choiceRow{margin-top:11px;flex-wrap:wrap;border-block:1px solid var(--line);padding-block:12px}
+#choiceRow label{font-weight:680}
+#riderChoice{min-width:48%;max-width:73%}
+#rideTrait{width:100%;color:#bee2d6;font-size:14px}
+#balance h2{color:#fff7e2;font-size:clamp(21px,4vw,27px);line-height:1.18;margin:0 0 6px;letter-spacing:-.025em}
+#rideInfo{margin:17px 0}
+#balance p{font-size:15px;line-height:1.4;margin:0;color:#d2e8de}
+.rideActions{display:flex;gap:9px;flex-wrap:wrap}
+#balance .rideActions button{flex:1 1 36%;min-height:60px;font-size:clamp(14px,3.8vw,17px);display:flex;align-items:center;justify-content:center;gap:6px}
+#balance .sunbutton,#balance #ridePads button[aria-pressed=true]{color:#173333;background:var(--sun);border:1px solid #ffe3aa;box-shadow:0 4px 0 #af6729}
+#balance .sunbutton:active{transform:translateY(2px);box-shadow:none}
+#byTilt svg{width:26px;flex:none}
+#ridePads button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#ridePads b{font-size:26px}
+#balance #ridePrivacy{font-size:12px;margin:16px auto 0;color:#b5d5c7}
+.rideLinks{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}
+.rideLinks a,#balance .rideLinks button,#balance #zeroRide{display:flex;align-items:center;border:0;background:transparent;color:var(--mint);text-decoration:none;font-size:14px;font-weight:650;min-height:44px;padding:0 4px}
+#balance #zeroRide{margin:8px auto 0}
+#balanceBar{padding:10px 0 0}
+#windText{font-size:14px;color:#bfddd0;font-weight:620}
+#rideWind{color:var(--sun)}
+.scale{height:20px;position:relative;margin:14px 11px 12px;border-radius:16px;background:linear-gradient(90deg,#eb785a,#ffc364 22%,#ffc364 78%,#eb785a)}
+.sweet{position:absolute;left:30.5%;right:30.5%;height:100%;background:#79edbd;box-shadow:0 0 0 2px #143d39}
+.sweet:after{content:'';position:absolute;inset:3px 49% 3px auto;border-left:2px solid #166855}
+.needle{position:absolute;top:-6px;left:50%;width:18px;height:32px;margin-left:-9px;border-radius:9px;background:#fffbea;border:4px solid #102f38;box-shadow:0 0 0 1.5px #fffbea}
+.danger{height:4px;border-radius:8px;background:#315450;overflow:hidden;margin:6px 11px}
+.danger i{display:block;height:100%;background:#ff8266;transform-origin:left center;transform:scaleX(0)}
+#balance[data-state=run] #rideInfo{margin:12px 0;min-height:70px}
+#balance[data-state=run] #rideHeading{font-size:21px}
+#balance[data-state=run] #rideHint{font-size:14px}
+#balance[data-state=run] .rideLinks,#balance[data-state=countdown] .rideLinks{display:none}
+@media(min-width:840px),(orientation:landscape) and (min-width:580px) and (max-height:520px){
+ #balance{display:grid;max-width:1110px;grid-template-columns:1.26fr 1fr;gap:clamp(12px,3vw,34px);align-items:center;min-height:95svh}
+ .ridePanel,.rideView{min-width:0}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #balance{padding-block:6px;gap:14px}
+ #balance header{margin-bottom:6px}
+ #balance #choiceRow{margin-top:0;padding:4px 0 6px;gap:1px}
+ #balance #rideInfo,#balance[data-state=run] #rideInfo{margin:8px 0;min-height:0}
+ #balance h2{font-size:19px}
+ #balance p,#rideTrait{font-size:13px}
+ #balance #ridePrivacy,.rideLinks{margin-top:7px}
+ #balance #ridePrivacy{font-size:11px}
+ #balance .rideActions button{min-height:49px;font-size:14px;padding:6px}
+ #balance #rideCanvas{max-height:calc(100svh - 101px);object-fit:contain}
+ #balance #rideLegend{padding:6px 2px}
+ #balance #balanceBar{padding-top:0}
+}
+@media(max-width:365px),(max-height:680px) and (orientation:portrait){
+ #balance{padding:8px 10px}
+ #balance header{margin-bottom:8px}
+ #balance #rideInfo{margin:10px 0}
+ #balance .rideActions button{padding:7px;min-height:50px}
+ #balance #choiceRow{padding-block:6px;margin-top:3px}
+ #balance #ridePrivacy,.rideLinks{margin-top:10px}
+ #balance p{font-size:14px}
+}
+#bond{display:flex;width:100%;gap:8px;align-items:center;font-size:12px;line-height:1.35;color:#a6e1d3;flex-wrap:wrap}
+#trustRide{color:#ffd27a;font-weight:700}
+#bondMeter{width:26%;height:13px;accent-color:#74deb8}
+#bondMeter::-webkit-meter-bar{background:#38635f;border:none}
+#bondMeter::-webkit-meter-optimum-value{background:#81e7c1}
+#rideSettings{display:flex;gap:8px;margin:12px 0 0}
+#balance #rideSettings button{flex:1;background:transparent;color:#bcdbd6;border:1px solid #487470;font-size:14px;padding:5px}
+#balance #rideSettings button[aria-pressed=true]{color:#8eebc8;border-color:#76cfb1;background:#1a4140}
+#balance #clipUrl{margin-top:12px;min-height:44px;background:#133333;border:1px solid #76cfb1;color:white;display:block;width:100%;font-size:16px}
+#balance:is([data-state=replay],[data-state=fall],[data-state=fail]) :is(.course,.sceneHud,#rideLegend){visibility:hidden}
+#balance:is([data-state=replay],[data-state=fall]) .rideLinks{display:none}
+#balance[data-simple=true][data-state=run] :is(#rideInfo,.sceneHud,.course,#rideLegend){visibility:hidden}
+#balance[data-simple=true][data-state=run] #rideInfo{display:none}
+#balance[data-state=run][data-grip=slip] #rideHeading{color:var(--sun)}
+#balance[data-state=fail] #rideLegend{display:none}
+#balance[data-state=fail] #againRide{order:-2}
+#balance[data-state=fail] #retryZone{order:-1}
+@media(max-height:520px) and (orientation:landscape){
+ #balance #rideSettings{margin-top:8px}
+ #balance #rideSettings button{font-size:13px}
+ #bond{gap:4px} #bondHint{font-size:11px}
+}
+#choiceRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;padding-block:10px}
+#choiceRow label{min-width:0;font-size:13px;color:#c4e7de}
+#choiceRow select{margin-top:5px;width:100%;max-width:100%;font-size:15px;cursor:pointer;color:#fff4d9}
+#choiceRow :is(#rideTrait,#bond){grid-column:1/-1}
+#rideTrait{font-size:13px}
+#bondMeter{width:26%}
+#bondHint{margin-left:auto}
+#rideSpeed{font-size:12px;color:#98edc9}
+#balance .rideActions #practiceRide{flex-basis:100%;min-height:44px;background:#1a3b3a;color:#a6f2d5;border-color:#457870;font-size:14px}
+#balance #rideSettings button{font-size:13px;line-height:1.15;padding-inline:3px}
+#balance #startActions{row-gap:11px}
+#balance[data-state=setup] #rideInfo{margin:12px 0}
+#balance[data-state=setup] #rideHeading{font-size:20px}
+#balance[data-state=setup] #rideHint{font-size:14px}
+#rideCanvas{touch-action:none;user-select:none;-webkit-touch-callout:none}
+#balance #cinemaHint{color:var(--sun);font-size:13px;margin:9px auto}
+#balance #springPads{margin-top:10px}
+#balance #springPads button{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;min-height:50px;background:#1e3d3f;color:#b8f5db}
+#springPads b{font-size:21px}
+#balance #springPads button[aria-pressed=true]{color:#102f38;background:var(--mint)}
+#balance[data-flight=air] #rideHeading,#balance[data-flight=landed] #rideHeading{color:var(--sun)}
+#balance #zeroRide{margin:4px auto}
+#extrasRide{display:grid;gap:8px;min-width:0;margin-top:12px}
+#extrasRide details{min-width:0}
+#extrasRide>details{border:1px solid #426e69;border-radius:13px;background:#153332;overflow:hidden}
+#extrasRide>details summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:44px;padding:8px 14px 8px 10px;color:var(--mint);font-size:14px;font-weight:680;list-style:none}
+#extrasRide>details summary::-webkit-details-marker{display:none}
+#extrasRide>details summary::after{content:'';border:solid currentColor;border-width:0 2px 2px 0;width:6px;height:6px;transform:rotate(45deg);margin:0 1px 3px 4px}
+#extrasRide>details[open] summary::after{transform:rotate(225deg)}
+#extrasRide>details p,#recordLines>div{border-top:1px solid #325650;padding:10px 12px;font-size:14px}
+#recordLines>div{display:flex;gap:10px;justify-content:space-between}
+#recordLines strong{color:var(--sun);white-space:nowrap}
+#showBestRide{margin:0 10px 12px}
+#kitRide{display:flex;align-items:center;gap:10px;justify-content:space-between;border-block:1px solid #6d694a;margin-top:12px;padding:8px 0;color:#ffdd91;font-size:13px}
+#fixRide{flex-shrink:0;max-width:48%}
+#balance[data-state=won] #rideHint,#balance[data-state=fail] #rideHint{white-space:pre-line}
+#balance:fullscreen{background:#102727;max-width:none;overflow:auto}
+#balance[data-cinema=true]:is([data-state=run],[data-state=countdown],[data-state=fall],[data-state=replay]){
+ position:fixed;inset:0;z-index:10000;max-width:none;display:grid;min-height:0;grid-template-columns:1fr;
+ overflow:hidden;background:#081e21;padding:0;touch-action:none;overscroll-behavior:none
+}
+#balance[data-cinema=true]:is([data-state=run],[data-state=countdown],[data-state=fall],[data-state=replay]) :is(header,.ridePanel,.course,.sceneHud,#rideLegend){display:none}
+#balance[data-cinema=true] :is(.landscape,#rideCanvas){border-radius:0}
+#balance[data-cinema=true]:is([data-state=run],[data-state=countdown],[data-state=fall],[data-state=replay]) #rideCanvas{
+ width:100%;height:100dvh;max-height:100dvh;object-fit:contain;background:#081e21
+}
+@media(min-width:840px),(orientation:landscape) and (min-width:580px) and (max-height:520px){
+ #balance:is([data-state=setup],[data-state=won],[data-state=fail]){align-items:start}
+ #balance:is([data-state=setup],[data-state=won],[data-state=fail]) .rideView{position:sticky;top:max(8px,env(safe-area-inset-top))}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #balance #choiceRow{gap:4px 8px}
+ #balance #choiceRow label{font-size:12px}
+ #balance #choiceRow select{margin-top:2px;min-height:40px;padding-inline:5px;font-size:14px}
+ #balance #rideSettings{margin-top:7px}
+ #balance[data-state=setup] #rideInfo{margin:7px 0}
+ #balance[data-state=setup] #rideHeading{font-size:17px}
+ #balance[data-state=setup] #rideHint{font-size:13px}
+ #balance #startActions{row-gap:8px}
+ #balance #springPads{margin-top:7px}
+ #balance #springPads button{min-height:44px}
+}
+@media(max-width:365px){
+ #choiceRow select{font-size:14px;padding-inline:5px}
+ #balance #springPads button{font-size:13px}
+ #balance #rideSettings button{font-size:12px}
+}
+/* A first ride with one visible difficulty choice, even on a narrow phone. */
+.rideVisuallyHidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#difficultyRide{grid-column:1/-1;display:grid;grid-template-columns:1.2fr 1.05fr .86fr;gap:3px;padding:3px;border-radius:15px;background:#10292a;border:1px solid #416764}
+#balance #difficultyRide button{min-width:0;padding:5px 2px;background:transparent;border:1px solid transparent;color:#bfdcd5;border-radius:11px;font-size:clamp(12px,3.55vw,14px)}
+#balance #difficultyRide button[aria-pressed=true]{color:#102f30;background:var(--mint);border-color:#b3fad9}
+#balance #difficultyRide #adventureRide[aria-pressed=true]{background:var(--sun);border-color:#ffde9e}
+#balance #difficultyRide #wildRide[aria-pressed=true]{background:#ff997e;border-color:#ffc6b4}
+#difficultyRide button:focus-visible,#coast3d:focus-visible{outline:2px solid #fff9d6;outline-offset:1px}
+#balance[data-difficulty=easy] #rideHearts{font-size:12px;color:#a6f2d5;letter-spacing:0;padding:6px 10px}
+#balance[data-difficulty=easy] .danger{visibility:hidden}
+#balance[data-state=run] #rideCanvas{cursor:grab}
+#balance[data-state=run] #rideCanvas:active{cursor:grabbing}
+.course,#countRide{pointer-events:none}
+#balance #startActions :is(#practiceRide,#coast3d){
+ display:flex;flex:1 1 36%;justify-content:center;align-items:center;text-align:center;padding:5px;
+ border:1px solid #457870;border-radius:14px;min-height:44px;background:#1a3b3a;color:#a6f2d5;
+ font-size:14px;line-height:1.15;font-weight:720;text-decoration:none
+}
+#balance #startActions #coast3d{color:#ffdc94;border-color:#8b7b52}
+#balance #speedPads{margin-top:9px}
+#balance #speedPads button{
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+ min-height:44px;font-size:14px;background:transparent;color:#ffe4ae;border:1px solid #837d60
+}
+#balance #speedPads button[aria-pressed=true]{background:#ffd482;color:#172e2c}
+#speedPads b{font-size:19px}
+#balance #recordLines>div{font-size:13px}
+#balance .rideActions #tryAdventure{min-width:47%;font-size:15px}
+#balance #recordsRide p{color:#bce4d9;font-size:13px}
+#balance kbd{display:none}
+@media (hover:hover) and (pointer:fine){
+ #balance #byTouch{order:-1}
+ #balance #difficultyRide button:hover,#balance #coast3d:hover{border-color:var(--mint)}
+}
+@media (hover:hover) and (pointer:fine) and (min-width:1100px){
+ #balance kbd{
+   display:inline-block;flex:none;padding:3px 6px;min-width:24px;
+   border-radius:6px;border:1px solid currentColor;border-bottom-width:2px;
+   font:600 12px/1.1 system-ui,sans-serif
+ }
+}
+@media(max-height:520px) and (orientation:landscape){
+ #balance #difficultyRide button{min-height:38px;font-size:13px}
+ #balance #speedPads{margin-top:7px}
+ #balance[data-state=run] #rideInfo{min-height:59px}
+ #balance #speedPads button{min-height:41px}
+ #balance[data-state=run] #zeroRide{min-height:39px;margin:0 auto}
+}
+@media(max-height:680px) and (orientation:portrait){
+ #balance[data-state=run] #rideInfo{min-height:56px;margin:8px 0}
+ #balance[data-state=run] #rideHeading{font-size:18px;margin-bottom:3px}
+ #balance[data-state=run] #rideHint{font-size:13px}
+ #balance[data-state=run][data-cinema=false] #rideCanvas{max-height:31svh;object-fit:contain;background:#102727}
+ #balance[data-state=run] .rideActions button{min-height:44px;font-size:13px;padding-block:4px}
+ #balance[data-state=run] :is(#speedPads,#springPads){margin-top:6px}
+ #balance[data-state=run] #balanceBar{padding-top:2px}
+ #balance[data-state=run] #rideLegend{padding-block:3px}
+ #balance[data-state=run] .scale{margin-block:8px;height:15px}
+ #balance[data-state=run] .needle{height:25px;top:-5px}
+ #balance[data-state=run] #zeroRide{margin:0 auto}
+}

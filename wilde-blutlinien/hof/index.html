@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#163e39">
+<meta name="robots" content="noindex,nofollow">
+<title>Wilde Blutlinien · Hof am Deich</title>
+<link rel="stylesheet" href="hof.css">
+<script defer src="../herd.js"></script>
+<script defer src="cow.js"></script>
+<script defer src="farm.js"></script>
+<script defer src="hof.js"></script>
+</head>
+<body>
+<main>
+<div id="pasture">
+ <canvas id="world" tabindex="0" aria-label="Weide. Ziehen zum Umschauen, W A S D zum Gehen. Das Tier öffnet den Stammbaum."></canvas>
+ <p id="offline" hidden>3D ist hier nicht verfügbar. Du kannst im <a href="../">Zuchtspiel ohne 3D</a> weiterspielen oder hier deine Zucht planen.</p>
+</div>
+<header>
+ <div><small id="season"></small><h1>Hof am Deich</h1></div>
+ <div class="tools"><button id="book">Stammbaum</button><button id="options" aria-label="Spielregeln und Neustart">⋯</button></div>
+</header>
+<section class="dock" aria-label="Weide">
+ <div id="walk" aria-label="Gehen">
+  <button data-dir="forward" aria-label="Vorwärts">↑</button>
+  <button data-dir="left" aria-label="Links">←</button>
+  <button data-dir="back" aria-label="Zurück">↓</button>
+  <button data-dir="right" aria-label="Rechts">→</button>
+  <button id="home" aria-label="Zur Kuh zurückkehren" title="Zur Kuh zurückkehren">◎</button>
+ </div>
+ <div class="action">
+  <small id="tag"></small>
+  <button id="animal" aria-label="Tier ansehen"></button>
+  <p id="story" aria-live="polite"></p>
+  <button class="cta" id="act"></button>
+ </div>
+</section>
+</main>
+<dialog id="sheet" aria-labelledby="heading">
+ <div class="bar"><h2 id="heading"></h2><button id="close" aria-label="Zur Weide">×</button></div>
+ <div id="inside"></div>
+</dialog>
+</body></html>
