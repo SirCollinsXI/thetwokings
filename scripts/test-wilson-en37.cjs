@@ -7,6 +7,36 @@ const engine = process.env.ENGINE || 'chromium';
 const base = origin.replace(/\/$/, '') + '/wilson-lernlabor/';
 const langs = ['de','en','zh'];
 const labels = {de:'EN 37 · Interaktives Düsenlabor',en:'EN 37 · Interactive nozzle lab',zh:'EN 37 · 交互式喷嘴实验室'};
+async function checkWidth(page, stage, station = false) {
+  const layout = await page.evaluate(station => {
+    const doc = document.documentElement;
+    const width = Math.min(doc.clientWidth, innerWidth);
+    const issues = [];
+    if (doc.scrollWidth > width || document.body.scrollWidth > width) {
+      issues.push({width, document:doc.scrollWidth, body:document.body.scrollWidth});
+      for (const el of document.querySelectorAll('body *')) {
+        const box = el.getBoundingClientRect();
+        if (box.right > width + 0.5 && !el.closest('#parts-list')) {
+          issues.push([el.id || el.className || el.tagName, box.left, box.right]);
+          if (issues.length >= 12) break;
+        }
+      }
+    }
+    if (station) {
+      for (const id of ['nozzle-inspector','nozzle-en37','material-study-link']) {
+        const el = document.getElementById(id);
+        const box = el.getBoundingClientRect();
+        const parent = el.parentElement.getBoundingClientRect();
+        if (box.width === 0 || box.left < 0 || box.right > width + 0.5 ||
+            box.right > parent.right + 0.5 || el.scrollWidth > el.clientWidth) {
+          issues.push([id, box.left, box.right, parent.right, el.scrollWidth, el.clientWidth]);
+        }
+      }
+    }
+    return issues;
+  }, station);
+  assert.deepEqual(layout, [], stage + ' – overflow: ' + JSON.stringify(layout));
+}
 (async()=>{
   const browser = await ({chromium,webkit}[engine]).launch({headless:true});
   try {
@@ -30,9 +60,8 @@ const labels = {de:'EN 37 · Interaktives Düsenlabor',en:'EN 37 · Interactive 
         assert.equal(await launch.getAttribute('rel'),'noopener noreferrer');
         assert.equal(new URL(await launch.getAttribute('href'),base).searchParams.get('lang'),lang);
         const appearance=async p=>p.locator('html').evaluate(el=>getComputedStyle(el).colorScheme);
-        const fits=async p=>p.evaluate(()=>{const root=document.querySelector('#nozzle-inspector')||document.documentElement;return root.scrollWidth<=Math.max(root.clientWidth,innerWidth)});
         assert.equal(await appearance(page),theme);
-        assert(await fits(page),'station fits the viewport');
+        await checkWidth(page, 'station', true);
         assert((await launch.boundingBox()).height>=44,'touch target at the station');
         const startUrl=page.url();
         const popupPromise=page.waitForEvent('popup');
@@ -41,7 +70,7 @@ const labels = {de:'EN 37 · Interaktives Düsenlabor',en:'EN 37 · Interactive 
         await lab.waitForLoadState('domcontentloaded');
         assert.equal(await lab.locator('#lang').inputValue(),lang);
         assert.equal(await appearance(lab),theme,'the nozzle lab follows the site choice');
-        assert(await fits(lab),'nozzle lab fits before the language switch');
+        await checkWidth(lab, 'nozzle lab');
         assert((await lab.locator('#backToLab').boundingBox()).height>=44,'return touch target');
         assert.equal(await lab.locator('#threshold').textContent(),'50 bar');
         assert.equal(await lab.locator('#state').getAttribute('data-state'),'closed');
@@ -62,7 +91,7 @@ const labels = {de:'EN 37 · Interaktives Düsenlabor',en:'EN 37 · Interactive 
         const back=new URL(await lab.locator('#backToLab').getAttribute('href'),lab.url());
         assert.equal(back.searchParams.get('lang'),next);
         assert.equal(back.hash,'#lab/explore/nozzle');
-        assert.equal(await lab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+        await checkWidth(lab, 'nozzle lab after language change');
         assert.equal(page.url(),startUrl);
         const backLink=lab.locator('#backToLab');
         if(mobile)await backLink.tap();else await backLink.press('Enter');
@@ -70,7 +99,7 @@ const labels = {de:'EN 37 · Interaktives Düsenlabor',en:'EN 37 · Interactive 
         assert.equal(await lab.locator('#nozzle-en37').textContent(),labels[next]);
         assert.equal(page.url(),startUrl);
         assert.equal(await appearance(lab),theme);
-        assert(await fits(lab),'return page fits');
+        await checkWidth(lab, 'return page', true);
         assert.equal(await lab.locator('#section-select').inputValue(),'2');
         await lab.locator('#section-resume').click();
         await lab.locator('[data-action="explore-next"]').waitFor();
