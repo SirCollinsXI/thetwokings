@@ -26,9 +26,12 @@ async function checkWidth(page, stage, station = false) {
       for (const id of ['nozzle-inspector','nozzle-en37','material-study-link']) {
         const el = document.getElementById(id);
         const box = el.getBoundingClientRect();
-        const parent = el.parentElement.getBoundingClientRect();
+        // The mobile scene column uses display: contents and has no box.
+        let container = el.parentElement;
+        while (getComputedStyle(container).display === 'contents') container = container.parentElement;
+        const parent = container.getBoundingClientRect();
         if (box.width === 0 || box.left < 0 || box.right > width + 0.5 ||
-            box.right > parent.right + 0.5 || el.scrollWidth > el.clientWidth) {
+            box.left < parent.left - 0.5 || box.right > parent.right + 0.5 || el.scrollWidth > el.clientWidth) {
           issues.push([id, box.left, box.right, parent.right, el.scrollWidth, el.clientWidth]);
         }
       }
@@ -40,7 +43,7 @@ async function checkWidth(page, stage, station = false) {
 (async()=>{
   const browser = await ({chromium,webkit}[engine]).launch({headless:true});
   try {
-    for(const theme of ['dark','light'])for(const mobile of [false,true])for(const lang of langs){
+    for(const theme of ['dark','light'])for(const mobile of [true,false])for(const lang of langs){
       const width=mobile?(lang==='de'?320:390):1366;
       const missionKey='ttk-wilson-im-mission-v1';
       const mission={version:1,phase:'explore',selected:'screw',explored:['hopper'],language:lang};
