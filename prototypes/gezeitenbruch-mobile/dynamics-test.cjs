@@ -80,6 +80,47 @@ async function test(){
    time:+(m.elapsed*step+m.penalty).toFixed(2),clean:m.clean,contacts:m.hits,passes:m.passed,
    grades:guide.results.map(g=>g.grade).join('/'),wind:+crosswind.toFixed(2)}
  }
+ // Axle load transfer, speed response and directional contact.
+ function setupProbe(v){
+  reset('scenic');fleet.length=0;
+  Object.assign(m,{v,gear:3,rpm:6900,started:true,lateral:45})
+ }
+ function response(v){
+  setupProbe(v);
+  for(let i=0;i<12;i++)tick(pack(1,.6,1));
+  assert.ok(m.countersteer<0);
+  const steer=m.dir;
+  for(let i=0;i<12;i++)tick(pack(-1,.6,1));
+  assert.ok(m.dir<0&&m.countersteer>0);
+  return steer
+ }
+ const low=response(65),high=response(200);
+ assert.ok(low>high&&high>.5);
+ setupProbe(105);
+ for(let i=0;i<40;i++)tick(pack(0,1,1));
+ const underPower=m.frontLoad;
+ assert.ok(m.rearForce>0&&m.frontLoad<m.rearLoad);
+ for(let i=0;i<55;i++)tick(pack(0,-1,1));
+ const braking=m.frontLoad;
+ assert.ok(braking>underPower&&m.frontForce<0&&m.rearForce<0);
+ assert.ok(Math.abs(m.frontLoad+m.rearLoad-322*9.81)<1e-6);
+ function contactProbe(offset,kph){
+  reset('scenic');fleet.length=1;fleet[0]={...fleet[0]};
+  Object.assign(m,{v:120,gear:3,rpm:7100,pedal:1,lateral:54+offset});
+  Object.assign(fleet[0],{x:1,lane:54,baseLane:54,cruise:kph,velocity:kph/1.44,front:kph<0});
+  tick(pack(0,1,1));
+  const result={v:m.v,kick:m.dx,impact:m.impact};
+  for(let i=0;i<20;i++)tick(pack(0,1,1));
+  assert.equal(m.hits,1);
+  return result
+ }
+ const centre=contactProbe(0,-44),left=contactProbe(-40,-44),right=contactProbe(40,-44);
+ const following=contactProbe(0,55);
+ assert.ok(centre.v<following.v&&following.v<left.v&&left.v===right.v);
+ assert.ok(centre.kick===0&&left.kick<0&&right.kick===-left.kick);
+ reset('scenic');
+ assert.equal(m.rearSlip+m.frontSlip+m.impact+m.impactSide,0);
+ console.log('VFR 2.4',JSON.stringify({low,high,underPower,braking,centre,left,right,following}));
  // Compare one second in third, with no traffic or gear change. Reach
  // each station through the integrator before setting the entry pose.
  function throttleProbe(station,speed,steer){

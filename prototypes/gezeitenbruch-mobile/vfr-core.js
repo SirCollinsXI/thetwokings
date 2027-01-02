@@ -57,16 +57,34 @@ function propulsion(m,speed,gas,brake,cut){
  // that animation as proof of tyre slip. Keep the actual curve demand
  // uncapped: too much speed for the radius can still exhaust traction.
  const steering=gravity*Math.tan(Math.abs(m.tilt)*PI/3);
- const knee=.85*available,extra=Math.max(0,steering-knee);
+ const knee=.68*available,extra=Math.max(0,steering-knee);
  const supported=Math.min(steering,knee)+extra/(1+extra/(available-knee));
  const side=Math.max(required,supported);
- const reserve=Math.sqrt(Math.max(0,available*available-side*side));
- m.braking=Math.min(Math.max(.22*available,reserve),brake*11.8);
- m.skid=clamp((side-available)/gravity,0,1);
+ // At full lateral demand let braking trade a little cornering grip
+ // for stopping power. The lost lateral reserve appears as slip.
+ const priority=Math.min(.22*available,brake*11.8);
+ const lateralCap=Math.sqrt(available*available-priority*priority);
+ const reserve=Math.sqrt(Math.max(priority*priority,available*available-side*side));
+ // Each wheel carries its own fraction of the combined force budget.
+ // Normal forces in N, longitudinal demand and reserve in m/s².
+ const front=m.frontLoad/(mass*gravity),rear=1-front;
+ const frontCap=reserve*front,rearCap=reserve*rear;
+ const demand=brake*11.8;
+ // Linked brakes: prefer the front, then use the other wheel's margin.
+ const brakeF=Math.min(frontCap,Math.max(demand*.72,demand-rearCap));
+ const brakeR=Math.min(rearCap,demand-brakeF);
+ m.braking=brakeF+brakeR;
+ m.frontForce=-mass*brakeF;
+ m.frontSlip=clamp((demand-m.braking)/Math.max(1,demand),0,1);
+ m.skid=clamp((side-lateralCap)/gravity,0,1);
  if(required>available+1.5)m.dirty=true;
- const drive=Math.min(9,reserve,traction);
+ const drive=Math.min(9,rearCap,traction);
+ const coast=Math.min(engine,Math.max(0,rearCap-brakeR));
+ m.rearForce=mass*(drive-brakeR-coast);
+ // Slip signals are unmet force fractions, not measured wheel RPM.
+ m.rearSlip=clamp((Math.min(9,traction)-drive)/Math.max(1,traction),0,1);
  m.driveLimited=gas>.2&&drive+0.1<Math.min(9,traction);
- return drive-rolling-air-engine-m.braking-m.skid*4
+ return drive-rolling-air-coast-m.braking-m.skid*4
 }
 function surface(m,d){
  const boundary=139-36*m.bridge;
@@ -100,10 +118,18 @@ function contact(m){
 // opposite signs. Units are metres and seconds, positive = compression.
 function suspension(m,acc){
  const distance=m.distance/(2.5*scenicScale);
+ // A 0.53 m effective centre height on the 1.47 m wheelbase.
+ // Filter load transfer so the grip solver never feeds itself instantly.
+ const fraction=clamp(.48-acc*.53/(gravity*1.47),.10,.92);
+ m.frontLoad+=(mass*gravity*fraction-m.frontLoad)*(1-Math.exp(-step*14));
+ m.rearLoad=mass*gravity-m.frontLoad;
  const load=clamp(acc*.0036,-.035,.035);
  function bump(x){
   return m.cobbles*(.0075*Math.sin(5.4*x)+.0045*Math.sin(9.7*x))+
-   .009*Math.max(0,1-Math.abs(x-65)*.6)+.012*m.bump
+   .009*Math.max(0,1-Math.abs(x-65)*.6)+.012*m.bump+
+   // Long undulations and shallow transverse joints on the open road.
+   fade(x,650,6970,60)*(.004*Math.sin(x*.48)+.003*Math.sin(x*.87)+
+    .006*Math.max(0,1-Math.abs(x%83-41)*.55))
  }
  const sag=(1-tune(m,'preload'))*.043+Math.abs(m.tilt)*.006;
  const fork=bump(distance)-load+sag,shock=bump(distance-1.47)+.76*load+sag;
@@ -212,6 +238,7 @@ function trafficState(routed){
  // can close from behind again. Lane changes reserve both lanes until done.
  function driveFleet(distance,m,dt){
   let event=0,wake=0,draft=0;
+  m.impact=m.impactSide=0;
   m.fasterBehind=false;
   for(const a of fleet){
    if(a.departed===null){
@@ -280,7 +307,16 @@ function trafficState(routed){
     wake+=(m.lateral>a.lane?1:-1)*clamp(1-Math.abs(a.gap)/16,0,1)*clamp(Math.abs(m.v-sign*next)/120,0,2)*(a.large?4:1.6);
    const length=a.bike?2.6:a.large?7:4, width=a.bike?23:a.large||a.tractor?47:42;
    if(!a.touched&&Math.abs(a.gap)<=length&&side<width){
-    event|=1;a.touched=true
+    event|=1;a.touched=true;
+    // Deeper overlap and longitudinal closing speed mean a harder
+    // impact. Only the strongest simultaneous contact kicks the bike.
+    const overlap=1-side/width;
+    const relative=clamp(Math.abs(m.v-sign*next)/145,0,1);
+    const severity=(.16+.84*overlap)*(.36+.64*relative);
+    if(severity>m.impact){
+     m.impact=severity;
+     m.impactSide=clamp((m.lateral-a.lane)/width,-1,1)
+    }
    }
    if(Math.abs(a.gap)>25)a.touched=false;
    if(a.gap>length)a.ahead=true;
@@ -348,6 +384,8 @@ function reset(course='tour'){
   kneeGap:.475,elbowGap:.895,pegGap:.326,wind:0,wake:0,slipstream:0,fasterBehind:false,
   radius:Infinity,driveLimited:false,gripLoss:false,bank:0,leanNeed:0,wetness:0,surface:'asphalt',friction:1.43,
   countersteer:0,clutch:1,limiting:false});
+ Object.assign(m,{frontLoad:mass*gravity*.48,rearLoad:mass*gravity*.52,
+  frontForce:0,rearForce:0,frontSlip:0,rearSlip:0,impact:0,impactSide:0});
  Object.assign(m,{fork:0,shock:0,forkRate:0,shockRate:0,travel:0,nod:0});
  tourScene=1;meters=local=0;traffic.reset(course==='scenic');
  Object.assign(m,{stage:course==='scenic'?0:-1,tunnel:0,cobbles:course==='scenic'?1:0,grade:0,bridge:0,
@@ -393,7 +431,11 @@ function tick(word){
  }
  const compression=m.compression=m.scenic?scenicScale:v3&&d>=2250&&d<3400?.55:1;
  const mps=m.v/3.6;
- m.dir+=(u-m.dir)*(1-Math.exp(-dt*13));
+ // Keep full steering travel. At pace damp the initial flick, but
+ // release and direction reversals always respond promptly.
+ const pace=m.scenic?clamp((m.v-65)/135,0,1):0;
+ const response=m.scenic?(u*m.dir<0||Math.abs(u)<Math.abs(m.dir)?17:16-5*pace):13;
+ m.dir+=(u-m.dir)*(1-Math.exp(-dt*response));
  m.pedal+=(p-m.pedal)*(1-Math.exp(-dt*(p<0?22:14)));
  const gas=Math.max(0,m.pedal),brake=Math.max(0,-m.pedal);
  const k=m.curve%3;
@@ -411,7 +453,7 @@ function tick(word){
   m.leanNeed=turn*Math.atan(mps*mps/(gravity*m.radius))*180/PI;
   banking=m.leanNeed/60-m.bank*3/PI;
   // Countersteer is transient and changes sign when the rider straightens.
-  m.countersteer+=(.075*(m.dir-u)-m.countersteer)*(1-Math.exp(-dt*20))
+  m.countersteer+=((.045+.06*pace)*(m.dir-u)-m.countersteer)*(1-Math.exp(-dt*20))
  }
  m.curveDir=enabled&&offset<Math.max(410,m.v*2.9)?turn:0;m.limit=limit;
  const maxLean=clamp(m.v/63,0,1);
@@ -476,7 +518,7 @@ function tick(word){
  const torque=.74+.26*Math.exp(-((m.rpm-8100)**2)/15000000);
  const traction=gas*cut*ratios[m.gear]*4.11*torque*(1-.18*clamp((m.v-98)/36,0,1));
  const drag=.12+(.00083-.00007*clamp((m.v-190)/32,0,1))*mps*mps+(1-gas)*(.2+.75*m.rpm/11000)*clamp(m.v/32,0,1);
- const penalty=(m.edge?clamp((m.v-39)*.40,0,21):0)+(m.bump>0?18:0);
+ const penalty=(m.edge?clamp((m.v-39)*.40,0,21):0)+(m.bump>0?(m.scenic?18*m.bump/.52:18):0);
  const capacity=(1-.2*m.rain)*Math.sqrt(1-.48*m.tilt*m.tilt);
  m.braking=brake*11.8*capacity;
 
@@ -502,7 +544,15 @@ function tick(word){
  if(!straightTest){
   m.trafficClock+=dt*compression;
   const ev=traffic.step(dt*compression,meters+(tourScene-1)*leg,m.lateral,m.v,m);
-  if(ev.hit){if(m.scenic){m.penalty+=6;m.v*=.78}m.bump=.52;m.hits++;m.dirty=true;message('hit',.92)}
+  if(ev.hit){
+   if(m.scenic){
+    m.penalty+=6;
+    m.v*=1-.36*m.impact;
+    m.dx+=m.impactSide*(20+65*m.impact)*clamp(m.v/50,0,1);
+    m.bump=Math.max(m.bump,.52*m.impact)
+   }else m.bump=.52;
+   m.hits++;m.dirty=true;message(m.scenic&&m.impact<.3?'glance':'hit',.92)
+  }
   if(m.rain>0&&(m.edge||ev.hit))m.wetError=true;
   if(ev.pass){m.passed++;message('pass',1)}
  }

@@ -793,6 +793,8 @@ const vfrPose=(()=>{
    const w=blend*(1-straight);
    const focal=(first?57:near?66:76)-(first?33:near?37:42)*rate;
    scale+=(focal-scale)*blend;
+   // The chase mount follows damped fork pitch; leave the HUD level.
+   if(!first)YH-=clamp(m.nod*(near?108:72),-4,4);
    const lookAhead=first?0:apex*(near?.9:.6);
    pivot-=lookAhead*w;
    const duck=motion*Math.abs(m.tilt);
@@ -1634,6 +1636,7 @@ const vfrPose=(()=>{
   bends=m.scenic?scenicBends:corners;radii=m.scenic?scenicRadii:widths;
   entrance=stages[6];outlet=stages[7];
   projector(chase||lens!=='chase',lens);
+  if(!m.scenic||lens==='rear'||lens==='helmet'||lens==='cockpit')lastSpray=-100;
   if(lens==='rear'){canvas.dataset.engine='mirror';rearView(false);return}
   const using3D=depthPass();
   if(pane)pane.style.opacity=using3D?'1':'0';
@@ -1727,8 +1730,50 @@ const vfrPose=(()=>{
   if(mirror)rearView(true);
   if(m.bump>.19){g.fillStyle='rgba(236,70,34,'+(m.bump-.19)*.36+')';g.fillRect(0,0,384,216)}
  }
+ // A small screen-space pool local to this camera, never part of a replay.
+ // Positions use the physics clock. Repainting a paused frame emits nothing.
+ const flecks=Array.from({length:48},()=>({life:0}));
+ let lastSpray=-1,slot=0;
+ function spray(x,y,factor){
+  const tick=m.elapsed;
+  if(reduced.matches||!m.started||tick<lastSpray||tick-lastSpray>24){
+   for(const p of flecks)p.life=0;
+   lastSpray=tick;slot=0;return
+  }
+  const slip=Math.max(m.rearSlip,m.skid);
+  const wet=m.wetness>.12;
+  const active=m.v>12&&(m.edge||m.spark||wet||slip>.14);
+  const stride=quality<1?6:quality===1?4:2;
+  if(active)for(let t=lastSpray+1;t<=tick;t++){
+   if(t%stride)continue;
+   const metal=m.spark,gravel=m.edge;
+   const sign=metal?Math.sign(tilt):((t/stride)&1?1:-1);
+   const p=flecks[slot],f=((t*71)%113)/113;
+   slot=(slot+1)%flecks.length;
+   p.life=metal?25:gravel?32:wet?20:27;
+   p.born=t;p.x=x+sign*(metal?25*factor:4);p.y=y-2;
+   p.vx=sign*(19+f*62)-m.dx*.12;
+   p.vy=(metal?-78:wet?-60:-42)*f;
+   p.gravity=220+m.v*2;
+   p.size=metal?2:gravel?3:wet?2:4;
+   p.colour=metal?(f>.5?'#ffcd56':'#fff2b5'):gravel?'#d8ae73':wet?'#b0d7e2':'#cfccd2';
+   p.alpha=metal ? .96 : gravel ? .8 : wet ? .6*m.wetness : .55*slip
+  }
+  lastSpray=tick;
+  g.save();
+  for(const p of flecks){
+   if(!p.life)continue;
+   const age=tick-p.born;
+   if(age>=p.life){p.life=0;continue}
+   const time=age*step;
+   g.globalAlpha=p.alpha*(1-age/p.life);
+   rect(p.x+p.vx*time,p.y+p.vy*time+p.gravity*time*time,p.size,2,p.colour)
+  }
+  g.restore()
+ }
  function bike(near){
-  const x=r(pivot+m.lateral*front),y=r(yr);
+  const slide=m.scenic&&!reduced.matches?m.tilt*Math.min(6,(m.rearSlip||0)*8)*front:0;
+  const x=r(pivot+m.lateral*front-slide),y=r(yr);
   const shadow=42-r(front*18);
   if(m.scenic){
    const reach=sin(tilt)*55;
@@ -1756,7 +1801,8 @@ const vfrPose=(()=>{
    if(m.knee)rect(x+side*35*factor-3,y-2,7,2,'#f9d49b');
    if(m.elbow)rect(x+side*44*factor-2,y-2,6,2,'#ffc079')
   }
-  if(m.spark||m.edge){
+  if(m.scenic)spray(x,y,factor);
+  else if(m.spark||m.edge){
    for(let j=0;j<15;j++){
     const k=(j*.238+local*3.8)%1;
     const px=x+(m.spark?Math.sign(tilt)*(m.scenic?25:46)*factor:0)+sin(j*3.5)*22*k;
