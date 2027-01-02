@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#c8fa72"/><path d="M9 16l8 7 7-13 7 13 8-7-4 20H13z" fill="#17171b"/><path d="M15 39h18" stroke="#17171b" stroke-width="3"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>TheTwoKings</title>
+  <rect width="64" height="64" rx="14" fill="#121514"/>
+  <path fill="#f3c775" transform="rotate(-7 17 32)" d="M3 21 11 28 17 16 23 28 31 21 28 41H6ZM6 44H28V48H6Z"/>
+  <path fill="#fff9e6" transform="rotate(7 47 32)" d="M33 21 41 28 47 16 53 28 61 21 58 41H36ZM36 44H58V48H36Z"/>
+</svg>

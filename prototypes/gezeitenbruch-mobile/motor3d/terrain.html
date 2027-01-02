@@ -1,0 +1,24 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Thann · Godot 3D</title>
+<style>body{margin:0;background:#fda56e}canvas{display:block;position:absolute;inset:0;image-rendering:pixelated}</style></head>
+<body><canvas width="384" height="216" id="road" style="z-index:1"></canvas>
+<canvas width="384" height="216" id="sky" style="z-index:0"></canvas>
+<script src="thann.js"></script>
+<script>
+'use strict';
+// This isolated frame never owns input, game audio, profiles or the race clock.
+const road=document.getElementById('road');
+const context=road.getContext.bind(road);
+road.getContext=(type,options)=>context(type,{...options,preserveDrawingBuffer:false,alpha:true});
+road.addEventListener('webglcontextlost',()=>window.terrainError=true);
+const load=window.fetch.bind(window);
+window.fetch=async (url,options)=>{
+ if(url!=='thann.wasm')return load(url,options);
+ const file=await load('thann-4.8.bin',options);
+ if(!file.ok)throw Error('Godot '+file.status);
+ return new Response(file.body.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':'application/wasm'}});
+};
+const engine=new Engine({executable:'thann',canvas:road,canvasResizePolicy:0,focusCanvas:false,
+ persistentPaths:[],args:['--audio-driver','Dummy'],ensureCrossOriginIsolationHeaders:false,
+ onExit:()=>{window.terrainError=true}});
+engine.startGame().catch(e=>{window.terrainError=true;console.warn('Godot',e.message)});
+</script></body></html>

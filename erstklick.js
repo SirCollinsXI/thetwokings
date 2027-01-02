@@ -39,6 +39,7 @@
     noClick: ['Kein Klick', 'No click', '尚未点击'],
     wilson: ['Wilsons Trainingsecke', 'Wilson’s Learning Corner', 'Wilson 的德语学习角'],
     island: ['Samis Dino-Insel', 'Sami’s Dino Island', 'Sami 的恐龙岛'],
+    projectArchive: ['Projektarchiv', 'Project archive', '项目档案'],
     chart: ['Seekarte', 'Sea chart', '海图'],
     dock: ['Dosenkai', 'Tin Can Quay', '码头打罐头'],
     reef: ['Außenriff', 'Outer Reef', '外海礁群'],
@@ -86,6 +87,7 @@
   const trainer = route(new URL('wilson.html', location.href));
   // Confirm an opened page using both its canonical path and an element unique to that page.
   const destinationPages = [
+    ['archiv', null, '#cards', 'projectArchive', true],
     ['seekarte', 'A', '#freispiel', 'chart', true],
     ['dosenkai', 'A', '#fair', 'dock'],
     ['aussenriff', 'A', '#board', 'reef'],

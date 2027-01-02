@@ -4,6 +4,8 @@ on:
     paths:
       - 'wilson-lernlabor/rsp-*'
       - 'wilson-lernlabor/references.js'
+      - 'wilson-lernlabor/index.html'
+      - 'wilson-lernlabor/app.js'
       - 'scripts/test-wilson-rsp*.cjs'
       - '.github/workflows/wilson-rsp.yml'
 permissions:
@@ -41,3 +43,4 @@ jobs:
           sleep 1
           NODE_PATH="$RUNNER_TEMP/rsp/node_modules" node scripts/test-wilson-rsp-browser.cjs
           NODE_PATH="$RUNNER_TEMP/rsp/node_modules" node scripts/test-wilson-rsp-diagnose-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/rsp/node_modules" node scripts/test-wilson-rsp-route.cjs

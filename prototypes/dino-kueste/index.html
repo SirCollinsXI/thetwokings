@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#103545">
+<title>Das letzte Ei · Smaragdküste</title>
+<link rel="icon" href="/crown.svg">
+<link rel="stylesheet" href="shore.css?v=12.1">
+<link rel="stylesheet" href="nursery.css?v=12.1">
+<link rel="stylesheet" href="pedigree.css?v=12.1">
+<link rel="stylesheet" href="islandplus.css?v=12.1">
+</head>
+<body data-scene="loading">
+<canvas id="canvas" tabindex="-1" aria-label="Mira · 3D"></canvas>
+<div id="glass"></div>
+<div id="print" aria-hidden="true" hidden>
+ <svg viewBox="0 0 160 110"><defs><filter id="soft"><feGaussianBlur stdDeviation="1.8"/></filter></defs>
+ <g filter="url(#soft)"><path fill-rule="evenodd" d="M11 45C18 14 43 12 78 21S132 2 149 42Q162 91 91 94Q20 103 11 45ZM33 45Q39 83 63 67Q69 43 42 39ZM94 64Q122 80 128 39Q97 31 94 64Z"/><circle cx="25" cy="93" r="5"/><circle cx="4" cy="65" r="3"/><circle cx="140" cy="87" r="3"/><circle cx="50" cy="102" r="3"/></g></svg>
+</div>
+<button id="fast" aria-pressed="false" hidden>Vorspulen ››</button>
+<div id="paw" hidden aria-hidden="true">
+ <svg viewBox="0 0 96 96"><path d="M20 70Q48 8 76 70C87 95 59 83 48 84C24 84 10 92 20 70Z"/><ellipse cx="48" cy="21" rx="11" ry="17"/><ellipse cx="17" cy="39" rx="10" ry="15" transform="rotate(-23 17 39)"/><ellipse cx="79" cy="39" rx="10" ry="15" transform="rotate(23 79 39)"/></svg>
+</div>
+<header>
+ <button id="island" hidden aria-haspopup="dialog">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 19Q9 13 22 19M5 22h14M11 16Q14 10 10 6M10 6Q5 3 2 9Q6 6 10 6Q4 7 6 13Q7 9 10 6Q16 5 19 10Q19 4 10 6Q14 1 17 2Q12 0 10 6Z"/></svg>
+  <span id="islandText"></span><b id="population"></b>
+ </button>
+ <div id="trail" hidden>
+  <div class="topline">
+   <svg id="shell" viewBox="0 0 32 40" aria-hidden="true">
+    <path d="M16 2C8 2 2 17 2 24a14 14 0 0 0 28 0C30 17 24 2 16 2Z" fill="currentColor" stroke="none"/>
+    <g fill="#0b394a" stroke="none"><circle cx="11" cy="14" r="2"/><circle cx="10" cy="28" r="3.3"/><circle cx="22" cy="22" r="2.8"/><circle cx="18" cy="31" r="1.6"/></g>
+    <g id="chickIcon" stroke="none">
+     <circle cx="16" cy="12" r="11" fill="#6de6cc"/>
+     <circle cx="11" cy="11" r="2" fill="#093344"/><circle cx="21" cy="11" r="2" fill="#093344"/>
+     <path fill="#f88541" d="M12 15l4 4 4-4z"/>
+     <path fill="#ffe5a0" d="M4 17l6 5 6-4 5 4 7-5v7a12 12 0 0 1-24 0Z"/>
+    </g>
+    <path id="crack" d="M16 2l-1 9 5 5-6 6 4 5-1 10" stroke="#632523" stroke-width="2.8"/>
+   </svg>
+   <strong id="shellLabel"></strong>
+   <b id="metres"></b>
+  </div>
+  <progress id="distance" max="200" value="0"></progress>
+  <div class="stats"><span id="region"></span><span id="mood"></span><span id="energy"></span></div>
+  <div id="gateScore" hidden></div>
+ </div>
+ <nav>
+  <button id="album" hidden></button>
+  <button id="settings" hidden aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 5h4m5 0h9M3 12h10m5 0h3M3 19h2m5 0h11"/><circle cx="9.5" cy="5" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="7.5" cy="19" r="2.5"/></svg><span id="modeLabel"></span></button>
+  <button id="music" hidden aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button>
+  <button id="cam" hidden aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  <button id="pause" hidden><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button>
+ </nav>
+</header>
+<div id="storageNote" role="status" hidden></div>
+<main id="card">
+ <div id="kicker">SMARAGDKÜSTE &nbsp; / &nbsp; 3D</div>
+ <h1 id="title">Das letzte Ei</h1>
+ <p id="subtitle" role="status">Die Küste entsteht …</p>
+ <div id="paths" role="group" hidden>
+  <button id="beach"><svg viewBox="0 0 24 24"><path d="M2 14q3-3 6 0t6 0 7 0M2 19q3-3 6 0t6 0 7 0M5 10a6 6 0 0 1 12 0"/></svg><span id="beachName"></span></button>
+  <button id="jungle"><svg viewBox="0 0 24 24"><path d="M10 19C0 16 4 5 21 3q0 17-11 16ZM3 22 16 9"/></svg><span id="jungleName"></span></button>
+  <button id="volcano"><svg viewBox="0 0 24 24"><path d="m2 20 7-12h6l7 12zM7 12l4 2 3-2 5 3M9 4 7 2m5 2V1m4 3 2-2"/></svg><span id="volcanoName"></span></button>
+  <button id="challenge" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h10v4c0 12-10 12-10 0ZM7 5H3Q3 12 8 12M17 5h4q0 7-5 7M12 16v5m-5 0h10"/></svg><span id="challengeLabel"></span></button>
+ </div>
+ <div id="choices" hidden>
+  <button id="retry" class="sun" hidden></button>
+  <button id="baby" class="sun" hidden></button>
+  <button id="go" class="sun">Losreiten</button>
+  <button id="tilt">Handy neigen</button>
+  <button id="reset">Neustart</button>
+ </div>
+ <button id="reload" hidden>Erneut laden</button>
+</main>
+<div id="hud" hidden>
+ <div id="hint" role="status"></div>
+ <div id="reins">
+  <div id="stick" role="group">
+   <div class="finger"></div>
+   <span id="gateTarget" aria-hidden="true" hidden></span>
+   <div id="tiltRing" role="img" hidden>
+    <svg viewBox="-60 -60 120 120" aria-hidden="true">
+     <path class="tiltBase" d="M-42.07 -30.57A52 52 0 0 1 42.07 -30.57 M47.87 -20.32A52 52 0 0 1 47.87 20.32"/>
+     <path class="tiltScale" d="M-42.07 -30.57A52 52 0 0 1 42.07 -30.57 M47.87 -20.32A52 52 0 0 1 47.87 20.32"/>
+     <path id="tiltRoll" class="tiltFill"/><path id="tiltPitch" class="tiltFill"/>
+     <path class="tiltTicks" d="M0 -55.5V-48.5M48.5 0H55.5M-24.7 -48.6l1.9 3.8M24.7 -48.6l-1.9 3.8"/>
+     <g id="tiltPhone"><rect x="-5.5" y="-59" width="11" height="14" rx="3"/><path d="M-1 -48h2"/></g>
+     <circle id="tiltPoint" cx="52" cy="0" r="4.3"/>
+    </svg>
+   </div>
+  </div>
+  <button id="mount" class="sm"></button>
+ </div>
+ <div id="actions"><button id="burst" class="sm">Sprint</button><button id="jump"></button><button id="rise"></button></div>
+ <div id="desktop"></div>
+</div>
+<dialog id="newerHerd" aria-labelledby="newerTitle" aria-describedby="newerText">
+ <h2 id="newerTitle"></h2>
+ <p id="newerText"></p>
+ <button type="button" class="sun" id="loadHerd"></button>
+</dialog>
+<dialog id="options" aria-labelledby="optsTitle">
+ <form method="dialog">
+  <div class="optionsHead"><h2 id="optsTitle"></h2><button id="close" type="submit" autofocus>×</button></div>
+  <section id="mixer" aria-labelledby="toneTitle">
+   <div class="mixHead">
+    <h3 id="toneTitle"></h3>
+    <button id="soundPower" type="button" aria-pressed="true"></button>
+   </div>
+   <div id="levels"></div>
+   <button id="testSound" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg>
+    <span id="testLabel"></span>
+   </button>
+   <small id="soundStatus" role="status"></small>
+   <div id="mediaChoice" hidden>
+    <label for="mediaSound"><span id="mediaLabel"></span><input id="mediaSound" type="checkbox" aria-describedby="mediaInfo"></label>
+    <small id="mediaInfo"></small>
+   </div>
+  </section>
+  <h3 id="rideTitle"></h3>
+  <label for="difficulty"><span id="difficultyLabel"></span>
+   <select id="difficulty"><option id="easy" value="easy"></option><option id="free" value="free"></option></select>
+  </label>
+  <small id="difficultyInfo"></small>
+  <label for="period"><span id="periodLabel"></span>
+   <select id="period"><option id="sunset" value="0"></option><option id="dawn" value="1"></option><option id="day" value="2"></option><option id="night" value="3"></option></select>
+  </label>
+  <label for="ghost"><span id="ghostLabel"></span><input id="ghost" type="checkbox"></label>
+  <small id="best"></small>
+  <label for="photos"><span id="photosLabel"></span><input id="photos" type="checkbox"></label>
+  <label for="quality"><span id="qualityLabel"></span>
+   <select id="quality"><option id="mobile" value="0"></option><option id="standard" value="1"></option><option id="ultra" value="2">Ultra</option></select>
+  </label>
+  <label for="adaptive"><span id="adaptiveLabel"></span><input id="adaptive" type="checkbox" checked></label>
+  <label for="padding"><span id="paddingLabel"></span>
+   <select id="padding"><option id="reed" value="0"></option><option id="wool" value="1"></option><option id="down" value="2"></option></select>
+  </label>
+  <small id="padInfo"></small>
+  <label for="mountChoice"><span id="mountChoiceLabel"></span>
+   <select id="mountChoice"><option id="mira" value="0">Mira</option><option id="dino1" value="1"></option><option id="dino2" value="2"></option></select>
+  </label>
+  <small id="profile"></small>
+  <h3 id="helpTitle"></h3>
+  <p id="controls"></p>
+  <p id="objective"></p>
+  <p id="moves"></p>
+ <a id="link" href="../dino-ritt/?balance=1"><span aria-hidden="true">‹</span> Dino-Ritt 2D</a>
+  <button id="apply" class="sun" type="submit"></button>
+ </form>
+</dialog>
+<script src="../dino-ritt/sensor.js?v=4"></script>
+<script src="sound.js?v=12.1"></script>
+<script src="photos.js?v=12.1"></script>
+<script src="herd.js?v=12.1"></script>
+<script src="studbook.js?v=12.1"></script>
+<script src="hatchling.js?v=12.1"></script>
+<script src="pedigree.js?v=12.1"></script>
+<script src="islandplus.js?v=12.1"></script>
+<script src="nursery.js?v=12.1"></script>
+<script src="shore.js?v=12.1"></script>
+<script src="/das-wehr/engine-1b0e53e05581b69f.js"></script>
+<script src="boot.js?v=12.1"></script>
+</body></html>

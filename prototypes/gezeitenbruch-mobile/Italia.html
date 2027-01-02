@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10262e">
+<title>Post für Fermo · Gezeitenbruch</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--ink:#10262e;--sand:#fff0cd;--mint:#83e5c4;--gold:#ffbf69;--dim:#b7cecb;--line:#446064;--mono:ui-monospace,'Cascadia Mono','Courier New',monospace}
+body{margin:0;color:var(--sand);font:600 16px/1.35 system-ui,sans-serif;overscroll-behavior:none;background:radial-gradient(ellipse at 30% 0%,#224a50,#10262e 70%);display:grid;place-items:center;min-height:100vh;min-height:100dvh}
+#trip{display:grid;width:min(100%,1080px);height:min(100vh,920px);height:min(100dvh,920px);min-height:0;gap:12px;grid-template-rows:auto minmax(0,1fr) auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(15px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none;touch-action:none}
+#trip header,.row,.keys,.right,.cluster,.road,.actions{display:flex;align-items:center;gap:9px}
+#trip header,.row,.keys,.road{justify-content:space-between}
+#trip h1,#trip h2,#trip p{margin:0}
+#trip h1{font:900 clamp(17px,4vw,25px)/1.07 var(--mono);letter-spacing:-.7px}
+#trip h1 small,.label{display:block;color:var(--gold);font:800 11px/1.5 var(--mono);letter-spacing:1.55px;text-transform:uppercase}
+#trip button{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;color:inherit;background:#203d46;font:800 15px/1 var(--mono);border:1px solid var(--line);border-radius:8px;min-height:45px;padding:8px 14px;touch-action:none;box-shadow:0 3px #081c24}
+#trip button:focus-visible{outline:2px solid white;outline-offset:2px}
+#trip button:active,#trip .pressed{transform:translateY(2px);box-shadow:none;filter:brightness(.87)}
+#trip .icon{min-width:45px;padding:5px}
+#trip svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#trip #timer{text-align:right;font:800 clamp(16px,3vw,23px)/1.12 var(--mono);min-width:8ch}
+#trip #record{font:700 11px/1.4 var(--mono);color:var(--mint);letter-spacing:.3px;text-align:right}
+#trip #screen{position:relative;overflow:hidden;border-radius:10px;box-shadow:0 0 0 2px #071a22;isolation:isolate}
+#trip canvas{display:block;width:100%;height:100%;position:absolute;inset:0;image-rendering:pixelated;background:#82c3d6;touch-action:none}
+#trip .road{position:absolute;top:10px;left:10px;right:10px;pointer-events:none;font:800 15px/1.15 var(--mono)}
+#place{background:#176d56;padding:6px 9px;border:2px solid #fff9d9;border-radius:4px;box-shadow:0 2px #192e3c66;color:white}
+#place b{display:inline-block;margin-right:8px;color:#fff4b0;font-size:12px}
+#trip #dial{display:flex;gap:5px;align-items:baseline;color:white;background:#102633e8;border-radius:6px;padding:6px 9px;font-size:19px}
+#trip #dial small{font-size:11px;color:var(--mint)}
+#trip #toast{position:absolute;top:59px;left:50%;transform:translateX(-50%);padding:7px 12px;color:#10262e;background:var(--gold);border-radius:3px;white-space:nowrap;box-shadow:0 3px #c7703a;font:800 clamp(12px,3vw,16px)/1.25 var(--mono)}
+#trip #post{display:grid;gap:7px;grid-template-columns:1fr auto;align-items:center;column-gap:20px;padding:4px 3px}
+#trip #post h2{font:800 clamp(23px,3.8vw,36px)/1.04 Georgia,serif;letter-spacing:-.6px;margin:4px 0 7px;text-wrap:balance}
+#trip #post p{font-size:clamp(14px,2.1vw,17px);max-width:65ch;color:#e3eae1;font-weight:500;line-height:1.35}
+#trip .actions{flex-direction:column;align-items:stretch}
+#trip #action{padding:10px 24px;min-height:50px;background:var(--gold);color:var(--ink);border-color:#ffdd91;box-shadow:0 3px #ac6535;font-size:17px}
+#trip #controls{display:grid;gap:10px;min-width:0}
+#trip .keys{gap:14px}
+#trip .cluster{gap:10px;flex-shrink:0}
+#trip .keys button{width:clamp(66px,15vw,128px);height:clamp(58px,10dvh,88px);padding:4px;font-size:clamp(14px,2.6vw,19px)}
+#trip .keys svg{width:28px;height:28px}
+#trip #gas{color:var(--ink);background:var(--mint);box-shadow:0 3px #398b78}
+#trip #brake{color:#ffb392;border-color:#a56554}
+#trip .hint{color:var(--dim);font:700 12px/1.4 var(--mono);text-align:center;text-wrap:balance}
+#trip .route{display:flex;align-items:center;gap:10px;font:800 clamp(12px,2vw,15px)/1.4 var(--mono);letter-spacing:.15px}
+#trip #track{flex:1;background:#35515a;height:6px;border-radius:3px;position:relative}
+#trip #distance{background:var(--mint);position:absolute;inset:0;transform-origin:left center;border-radius:3px}
+#trip .dot{width:11px;height:11px;transform:translate(-50%,-50%) rotate(45deg);border:2px solid #799194;background:var(--ink);position:absolute;top:50%}
+#trip .dot.got{background:var(--gold);border-color:#fff1b1}
+#trip .dot.missed{background:#677982;border-color:#465f65}
+#trip #count{color:var(--gold)}
+@media(max-width:680px) and (orientation:portrait){
+ #trip #post{grid-template-columns:1fr;gap:13px}
+ #trip .actions{flex-direction:row}
+ #trip #action{flex-grow:1;padding:10px}
+ #trip header,.right{gap:5px}
+ #trip h1 small{font-size:10px;letter-spacing:.7px}
+ #trip .hint{display:none}
+ #trip .keys button{width:clamp(59px,20vw,124px);height:clamp(60px,10dvh,84px)}
+ #trip .cluster{gap:7px}
+ #trip .route{gap:7px}
+}
+@media(max-width:380px){
+ #trip{padding-inline:7px}
+ #trip .icon{min-width:42px}
+ #trip .road{font-size:12px}
+ #trip .route{font-size:11px}
+ #trip #post h2{font-size:21px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #trip{gap:6px;padding-block:4px max(6px,env(safe-area-inset-bottom));padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
+ #trip header h1 small{display:inline;margin-right:12px}
+ #trip #timer{font-size:17px}
+ #trip .icon{min-height:40px}
+ #trip #post{padding:1px;column-gap:12px}
+ #trip #post h2{font-size:20px;display:inline;margin:0 10px 2px 0}
+ #trip #post .label{display:inline;font-size:10px;letter-spacing:.4px;margin-right:8px}
+ #trip #post p{font-size:12px;line-height:1.25;max-width:80ch}
+ #trip .actions{flex-direction:row}
+ #trip #action{font-size:14px;padding:8px 13px;min-height:45px}
+ #trip #controls{display:flex;align-items:center;justify-content:center;height:54px}
+ #trip .keys{display:contents}
+ #trip .cluster{gap:6px}
+ #trip .keys button{width:clamp(57px,10.6vw,108px);height:50px;font-size:13px}
+ #trip .hint{display:none}
+ #trip .route{order:1;flex:1;flex-wrap:wrap;font-size:11px;gap:7px}
+ #trip #track{order:3;flex-basis:100%}
+ #trip .cluster:last-child{order:2}
+ #count{margin-left:auto}
+ #trip .road{top:6px;left:6px;right:6px;font-size:13px}
+ #trip #toast{top:7px;max-width:37%;white-space:normal;text-align:center;padding:5px;font-size:12px}
+}
+#trip.finished{height:auto;min-height:min(100vh,920px);min-height:min(100dvh,920px);grid-template-rows:auto minmax(150px,1fr) auto;touch-action:pan-y}
+#trip.finished canvas,#trip.finished button{touch-action:manipulation}
+#trip.finished #post{grid-template-columns:minmax(0,1fr) minmax(310px,41%)}
+#trip.finished .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#trip.finished #action,#trip.finished #home{padding:8px;line-height:1.15}
+#trip.finished .tools{min-width:0}
+@media(max-width:680px) and (orientation:portrait){
+ #trip.finished #post{grid-template-columns:1fr}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #trip.finished{grid-template-rows:auto minmax(118px,1fr) auto}
+ #trip.finished #post{grid-template-columns:minmax(0,1fr) minmax(279px,42%);column-gap:8px}
+ #trip.finished #post h2{font-size:18px}
+ #trip.finished #action,#trip.finished #home{font-size:13px;padding:5px 8px;min-height:44px}
+}
+</style>
+</head>
+<body>
+<img id="couriers" src="bergpost.webp" alt="" hidden decoding="async">
+<img id="journeyCast" src="ankunft.webp" alt="" hidden decoding="async">
+<main id="trip">
+ <header>
+  <h1><small>04 · Elke &amp; Horst</small><span id="title"></span></h1>
+  <div class="right">
+   <div><div id="timer">00:00.00</div><div id="record"></div></div>
+   <button id="sound" class="icon" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 9l6 6m-6 0 6-6"/></svg></button>
+   <button id="pause" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
+  </div>
+ </header>
+ <section id="screen">
+  <canvas id="view"></canvas>
+  <div class="road">
+   <span id="place"><b id="route"></b><span id="town"></span></span>
+   <span id="dial" hidden><span id="speed">0</span><small>km/h</small></span>
+  </div>
+  <div id="toast" role="status" hidden></div>
+ </section>
+ <section id="post">
+  <div><div id="label" class="label"></div><h2 id="headline"></h2><p id="story"></p></div>
+  <div class="tools"><div class="actions"><button id="action"></button><button id="home" hidden></button></div><div id="finishNav" hidden></div></div>
+ </section>
+ <section id="controls" hidden>
+  <div class="route"><span id="destination"></span><div id="track"><span id="distance"></span></div><span id="count"></span></div>
+  <div class="keys">
+   <div class="cluster">
+    <button id="up"><svg viewBox="0 0 24 24"><path d="m5 14 7-7 7 7m-14 6 7-7 7 7"/></svg></button>
+    <button id="down"><svg viewBox="0 0 24 24"><path d="m5 4 7 7 7-7m-14 6 7 7 7-7"/></svg></button>
+   </div>
+   <p class="hint" id="hint"></p>
+   <div class="cluster"><button id="brake"></button><button id="gas"></button></div>
+  </div>
+ </section>
+</main>
+<script src="reise.js"></script>
+<script src="italia-kulisse.js"></script>
+<script src="italia-spiel.js"></script>
+</body>
+</html>

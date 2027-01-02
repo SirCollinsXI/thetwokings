@@ -1,10 +1,11 @@
 window.RSPTranslations={
   "de": {
-    "title": "Rückstromsperren · Funktionsprüfstand",
-    "sub": "Kugel gegen Kurzhub-Sperrring",
+    "title": "Kugel und Sperrring",
+    "functionTab": "1 · Funktion",
+    "caseLink": "Was bleibt nach dem Ringwechsel undicht?",
     "intro": "Verfolge die Schmelze durch die Kugel-Rückstromsperre und den Sperrring. Kugel, Dichtsitz und Schließweg sind getrennt erkennbar. Gleiche Startwerte ermöglichen einen neutralen Modellvergleich.",
     "back": "← Zur Schneckenstation",
-    "backHint": "Für den unveränderten ursprünglichen Lernstand schließe diesen Tab.",
+    "backHint": "Schließe den Tab, um zur ursprünglichen Ansicht zurückzukehren.",
     "lang": "Sprache",
     "model": "LEHRMODELL · keine Messwerte",
     "dose": "Dosieren",
@@ -25,7 +26,7 @@ window.RSPTranslations={
     "ballLeak": "Sitzleckage Kugel",
     "ringLeak": "Sitzleckage Ring",
     "controls": "Vergleichsparameter",
-    "doseNote": "Die Schmelze bewegt das Verschlusselement in Öffnungsrichtung und strömt nach vorne. Das Modell nimmt den vollständig geöffneten Zustand an.",
+    "doseNote": "Beide Sperren sind offen. Die Schmelze strömt nach vorn. Wähle „Einspritzen“ und beobachte den Schließweg.",
     "injectNote": "Der Druckunterschied bewegt Kugel bzw. Ring relativ zur Schneckenspitze zum hinteren Sitz. Während des Schließens kann Material zurückströmen.",
     "holdNote": "Im Modell ist der Sitz geschlossen. Bei angenommener Undichtheit kann Material weiter zurückströmen; Nachdruckkompensation wird nicht modelliert.",
     "open": "Offen",
@@ -93,15 +94,16 @@ window.RSPTranslations={
     "tipPart": "Schneckenspitze",
     "pressureRingPart": "Druckring / Dichtring",
     "bodyPart": "Grundkörper",
-    "diagnoseNext": "Weiter: Bauteile, Messung und Zylinderverschleiß",
+    "diagnoseNext": "2 · Verschleiß",
     "diagnoseHint": "Drei Bauteile erkennen, Flügelvarianten vergleichen und prüfen, warum ein neuer Sperrring eine ausgewaschene Zylinderbohrung nicht ausgleicht."
   },
   "en": {
-    "title": "Non-return valve · functional lab",
-    "sub": "Ball check vs short-stroke sliding ring",
+    "title": "Ball and check ring",
+    "functionTab": "1 · Function",
+    "caseLink": "What can still leak after replacing the ring?",
     "intro": "Trace the melt through a ball check valve and a sliding check ring. The ball, seat and closing travel are clearly distinguished. Equal starting values provide a neutral model comparison.",
     "back": "← Return to screw station",
-    "backHint": "Close this tab to return to the original mission unchanged.",
+    "backHint": "Close this tab to return to the original view.",
     "lang": "Language",
     "model": "TEACHING MODEL · not measured data",
     "dose": "Screw recovery",
@@ -122,7 +124,7 @@ window.RSPTranslations={
     "ballLeak": "Ball seat leakage",
     "ringLeak": "Ring seat leakage",
     "controls": "Comparison parameters",
-    "doseNote": "Melt moves the sealing element in the opening direction and flows forward. The model assumes a fully open valve.",
+    "doseNote": "Both valves are open. Melt flows forward. Choose Injection and watch the valves close.",
     "injectNote": "The pressure difference moves the ball or ring towards the rear seat relative to the screw tip. Melt can flow back while the valve closes.",
     "holdNote": "The seat is closed in this model. An assumed leak can allow further backflow; holding-pressure compensation is not modelled.",
     "open": "Open",
@@ -190,15 +192,16 @@ window.RSPTranslations={
     "tipPart": "Screw tip",
     "pressureRingPart": "Thrust ring / seat ring",
     "bodyPart": "Valve body",
-    "diagnoseNext": "Next: components, measurement and barrel wear",
+    "diagnoseNext": "2 · Wear",
     "diagnoseHint": "Identify three components, compare tip vanes and explore why a new check ring cannot correct a worn barrel bore."
   },
   "zh": {
-    "title": "止逆阀 · 功能实验台",
-    "sub": "球式止逆阀与短行程止逆环对比",
+    "title": "钢球与止逆环",
+    "functionTab": "1 · 工作原理",
+    "caseLink": "更换止逆环后，哪里还可能泄漏？",
     "intro": "观察熔体通过球式止逆阀和止逆环的路径。钢球、阀座和关闭行程分别清晰显示。两种结构采用相同初始教学参数，便于中性比较。",
     "back": "← 返回螺杆学习站",
-    "backHint": "关闭此标签页即可返回原学习进度。",
+    "backHint": "关闭此标签页即可返回原学习界面。",
     "lang": "语言",
     "model": "教学模型 · 非实测数据",
     "dose": "计量塑化",
@@ -219,7 +222,7 @@ window.RSPTranslations={
     "ballLeak": "球阀阀座泄漏",
     "ringLeak": "止逆环阀座泄漏",
     "controls": "对比参数",
-    "doseNote": "熔体推动密封件沿开启方向运动，并向前流动。模型假设阀门已完全打开。",
+    "doseNote": "两个止逆阀都处于开启状态，熔体向前流动。选择“注射”观察关闭行程。",
     "injectNote": "压差使钢球或止逆环相对螺杆头向后方阀座移动。关闭过程中熔体可能回流。",
     "holdNote": "模型中阀座已关闭。假设密封不严时仍可能回流；模型不考虑保压补偿。",
     "open": "开启",
@@ -287,7 +290,7 @@ window.RSPTranslations={
     "tipPart": "螺杆头",
     "pressureRingPart": "止推环 / 密封座环",
     "bodyPart": "阀体",
-    "diagnoseNext": "下一步：部件、测量与料筒磨损",
+    "diagnoseNext": "2 · 磨损诊断",
     "diagnoseHint": "识别三个部件，比较翼数，并了解为什么新止逆环无法修复已经磨损的料筒内孔。"
   }
 };
@@ -311,6 +314,7 @@ window.RSPTranslations={
     $("backToLab").href="/wilson-lernlabor/?lang="+lang+"#lab/explore/screw";
     $("returnNav").hidden=params.get("from")!=="lab";
     $("diagnoseNext").href="./rsp-diagnose.html?lang="+lang+(params.get("from")==="lab"?"&from=lab":"");
+    $("diagnoseAfter").href=$("diagnoseNext").href;
     render();renderSeries();feedback();
   }
   function state(m){return phase==="dose"?"open":m.openFraction>0?"closing":m.rate>0?"leaking":"sealed";}
@@ -322,6 +326,7 @@ window.RSPTranslations={
     const a=M.at(p,phase,ms);
     document.querySelectorAll("[data-phase]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.phase===phase)));
     $("phaseNote").textContent=tr(phase+"Note");
+    document.querySelector(".time-row").hidden=phase==="dose";
     $("time").max=phaseMax()||1;$("time").value=ms;$("time").disabled=phase==="dose";
     $("timeValue").textContent=phase==="dose"?"—":fmt(ms,0)+" ms";
     $("play").disabled=phase==="dose";$("play").textContent=tr(raf?"stop":"play");

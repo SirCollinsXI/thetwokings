@@ -4,7 +4,11 @@ window.RSPDiagnoseTranslations={
     "intro": "Erkenne die Bauteile. Miss beide Passungspartner. Verfolge den äußeren Leckweg trotz geschlossenem Dichtsitz.",
     "teaching": "LEHRMODELL · fiktive Messwerte",
     "language": "Sprache",
-    "back": "← Zur Funktion von Kugel und Ring",
+    "back": "1 · Funktion",
+    "diagnosisTab": "2 · Verschleiß",
+    "backToScrew": "← Zur Schneckenstation",
+    "gapChange": "Radialspalt bei {position} vor und nach dem Ringwechsel",
+    "boreAfter": "Bohrung unverändert bei {bore} mm. Referenzspalt im Modell {reference} mm.",
     "navParts": "1 · Bauteile",
     "navMeasure": "2 · Messen",
     "navPressure": "3 · Druck und Polster",
@@ -132,7 +136,11 @@ window.RSPDiagnoseTranslations={
     "intro": "Identify the components. Measure both mating parts. Trace external leakage despite a closed sealing seat.",
     "teaching": "TEACHING MODEL · fictional measurements",
     "language": "Language",
-    "back": "← Return to ball and ring operation",
+    "back": "1 · Function",
+    "diagnosisTab": "2 · Wear",
+    "backToScrew": "← Return to screw station",
+    "gapChange": "Radial clearance at {position} before and after replacing the ring",
+    "boreAfter": "The bore remains at {bore} mm. The reference clearance in this model is {reference} mm.",
     "navParts": "1 · Components",
     "navMeasure": "2 · Measurement",
     "navPressure": "3 · Pressure and cushion",
@@ -260,7 +268,11 @@ window.RSPDiagnoseTranslations={
     "intro": "识别组件，测量两个配合零件，并观察阀座关闭后仍可能存在的外侧泄漏路径。",
     "teaching": "教学模型 · 虚构测量值",
     "language": "语言",
-    "back": "← 返回球式与环式止逆阀原理",
+    "back": "1 · 工作原理",
+    "diagnosisTab": "2 · 磨损诊断",
+    "backToScrew": "← 返回螺杆学习站",
+    "gapChange": "更换止逆环前后在{position}处的径向间隙",
+    "boreAfter": "内孔直径仍为 {bore} mm。模型参考间隙为 {reference} mm。",
     "navParts": "1 · 组件",
     "navMeasure": "2 · 测量",
     "navPressure": "3 · 压力与料垫",
@@ -399,6 +411,7 @@ window.RSPDiagnoseTranslations={
   const fill = (key, values) => tr(key).replace(/\{([^}]+)\}/g, (_, name) => values[name] ?? '');
   const fmt = (value, digits = 2) => Number(value).toLocaleString(lang === 'de' ? 'de-DE' : lang === 'zh' ? 'zh-CN' : 'en-US', {minimumFractionDigits:digits, maximumFractionDigits:digits});
   const fields = {pressureTarget:'pressure',capacity:'capacity',cushion:'cushion',duration:'duration'};
+  let priorRing = null;
   const colors = {tip:'#b8a2ea',ring:'#7ce2e0',seat:'#ffcf79'};
   const labels = () => ['frontStation','middleStation','rearStation'].flatMap(key => [tr(key)+' · A',tr(key)+' · B']);
 
@@ -426,6 +439,8 @@ window.RSPDiagnoseTranslations={
     $('lang').value = lang;
     document.querySelectorAll('[data-t]').forEach(el => {el.textContent = tr(el.dataset.t);});
     $('backToFunction').href = 'rsp-labor.html?lang='+lang+(query.get('from')==='lab'?'&from=lab':'');
+    $('returnNav').hidden = query.get('from') !== 'lab';
+    $('backToLab').href = '/wilson-lernlabor/?lang='+lang+'#lab/explore/screw';
     document.querySelector('.page-nav').setAttribute('aria-label',tr('navLabel'));
     $('partButtons').setAttribute('aria-label',tr('partGroup'));
     $('scenarioButtons').setAttribute('aria-label',tr('scenarioGroup'));
@@ -523,6 +538,20 @@ window.RSPDiagnoseTranslations={
     const flow=$('leakDrawing').querySelector('[data-external-leak]');
     if(flow)flow.style.display=row.leakFlow>1e-12?'':'none';
   }
+  function showReplacement() {
+    const feedback = $('replacementFeedback');
+    feedback.replaceChildren();
+    if (!replaced || !result) return;
+    if (priorRing === null) {
+      feedback.textContent = tr('replacementDone');
+      return;
+    }
+    const before = M.inspect(p.readings, priorRing).radialGaps[p.selected];
+    const change = document.createElement('strong');
+    change.textContent = fmt(before,3)+' mm → '+fmt(result.radialGap,3)+' mm';
+    feedback.append(fill('gapChange',{position:labels()[p.selected]}), change,
+      fill('boreAfter',{bore:fmt(result.boreDiameter),reference:fmt(result.referenceRadialGap,3)}));
+  }
   function clearDerived() {
     result=null; stop();
     for(const id of ['boreRange','axisDifference','diametralGap','radialGap','selectedBore','modelLeak','relativeLeak','actualPressure','remainingCushion','extraTravel','currentLeak']) {
@@ -535,7 +564,6 @@ window.RSPDiagnoseTranslations={
   function recompute() {
     document.querySelectorAll('[data-scenario]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.scenario===scenario)));
     $('scenarioNote').textContent=tr((scenario==='healthy'?'healthy':scenario==='ringWear'?'ringWear':scenario==='barrelWear'?'barrelWear':scenario==='bothWear'?'bothWear':'custom')+'Note');
-    $('replacementFeedback').textContent=replaced?tr('replacementDone'):'';
     try {
       if (['ringDiameter',...Array.from({length:6},(_,i)=>'bore'+i)].some(id=>!$(id).validity.valid||$(id).value==='')) throw new RangeError('Outside the fictional teaching size');
       result=M.simulate(p); p=result.params;
@@ -564,6 +592,7 @@ window.RSPDiagnoseTranslations={
       $('inputError').textContent=tr('inputError'); $('inputError').hidden=false;
       clearDerived();
     }
+    showReplacement();
   }
   function feedback() {
     document.querySelectorAll('[data-answer]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.answer===answer)));
@@ -586,7 +615,14 @@ window.RSPDiagnoseTranslations={
   for(let i=0;i<6;i++)$('bore'+i).addEventListener('input',()=>{stop();p.readings[i]=Number($('bore'+i).value);scenario='custom';replaced=false;recompute();});
   $('ringDiameter').addEventListener('input',()=>{stop();p.ringDiameter=Number($('ringDiameter').value);scenario='custom';replaced=false;recompute();});
   $('measurementPosition').addEventListener('change',()=>{stop();p.selected=Number($('measurementPosition').value);recompute();});
-  $('replaceRing').addEventListener('click',()=>{stop();p.ringDiameter=p.newRingDiameter;scenario='custom';replaced=true;syncInputs();recompute();});
+  $('replaceRing').addEventListener('click',()=>{
+    stop();
+    if(!replaced) priorRing=result ? p.ringDiameter : null;
+    p.ringDiameter=p.newRingDiameter;
+    scenario='custom';replaced=true;
+    $('ringDiameter').value=p.ringDiameter.toFixed(2);
+    recompute();
+  });
   $('viscosity').addEventListener('change',()=>{stop();p.viscosity=Number($('viscosity').value);recompute();});
   Object.entries(fields).forEach(([id,key])=>$(id).addEventListener('input',()=>{stop();p[key]=Number($(id).value);recompute();}));
   $('time').addEventListener('input',()=>{stop();time=Number($('time').value);renderTimeline();});

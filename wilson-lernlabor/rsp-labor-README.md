@@ -1,6 +1,6 @@
 # Wilson RSP functional lab — V0.4
 
-Separate DE / EN / 简体中文 teaching page at `rsp-labor.html`. The screw reference links to it in a new tab; `?from=lab&lang=de|en|zh` enables the localized return link. This draft is independent of EN37 PR #71. It does not merge or deploy production.
+The screw station and its detailed reading both open `rsp-labor.html` in a new tab. `?from=lab&lang=de|en|zh` enables the localized return to `#lab/explore/screw` from either lesson. Closing the tab preserves the original view. The site appearance preference is read only. If storage is unavailable, the system theme applies. The nozzle station keeps its separate EN 37 lesson.
 
 ## Next lesson: components and barrel wear
 
@@ -46,6 +46,8 @@ python3 -m http.server 8765 --bind 127.0.0.1
 # In a second terminal with Playwright installed:
 ENGINE=chromium node scripts/test-wilson-rsp-browser.cjs
 ENGINE=webkit node scripts/test-wilson-rsp-browser.cjs
+ENGINE=chromium node scripts/test-wilson-rsp-route.cjs
+ENGINE=webkit node scripts/test-wilson-rsp-route.cjs
 ```
 
 Model checks cover numerical reference cases, closure boundaries, conservation/monotonic loss, neutral defaults, phase continuity and invalid inputs. Diagram checks verify actual ball-seat contact and exact minimum distance of each flow segment from the sphere, including nearly closed positions.

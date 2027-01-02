@@ -2,12 +2,13 @@
 
 (() => {
   const key = 'ttk-wilson-profile-v1';
+  const store = globalThis.WilsonStorage || localStorage;
   const avatars = Object.freeze({ octopus: '🐙', crown: '♛', owl: '🦉', panda: '🐼', fox: '🦊' });
   const validNickname = value => typeof value === 'string' && value.trim() === value
     && value.length > 0 && value.length <= 32 && !/[\p{Cc}\p{Bidi_Control}]/u.test(value);
 
   function read() {
-    const raw = localStorage.getItem(key);
+    const raw = store.getItem(key);
     let value;
     try { value = JSON.parse(raw); } catch { return null; }
     if (value?.version === 1 && typeof value.id === 'string' && validNickname(value.nickname)
@@ -28,10 +29,10 @@
       if (!validNickname(nickname) || !Object.hasOwn(avatars, avatar)) throw new Error('Invalid profile');
       const current = read();
       const profile = { version: 1, id: current?.id || crypto.randomUUID(), nickname, avatar };
-      localStorage.setItem(key, JSON.stringify(profile));
+      store.setItem(key, JSON.stringify(profile));
       return profile;
     },
-    remove() { localStorage.removeItem(key); }
+    remove() { store.removeItem(key); }
   });
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -54,6 +55,8 @@
     paint();
     select.addEventListener('change', paint);
     window.addEventListener('pageshow', paint);
-    window.addEventListener('storage', event => { if (event.key === key || event.key === null) paint(); });
+    window.addEventListener('storage', event => {
+      if (event.key === null || (store.matches ? store.matches(event.key, key) : event.key === key)) paint();
+    });
   });
 })();

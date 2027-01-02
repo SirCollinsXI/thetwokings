@@ -3,20 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
   <title>Wilson · RSP, Passung und Verschleiß</title>
   <link rel="stylesheet" href="rsp-diagnose.css?v=0.4.0">
+  <script src="rsp-appearance.js?v=1"></script>
+  <link rel="stylesheet" href="rsp-appearance.css?v=1">
 </head>
 <body>
 <main>
-  <header>
-    <div><p class="eyebrow">WILSONS LERNLABOR · V0.4</p><h1 data-t="title">RSP, Passung und Verschleiß</h1><p class="intro" data-t="intro">Erkenne die Bauteile. Miss beide Passungspartner. Verfolge den äußeren Leckweg trotz geschlossenem Dichtsitz.</p><span class="badge" data-t="teaching">LEHRMODELL · fiktive Messwerte</span></div>
-    <div class="language"><label for="lang" data-t="language">Sprache</label><select id="lang"><option value="de">Deutsch</option><option value="en">English</option><option value="zh">中文</option></select></div>
+  <header class="rsp-header">
+    <div class="rsp-bar">
+      <span class="eyebrow">WILSON · RSP</span>
+      <div class="language"><label for="lang" data-t="language">Sprache</label><select id="lang"><option value="de">Deutsch</option><option value="en">English</option><option value="zh">中文</option></select></div>
+    </div>
+    <h1 data-t="title">RSP, Passung und Verschleiß</h1>
+    <div class="eyebrow" data-t="teaching">LEHRMODELL · Beispielwerte</div>
   </header>
-  <nav class="page-nav" aria-label="Lernabschnitte"><a id="backToFunction" href="rsp-labor.html?lang=de" data-t="back">← Zur Funktion von Kugel und Ring</a><a href="#parts" data-t="navParts">1 · Bauteile</a><a href="#measure" data-t="navMeasure">2 · Messen</a><a href="#pressure" data-t="navPressure">3 · Druck und Polster</a></nav>
+  <nav class="station-nav" aria-label="RSP">
+    <a id="backToFunction" href="rsp-labor.html?lang=de" data-t="back">1 · Funktion</a>
+    <span aria-current="page" data-t="diagnosisTab">2 · Verschleiß</span>
+  </nav>
+  <div class="return-row" id="returnNav" hidden>
+    <a id="backToLab" data-t="backToScrew" href="/wilson-lernlabor/?lang=de#lab/explore/screw">← Zur Schneckenstation</a>
+  </div>
+  <nav class="page-nav" aria-label="Lernabschnitte"><a href="#parts" data-t="navParts">1 · Bauteile</a><a href="#measure" data-t="navMeasure">2 · Messen</a><a href="#pressure" data-t="navPressure">3 · Druck und Polster</a></nav>
 
   <section id="parts" class="panel">
-    <div class="section-heading"><p class="eyebrow" data-t="stepOne">01 · BAUTEILE VERSTEHEN</p><h2 data-t="partsTitle">Drei Bauteile, zwei Dichtwege</h2><p data-t="partsIntro">Die klassische dreiteilige Ring-RSP besteht aus Schneckenspitze, Sperrring und Druckring/Dichtring. Der Sperrring ist nicht der Druckring.</p></div>
+    <div class="section-heading"><p class="eyebrow" data-t="stepOne">01 · BAUTEILE VERSTEHEN</p><h2 data-t="partsTitle">Drei Bauteile, zwei Dichtwege</h2></div>
     <div class="parts-grid">
       <div>
         <p class="small" data-t="closedCut">Eigener Prinzipschnitt in Schließstellung</p>
@@ -26,6 +39,7 @@
           <button type="button" data-component="ring" aria-pressed="false"><b>2</b><span data-t="ring">Sperrring</span></button>
           <button type="button" data-component="seat" aria-pressed="false"><b>3</b><span data-t="seat">Druckring / Dichtring</span></button>
         </div>
+        <p data-t="partsIntro"></p>
         <div id="componentExplanation" class="explanation" aria-live="polite"></div>
       </div>
       <div class="front-panel">
@@ -38,6 +52,7 @@
     </div>
   </section>
 
+  <p class="intro" data-t="intro"></p>
   <section id="measure" class="panel">
     <div class="section-heading"><p class="eyebrow" data-t="stepTwo">02 · BEIDE PARTNER MESSEN</p><h2 data-t="measureTitle">Ein neuer Sperrring macht den Zylinder nicht neu</h2><p data-t="measureIntro">Prüfe den Zylinder in der Arbeitszone der RSP und den Außendurchmesser des Sperrrings. Lokale Aufweitungen können einen äußeren Rückstromweg offenlassen.</p></div>
     <div class="scenario-buttons" role="group" aria-label="Fiktiver Verschleißfall" id="scenarioButtons">
@@ -57,7 +72,7 @@
         </tbody></table>
         <div class="field numeric-field"><label for="ringDiameter" data-t="ringDiameter">Gemessener Sperrring-Außen-Ø</label><div><input id="ringDiameter" type="number" min="39.2" max="40.0" step="0.01" value="39.94"><span>mm</span></div></div>
         <div class="field"><label for="measurementPosition" data-t="measurementPosition">Messstelle für den Modellspalt</label><select id="measurementPosition"><option value="0">Vorne · A</option><option value="1">Vorne · B</option><option value="2" selected>Mitte · A</option><option value="3">Mitte · B</option><option value="4">Hinten · A</option><option value="5">Hinten · B</option></select></div>
-        <button id="replaceRing" class="emphasis" type="button" data-t="replaceRing">Im Modell: nur Sperrring erneuern</button><p class="small" data-t="replaceNote">Setzt nur den Ring-Ø auf den fiktiven Neuwert 39,94 mm. Alle Zylindermesswerte bleiben erhalten.</p><p id="replacementFeedback" class="small" role="status" aria-live="polite"></p>
+        <button id="replaceRing" class="emphasis" type="button" data-t="replaceRing">Im Modell: nur Sperrring erneuern</button><p id="replacementFeedback" class="small" role="status" aria-live="polite"></p><p class="small" data-t="replaceNote">Setzt nur den Ring-Ø auf den fiktiven Neuwert 39,94 mm. Alle Zylindermesswerte bleiben erhalten.</p>
       </div>
       <div>
         <h3 data-t="micrometerTitle">Innenmikrometer in der RSP-Zone</h3><svg id="micrometerDrawing" viewBox="0 0 540 330" role="img" aria-labelledby="meterTitleSvg meterDescSvg"></svg>
@@ -90,6 +105,6 @@
 
   <section class="panel"><h2 data-t="limitsTitle">Modellannahmen und Quellen</h2><p data-t="formulaText">h = (D − d) / 2. Der Leckstrom wird über einen dünnen, gleichförmigen Ringspalt abgeschätzt: Q ∝ h³ · Δp / η. Das ist ein vereinfachtes Newtonsches Strömungsmodell, keine Kalibrierung für eine Maschine.</p><p id="fixedAssumptions" class="small"></p><p data-t="limitsText">Die Rechnung isoliert den äußeren Leckweg bei ideal geschlossenem Sitz. Reale Geometrie, Scherabhängigkeit, Temperaturverteilung, Kavitätsfüllung, Regelungsdetails und weitere Fehlerursachen fehlen. Keine universelle Toleranz, Verschleißgrenze oder Einstellempfehlung wird daraus abgeleitet.</p><ul class="sources"><li><a href="https://www.arburg.com/media/daten/publications/today/ARBURG_today18_2001_524441_de.pdf#page=19" target="_blank" rel="noopener noreferrer" data-t="sourceArburg">ARBURG today 18/2001 · RSP, Verschleiß und Hartmetall</a></li><li><a href="https://inmex.de/wp-db6de-content/uploads/2025/06/Verschleissarme-Rueckstromsperre-1.pdf#page=1" target="_blank" rel="noopener noreferrer" data-t="sourceInmex">INMEX · Bauteile und Hartmetall an Kontaktflächen</a></li><li><a href="https://reiloyusa.com/assets/template/Medien/Dateien/reiloy-usa-11th-screw-barrel-hdbk-0819.pdf#page=37" target="_blank" rel="noopener noreferrer" data-t="sourceReiloy">Reiloy · Schrauben-/Zylinderhandbuch und Messung</a></li><li><a href="https://www.engelglobal.com/de/de/blog/tipps-zur-prozessoptimierung-beim-spritzgiessen" target="_blank" rel="noopener noreferrer" data-t="sourceEngel">ENGEL · Prozessoptimierung und Massepolster</a></li></ul><p class="eyebrow" data-t="original">Eigene schematische Darstellungen · keine vertraulichen Unterlagen</p></section>
 </main>
-<script src="rsp-diagnose-model.js?v=0.4.0"></script><script src="rsp-diagnose.js?v=0.4.0"></script>
+<script src="rsp-diagnose-model.js?v=0.4.0"></script><script src="rsp-diagnose.js?v=0.4.1"></script>
 </body>
 </html>

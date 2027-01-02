@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#3184b4"/><stop offset=".52" stop-color="#8bdfd5"/><stop offset="1" stop-color="#ffdc99"/></linearGradient>
+  <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#3edbc4"/><stop offset="1" stop-color="#126e83"/></linearGradient>
+  <linearGradient id="jade" x2=".35" y2="1"><stop stop-color="#8eeaa3"/><stop offset=".45" stop-color="#32c59c"/><stop offset="1" stop-color="#127d84"/></linearGradient>
+  <linearGradient id="shell" x1=".2" y1=".1" x2=".69" y2="1"><stop stop-color="#fffee1"/><stop offset=".48" stop-color="#ffd352"/><stop offset="1" stop-color="#ff8128"/></linearGradient>
+  <g id="spark" fill="#ffffcf"><path d="M0-15 3-3 12 0 3 3 0 15-3 3-12 0-3-3Z"/></g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H640V203H0Z"/>
+ <circle cx="467" cy="93" r="73" fill="#ffe6aa" opacity=".4"/>
+ <circle cx="467" cy="93" r="58" fill="#fff2b5"/>
+ <path fill="#fff7d9" d="M0 96q27-21 51-12 29-34 61-3 13-9 24 6l46 5H0Zm370 18 42-8q10-15 29-7 11-27 44-15 26-23 56 12h24q10-19 26-14 3-24 49-20v53Z"/>
+ <path d="m407 56 11 8 13-11m30 18 9 6 8-8M351 25l12 6 12-10" fill="none" stroke="#226085" stroke-linecap="round" stroke-width="4"/>
+ <path fill="#5a9ca2" d="m0 173 69-36 25 6 59-46 93 81 126-44 66 44 55-17 73 22 74-42v63H0Z"/>
+ <path fill="#287c7e" d="m0 152 48-16 46 40 77 19 244-25 82 24 143-24v34H0Z"/>
+ <path fill="url(#sea)" d="M0 194H640V320H0Z"/>
+ <path stroke="#bafdda" stroke-width="4" d="M0 197h640m-56 14h27m-125-1h62m-12 23h89m-43 13h16m-114 21h62m43 19h93M9 233h66m-32 19h32"/>
+ <!-- Beacon over the eastern headland -->
+ <g transform="translate(-36 5)" stroke="#203b53" stroke-width="3.5" stroke-linejoin="round">
+  <path fill="#ffecc6" d="M535 179 547 99h25l11 80Z"/>
+  <path fill="#e44939" stroke="none" d="m545 116 25-12 3 19-31 16zm-6 39 36-19 3 18-40 20z"/>
+  <path fill="#ffbf3b" d="M547 100V80h25v20Z"/>
+  <path fill="#f35d38" d="M559 65 538 81h43ZM540 97h39v7h-39Z"/>
+  <path d="M559 65V54m0 45V82"/>
+ </g>
+ <path fill="#275065" d="m452 200 44-32 57-10 48 10 39-12v44Z"/>
+ <path fill="#6ba848" d="m471 188 38-25 36-8 39 4 22-10 34 3v17l-39 9-42-9-33 10z"/>
+ <path fill="#ffcf7e" d="m488 202 63-4 89-11v17l-44-2-42 5z"/>
+ <!-- Mira and the sunburst frill -->
+ <g stroke="#12394b" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="url(#jade)" d="M-23 328Q18 212 144 205L282 179 418 340Z"/>
+  <path fill="#ffdf91" d="m201 164-34-36 34-3-36-54 50 10-13-61 53 36 7-50 37 38 25-35 12 59 43-5-27 58Z"/>
+  <path fill="#126c76" d="M319 276q-42-16-52-43-54-4-55-41-47-21-19-63-27-48 21-55 0-42 44-29 34-37 60 4 40-10 43 41l-20 142Z"/>
+  <path fill="#29bf98" stroke="#86e4a6" stroke-width="5" d="M316 239q-25-10-31-30-48-13-48-37-35-20-19-45-21-27 17-38 2-33 28-20 25-28 47 4 34-12 34 29l-46 58Z"/>
+  <path fill="#ffb02c" stroke="none" d="m254 90 8 38 27 9-10-33zm44-12-9 18 11 24 12-25zm-72 66 33-4 20 17-34 4zm39 40 20-10 17 20-23 5Z"/>
+  <path fill="#ffdf95" d="M360 122Q399 62 450 46q-36 38-49 90Z"/>
+  <path fill="url(#jade)" d="M271 293q45-16 18-79-19-49 9-77 31-42 85-36 35 6 49 43l24 39q54 0 51 42 0 31-25 45-22 12-73 7-20 32-65 57"/>
+  <path fill="#ffe193" stroke="none" d="M327 324q43-18 61-72 52-28 114-32 5 60-95 53-19 34-69 57Z"/>
+  <path fill="#115866" stroke="none" d="m308 199-11-28 28-13-8 15 23 5zm21 27 7-18 16 6-7 16z"/>
+  <path fill="#fff1ba" d="M308 127Q332 57 403 30q-36 51-44 107-26 13-51-10Z"/>
+  <path fill="#e9b568" stroke="none" d="M312 126q30-8 61-56l-17 65q-21 10-44-9Z"/>
+  <path fill="#fff0b0" d="M429 184q38-15 54-45l-10 51q-16 7-44-6Z"/>
+  <path fill="#fff9dc" d="M358 163q12-23 33-12 22 17 8 38-29 20-43-5Z"/>
+  <ellipse cx="384" cy="172" rx="14" ry="19" fill="#132f40"/>
+  <circle cx="390" cy="164" r="5" fill="#fff" stroke="none"/>
+  <path fill="none" d="M356 152q18-21 39-12m8 98q20 23 82 3m-77-9-12 12"/>
+  <ellipse fill="#12394b" stroke="none" cx="476" cy="212" rx="10" ry="6" transform="rotate(-27 476 212)"/>
+  <path fill="#ff6c3a" d="M276 266q54-5 107 34l-19 24q-60-26-105-24Z"/>
+  <path fill="#ffbd37" d="m306 267 31 8-9 37-31-10Zm8 15-2 12 8 2 3-12Z"/>
+  <!-- Woven saddle basket and the last egg -->
+  <path fill="#a44938" d="m14 302 214-43 9 76H17Z"/>
+  <path fill="url(#shell)" d="M53 210C54 161 91 96 128 97s71 67 72 113c-1 75-146 85-147 0Z"/>
+  <path stroke="#fff9ce" fill="none" stroke-width="10" d="M76 183q8-30 30-52"/>
+  <g fill="#176c71" stroke="none">
+   <circle cx="134" cy="159" r="12"/><circle cx="94" cy="209" r="15"/><circle cx="174" cy="188" r="10"/><circle cx="151" cy="221" r="7"/>
+  </g>
+  <path fill="#c56b36" d="M32 218q88 25 187-2l-21 79q-59 20-139 3Z"/>
+  <path fill="none" stroke="#ffd170" stroke-width="8" d="M47 246q79 26 156-2M60 272q67 23 139-2"/>
+  <path fill="#ef9242" d="m77 235 12 67 17 2-11-67zm74 2-4 65 16-2 7-66z"/>
+  <path fill="#ffbd47" d="M25 218q89 25 191-5l7 16q-98 33-203 4Z"/>
+ </g>
+ <use href="#spark" x="48" y="130"/><use href="#spark" x="144" y="76"/><use href="#spark" x="194" y="162"/>
+</svg>

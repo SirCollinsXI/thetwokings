@@ -9,7 +9,7 @@ const testSeaRoutes = require('./test-seekarte-routes.cjs');
 const siteRoot = process.cwd();
 const titles = { de: 'Die Gezeitenpost', en: 'The Tide Post', zh: '潮汐邮局' };
 const languages = Object.keys(titles);
-const chartEntry = '#spiele a[href*="seekarte"]';
+const chartEntry = '#cards a[href*="seekarte"]';
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
@@ -40,9 +40,10 @@ async function startLocalSite() {
 async function waitForProduction(origin) {
   const files = [
     'inselpfad.css', 'inselpfad.js', 'inselpfad-kern.js', 'inselpfad-szene.js',
-    'seekarte.js', 'seekarte-progress.js',
+    'archiv/archive.js', 'seekarte.js', 'seekarte-progress.js',
     'ballonfaehre.html', 'ballonfaehre.css', 'ballonfaehre.js',
     'hinter-der-mauer.html', 'hinter-der-mauer.css', 'hinter-der-mauer.js',
+    'tor-der-balliste.html', 'tor-der-balliste.css', 'tor-der-balliste.js',
   ];
   const normalize = source => source.replace(/\r\n/g, '\n');
   const expected = new Map(await Promise.all(files.map(async file => [
@@ -61,7 +62,7 @@ async function waitForProduction(origin) {
         if (file) {
           assert.ok(normalize(text) === expected.get(file), 'Release pending at /' + file);
         } else {
-          assert.match(text, /href=["'][^"']*seekarte(?:\.html)?(?:[?#][^"']*)?["']/, 'Sea chart entry missing');
+          assert.doesNotMatch(text, /href=["'][^"']*seekarte(?:\.html)?(?:[?#][^"']*)?["']/, 'Waiting for sea chart to move to archive');
           assert.ok(!text.includes('id="bogen-probe"'), 'Waiting for the single homepage games entry');
         }
       }));
@@ -149,6 +150,11 @@ async function testGame(browser, origin, lang, touch) {
     isMobile: touch, hasTouch: touch, locale: lang === 'zh' ? 'zh-CN' : lang,
   });
   try {
+    // Test the visitor's music-off navigation; continuous playback has its own
+    // default-on coverage in test-music-overlay.cjs.
+    await ctx.addInitScript(() => {
+      try { sessionStorage.setItem('ttk.music.autostart', 'off'); } catch (_) {}
+    });
     const page = await ctx.newPage();
     page.setDefaultTimeout(8000);
     const response = await page.goto(origin + '/?lang=' + lang + '#spiele', { waitUntil: 'domcontentloaded' });
@@ -163,7 +169,11 @@ async function testGame(browser, origin, lang, touch) {
         await page.keyboard.press('Enter');
       }
     }
+    assert.equal(await page.locator('a[href*="seekarte"]').count(), 0);
+    await follow(page.locator('footer [data-copy="archiveLabel"]'));
+    await page.waitForURL(url => url.pathname === '/archiv/' && url.searchParams.get('lang') === lang);
     const chart = page.locator(chartEntry);
+    await chart.waitFor();
     assert.equal(await chart.count(), 1);
     await follow(chart);
     await page.waitForURL(url => /^\/seekarte(?:\.html)?$/.test(url.pathname));
@@ -218,6 +228,7 @@ async function main() {
     await testSeaRoutes(browser, localSite.origin);
     await testSeaRoutes.balloonFerry(browser, site.origin);
     await testSeaRoutes.wallArc(browser, site.origin);
+    await testSeaRoutes.ballistaGate(browser, site.origin);
     const direct = await browser.newPage();
     const response = await direct.goto(site.origin + '/inselpfad', { waitUntil: 'domcontentloaded' });
     assert.equal(response.status(), 200);

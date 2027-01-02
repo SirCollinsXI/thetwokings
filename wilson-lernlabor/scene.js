@@ -565,7 +565,7 @@
       this.select(stage==='eject'?'ejector':view==='screw'?'screw':'mold');
       if(this._cycleView===view)return;
       this._cycleView=view;
-      if(view==='screw')this._frameCamera([2.79,2.71,0],7.25,.04,.47,immediate);
+      if(view==='screw')this._frameCamera([3.08,2.71,0],5.85,.04,.47,immediate);
       else this._frameCamera([-.77,2.63,0],7.20,.42,.26,immediate);
     }
     inspectMold(view,immediate=false) {
@@ -831,18 +831,27 @@
 
       // The drop chute starts below the open tool and exits below the front guard.
       const chuteX=-1.24,chuteAngle=.21;
-      add('cube','steel',[chuteX,1.04,.94],[1.28,.065,2.17],'machine',{rx:chuteAngle});
+      // A longer delivery chute lets the sample clear the front rail in the guest round.
+      const extra=this.opts.extendedChute?1:0;
+      const centreZ=.94+extra/2,offsetY=extra/2*Math.tan(chuteAngle);
+      const chuteLength=2.17+extra/Math.cos(chuteAngle);
+      add('cube','steel',[chuteX,1.04-offsetY,centreZ],[1.28,.065,chuteLength],'machine',{rx:chuteAngle});
       for(const x of [chuteX-.64,chuteX+.64]){
-        add('cube','steel',[x,1.13,.94],[.065,.19,2.17],'machine',{rx:chuteAngle});
+        add('cube','steel',[x,1.13-offsetY,centreZ],[.065,.19,chuteLength],'machine',{rx:chuteAngle});
       }
       box('dark',[chuteX,.64,1.56],[1.28,.15,.075],'machine');
 
       // The sole production part rides out with the moving half, then is pushed
       // along X by the pins before gravity carries it to the chute.
-      const chuteExit=[chuteX,1.00,1.38];
+      const chuteExit=[chuteX,1.00-2*offsetY,1.38+extra];
       let partPosition=chuteExit;
       if(stage==='idle'||stage==='done'){
         add('mouldedRing','greenLight',partPosition,[1,1,1],'part',{rz:PI/2,ry:-chuteAngle});
+      }else if(stage==='inspect-open'||stage==='inspect-pins'){
+        // Technical inspection pose: one real part remains on the moving/core
+        // half. The fixed-side recess is cavity steel, never a duplicate part.
+        partPosition=[moving+(stage==='inspect-pins'?pinStroke:0),2.68,0];
+        add('mouldedRing','greenLight',partPosition,[1,1,1],'part');
       }else if(!sectional&&(stage==='open'||stage==='eject')){
         const releaseAt=.30,landAt=.65;
         const fall=stage==='eject'?clamp((ejection-releaseAt)/(landAt-releaseAt),0,1):0;

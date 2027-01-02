@@ -1,0 +1,402 @@
+@font-face { font-family:DM; font-weight:400; src:url(/assets/kings/DMSans_400Regular.woff) format("woff"); font-display:swap }
+@font-face { font-family:DM; font-weight:700; src:url(/assets/kings/DMSans_700Bold.woff) format("woff"); font-display:swap }
+@font-face { font-family:Fraunces; font-style:italic; font-weight:400; src:url(/assets/kings/Fraunces_400Regular_Italic.woff) format("woff"); font-display:swap }
+:root {
+  --paper:#fffbef; --cream:#f6efdb; --ink:#1d372a; --muted:#515a4d; --tomato:#a3371e; --green:#24513d;
+  --line:#d9d4bf; --title:Georgia,'Times New Roman',serif; color:var(--ink); background:var(--paper);
+  font:100%/1.53 DM,system-ui,sans-serif; -webkit-text-size-adjust:100%;
+}
+* { box-sizing:border-box }
+body,h1,h2,h3,p,ul,ol { margin:0 }
+[hidden],#print-amount { display:none!important }
+body { margin:auto; width:min(92%,74rem); overflow-wrap:anywhere; padding-bottom:env(safe-area-inset-bottom) }
+h1,h2,h3 { font-family:var(--title); line-height:1.04; letter-spacing:-.03em; text-wrap:balance }
+h1 { font-size:clamp(2.4rem,5vw,4.6rem) }
+h2 { font-size:clamp(1.7rem,2.7vw,2.35rem) }
+h3 { font-size:1.45rem; line-height:1.2 }
+a,button { color:inherit; font:inherit; font-weight:700; cursor:pointer; touch-action:manipulation; text-underline-offset:.25em }
+button,.action { min-height:46px; min-width:46px; border:1px solid var(--line); background:none; padding:.55rem .95rem; border-radius:2rem }
+button:disabled { opacity:.5; cursor:default }
+button:not(:disabled):hover { background:var(--cream) }
+button[aria-pressed=true],button[aria-pressed=true]:hover { color:white; background:var(--green); border-color:var(--green) }
+.action { background:var(--tomato); color:#fff; border:0; text-decoration:none; padding:.8rem 1.28rem; text-align:center }
+.action:hover,button.action:not(:disabled):hover { background:#7e2916 }
+:focus-visible { outline:3px solid #2877b1; outline-offset:3px }
+header,footer,nav,#home,.controls,.actions,.callout,#amounts { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem }
+header,footer,.callout,.controls { justify-content:space-between }
+header { padding:.85rem 0; border-bottom:1px solid var(--line) }
+#home { text-decoration:none; font-size:1.05rem; letter-spacing:-.04em }
+nav { gap:0 }
+nav button { padding:.5rem; border-color:transparent; font-size:.88rem }
+.masthead { padding:clamp(1.6rem,4vw,3rem) 0 clamp(1.6rem,3vw,2.5rem); text-align:center }
+.masthead h1 { margin:.12em 0; font:italic 400 clamp(2.6rem,8vw,6.6rem)/1.07 Fraunces,var(--title); letter-spacing:-.045em }
+#subtitle { font:1.3rem/1.4 var(--title); color:var(--muted) }
+.eyebrow { font-weight:700; font-size:.78rem; letter-spacing:.13em; text-transform:uppercase; color:var(--tomato) }
+#kicker::before,#kicker::after { content:""; display:inline-block; width:clamp(1.2rem,4vw,3.8rem); margin:0 .9rem; vertical-align:middle; border-top:1px solid currentColor }
+#dishes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(1rem,2.3vw,2rem) }
+.dish { display:flex; flex-direction:column; text-decoration:none; font-weight:400; border-radius:1.5rem;
+  background:#fffef8; border:1px solid var(--line); box-shadow:0 6px 0 #463b1510; overflow:hidden }
+.baggers { --base:#e6ecd9; --accent:var(--green) }
+.spaghetti { --base:#fae3ce; --accent:var(--tomato) }
+.rinderbraten { --base:#f3e5cd; --accent:#793729 }
+.bfr-source { display:block; margin-top:.75rem; font-size:.91rem; line-height:1.55; color:var(--green);
+  text-decoration-color:#aa8248; text-underline-offset:.2em }
+.bfr-source:hover { text-decoration-color:currentColor }
+@media(min-width:64rem) {
+  #dishes { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .dish .blurb { padding:clamp(1.1rem,1.8vw,1.6rem) }
+  .dish .blurb h2 { font-size:clamp(1.55rem,2.1vw,1.95rem) }
+  #dishes .cloth { aspect-ratio:3/2 }
+}
+@media (48rem < width < 64rem) {
+  .dish.rinderbraten { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; align-items:center }
+  .dish.rinderbraten .cloth { height:100%; aspect-ratio:auto }
+}
+/* Covers are editorial; documentary photos preserve the real ingredients and cooking states. */
+.cloth { position:relative; overflow:hidden; background:var(--base); aspect-ratio:3/2 }
+.plate { display:block; object-fit:cover; width:100%; height:100% }
+.plate.drawing { object-fit:contain; padding:.45rem }
+.dish .cloth { aspect-ratio:2/1 }
+.blurb { padding:clamp(1.2rem,2.4vw,2rem); display:flex; flex-direction:column; align-items:start; flex:1 }
+#credit { margin:1.3rem auto; max-width:76ch; font-size:.84rem; text-align:center; color:var(--muted) }
+#moments { margin:0 0 2.7rem; border-block:1px solid var(--line); padding:1.3rem 0 1rem }
+.scene-head,.scene-nav,.options { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem }
+.scene-head { justify-content:space-between; margin-bottom:1.1rem; gap:.9rem }
+.scene-head h2 { font:italic 400 clamp(1.8rem,3vw,2.45rem)/1.2 Fraunces,var(--title) }
+.scene-nav { gap:.4rem }
+.scene-nav button { padding:.48rem .95rem }
+.observation { display:grid; grid-template-columns: minmax(0,39%) minmax(0,1fr); align-items:center; gap:clamp(1.1rem,3.8vw,3rem) }
+.observation.text-only { grid-template-columns:1fr }
+.detail { display:block; position:relative; overflow:hidden; width:100%; aspect-ratio:1.5; border:0; border-radius:1rem; padding:0; background:var(--cream); cursor:zoom-in }
+.detail img { display:block; width:100%; height:100%; object-fit:cover }
+.detail span { position:absolute; bottom:.75rem; right:.75rem; width:2.5rem; border-radius:50%; font:1.8rem/2.5rem DM,sans-serif; background:var(--paper); color:var(--ink) }
+.detail[aria-pressed=true] { cursor:zoom-out }
+.detail[aria-pressed=true] img { transform:scale(1.8) }
+.decision h3 { font-size:clamp(1.45rem,2.4vw,2.05rem); line-height:1.12 }
+.decision p { margin:.6rem 0 1rem; color:var(--muted); max-width:52ch }
+.options button { border-color:#928e79; font-size:.95rem; padding:.45rem .8rem; line-height:1.28 }
+.answer:not(:empty) { margin-top:.85rem; padding:.8rem 1rem; background:#e5efdc; color:#1b3c2a; border-radius:.6rem; border-left:.25rem solid var(--green) }
+#to-step { display:block; margin:.5rem 0 0 auto; padding:.5rem; border:0; color:var(--tomato); text-decoration:underline }
+#step-help { margin-top:.9rem; border-top:1px solid var(--line) }
+#step-help summary { color:var(--tomato); cursor:pointer; padding:.8rem 0; font-weight:700 }
+#step-help .observation { grid-template-columns:minmax(0,1fr); gap:.8rem; margin-bottom:.9rem }
+#step-help .detail { aspect-ratio:2.2; max-height:12rem }
+#step-help h3 { font-size:1.3rem; margin-bottom:.6rem }
+#step-help .options { gap:.35rem }
+dialog .controls { position:sticky; bottom:0; background:var(--paper); padding:.65rem 0; z-index:1; border-top:1px solid var(--line) }
+@media(prefers-reduced-motion:no-preference) {
+  .dish .plate,.detail img { transition:transform .35s ease }
+  .dish:is(:hover,:focus-visible) .plate { transform:scale(1.04) }
+  #scene-body .observation,.answer:not(:empty) { animation:arrive .24s ease-out }
+}
+@keyframes arrive { from { opacity:.4; transform:translateY(.35rem) } to { opacity:1; transform:none } }
+@media (max-width:48rem) {
+  .observation { grid-template-columns:minmax(0,1fr); gap:1rem }
+  .detail { aspect-ratio:1.9; max-height:17rem }
+  .scene-nav { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.28rem }
+  .scene-nav button { font-size:clamp(.8rem,3.6vw,.98rem); padding:.48rem .18rem; border-radius:.7rem; height:100%; line-height:1.2; hyphens:auto }
+  .options button { flex:auto }
+}
+@media print { #moments,#credit { display:none!important } }
+.blurb h2 { margin:.38em 0; font-size:clamp(1.7rem,2.65vw,2.4rem) }
+.dish:is(:hover,:focus-visible) .read { text-decoration:underline }
+.blurb .eyebrow,.read { color:var(--accent) }
+.read { margin-top:auto; padding-top:1.25rem; font-weight:700 }
+.timing { font-weight:700; font-size:.92rem; color:var(--muted) }
+.description { margin-top:.8rem }
+#community { margin:2.6rem 0 1.8rem; border-top:3px double var(--line); padding-top:2rem }
+.callout { gap:1.2rem; margin-bottom:1rem }
+.callout h2 { margin:.35em 0 }
+#contributions { padding:0; list-style:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr)); gap:1rem }
+#contributions:not(:empty) { margin:1.6rem 0 .6rem }
+#contributions summary img { display:block; width:100%; height:auto; border-radius:.6rem; margin-bottom:.8rem }
+#contributions summary:has(img) { list-style:none }
+#contributions summary:has(img)::-webkit-details-marker { display:none }
+#contributions summary:has(img)::after { content:' +'; color:var(--tomato) }
+#contributions details[open] summary:has(img)::after { content:' −' }
+#contributions details { background:var(--cream); padding:.75rem 1rem; border-radius:.65rem }
+#contributions summary { cursor:pointer; padding:.45rem 0; font-weight:700 }
+#contributions p { white-space:pre-wrap; margin:.65rem 0 1rem }
+#contributions a { display:inline-block; padding:.6rem 0 }
+#batch-note:not(:empty) { font-weight:700; margin-bottom:.8rem }
+#forum,#notice,footer { font-size:.94rem; color:var(--muted) }
+#forum,footer a,.back { display:inline-block; padding:.72rem 0 }
+footer { border-top:1px solid var(--line); padding:.75rem 0 1.3rem }
+.back { color:var(--green); text-decoration:none; margin:.4rem 0 }
+.lead,.columns { display:grid; align-items:center; gap:clamp(1.4rem,4vw,4rem) }
+.lead { grid-template-columns:minmax(0,1fr) 45%; margin:.5rem 0 2.2rem }
+.lead .cloth { border-radius:1.45rem }
+.lead h1 { margin:.2em 0 }
+.lead .timing { margin:.8rem 0 }
+.actions { margin-top:1.25rem }
+.columns { grid-template-columns:37% minmax(0,1fr); align-items:start }
+.pantry { background:var(--cream); border-radius:1.3rem; padding:clamp(1rem,2.1vw,1.8rem) }
+.pantry small { font:700 1rem DM,system-ui,sans-serif; float:right; margin-top:.5rem }
+#amounts { margin:1.2rem 0 .85rem; gap:.3rem; font-size:.95rem }
+#amounts span { margin-right:auto }
+#amounts button,#reset { border-color:#999883; padding:.4rem }
+#list label { display:flex; align-items:start; cursor:pointer; padding:.72rem 0; gap:.7rem; border-top:1px solid #d5cfb9 }
+#list input { flex:none; width:1.35rem; height:1.35rem; margin:.13rem 0 0; accent-color:var(--green) }
+input:checked + span { text-decoration:line-through; color:var(--muted) }
+#reset { padding:0 1rem; margin-top:1rem }
+.method ol { list-style:none; counter-reset:step; padding:0 }
+.method li { position:relative; padding-left:3.1rem; margin:1.65rem 0; counter-increment:step }
+.method li::before { content:counter(step); position:absolute; top:-.15rem; left:0; width:2.2rem; border-radius:50%;
+  font:italic 1.24rem/2.2rem Fraunces,var(--title); color:white; background:var(--green); text-align:center }
+.method p { margin-top:.5rem }
+aside { border-left:4px solid var(--tomato); padding:.9rem 1.1rem; background:#fff3dd }
+aside strong { color:var(--tomato); display:block }
+body:has(dialog[open]) { overflow:hidden }
+dialog { width:min(92%,36rem); max-height:88dvh; border:0; border-radius:1.5rem; color:inherit; background:var(--paper); padding:clamp(1.3rem,4vw,2.5rem) }
+dialog::backdrop { background:#182c22bf }
+#close { float:right; font-size:1.6rem; padding:0; margin:0 0 .75rem .4rem }
+#counter { line-height:46px }
+#step-title { clear:both; margin:.5rem 0 1rem }
+#step-text { font-size:clamp(1.14rem,2.2vw,1.45rem); line-height:1.55 }
+#step-list { margin-top:1rem; border-block:1px solid var(--line) }
+#step-list summary { cursor:pointer; padding:.75rem 0; font-weight:700; color:var(--green) }
+#step-list ul { padding:0 0 .8rem 1.3rem }
+.controls { margin-top:1.2rem }
+@media(max-width:48rem) {
+  .columns,#dishes { grid-template-columns:minmax(0,1fr) }
+  .blurb { padding:1.35rem 1rem 1.35rem 1.6rem }
+  .blurb h2 { font-size:clamp(1.35rem,5.6vw,1.9rem) }
+  .description { display:none }
+  .read { padding-top:.7rem }
+  .lead { grid-template-columns:1fr; gap:1rem }
+  .lead .cloth { order:-1; aspect-ratio:1.95; max-height:17rem }
+  .callout .action { width:100% }
+  .pantry h2,.method h2 { font-size:2rem }
+  #community { margin-top:2rem; padding-top:1.5rem }
+}
+@media(max-width:27rem) {
+  header { gap:.15rem }
+  #home { font-size:.94rem; gap:.25rem }
+  #home img { width:34px }
+  nav button { min-width:42px; padding:.35rem }
+  .eyebrow { font-size:.68rem; letter-spacing:.085em }
+  .blurb { padding:1.1rem .75rem 1.1rem 1.15rem }
+  .timing,.read { font-size:.85rem }
+  .controls button { padding:.55rem .85rem }
+}
+@media print {
+  @page { margin:12mm }
+  :root { background:white; color:black; font-size:10pt }
+  header,footer,#community,.back,.actions,#amounts,#reset,#count,#list input,dialog[open],.lead .cloth { display:none!important }
+  #print-amount { display:block!important; font-weight:bold }
+  .lead,.columns { display:block }
+  .lead { margin:0 0 8pt }
+  .lead h1 { font-size:22pt }
+  .pantry { padding:0 0 8pt }
+  #list { columns:2 }
+  #list label { display:block; border:none; break-inside:avoid; padding:2pt 0 }
+  input:checked + span { text-decoration:none; color:black }
+  .method li { break-inside:avoid; margin:8pt 0; padding-left:2.3rem }
+  .method li::before { background:white; color:black }
+  .method p { margin:2pt 0 }
+  .method h3 { font-size:12pt }
+  .bfr-source { font-size:9pt; margin-top:3pt; color:black; text-decoration:none }
+  .bfr-source::after { content:"  bfr.bund.de" }
+  h2 { font-size:16pt!important }
+  aside { break-inside:avoid; padding:5pt }
+}
+
+#moment-title,#list-title { scroll-margin-top:1.2rem }
+.shortcut { margin:.7rem .4rem 0 0; color:var(--green); border-color:#819881; border-radius:.8rem; font-size:.94rem }
+.long-life { margin:1rem 0 0; background:#763021; padding:1.1rem 1.25rem; border-radius:1rem; color:#fff5de }
+.long-life strong { display:block; font:italic 400 clamp(1.34rem,2.4vw,1.9rem)/1.18 Fraunces,var(--title); color:#ffdd98; margin-bottom:.45rem }
+.long-life summary { font-weight:700; padding:.75rem 0 .45rem; cursor:pointer; color:#fff2ce; min-height:44px }
+.long-life svg { display:block; width:min(100%,19rem); margin:0 auto .65rem }
+@media(prefers-reduced-motion:no-preference) {
+  .long-life details[open] path:first-child { stroke-dasharray:1; animation:strand 1.35s ease-in-out }
+}
+@keyframes strand { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
+.pan-clock { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; background:var(--cream); padding:.8rem; border-radius:1rem; margin-top:.7rem }
+.pan-clock button { background:var(--paper); border-color:#938874 }
+.pan-clock [role=timer] { font:700 1.8rem/1.1 DM,system-ui,sans-serif; font-variant-numeric:tabular-nums }
+.pan-clock [role=status] { font-size:.96rem }
+@media print {
+  .shortcut,.long-life details { display:none }
+  .long-life,.long-life strong { color:black; font-size:10pt; padding:0; margin:.2rem 0; background:white }
+}
+
+/* Recovered originals: one preparation image, one optional memory, no extra photo carousel. */
+.garden-story { margin:1.15rem 0 .4rem; font-size:.88rem; color:var(--muted) }
+.garden-story figure { margin:0 }
+.garden-story img { display:block; width:100%; height:auto; border-radius:.7rem; background:var(--cream) }
+.garden-story figcaption { margin-top:.5rem; line-height:1.45 }
+.garden-story figcaption strong { display:block; color:var(--green) }
+.garden-origin { margin-top:.7rem; border-bottom:1px solid var(--line) }
+.garden-origin summary { min-height:46px; padding:.7rem 0; cursor:pointer; font-weight:700; color:var(--green) }
+.garden-origin figure { margin:.2rem 0 .9rem }
+.detail.full-frame img { object-fit:contain }
+/* Rotate the original 540x720 documentary photo without cropping or re-encoding it.
+   Keep rotation and zoom together so both the recipe and cooking help stay upright. */
+.detail.turn-left { aspect-ratio:4/3; max-height:none }
+.detail.turn-left img { position:absolute; left:50%; top:50%; width:75%; height:133.333333%;
+  object-fit:contain; transform:translate(-50%,-50%) rotate(-90deg) scale(var(--photo-scale,1)) }
+.detail.turn-left[aria-pressed=true] { --photo-scale:1.8 }
+#step-help .detail.turn-left { aspect-ratio:4/3; max-height:none; max-width:22rem; margin-inline:auto }
+@media print { .garden-story { display:none!important } }
+
+/* Christmas album. Preserve the wide photos of all three rows of dumplings. */
+:is(#roast-gallery,#rinderbraten-day-after) {
+  --gold:#885c29;
+  margin:0 0 1.65rem; scroll-margin-top:1rem;
+}
+:is(#roast-gallery,#rinderbraten-day-after) > summary {
+  display:flex; list-style:none; align-items:center; gap:1rem; padding:1rem 1.25rem;
+  background:#f7efdb; border:1px solid #e6d6b7; border-radius:1rem; cursor:pointer;
+  touch-action:manipulation; line-height:1.15;
+}
+:is(#roast-gallery,#rinderbraten-day-after) > summary::-webkit-details-marker { display:none }
+:is(#roast-gallery,#rinderbraten-day-after) > summary:hover { background:#f3e7cb }
+:is(#roast-gallery,#rinderbraten-day-after) > summary svg { color:var(--gold); flex:none }
+:is(#roast-gallery,#rinderbraten-day-after) > summary::after {
+  content:""; flex:none; margin:0 .45rem .33rem auto; width:.65rem; height:.65rem;
+  border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+:is(#roast-gallery,#rinderbraten-day-after)[open] > summary::after { margin-bottom:-.33rem; transform:rotate(225deg) }
+.album-label,.album-day span,.album-meta {
+  display:block; font-size:.75rem; letter-spacing:.095em; color:var(--gold);
+  font-weight:700; font-variant-numeric:tabular-nums; text-transform:uppercase;
+}
+.album-title { display:block; font:normal clamp(1.28rem,2.2vw,1.8rem)/1.14 var(--title); letter-spacing:-.02em; margin-top:.22rem; text-wrap:balance }
+.album-content { padding-top:1.25rem }
+.album-intro { font-size:1.05rem; max-width:67ch; color:var(--muted) }
+.album-day,.album-meta,.viewer-bar,.viewer-controls { display:flex; align-items:center; justify-content:space-between; gap:.625rem }
+.album-day { flex-wrap:wrap; padding:.75rem 0; border-bottom:1px solid var(--line); margin:1.45rem 0 1.2rem }
+.album-day h2 { font:italic clamp(1.8rem,3.3vw,2.6rem)/1.15 Fraunces,var(--title) }
+.album-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:1.8rem clamp(1rem,2vw,1.6rem) }
+.album-grid figure { margin:0; grid-column:span 2 }
+.album-grid figure:is(:nth-child(-n+2),:nth-child(n+6)) { grid-column:span 3 }
+.album-grid figcaption { margin-top:.75rem }
+.album-grid h3 { margin:.25rem 0 .4rem; font-size:clamp(1.36rem,2vw,1.7rem); text-wrap:pretty }
+.album-meta span { color:var(--muted); font-weight:400 }
+.album-grid p { color:var(--muted); max-width:58ch; line-height:1.5 }
+.album-photo {
+  display:block; position:relative; border:0; border-radius:1rem; padding:0; width:100%;
+  background:var(--cream); overflow:hidden; cursor:zoom-in;
+}
+.album-photo img { display:block; width:100%; height:auto; aspect-ratio:3/2; object-fit:cover }
+.album-chapter + .album-chapter figure:nth-child(-n+2) img { aspect-ratio:2.08 }
+.album-photo span {
+  position:absolute; bottom:.75rem; right:.75rem; border-radius:50%; width:2.35rem;
+  font:1.7rem/2.35rem var(--title); background:var(--paper); color:var(--green);
+}
+.album-photo:is(:hover,:focus-visible) span { color:white; background:var(--green) }
+.album-fold { display:block; margin:1.65rem auto .5rem; border-color:#998a68 }
+.photo-viewer {
+  width:min(94vw,62rem); max-width:96vw; max-height:94vh; max-height:94dvh;
+  background:#172e24; color:var(--paper); border-radius:1.25rem; padding:.75rem 1.15rem 1.3rem;
+  overscroll-behavior:contain;
+}
+.photo-viewer::backdrop { background:#0a1813e6 }
+.photo-viewer button {
+  flex:none; display:grid; place-items:center; width:46px; height:46px; padding:0;
+  background:transparent; color:inherit; border-color:#b8c2ac80; font:1.55rem/1 system-ui,sans-serif;
+}
+.photo-viewer button:is(:hover,:focus-visible) { background:#385144 }
+.photo-viewer button:focus-visible { outline-color:#ffd881 }
+.viewer-bar { color:#f9dfae; padding-bottom:.7rem; font-size:.96rem; font-variant-numeric:tabular-nums }
+.viewer-bar [data-position] { white-space:nowrap; font-weight:700 }
+.viewer-bar .album-date { text-align:center }
+.viewer-stage { touch-action:pan-y pinch-zoom }
+.viewer-stage img {
+  display:block; width:100%; height:clamp(150px,55vh,37rem); height:clamp(150px,55dvh,37rem);
+  object-fit:contain; user-select:none; -webkit-user-select:none;
+}
+.viewer-controls { margin:.65rem 0; color:#f4e3bf; font-size:.86rem; text-align:center }
+/* Reserve space for wrapped captions so the arrows stay under the user's fingers. */
+.album-caption { display:flow-root; min-height:6.25rem }
+.album-caption h3 { font-size:clamp(1.38rem,3vw,1.82rem); margin:.5rem 0 .32rem }
+.album-caption p { color:#f0ebdc; max-width:82ch; line-height:1.48 }
+@media (max-width:60rem) {
+  .album-caption { min-height:7.5rem }
+  .album-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .album-grid figure:nth-child(n) { grid-column:span 1 }
+  .album-grid figure:last-child { grid-column:1/-1 }
+}
+@media (max-width:38rem) {
+  :is(#roast-gallery,#rinderbraten-day-after) > summary { padding:.95rem .85rem; gap:.72rem }
+  :is(#roast-gallery,#rinderbraten-day-after) > summary svg { width:25px }
+  .album-grid { display:flex; flex-direction:column; gap:1.6rem }
+  .album-day { margin-top:.9rem }
+  .album-meta,.album-day span,.album-label { font-size:.7rem }
+  .photo-viewer { width:96vw; padding:.65rem .75rem 1rem }
+  .viewer-bar,.viewer-controls { gap:.4rem; font-size:.82rem }
+  .viewer-stage img { height:min(43vh,70vw); height:min(43dvh,70vw) }
+  .album-caption { min-height:9.25rem }
+  .album-caption p { font-size:.95rem }
+}
+@media (max-width:23rem) {
+  .album-caption { min-height:11rem }
+}
+@media (max-height:32rem) and (orientation:landscape) {
+  .photo-viewer { max-height:96dvh }
+  .viewer-stage img { height:60dvh }
+}
+@media print {
+  #roast-gallery,.photo-viewer { display:none!important }
+}
+
+#family-table { margin:1.15rem 0; padding-block:1rem; border-block:1px solid #d5c6a9; font-size:.96rem }
+#family-table strong { color:#753722 }
+#family-table p { margin-top:.4rem }
+#family-table p:last-child { color:var(--muted) }
+@media print {
+  #family-table { break-inside:avoid; margin:4pt 0; padding:4pt 0; color:black }
+  #family-table p { margin-top:1pt }
+}
+
+/* The optional second-day recipe can be linked and printed while expanded. */
+#roast-gallery:not([open]) { margin-bottom:.7rem }
+#rinderbraten-day-after > summary { background:#f7f2e3; border-color:#ded5bb }
+#rinderbraten-day-after .pan-time {
+  margin-left:auto; white-space:nowrap; padding:.35rem .7rem;
+  font-size:.9rem; font-weight:700; color:var(--green);
+  border:1px solid #c5c6a9; border-radius:2rem;
+}
+#rinderbraten-day-after > summary::after { margin-left:.45rem }
+.pan-recipe {
+  padding:clamp(1rem,3vw,2rem) 1.25rem 1rem;
+  display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.45fr); gap:clamp(1.5rem,5vw,4rem);
+}
+.pan-intro > p { font:italic clamp(1.35rem,2.2vw,1.9rem)/1.32 Fraunces,var(--title); text-wrap:pretty }
+.pan-safety { margin-bottom:1.35rem; padding-left:1rem; border-left:3px solid #bb8b51; font-size:.95rem }
+.pan-safety strong { color:#753722 }
+.pan-recipe ol { padding-left:1.5rem }
+.pan-recipe li { padding-left:.35rem }
+.pan-recipe li + li { margin-top:1.15rem }
+.pan-recipe li::marker { font:700 1.2rem var(--title); color:var(--gold) }
+.pan-recipe h3 { font-size:1.35rem }
+.pan-recipe li p,.pan-safety p { margin-top:.4rem }
+.pan-heat { margin-top:1rem; padding-top:.9rem; border-top:1px solid var(--line); font-size:.95rem }
+@media (max-width:48rem) {
+  #rinderbraten-day-after > summary { display:grid; grid-template-columns:auto minmax(0,1fr) auto; row-gap:.55rem }
+  #rinderbraten-day-after .pan-time { grid-column:2; justify-self:start; margin-left:0; padding:0; border:none }
+  #rinderbraten-day-after > summary::after { grid-area:1/3/3; margin-left:0 }
+  .pan-recipe { grid-template-columns:1fr; padding:1.15rem .25rem; gap:1.3rem }
+}
+@media print {
+  #rinderbraten-day-after:not([open]), #rinderbraten-day-after > summary svg,
+  #rinderbraten-day-after > summary::after { display:none!important }
+  #rinderbraten-day-after[open] { break-inside:avoid; margin:8pt 0 }
+  #rinderbraten-day-after > summary { padding:0; border:none; background:white }
+  .pan-recipe { display:block; padding:5pt 0; font-size:10pt }
+  .pan-safety { margin-bottom:5pt }
+  .pan-intro > p { font-size:11pt }
+  .pan-recipe h3 { font-size:11pt }
+  .pan-safety,.pan-recipe ol,.pan-recipe li + li,.pan-heat { margin-top:5pt; padding-top:0 }
+}
+
+.pan-photos:not(:empty) {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(.3rem,.65vw,.55rem);
+  margin-bottom:1.3rem;
+}
+.pan-photos .album-photo { min-width:0; border-radius:.5rem }
+.pan-photos .album-photo:first-child { grid-column:1/-1; border-radius:1rem }
+.pan-photos .album-photo:first-child img { aspect-ratio:4/3 }
+.pan-photos .album-photo:not(:first-child) img { aspect-ratio:1 }
+.pan-photos .album-photo:is(:hover,:focus-visible) { outline:3px solid var(--gold); outline-offset:1px }
+@media print { .pan-photos:not(:empty) { display:none } }

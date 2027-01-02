@@ -54,8 +54,61 @@ function checkLesson() {
     equal(el('balance').rows[2].cells[1].textContent, '< 0,0001', 'positive time below display precision');
     change('seek','100');
     equal(read('stage-clock'), '0,04 s', 'sub-second residence time remains visible');
+    // Changing the site preference must not restart a partially completed lesson.
+    const root = document.documentElement;
+    const state = () => ['stage-title','stage-clock','total','verdict'].map(read)
+      .concat(el('seek').value,el('runner').value,el('pair').value).join('|');
+    el('answers').firstElementChild.click();
+    const before = state();
+    const key = 'ttk-home-theme';
+    const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    equal(getComputedStyle(root).colorScheme, system, 'system on first visit');
+    const surfaces = new Set();
+    for (const theme of ['dark','light']) {
+      localStorage.setItem(key,theme);
+      window.dispatchEvent(new StorageEvent('storage',{key,newValue:theme}));
+      equal(getComputedStyle(root).colorScheme,theme,'shared appearance');
+      surfaces.add(getComputedStyle(document.querySelector('.settings')).backgroundColor);
+      equal(state(),before,'lesson state on theme change');
+    }
+    equal(surfaces.size,2,'settings adapt to both palettes');
+    localStorage.removeItem(key);
+    window.dispatchEvent(new Event('pageshow'));
+    equal(getComputedStyle(root).colorScheme,system,'system on return');
+    equal(localStorage.getItem(key),null,'no new preference written');
     click('defaults');
     equal(read('total'), '3 h 5 min 18 s', 'restore defaults and route');
+
+    // The fixed colour-change experiment must leave a custom tracer run intact.
+    equal(el('comparison').hidden, true, 'predict before seeing the comparison');
+    change('entry','1');
+    click('step');
+    change('seek','100');
+    equal(read('elapsed-total'), '5 min 18 s', 'elapsed time from feed throat through hot runner');
+    change('cycle','42');
+    change('seek','37');
+    const freeRun = () => [state(),el('entry').value,el('cycle').value,read('elapsed-total')].join('|');
+    const customRun = freeRun();
+    click('predict-double');
+    equal(el('comparison').hidden, false, 'show evidence after a wrong prediction');
+    const wrong = read('prediction-result').trim();
+    equal(wrong.length > 0, true, 'explain the wrong prediction');
+    equal(freeRun(), customRun, 'wrong prediction preserves the free run');
+    click('predict-same');
+    equal(el('comparison').hidden, false, 'show evidence after correction');
+    const right = read('prediction-result').trim();
+    equal(right.length > 0 && right !== wrong, true, 'feedback changes after correction');
+    const slider = el('trial-cycles');
+    equal([slider.type,slider.min,slider.max,slider.step,slider.value].join('/'), 'range/0/106/1/106', 'trial in tenths of a cycle');
+    const comparison = () => ['trial-count','trial-30','trial-60'].map(read).join('/');
+    equal(comparison(), '10,6/5 min 18 s/10 min 36 s', 'same cycles, double residence time');
+    change('trial-cycles','53');
+    equal(comparison(), '5,3/2 min 39 s/5 min 18 s', 'halfway in both runs');
+    equal(freeRun(), customRun, 'comparison preserves the free run');
+    click('trial-reset');
+    equal(el('comparison').hidden, true, 'reset hides the comparison');
+    equal(freeRun(), customRun, 'trial reset preserves the free run');
+    click('defaults');
 
     for (const [index,answer] of ['Anfahrausschuss','materialbedingter Ausschuss','Ausschuss wegen sichtbarer Fehler','Sperrteile','Ausschuss wegen Maßabweichung'].entries()) {
       equal(read('case-number'), 'Fall ' + (index + 1) + ' / 5', 'case sequence');
@@ -69,7 +122,11 @@ function checkLesson() {
     for (const [locale,name] of [['en','How long does the material stay?'],['zh','物料会停留多久？'],['de','Wie lange bleibt das Material?']]) {
       document.querySelector('[data-language="'+locale+'"]').click();
       equal(document.querySelector('h1').textContent, name, 'localized title');
-      equal(new URL(el('lab-back').href).searchParams.get('lang'), locale, 'language on return to lab');
+      const back = new URL(el('lab-back').href);
+      equal(back.searchParams.get('lang'), locale, 'language on return to lab');
+      equal(back.origin, location.origin, 'return stays on the lab origin');
+      equal(back.hash, new URLSearchParams(location.search).get('section') === 'lab/explore/mold'
+        ? '#lab/explore/mold' : '', 'only a lab section can become a return anchor');
     }
     for (const option of el('pair').options) {
       change('pair', option.value);
@@ -103,11 +160,13 @@ async function main() {
   });
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
   try {
-    const { stdout } = await run(chrome, ['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage',
-      '--virtual-time-budget=2000','--dump-dom','http://127.0.0.1:'+server.address().port+'/materialzeit.html?lang=unsupported'],
-      {timeout:30000,maxBuffer:2e6});
-    const result = stdout.match(/<pre id="materialzeit-test">([^<]+)<\/pre>/)?.[1];
-    assert.equal(result,'PASS','Materialzeit browser regression: '+(result || 'page did not initialise'));
+    for (const section of ['lab/explore/mold', '//example.invalid/#lab/explore/mold', '']) {
+      const { stdout } = await run(chrome, ['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage',
+        '--virtual-time-budget=2000','--dump-dom','http://127.0.0.1:'+server.address().port+'/materialzeit.html?lang=unsupported&section='+encodeURIComponent(section)],
+        {timeout:30000,maxBuffer:2e6});
+      const result = stdout.match(/<pre id="materialzeit-test">([^<]+)<\/pre>/)?.[1];
+      assert.equal(result,'PASS','Materialzeit browser regression: '+(result || 'page did not initialise'));
+    }
     console.log('Materialzeit calculations, tracer route, five inspection cases and six language directions passed.');
   } finally { server.close(); }
 }

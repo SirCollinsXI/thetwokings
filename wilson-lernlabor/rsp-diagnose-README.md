@@ -1,6 +1,6 @@
 # Wilson RSP diagnosis lesson — V0.4
 
-Standalone page: `rsp-diagnose.html?lang=de|en|zh`. It is linked from the ball/ring functional lab and belongs to the same isolated draft. No production merge or deployment is part of this patch.
+Open `rsp-diagnose.html?lang=de|en|zh` directly or use the second tab in the ball/ring lab. With `from=lab` either lesson links back to the screw station. The ring replacement control compares the original and new radial clearances at the selected position. Changing the measurement position recalculates both values for that bore. Editing a bore or the ring diameter clears the comparison. The reference gap is illustrative.
 
 ## Learning sequence
 

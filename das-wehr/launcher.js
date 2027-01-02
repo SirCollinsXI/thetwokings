@@ -93,6 +93,19 @@ window.fetchDinoAsset = function (input, options) {
     document.getElementById("trailer-link").textContent = landing[3];
     document.getElementById("windows-link").textContent = landing[4];
     document.getElementById("credits-link").textContent = landing[5];
+    const sideTrips = {
+        de: ["Dorfversuch · Wiederaufbau & Wald", "Dino-Ritt · Sattelfest?"],
+        en: ["Village experiment · Rebuilding & forests (DE)", "Dino ride · Steady in the saddle"],
+        zh: ["村庄试验 · 重建与造林（德语）", "骑乘恐龙 · 坐稳了吗？"]
+    }[lang];
+    for (const [i, id] of ["forest-link", "saddle-link"].entries()) {
+        const link = document.getElementById(id);
+        if (!link) continue;
+        const url = new URL(link.href);
+        url.searchParams.set("lang", lang);
+        link.href = url.href;
+        link.textContent = sideTrips[i];
+    }
     const rankings = {
         de: ["Bojen-Regatta · Bestenliste", "Impressum", "Datenschutz", "Bojen-Regatta beendet", "Bestenliste öffnen", "Schließen", "Esc gibt den Mauszeiger frei."],
         en: ["Buoy regatta · Leaderboard", "Legal notice", "Privacy", "Buoy regatta finished", "Open leaderboard", "Close", "Press Esc to release the pointer."],

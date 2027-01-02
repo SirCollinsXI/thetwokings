@@ -1,0 +1,54 @@
+<svg id="play" xmlns="http://www.w3.org/2000/svg" width="580" height="280" viewBox="0 0 580 280">
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1.25" fill="#579387" opacity=".56"/></pattern>
+    <linearGradient id="chip" x2="1" y2="1"><stop stop-color="#335b53"/><stop offset="1" stop-color="#091a1a"/></linearGradient>
+    <linearGradient id="screen" x2="0" y2="1"><stop stop-color="#133444"/><stop offset="1" stop-color="#126e70"/></linearGradient>
+    <linearGradient id="pins"><stop stop-color="#b66a34"/><stop offset=".5" stop-color="#ffdea0"/><stop offset="1" stop-color="#c88a50"/></linearGradient>
+    <path id="pins8" d="M58 67V45m16 22V45m16 22V45m16 22V45m16 22V45m16 22V45m16 22V45m16 22V45" fill="none" stroke="url(#pins)" stroke-width="8"/>
+    <path id="wire" d="M202 102h65l32 32h32M202 134h38l32 32h59M202 166h23l32 32h74"/>
+    <pattern id="plank" width="28" height="22" patternUnits="userSpaceOnUse" y="188">
+      <path d="M1 0h26v12H1z" fill="#bb7541"/><path d="M1 0h26v6H1z" fill="#f3c778"/>
+    </pattern>
+    <g id="crown" fill="#ffc85b"><path d="M0 4h6v5h5V5h3V0h6v5h4v4h5V4h6v16H0zM1 23h33v4H1z"/><path d="M4 13h5v4H4zm11 0h5v4h-5zm11 0h5v4h-5z" fill="#ffe2a1"/></g>
+  </defs>
+  <rect x="4" y="12" width="570" height="248" rx="8" fill="url(#dots)"/>
+  <g fill="none" stroke="#468c7d" stroke-width="3">
+    <path d="M0 80h28m-28 38h12l12-12h14M4 182h28m68-138V28h116l53 53h42M154 229v14h65l26-26h48M39 219H14m180-172h36l41 41h39"/>
+    <use href="#wire"/>
+    <use href="#wire" class="pulse" stroke="#83ffce" stroke-width="4" stroke-dasharray="14 120"/>
+  </g>
+  <g fill="#88dcbd"><circle cx="12" cy="219" r="4"/><circle cx="293" cy="217" r="4"/><circle cx="194" cy="47" r="4"/><circle cx="311" cy="81" r="4"/><circle cx="154" cy="243" r="4"/></g>
+  <g><use href="#pins8"/><use href="#pins8" transform="rotate(90 114 138)"/><use href="#pins8" transform="rotate(180 114 138)"/><use href="#pins8" transform="rotate(270 114 138)"/></g>
+  <rect x="38" y="62" width="152" height="152" rx="12" fill="url(#chip)" stroke="#638c7f" stroke-width="2"/>
+  <rect x="50" y="74" width="128" height="128" rx="7" fill="#0c2022" stroke="#38574e" stroke-width="2"/>
+  <circle cx="63" cy="87" r="4" fill="#5b8179"/>
+  <text x="114" y="124" text-anchor="middle" fill="#f8e9c5" font-size="32" font-weight="700" font-family="monospace">TTK-8</text>
+  <path d="M69 169h10v-20h17v20h17v-20h17v20h17v-20h12" fill="none" stroke="#72e0ba" stroke-width="4"/>
+  <rect x="304" y="39" width="267" height="202" rx="17" fill="#0c2022" stroke="#477871" stroke-width="3"/>
+  <g shape-rendering="crispEdges">
+    <path d="M317 53h241v173H317z" fill="url(#screen)"/>
+    <path d="M317 168v-15h14v-14h14v-9h7v8h14v9h7v11h74v-11h13v-15h14v6h7v9h28v-8h14v-14h7v-7h14v16h14v34z" fill="#2c7775"/>
+    <path fill="#359b94" d="M317 166h241v60H317z"/><path fill="#0d666f" d="M317 204h241v22H317z"/>
+    <path fill="#9ae2ce" d="M317 165h241v3H317zm12 10h38v3h-38zm108 3h30v3h-30zm-6 28h23v3h-23zm58 4h40v3h-40zm-136 4h25v3h-25zm166-39h32v3h-32z"/>
+    <path d="M317 188h241v12H317z" fill="url(#plank)"/><path fill="#76442b" d="M348 200h11v22h-11zm108 0h11v22h-11zm72 0h11v22h-11z"/>
+    <path d="M333 89h10v-6h10v-8h22v8h10v6h9v6h-61zm125-4h13v-7h17v7h10v6h-40z" fill="#72aaa7"/>
+    <g transform="translate(508 113)"><use href="#crown" class="lift"/></g>
+    <g transform="translate(336 101) scale(6)">
+      <path fill="#0c3f40" d="M0 6h2v1h2V5h2V4h6V2h1V0h4v2h1v2h2v2h2v2h2v3h-5v1h-2v2h-4v-2H8v2H4v-4H2V9H1V8H0z"/>
+      <path fill="#20ab8e" d="M1 7h3V6h2V5h7v1h3v5h-3v-1H8v1H5V9H3V8H1zM5 10h2v3H5zm9 0h2v3h-2z"/>
+      <path fill="#58d8ae" d="M6 5h6v2h2v2H8V8H5V6h1zM13 1h3v2h1v3h-1v3h-2V7h-1V5h-1V3h1z"/>
+      <path fill="#a3e6bc" d="M14 2h2v1h-2zm-6 4h2v1H8zM6 8h1v1H6z"/>
+      <path fill="#4dd8b5" d="M16 5h3v1h2v2h2v2h-6V9h-2V6h1z"/>
+      <path fill="#ffeaca" d="M16 4h2V3h2V2h2v1h-1v1h-1v1h-4zm5 3h1V6h1V5h1v2h-1v1h-2zM5 13h2v1H5zm9 0h2v1h-2z"/>
+      <path fill="#102b2f" d="M18 6h1v1h-1zm4 2h1v1h-1z"/>
+    </g>
+  </g>
+  <style>
+    @media (prefers-reduced-motion:no-preference) {
+      #play:target .pulse { animation:flow 1.6s linear 3 }
+      #play:target .lift { animation:bob 1.6s ease-in-out 3 }
+    }
+    @keyframes flow { to { stroke-dashoffset:-134 } }
+    @keyframes bob { 50% { transform:translateY(-8px) } }
+  </style>
+</svg>
