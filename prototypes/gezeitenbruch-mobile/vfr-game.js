@@ -613,8 +613,12 @@ function draw(){
  const direction=m.lateral>0?'← ':'→ ';
  const hit=tips[m.feedback]+(m.feedback==='clean'?' '+m.clean+'/'+(course==='practice'?3:6):m.feedback==='gear'?' '+m.gear:'');
  rig.hud();
+ // Explain a loss of drive at the grip limit, keeping traffic and
+ // shoulder warnings above it. Show actual throttle after smoothing.
+ const gripHint=m.scenic&&!m.bump&&m.pedal>.2&&m.gripLoss;
  const hint=rear?rearName:viewNotice?viewNotice:rig.danger()||(m.neutral?tips.neutral:!m.started?startTip:
-  m.edge?direction+tr('Zurück auf die Straße','Back to the road','返回公路'):m.noteTime>0?hit:
+  m.edge?direction+tr('Zurück auf die Straße','Back to the road','返回公路'):
+  gripHint?tr('Haftgrenze · Gas ','Grip limit · throttle ','抓地极限 · 油门 ')+r(m.pedal*100)+'%':m.noteTime>0?hit:
   m.scenic&&m.distance-scenicStages[m.stage]<155?(wide.matches?stages[m.stage]+' · ':'')+stageHints[m.stage]:
   m.pitch>.45?'Wheelie':m.pitch<-.45?'Stoppie':m.spark?tr('Funkenflug','Sparks','火花'):
   m.shift<0?tr('↓ Zwischengas','↓ Throttle blip','↓ 补油'):m.rain>.05&&m.rain<.66&&m.distance<4800?tr('Regen · weniger Grip','Rain · less grip','下雨 · 抓地力降低'):'');

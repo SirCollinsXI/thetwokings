@@ -80,6 +80,34 @@ async function test(){
    time:+(m.elapsed*step+m.penalty).toFixed(2),clean:m.clean,contacts:m.hits,passes:m.passed,
    grades:guide.results.map(g=>g.grade).join('/'),wind:+crosswind.toFixed(2)}
  }
+ // Compare one second in third, with no traffic or gear change. Reach
+ // each station through the integrator before setting the entry pose.
+ function throttleProbe(station,speed,steer){
+  reset('scenic');fleet.length=0;
+  while(m.distance<station&&m.elapsed<30000)
+   tick(pack(-m.lateral*.018-m.dx*.004,(85-m.v)*.25,0));
+  assert.ok(Math.abs(m.distance-station)<1);
+  Object.assign(m,{v:speed,gear:3,rpm:speed*1.939*2.687*1.45*1000/(60*1.997),
+   wait:0,pedal:1,dir:0,dx:0,tilt:0,lateral:45,shift:0});
+  let slip=0,limited=0,decel=0;
+  for(let i=0;i<120;i++){
+   const before=m.v;
+   tick(pack(steer,1,1));
+   assert.ok(m.gear===3&&m.pedal===1&&!m.braking&&!m.edge&&!m.bump);
+   if(m.skid>0)slip++;
+   if(m.driveLimited)limited++;
+   if(m.v<before)decel++
+  }
+  return {station,speed,steer,end:m.v,slip,limited,decel}
+ }
+ const straightProbe=throttleProbe(3080,110,-1);
+ const bend=throttleProbe(1612,110,-1),partial=throttleProbe(1612,110,-.7);
+ const fast=throttleProbe(1612,150,-1);
+ console.log('VFR throttle probes',JSON.stringify([straightProbe,bend,partial,fast]));
+ for(const probe of [straightProbe,bend,partial])
+  assert.ok(!probe.slip&&!probe.decel&&probe.end>120,JSON.stringify(probe));
+ assert.ok(bend.end<=partial.end&&partial.end-bend.end<2);
+ assert.ok(fast.end<150&&fast.slip>0&&fast.limited>0);
  // Espresso is a visual aid. It expires on simulation time and never
  // alters the recorded trajectory, contact state, or timing.
  const {plan,turns,approach}=await import('./vfr-apex.js');

@@ -198,7 +198,18 @@ async function check(){
   assert.equal(await label('zone'),'Thann');
   await p.evaluate(()=>{localStorage.removeItem('gb.vfr.run.v3');localStorage.removeItem('gb.vfr.sectors.v3')});
   await p.goto(url+'de&enter=scenic');await a(1);
-  await p.keyboard.down('w');await a(3010,100);await p.keyboard.up('w');
+  await p.keyboard.down('w');
+  const feedback=await p.evaluate(()=>{
+   const status=document.getElementById('status');
+   let grip=false;
+   for(let i=0;i<3010;i++){
+    advance(1,100);
+    if(!status.hidden&&status.textContent==='Haftgrenze · Gas 100%')grip=true
+   }
+   return grip
+  });
+  await p.keyboard.up('w');
+  assert.ok(feedback,'show why full throttle cannot accelerate through an overspeed bend');
   assert.ok(await el('summary').isVisible());
   assert.equal(await el('vfrBoardResult').isVisible(),false);
   assert.equal(await p.evaluate(()=>localStorage.getItem('gb.vfr.run.v3')),null);
