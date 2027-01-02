@@ -479,6 +479,12 @@
     $('glossary-button').title=conceal?t('wordsHidden'):t('glossary');
     renderSceneLabel();
     renderMoldInspector();
+    const screwLab=document.getElementById('screw-rsp');
+    if(screwLab){
+      $('screw-inspector').hidden=inCycle()||conceal||selected!=='screw';
+      screwLab.textContent=tr('Rückstromsperre · Kugel und Sperrring','Non-return valve · Ball and check ring','止逆阀 · 钢球与止逆环');
+      screwLab.href='/wilson-lernlabor/rsp-labor.html?from=lab&lang='+state.language;
+    }
     $('nozzle-inspector').hidden=inCycle()||conceal||selected!=='nozzle';
     $('nozzle-view-note').textContent=tr('Die Spritzeinheit ist zur Ansicht zurückgezogen. Im dargestellten Zyklus liegt die Düsenspitze an der Angussbuchse an.','The injection unit is retracted for inspection. During the cycle shown here, the nozzle tip stays seated against the sprue bush.','为便于观察，注射单元已后退。在本循环中，喷嘴头贴合模具浇口套。');
     $('nozzle-detail').textContent=tr('Ausgebaute Düse im Detail','Inspect the nozzle off the machine','查看拆下的喷嘴');

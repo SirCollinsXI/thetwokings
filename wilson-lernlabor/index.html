@@ -41,7 +41,7 @@
     #app-dialog.closure-dialog .dialog-content{flex:1;min-height:0;max-height:none;padding:0;overflow:hidden}
     #closure-frame{display:block;width:100%;height:100%;border:0}
     #material-study-link {max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
-    #nozzle-en37 {display:flex;align-items:center;width:100%;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-underline-offset:.2em}
+    #nozzle-en37, #screw-rsp {display:flex;align-items:center;width:100%;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-underline-offset:.2em}
     .part-reference[href*="en37-labor.html"] {display:flex;width:fit-content;max-width:100%;overflow-wrap:anywhere}
     #closure-study[hidden]{display:none}
   </style>
@@ -99,6 +99,9 @@
         <div id="cycle-overlay" class="cycle-overlay" hidden></div>
       </div>
       <section id="cycle-learning" hidden></section>
+      <div id="screw-inspector" class="mold-inspector" hidden>
+        <a class="text-button" id="screw-rsp" href="/wilson-lernlabor/rsp-labor.html?from=lab&amp;lang=de" target="_blank" rel="noopener noreferrer">Rückstromsperre · Kugel und Sperrring</a>
+      </div>
       <div id="nozzle-inspector" class="mold-inspector" hidden>
         <p id="nozzle-view-note"></p>
         <button type="button" class="text-button" data-studio="nozzle" id="nozzle-detail"></button>
@@ -133,8 +136,8 @@
 <script src="content.js?v=0.1.14"></script>
 <script src="mission.js?v=0.1.14"></script>
 <script src="scene.js?v=0.1.14"></script>
-<script src="references.js?v=0.1.14-en37"></script>
+<script src="references.js?v=0.1.14-en37-rsp"></script>
 <script src="cycle-learning.js?v=0.1.14"></script>
-<script src="app.js?v=0.1.14-abschnitt-en37"></script>
+<script src="app.js?v=0.1.14-abschnitt-en37-rsp"></script>
 <script src="../fundstuecke-ort.js"></script></body>
 </html>

@@ -1,0 +1,59 @@
+/* Keep the cutaways on their calibrated dark canvas in either site theme. */
+:root[data-theme="light"] {
+  color-scheme:light;
+  --bg:#f4f7f9; --panel:#fff; --line:#cbd7df; --text:#1e303e;
+  --muted:#4e6472; --accent:#08676c; --warm:#8b4c07; --red:#aa3529;
+}
+:root[data-theme="light"] :is(button,select,input[type="number"]) {
+  background:white; border-color:#708591; color:var(--text);
+}
+:root[data-theme="light"] button[aria-pressed="true"] {
+  color:#103e40; background:#d3f0ec; border-color:var(--accent);
+}
+:root[data-theme="light"] :is(.intro,.mechanism,.metrics dt,.cavity-note p) {color:var(--text)}
+:root[data-theme="light"] :is(.readout-grid>div,.explanation,.cavity-note) {background:#f1f6f7}
+:root[data-theme="light"] :is(.state[data-state="closing"],.state[data-state="leaking"],
+  .status[data-state="empty"],.status[data-state="limited"],.feedback[data-result="incorrect"],.input-error) {color:#9e3326}
+:root[data-theme="light"] .feedback[data-result="correct"] {color:#16673d}
+:root[data-theme="light"] svg {background:#172630; border-radius:8px; color:#eaf1f6}
+:root[data-theme="light"] :focus-visible {outline-color:var(--accent)}
+.rsp-header {display:block; padding:0; border:0; margin-bottom:14px}
+.rsp-header h1 {margin:.45rem 0; font-size:clamp(1.42rem,5.9vw,2.4rem); text-wrap:balance}
+.rsp-bar, .return-row {display:flex; align-items:center; justify-content:space-between; gap:0 12px; flex-wrap:wrap}
+.rsp-bar .language {display:flex; align-items:center; gap:8px}
+.rsp-bar select {padding:8px; max-width:100%}
+.rsp-header .eyebrow {font-size:.75rem; margin:0; letter-spacing:.075em}
+.station-nav {
+  display:flex; background:var(--panel); border:1px solid var(--line); padding:4px;
+  max-width:36rem; border-radius:12px; margin:0 0 6px;
+}
+.station-nav > * {
+  flex:1; display:flex; align-items:center; justify-content:center; text-align:center;
+  font-weight:650; padding:6px; min-height:44px; border-radius:8px; text-underline-offset:.2em;
+}
+.station-nav [aria-current] {background:var(--accent); color:var(--bg)}
+.return-row {justify-content:flex-start; margin:0 0 12px}
+.return-row a, .page-nav a {display:inline-flex; align-items:center; min-height:44px; text-underline-offset:.2em}
+.page-nav {margin:0 0 12px; gap:0 16px}
+.page-nav a:first-child {margin:0; flex-basis:auto}
+#returnNav:not([hidden]) + .page-nav {margin-top:-12px}
+#returnNav[hidden] + .panel {margin-top:16px}
+#replacementFeedback:not(:empty) {
+  border-inline-start:3px solid var(--accent); padding:6px 12px;
+  color:var(--text); font-size:.94rem; font-variant-numeric:tabular-nums;
+}
+#replacementFeedback strong {display:block; font-size:1.04rem; color:var(--accent); margin:.18rem 0}
+#phaseNote {margin-bottom:0}
+.time-row:not([hidden]) {margin-top:12px}
+h1,h2,h3,button,.station-nav > *,#replacementFeedback {overflow-wrap:anywhere}
+@media (max-width:540px) {
+  .rsp-bar label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .station-nav > * {font-size:.93rem}
+  .phaseButtons {gap:5px}
+  .phaseButtons button {flex:1; padding:6px 3px; font-size:.9rem}
+  .page-nav {font-size:.91rem; gap:0 12px}
+  .rsp-header {margin-bottom:10px}
+  .return-row .small {line-height:1.35}
+  .panel h2 {margin-bottom:8px}
+  .position-labels {margin:6px 0}
+}
