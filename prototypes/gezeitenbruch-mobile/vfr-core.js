@@ -52,12 +52,21 @@ function propulsion(m,speed,gas,brake,cut){
  // and drive. The slip term penalises overspeed even at maximum steering.
  const available=gravity*m.friction;
  const required=speed*speed/m.radius;
- const side=Math.max(required,gravity*Math.tan(Math.abs(m.tilt)*PI/3));
+ // The input can request a full 60° pose even on a straight. Ease
+ // the steering contribution toward available grip instead of treating
+ // that animation as proof of tyre slip. Keep the actual curve demand
+ // uncapped: too much speed for the radius can still exhaust traction.
+ const steering=gravity*Math.tan(Math.abs(m.tilt)*PI/3);
+ const knee=.85*available,extra=Math.max(0,steering-knee);
+ const supported=Math.min(steering,knee)+extra/(1+extra/(available-knee));
+ const side=Math.max(required,supported);
  const reserve=Math.sqrt(Math.max(0,available*available-side*side));
  m.braking=Math.min(Math.max(.22*available,reserve),brake*11.8);
  m.skid=clamp((side-available)/gravity,0,1);
  if(required>available+1.5)m.dirty=true;
- return Math.min(9,reserve,traction)-rolling-air-engine-m.braking-m.skid*4
+ const drive=Math.min(9,reserve,traction);
+ m.driveLimited=gas>.2&&drive+0.1<Math.min(9,traction);
+ return drive-rolling-air-engine-m.braking-m.skid*4
 }
 function surface(m,d){
  const boundary=139-36*m.bridge;
@@ -337,7 +346,7 @@ function reset(course='tour'){
  straightTest=course==='straight';
  Object.assign(m,{penalty:0,passClean:0,setup:null,west:false,knee:false,elbow:false,peg:false,
   kneeGap:.475,elbowGap:.895,pegGap:.326,wind:0,wake:0,slipstream:0,fasterBehind:false,
-  radius:Infinity,bank:0,leanNeed:0,wetness:0,surface:'asphalt',friction:1.43,
+  radius:Infinity,driveLimited:false,gripLoss:false,bank:0,leanNeed:0,wetness:0,surface:'asphalt',friction:1.43,
   countersteer:0,clutch:1,limiting:false});
  Object.assign(m,{fork:0,shock:0,forkRate:0,shockRate:0,travel:0,nod:0});
  tourScene=1;meters=local=0;traffic.reset(course==='scenic');
@@ -478,7 +487,10 @@ function tick(word){
  const driveAcc=m.scenic?propulsion(m,mps,gas,brake,cut):Math.min(9*capacity,traction)-drag-m.braking;
  const acc=driveAcc-penalty-grade-rough;
  m.maxBrake=Math.max(m.maxBrake,m.braking);
- if(m.scenic){suspension(m,acc);contact(m)}
+ if(m.scenic){
+  m.gripLoss=m.skid>.015||m.driveLimited&&acc<-.15;
+  suspension(m,acc);contact(m)
+ }
  const wheel=gas>.9&&m.gear===1&&m.v>9&&m.v<73&&!m.edge?clamp((acc-6.2)*.44,0,1):0;
  const stop=brake>.86&&m.v>14?clamp((brake-.86)*7.15,0,1)*clamp((144-m.v)/47,0,1):0;
  m.pitch+=((wheel-stop)*clamp(1-Math.abs(m.tilt)*2.8,0,1)-m.pitch)*(1-Math.exp(-dt*8));

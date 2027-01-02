@@ -1,4 +1,4 @@
-# Gezeitenbruch · VFR 2.3 — Verkehr und Tunnelklang
+# Gezeitenbruch · VFR 2.3.1 — Traktion in der Reisefahrt
 
 ## Probefahrt
 
@@ -22,7 +22,7 @@ Der lokale Audiomischer verwendet die bestehende V4-Bank und zwei kurze, bearbei
 
 Der Slalom übernimmt verstellbare Eingaben, Linienführung, Neigung, dynamische Perspektive, lokalen Geist und fünf Zeitabschnitte. 16 Tore, zwei Sekunden je Fehltor. Bei reiner Schussfahrt werden im Test acht Tore verpasst.
 
-## Messprotokoll
+## Messprotokoll vor 2.3.1
 
 Die Zeiten sind reproduzierbare Eingabeprofile, keine menschlichen Rekorde. Bewertet werden Rohzeit plus 6 s pro Kontakt, 5 s pro verfehlter Kurve und 2 s beim Eintritt in den Randbereich.
 
@@ -64,3 +64,11 @@ ElevenCreative / ElevenLabs SFX v3, Flow Xuz7dAuwaAfFlr8OqC9P, Datei `vfr-pass.m
 | Motorrad | 6RVmAWYkCY6tjnoBcfOx | 1,92 s | 3,00 s | 2,10 s | 0,92 s |
 
 `node vfr-sound-test.cjs chromium` und `node vfr-sound-test.cjs webkit` prüfen unter anderem das direkte Windsignal mit 44,1 kHz sowie drei Fahrzeugbegegnungen bei 48 kHz mit und ohne Zusatzdatei. Hörtest auf dem iPhone offen.
+
+## 2.3.1 — Lenkung und Traktion in der Reisefahrt
+
+Die Schräglage der Figur kann 60° erreichen. Bisher genügte diese Pose, um selbst auf gerader, trockener Straße den Antrieb zu unterbrechen und Schlupf zu melden. Ab 85 % der verfügbaren Seitenhaftung nähert sich der modellierte Lenkanteil nun weich der Haftgrenze an. Die Anforderung aus Geschwindigkeit und Kurvenradius bleibt ungekürzt. Bei Schlupf oder haftungsbedingtem Tempoverlust unter Gas zeigt die Statuszeile die Haftgrenze und den geglätteten Gaswert an. Verkehrswarnungen und Fahrbahnrand haben Vorrang.
+
+Vergleich in `dynamics-test.cjs` mit einer Sekunde Vollgas, drittem Gang, ohne Verkehr, aus 110 km/h am ersten Scheitelpunkt: voller Lenkeinschlag zuvor 112,42 km/h, jetzt 122,54 km/h. 70 % Lenkeinschlag weiterhin 122,95 km/h. Bei 150 km/h am selben Punkt sinkt das Tempo mit vollem Lenkeinschlag auf 144,80 km/h. Das sind Spielmessungen. Die Kalibrierung ist keine Referenz für reale Motorräder.
+
+Die sechs Profile ergeben jetzt inklusive Strafen 275,72 / 274,65 / 238,38 / 180,93 / 191,55 / 167,43 s in obiger Reihenfolge. Alte lokale Reisefahrtzeiten und Geister bleiben erhalten, sind aber nur bedingt vergleichbar. Die Ranglistenfahrten v2 und v3 verwenden weiter ihre bisherige Physik.
