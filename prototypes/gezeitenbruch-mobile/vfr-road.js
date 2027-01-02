@@ -1176,6 +1176,41 @@ const vfrPose=(()=>{
   for(const list of groups)list.sort((a,b)=>b.at-a.at);
   return groups
  }
+ // VFR 2.2: stationary, metre-spaced verge details. Both compositors
+ // use this projection, so foreground flow stays attached to the road
+ // even on Godot, curved approaches and after a fallback to scanlines.
+ function nearVerge(){
+  if(!m.scenic||front<.999||m.distance>=entrance&&m.distance<outlet)return;
+  const spacing=6.25,metres=metresAt(m.distance,true,straightTest);
+  // Fixed workload: at most 25 stations, no time-based particles.
+  // Lower detail and reduced motion retain the near reference band.
+  const stride=quality===0||reduced.matches?2:1;
+  const end=Math.floor((metres+140)/spacing/stride)*stride;
+  const start=Math.floor((metres-10)/spacing/stride)*stride;
+  for(let n=end;n>=start;n-=stride){
+   const at=stationAt(n*spacing,true,straightTest),z=at-m.distance;
+   if(at<stages[1]||!postVisible(at))continue;
+   if(!straightTest&&m.west&&at>3950&&at<4570)continue;
+   const motorway=!straightTest&&at>=stages[4]&&at<stages[5];
+   const alpine=!straightTest&&at>=stages[5];
+   // Short, contrasted gravel edge and a second staggered grass band.
+   // The latter is wider and nearer to the peripheral field of vision.
+   for(const side of [-1,1]){
+    for(let band=1;band>=0;band--){
+     if(band&&(stride>1||n%2))continue;
+     const offset=band?(motorway&&side<0?43:62+(n%3)*7):23;
+     const point=project(z,side*(half+offset));
+     if(!point||point.q<.22||point.y>218||point.x< -24||point.x>408)continue;
+     const {x,y,q}=point,w=Math.max(2,r(q*(band?21:15))),h=Math.max(1,r(q*(band?6:3)));
+     // Small silhouettes, not luminous floating particles; the near
+     // band remains visible in dry daylight and at the lowest setting.
+     rect(x-w*.5,y-h,w,h,band?(alpine?'#415940':'#726037'):'#786954');
+     rect(x-w*.5,y-h,w*.7,Math.max(1,r(q*1.6)),band?(alpine?'#91a45b':'#b09a50'):'#d6b568');
+     if(band)rect(x+w*.16,y-h*1.6,Math.max(1,r(q*2)),h,alpine?'#738b4b':'#9a8041')
+    }
+   }
+  }
+ }
  function objects(cold){
   if(front<=.74)return;
   const pos=m.distance,fade=g.globalAlpha*smooth((front-.74)/.26);
@@ -1606,6 +1641,7 @@ const vfrPose=(()=>{
   else{back(g);field()}
   const renderer=using3D?'godot':front===0?'side':front<.999?'turn':'pixel';
   if(canvas.dataset.engine!==renderer)canvas.dataset.engine=renderer;
+  nearVerge();
   brakeLabel='';
   const training=course==='practice'||m.scenic;
   if(!straightTest&&(ideal?.checked||training))coach(training);

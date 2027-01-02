@@ -1,4 +1,4 @@
-# Gezeitenbruch · VFR 2.0
+# Gezeitenbruch · VFR 2.2 — Feel the Speed
 
 ## Probefahrt
 
@@ -44,3 +44,10 @@ Vorher kam das Vollgasprofil nach 185,92 s an, die kontrollierte Fahrt bei 165 k
 - `node godot-test.cjs chromium` prüft das optionale Laden, Bildbestätigung und den WebGL-Ausfall. `node optics-test.cjs chromium` prüft 50, 100, 130, 150, 180, 200 und 225 km/h an fünf aufeinanderfolgenden Pfosten. Dabei werden Position und Tempo auf einem virtuellen Prüfstand vorgegeben. Die fahrdynamische Gegenprobe erfolgt separat mit `post-test.cjs`. Alle 70 Kombinationen lagen unter 2 % Abweichung. Größte Abweichung rund 0,51 % bei 130 km/h. Beide Rückblicke verwenden den gemeinsamen Spiegelrenderer.
 - `node pit-test.cjs chromium` prüft fünf mobile Layouts, schnelle Ansichtwechsel, zwei gleichzeitige Eingaben, Probefahrt, Wiedergabe und Neustart. Lokaler Chromium-Lauf mit eingebundenen Dateien und stummer Wiedergabe etwa 180–192 ms bis zum Ladeereignis, 9,54 MiB gemeldeter JS-Heap nach dem Neustart und rund 55 kB lokaler Speicher. Einzelmessung, ohne GPU-Speicher und ohne Gerätebenchmark. Die Vorschau lieferte das optionale Godot-Paket bei einer Einzelmessung in 3,19 s aus.
 - Auf echten iPhones und iPads bleiben Safari-Audiofreigabe, Doppeltippen, Komfort in Schräglage, thermische Stabilität und Bildraten über eine ganze Fahrt offen.
+
+
+## VFR 2.2 — Feel the Speed
+
+- In der Reisefahrt liegen kontrastierende Kies-/Bankettstrukturen alle 6,25 Spielmeter und versetzte Grasbüschel alle 12,5 Meter im Raum. Die gemeinsame Projektion verankert sie auf dem Boden im Pixelrenderer und auf der optionalen Godot-Straße. Am Tunnel, auf Brücken und dem westlichen Viadukt werden sie ausgespart. Bei niedriger Detailstufe oder reduzierter Bewegung bleibt die gröbere Bankettstruktur.
+- Der Prüfstand in `post-test.cjs` zählt tatsächliche Kiespixel am rechten Bildrand bei 50/100/150/200/225 km/h und prüft alle vier Vorwärtskameras bei niedriger und hoher Detailstufe sowie die Abwesenheit des Banketts im Tunnel. Die bestehende 50-m-Reflektormessung und Tunnelprüfung bleiben bestehen.
+- Bei 100 km/h passiert das Motorrad rund 4,44 Bankettreferenzen pro Sekunde, bei 200 km/h 8,89. Keine Änderung von Tempo, Strecke, Fahrphysik, Kollisionen, Speicherständen oder Ranglisten. Das tatsächliche Geschwindigkeitsgefühl und die Bildrate auf dem iPhone bleiben separat abzunehmen.
