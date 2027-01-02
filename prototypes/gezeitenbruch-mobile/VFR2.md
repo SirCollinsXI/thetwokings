@@ -1,4 +1,4 @@
-# Gezeitenbruch · VFR 2.2 — Feel the Speed
+# Gezeitenbruch · VFR 2.3 — Verkehr und Tunnelklang
 
 ## Probefahrt
 
@@ -51,3 +51,16 @@ Vorher kam das Vollgasprofil nach 185,92 s an, die kontrollierte Fahrt bei 165 k
 - In der Reisefahrt liegen kontrastierende Kies-/Bankettstrukturen alle 6,25 Spielmeter und versetzte Grasbüschel alle 12,5 Meter im Raum. Die gemeinsame Projektion verankert sie auf dem Boden im Pixelrenderer und auf der optionalen Godot-Straße. Am Tunnel, auf Brücken und dem westlichen Viadukt werden sie ausgespart. Bei niedriger Detailstufe oder reduzierter Bewegung bleibt die gröbere Bankettstruktur.
 - Der Prüfstand in `post-test.cjs` zählt tatsächliche Kiespixel am rechten Bildrand bei 50/100/150/200/225 km/h und prüft alle vier Vorwärtskameras bei niedriger und hoher Detailstufe sowie die Abwesenheit des Banketts im Tunnel. Die bestehende 50-m-Reflektormessung und Tunnelprüfung bleiben bestehen.
 - Bei 100 km/h passiert das Motorrad rund 4,44 Bankettreferenzen pro Sekunde, bei 200 km/h 8,89. Keine Änderung von Tempo, Strecke, Fahrphysik, Kollisionen, Speicherständen oder Ranglisten. Das tatsächliche Geschwindigkeitsgefühl und die Bildrate auf dem iPhone bleiben separat abzunehmen.
+
+## VFR 2.3 — Verkehr und Tunnelklang
+
+In der Reisefahrt verwenden Lkw und Motorräder eigene Vorbeifahrtgeräusche. Bei Pkw bleibt der bisherige Klang erhalten. Die Annäherung steuert Einsatzzeit und Wiedergabegeschwindigkeit, die Fahrspur die Stereoposition. Die zusätzliche Datei lädt beim Freischalten des Tons parallel. Bei Ausfall bleibt die bisherige Vorbeifahrt aus der erweiterten Motorbank verfügbar, bei Ausfall beider Dateien bleibt das gefilterte Rauschen. Im Tunnel bleibt der direkte Fahrtwind bei 90 % Amplitude. Hall und Windschatten sind separate Effekte.
+
+ElevenCreative / ElevenLabs SFX v3, Flow Xuz7dAuwaAfFlr8OqC9P, Datei `vfr-pass.mp3` (24 kHz mono, 80 kbit/s). Ausschnitte mit Hochpass, Pegelanpassung und Ein-/Ausblendung, beim Motorrad zusätzlich Höhenanhebung.
+
+| Fahrzeug | Generation | Rohschnitt ab | Position in Bank | Dauer | Spitzenfenster ab Clipstart |
+|---|---|---:|---:|---:|---:|
+| Lkw | c7qaKB7gmikJrykCytwX | 0,65 s | 0,10 s | 2,70 s | 1,24 s |
+| Motorrad | 6RVmAWYkCY6tjnoBcfOx | 1,92 s | 3,00 s | 2,10 s | 0,92 s |
+
+`node vfr-sound-test.cjs chromium` und `node vfr-sound-test.cjs webkit` prüfen unter anderem das direkte Windsignal mit 44,1 kHz sowie drei Fahrzeugbegegnungen bei 48 kHz mit und ohne Zusatzdatei. Hörtest auf dem iPhone offen.
