@@ -12,7 +12,7 @@ async function suite(){
    const name=new URL(r.request().url()).pathname.slice(1);
    if(!name)return r.fulfill({contentType:'text/html',body:'<!doctype html>'});
    if(name==='vfr-last.mp3'&&++requests===2)return r.abort();
-   if(!['vfr-audio.js','vfr-last.mp3','brenner-cool.mp3'].includes(name))return r.abort();
+   if(!['vfr-audio.js','vfr-last.mp3','vfr-pass.mp3','brenner-cool.mp3'].includes(name))return r.abort();
    return r.fulfill({path:path.join(__dirname,name)})
   });
   await p.goto('https://v4.test/');
@@ -119,6 +119,81 @@ async function suite(){
   assert.equal(scene.pads.length,2);
   assert.ok(scene.pads[0]<scene.pads[1]&&scene.side&&scene.clean&&scene.muted,JSON.stringify(scene));
 
+  // Measure the recorded wind alone, before the tunnel echo. Keep the
+  // playback clock and MP3 sample identical across both renders.
+  const wind=await p.evaluate(async()=>{
+   const {createMotor}=await import('./vfr-audio.js');
+   async function render(tunnel){
+    const ac=new OfflineAudioContext(1,44100,44100),clips=[];
+    let now=0;
+    const clock=new Proxy(ac,{get(target,key){
+     if(key==='currentTime')return now;
+     if(key==='state')return 'running';
+     if(key==='createBufferSource')return ()=>{
+      const v=ac.createBufferSource(),connect=v.connect.bind(v);
+      v.connect=dest=>{clips.push({v,dest});return connect(dest)};
+      return v
+     };
+     const x=target[key];return typeof x==='function'?x.bind(target):x
+    }});
+    const motor=createMotor(.75,clock);
+    await motor.unlock();await motor.whenTrafficReady();
+    const recorded=clips.filter(x=>x.v.loop).slice(-7)[5];
+    if(!recorded||Math.abs(recorded.v.buffer.duration-2.4)>.01)throw Error('Missing wind');
+    recorded.dest.disconnect();recorded.dest.connect(ac.destination);
+    for(const v of new Set(clips.map(x=>x.v)))if(v!==recorded.v)v.disconnect();
+    now=.03;
+    motor.update(8700,.6,0,5,200,tunnel,0,0,{scenic:true,lateral:0},[],.41);
+    const y=(await ac.startRendering()).getChannelData(0).subarray(22050);
+    const rms=Math.sqrt(y.reduce((a,x)=>a+x*x,0)/y.length);
+    motor.dispose();return rms
+   }
+   const road=await render(0),bore=await render(1);
+   return {road,bore,ratio:bore/road}
+  });
+  console.log(engine,'VFR direct wind',wind);
+  assert.ok(wind.road>.001&&Math.abs(wind.ratio-.9)<.015,JSON.stringify(wind));
+  // VFR 2.3. Schedule three encounters using actual game buffers at
+  // phone sample rate. Repeat without the optional traffic MP3.
+  for(const missing of [false,true]){
+   if(missing)await p.route('**/vfr-pass.mp3',r=>r.abort());
+   const result=await p.evaluate(async()=>{
+    const {createMotor}=await import('./vfr-audio.js');
+    const rate=48000,ac=new OfflineAudioContext(2,rate*5,rate);
+    let now=0;
+    const shots=[],clock=new Proxy(ac,{get(target,key){
+     if(key==='currentTime')return now;
+     if(key==='state')return 'running';
+     if(key==='createBufferSource')return ()=>{
+      const v=ac.createBufferSource(),start=v.start.bind(v);
+      v.start=(at,offset)=>{
+       if(!v.loop)shots.push({duration:v.buffer.duration,offset,speed:v.playbackRate.value});
+       start(at||now,offset||0)
+      };
+      return v
+     };
+     const x=target[key];return typeof x==='function'?x.bind(target):x
+    }});
+    const motor=createMotor(.75,clock);
+    await motor.unlock();await motor.whenTrafficReady();
+    const m={scenic:true,lateral:0};
+    const fleet=['truck','bike','car'].map((type,i)=>({
+     type,bike:i===1,lane:i===1?-74:94,velocity:(i===1?-78:82)/1.44
+    }));
+    for(let i=1;i<250;i++){
+     now=i*.02;
+     fleet.forEach((v,k)=>v.gap=(1.35+1.4*k-now)*(180/1.44-v.velocity)*.41);
+     motor.update(8500,.64,0,5,180,now>2&&now<4?1:0,0,0,m,fleet,.41)
+    }
+    const audio=await ac.startRendering();
+    const peak=Math.max(...[0,1].map(k=>audio.getChannelData(k).reduce((a,b)=>Math.max(a,Math.abs(b)),0)));
+    motor.dispose();return {shots,peak}
+   });
+   console.log(engine,'VFR traffic',missing?'fallback':'full',JSON.stringify(result));
+   assert.deepEqual(result.shots.map(s=>Math.round(s.duration*100)),missing?[165,165,165]:[270,210,165]);
+   assert.ok(result.peak>.01&&result.peak<1);
+   assert.ok(result.shots.every(s=>s.offset>=0&&s.offset<.05&&s.speed>0));
+  }
   // One common start clock when ready, independent fallback after
   // a failed request, then exactly seven extra loops after reset.
   await p.unrouteAll();
