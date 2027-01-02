@@ -48,6 +48,43 @@ async function measureMotion(){
  return rows
 }
 
+// Feel the Speed: read the actual gravel pixels, not renderer metadata.
+// The six-and-a-quarter metre cadence must survive native pixel rounding.
+async function measureVerge(){
+ const {createRide,stationAt,scenicStages}=await import('./vfr-core.js');
+ const {createRoad}=await import('./vfr-road.js');
+ const ride=createRide(),m=ride.m,c=document.querySelector('canvas'),g=c.getContext('2d');
+ ride.reset('scenic');ride.fleet.length=0;
+ Object.assign(m,{stage:3,curve:3,cobbles:0,lateral:0,started:true,blur:false,tunnel:0});
+ const renderer=createRoad(c,ride),cadence=[],coverage=[];
+ const render=(lens='chase',quality=2)=>renderer.render('tour',null,true,quality,lens,false);
+ function pixels(x=0,y=0,w=384,h=216){
+  const bytes=g.getImageData(x,y,w,h).data;let count=0;
+  for(let i=0;i<bytes.length;i+=4)
+   if(bytes[i]===214&&bytes[i+1]===181&&bytes[i+2]===104)count++;
+  return count
+ }
+ for(const v of [50,100,150,200,225]){
+  m.v=v;const flashes=[];let on=false;
+  for(let f=0;f<=Math.ceil(6*6.25*3.6/v*120);f++){
+   m.distance=stationAt(3100+v/3.6*f/120,true,false);
+   m.elapsed=f;render();
+   const bright=pixels(350,146,1,69)>0;
+   if(bright&&!on)flashes.push(f);
+   on=bright
+  }
+  cadence.push({v,flashes,intervals:flashes.slice(2).map((f,i)=>f-flashes[i+1])})
+ }
+ for(const lens of ['chase','near','cockpit','helmet']){
+  for(const quality of [0,2]){
+   m.v=150;m.distance=stationAt(3100,true,false);m.elapsed=120;render(lens,quality);
+   coverage.push({lens,quality,pixels:pixels()})
+  }
+ }
+ m.stage=6;m.distance=scenicStages[6]+100;render();
+ return {cadence,coverage,tunnel:pixels()}
+}
+
 async function test(){
  const {metresAt,stationAt,createRide,pack}=await import('./vfr-core.js');
  for(const [story,straight] of [[true,false],[false,true],[false,false]]){
@@ -82,6 +119,17 @@ async function test(){
    if(row.v===200)assert.ok(row.tunnel>0&&row.tunnel<24,JSON.stringify(row))
   }
   await p.emulateMedia({reducedMotion:'no-preference'});
+  const verge=await p.evaluate(measureVerge);
+  for(const row of verge.cadence){
+   console.log(engine,'6.25m verge',row);
+   assert.ok(row.flashes.length>=5,JSON.stringify(row));
+   assert.ok(row.intervals.every(f=>Math.abs(f-6.25*3.6/row.v*120)<=2),JSON.stringify(row))
+  }
+  for(const row of verge.coverage){
+   console.log(engine,'verge coverage',row);
+   assert.ok(row.pixels>=25,JSON.stringify(row))
+  }
+  assert.equal(verge.tunnel,0);
   const data=await p.evaluate(async()=>{
    const {createRide,pack}=await import('./vfr-core.js'),{createRoad}=await import('./vfr-road.js');
    const ride=createRide(),m=ride.m,c=document.querySelector('canvas'),g=c.getContext('2d',{willReadFrequently:true});
