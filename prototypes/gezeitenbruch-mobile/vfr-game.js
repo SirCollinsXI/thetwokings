@@ -60,6 +60,7 @@ const tips={
  redline:tr('Drehzahl zu hoch','RPM too high','转速过高'),
  wide:tr('Früher einlenken','Lean in sooner','提早入弯'),
  clean:tr('Saubere Kurve','Clean bend','完美过弯'),
+ glance:tr('Streifkontakt','Glancing contact','擦碰'),
  hit:tr('Kontakt · Tempoverlust','Contact · Speed loss','碰撞减速'),
  pass:tr('Überholt +1','Overtake +1','超车 +1'),
 };
@@ -618,7 +619,9 @@ function draw(){
  const gripHint=m.scenic&&!m.bump&&m.pedal>.2&&m.gripLoss;
  const hint=rear?rearName:viewNotice?viewNotice:rig.danger()||(m.neutral?tips.neutral:!m.started?startTip:
   m.edge?direction+tr('Zurück auf die Straße','Back to the road','返回公路'):
+  m.scenic&&m.frontSlip>.18&&m.pedal<-.25?tr('Bremsgrenze','Brake limit','制动极限'):
   gripHint?tr('Haftgrenze · Gas ','Grip limit · throttle ','抓地极限 · 油门 ')+r(m.pedal*100)+'%':m.noteTime>0?hit:
+  m.scenic&&m.rearSlip>.20&&m.v>25?tr('Hinterrad · Schlupf','Rear slip','后轮打滑'):
   m.scenic&&m.distance-scenicStages[m.stage]<155?(wide.matches?stages[m.stage]+' · ':'')+stageHints[m.stage]:
   m.pitch>.45?'Wheelie':m.pitch<-.45?'Stoppie':m.spark?tr('Funkenflug','Sparks','火花'):
   m.shift<0?tr('↓ Zwischengas','↓ Throttle blip','↓ 补油'):m.rain>.05&&m.rain<.66&&m.distance<4800?tr('Regen · weniger Grip','Rain · less grip','下雨 · 抓地力降低'):'');

@@ -1,4 +1,4 @@
-# Gezeitenbruch · VFR 2.3.1 — Traktion in der Reisefahrt
+# Gezeitenbruch · VFR 2.4 — Feel the Physics
 
 ## Probefahrt
 
@@ -72,3 +72,13 @@ Die Schräglage der Figur kann 60° erreichen. Bisher genügte diese Pose, um se
 Vergleich in `dynamics-test.cjs` mit einer Sekunde Vollgas, drittem Gang, ohne Verkehr, aus 110 km/h am ersten Scheitelpunkt: voller Lenkeinschlag zuvor 112,42 km/h, jetzt 122,54 km/h. 70 % Lenkeinschlag weiterhin 122,95 km/h. Bei 150 km/h am selben Punkt sinkt das Tempo mit vollem Lenkeinschlag auf 144,80 km/h. Das sind Spielmessungen. Die Kalibrierung ist keine Referenz für reale Motorräder.
 
 Die sechs Profile ergeben jetzt inklusive Strafen 275,72 / 274,65 / 238,38 / 180,93 / 191,55 / 167,43 s in obiger Reihenfolge. Alte lokale Reisefahrtzeiten und Geister bleiben erhalten, sind aber nur bedingt vergleichbar. Die Ranglistenfahrten v2 und v3 verwenden weiter ihre bisherige Physik.
+
+## 2.4 — Feel the Physics
+
+Nur Reisefahrt. Die Simulation behält 120 Hz bei. Spielparameter sind 48 % statische Vorderachslast und 0,53 m effektive Schwerpunktshöhe. Lastwechsel verteilen die Kraftreserve auf beide Räder, der Antrieb nutzt das Hinterrad. Die Bremse fordert zunächst 72 % vorne an und verteilt bei Bedarf um. Der Lenkanteil der Seitenkraft sättigt ab 68 % weich, die Anforderung aus dem Kurvenradius bleibt erhalten. Das Schlupfsignal schätzt den nicht übertragbaren Anteil der Kraft. Raddrehzahlen und eine reale Reifenkurve werden nicht simuliert.
+
+Der erste Lenkimpuls reagiert bei 65 km/h schneller als bei 200 km/h. Loslassen und Gegenlenken bleiben direkt. Profillängswellen und Querfugen erreichen das Hinterrad um den Radstand verzögert. Die Verfolgerkamera folgt der gedämpften Nickbewegung. Die Physik bleibt bei reduzierter Bewegung aktiv, zusätzliche Kamerabewegung und Partikel entfallen.
+
+Der Geschwindigkeitsverlust bei Kontakt folgt der relativen Geschwindigkeit und der seitlichen Überdeckung. Je nach Seite gibt es einen Impuls vom anderen Fahrzeug weg. Das ist eine Spielannäherung mit unveränderter Zeitstrafe von 6 Sekunden je Kontakt. Die beiden Verfolgeransichten nutzen maximal 48 wiederverwendete Partikel für Funken, Kies, Gischt und Schlupf. Reifenrauschen entsteht aus dem bereits geladenen Rauschsignal. Keine neuen Mediendateien.
+
+Prüfungen mit node dynamics-test.cjs und vfr-stages-test.cjs sowie browser.cjs je Browser. Volle Lenkung im 110-km/h-Test ergibt 122,76 km/h, der 150-km/h-Test 144,51 km/h. Zeiten inklusive Strafen in der bisherigen Profilreihenfolge 275,90 / 274,68 / 238,45 / 181,22 / 192,32 / 167,62 s. Alte lokale Bestzeiten und Geister bleiben erhalten und sind eingeschränkt vergleichbar. Die Ranglisten bleiben separat. Bildrate, Wärmeentwicklung und Bediengefühl auf echten Mobilgeräten bleiben offen.

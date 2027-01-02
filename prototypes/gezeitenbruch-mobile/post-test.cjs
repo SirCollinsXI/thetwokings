@@ -85,6 +85,35 @@ async function measureVerge(){
  return {cadence,coverage,tunnel:pixels()}
 }
 
+async function measureSpray(){
+ const {createRide}=await import('./vfr-core.js'),{createRoad}=await import('./vfr-road.js');
+ const ride=createRide(),m=ride.m,c=document.querySelector('canvas'),g=c.getContext('2d');
+ ride.reset('scenic');ride.fleet.length=0;
+ Object.assign(m,{started:true,distance:3100,stage:3,curve:3,v:120,cobbles:0});
+ const scene=createRoad(c,ride),paint=g.fillRect;
+ const colours=['#ffcd56','#fff2b5','#d8ae73','#b0d7e2','#cfccd2'];
+ let seen=[];
+ g.fillRect=function(...args){
+  if(colours.includes(this.fillStyle)&&this.globalAlpha<1&&args[1]>145)seen.push([this.fillStyle,...args]);
+  return paint.apply(this,args)
+ };
+ function frame(t){
+  seen=[];m.elapsed=t;scene.render('tour',null,true,2,'chase',false);return seen
+ }
+ try{
+  const result=[];
+  for(const key of ['spark','edge','wetness','rearSlip']){
+   m[key]=1;frame(0);frame(10);
+   const live=frame(18),paused=frame(18);
+   m[key]=0;
+   const after=frame(20);frame(40);
+   result.push({key,live:live.length,paused:JSON.stringify(live)===JSON.stringify(paused),
+    tail:after.length,expired:frame(55).length})
+  }
+  return result
+ }finally{g.fillRect=paint}
+}
+
 async function test(){
  const {metresAt,stationAt,createRide,pack}=await import('./vfr-core.js');
  for(const [story,straight] of [[true,false],[false,true],[false,false]]){
@@ -105,6 +134,10 @@ async function test(){
    return /^vfr-(core|road|scenery)\.js$/.test(name)?route.fulfill({path:path.resolve(__dirname,name)}):route.abort()
   });
   await p.goto('https://road.test/');
+  for(const row of await p.evaluate(measureSpray)){
+   console.log(engine,'VFR spray',row);
+   assert.ok(row.live>0&&row.paused&&row.tail>0&&!row.expired,JSON.stringify(row))
+  }
   const motion=await p.evaluate(measureMotion);
   for(const row of motion){
    // Half-width change in native pixels. Allow for the lamp's wider
@@ -114,6 +147,7 @@ async function test(){
    if(row.v===200)assert.ok(row.tunnel>=30,JSON.stringify(row))
   }
   await p.emulateMedia({reducedMotion:'reduce'});
+  for(const row of await p.evaluate(measureSpray))assert.equal(row.live,0,JSON.stringify(row));
   const reduced=await p.evaluate(measureMotion);
   for(const row of reduced){
    if(row.v===200)assert.ok(row.tunnel>0&&row.tunnel<24,JSON.stringify(row))

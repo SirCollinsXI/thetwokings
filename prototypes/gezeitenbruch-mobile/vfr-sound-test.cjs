@@ -44,7 +44,8 @@ async function suite(){
      if(i===170)motor.mute(true);
      const u=Math.min(1,Math.max(0,(now-.5)/1.6));
      const rpm=1350+u*9700-Math.max(0,now-2.2)*4100;
-     state.spark=i>=125&&i<135;
+     state.scenic=true;state.rearSlip=i>=80&&i<100 ? .7 : 0;state.frontSlip=i>=115&&i<125 ? .5 : 0;
+    state.spark=i>=125&&i<135;
      if(i>=70)fleet[0].gap=46-(i-70)*2.8;
      motor.update(rpm,i>25&&i<110?1:0,i>=115?.4:0,i<124?3:2,180*u,
       i>=80&&i<=125?1:0,i>=124&&i<=131?-1:0,.12,state,fleet,1)
