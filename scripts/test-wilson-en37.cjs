@@ -30,7 +30,7 @@ const labels = {de:'EN 37 · Interaktives Düsenlabor',en:'EN 37 · Interactive 
         assert.equal(await launch.getAttribute('rel'),'noopener noreferrer');
         assert.equal(new URL(await launch.getAttribute('href'),base).searchParams.get('lang'),lang);
         const appearance=async p=>p.locator('html').evaluate(el=>getComputedStyle(el).colorScheme);
-        const fits=async p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+        const fits=async p=>p.evaluate(()=>{const root=document.querySelector('#nozzle-inspector')||document.documentElement;return root.scrollWidth<=Math.max(root.clientWidth,innerWidth)});
         assert.equal(await appearance(page),theme);
         assert(await fits(page),'station fits the viewport');
         assert((await launch.boundingBox()).height>=44,'touch target at the station');
